@@ -56,7 +56,7 @@ img, svg { display: block; max-width: 100%; }
 [hidden] { display: none !important; }
 
 /* ---------- Tipografia ---------- */
-h1, h2, h3, .serif { font-family: var(--serif); font-weight: 500; line-height: 1.15; letter-spacing: .005em; }
+h1, h2, h3, .serif { font-family: var(--serif); font-weight: 500; line-height: 1.15; letter-spacing: .005em; font-variant-numeric: lining-nums; }
 h1 { font-size: var(--t-40); }
 h2 { font-size: var(--t-28); }
 h3 { font-size: var(--t-20); }
@@ -171,7 +171,7 @@ legend { font-size: var(--t-14); color: var(--marfim-2); margin-bottom: var(--e-
 .opcao:has(input:checked) { border-color: var(--ouro); }
 .opcao input { accent-color: var(--ouro); width: 1.125rem; height: 1.125rem; flex: none; }
 .opcao .dica { margin-left: auto; font-size: var(--t-14); color: var(--marfim-3); }
-.opcao .valor { margin-left: auto; font-family: var(--serif); font-size: var(--t-20); }
+.opcao .valor { margin-left: auto; font-family: var(--serif); font-size: var(--t-20); font-variant-numeric: lining-nums; }
 
 /* Caixa de seleção com texto */
 .check { display: flex; gap: var(--e-2); align-items: flex-start; margin: 0; color: var(--marfim); font-size: var(--t-16); cursor: pointer; }
@@ -232,3 +232,14 @@ legend { font-size: var(--t-14); color: var(--marfim-2); margin-bottom: var(--e-
   font-size: var(--t-14); line-height: 1.5; color: var(--marfim-2); white-space: nowrap;
 }
 .tag-ouro { border-color: var(--ouro); color: var(--ouro); }
+
+/* ---------- Páginas de formulário (entrar, assinar) ---------- */
+.formulario .ajuda { margin-top: var(--e-1); }
+.formulario .btn-largo { margin-top: var(--e-1); }
+.rodape-form { margin-top: var(--e-2); }
+.confira p { color: var(--marfim-2); margin-bottom: var(--e-3); }
+.confira strong { color: var(--marfim); }
+.resultado p { color: var(--marfim-2); margin-bottom: var(--e-3); }
+.qr { background: #fff; padding: var(--e-2); border-radius: var(--raio); width: 15rem; max-width: 100%; margin-bottom: var(--e-3); }
+.copia { display: flex; gap: var(--e-1); margin-bottom: var(--e-3); }
+.copia input { font-size: var(--t-14); }
