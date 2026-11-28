@@ -1,0 +1,72 @@
+/* Painel da equipe. Usa base.css e os componentes da área do membro (portal.css). */
+
+.painel-topo { margin-bottom: var(--e-3); }
+.painel-topo h1 { margin-bottom: .25rem; }
+.painel-area { padding-top: var(--e-2); }
+.abas[role="tablist"] { overflow-x: auto; scrollbar-width: none; }
+.abas button[aria-selected="true"] { color: var(--marfim); border-color: var(--ouro); }
+.abas button { white-space: nowrap; }
+.intro-aba { margin-bottom: var(--e-3); }
+.form-curto { max-width: 26rem; margin-top: var(--e-3); }
+
+.filtros { display: flex; flex-wrap: wrap; gap: var(--e-1); align-items: center; margin-bottom: var(--e-3); }
+.filtros input, .filtros select { flex: 1 1 14rem; width: auto; min-height: 2.5rem; }
+.filtros .btn { flex: none; }
+.contagem { margin-bottom: var(--e-1); }
+
+/* Tabelas */
+.rolagem { overflow-x: auto; }
+.tabela { width: 100%; border-collapse: collapse; font-size: var(--t-14); }
+.tabela th {
+  text-align: left; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; font-size: .75rem;
+  color: var(--marfim-3); padding: var(--e-1); border-bottom: 1px solid var(--filete-forte); white-space: nowrap;
+}
+.tabela td { padding: .75rem var(--e-1); border-bottom: 1px solid var(--filete); vertical-align: middle; }
+.tabela .dir { text-align: right; }
+.bloco-linha { display: block; }
+
+.pessoa {
+  display: flex; align-items: center; gap: var(--e-1); background: none; border: 0; padding: 0; cursor: pointer;
+  color: var(--marfim); text-align: left; font: inherit;
+}
+.pessoa:hover .pessoa-nome { color: var(--ouro); }
+.pessoa > span:last-child { display: grid; }
+.pessoa-nome { font-weight: 500; }
+
+/* Ficha do membro */
+.dialogo-topo { display: flex; justify-content: space-between; align-items: center; gap: var(--e-2); }
+.dialogo-topo .link { padding: 0; }
+.ficha { display: grid; gap: var(--e-4); }
+.ficha-topo { display: flex; gap: var(--e-2); align-items: center; }
+.ficha-nome { font-family: var(--serif); font-size: var(--t-28); line-height: 1.1; }
+.ficha-dados { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--e-2); }
+.ficha-dados dd { margin-top: .25rem; font-size: var(--t-14); }
+.ficha h3 { margin-bottom: var(--e-1); }
+.compacta li { padding: var(--e-1) 0; font-size: var(--t-14); }
+.encerrada { color: var(--marfim-3); }
+.linha-campos { display: flex; flex-wrap: wrap; gap: var(--e-2); align-items: end; }
+.linha-campos > div { flex: 1 1 12rem; }
+.linha-campos input, .linha-campos select { min-height: 2.5rem; }
+.linha-campos > input, .linha-campos > select { flex: 1 1 10rem; width: auto; }
+.mudar-grau { border-top: 1px solid var(--filete); padding-top: var(--e-3); }
+
+/* Filas (provas, turmas) */
+.fila { display: grid; gap: var(--e-2); }
+.fila-item { padding: var(--e-2) var(--e-3); border: 1px solid var(--filete-forte); border-radius: var(--raio); display: grid; gap: var(--e-1); }
+.fila-cabeca { display: flex; justify-content: space-between; gap: var(--e-2); align-items: baseline; flex-wrap: wrap; }
+.fila-titulo { font-family: var(--serif); font-size: var(--t-20); }
+.avaliador { display: flex; flex-wrap: wrap; gap: var(--e-2); align-items: baseline; }
+.avaliador .link { padding: 0; margin-left: auto; }
+.prazo-curto { color: var(--erro); font-size: var(--t-14); }
+.turma-nomes { font-size: var(--t-14); color: var(--marfim-2); }
+.linha-acao { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--e-2); }
+.linha-acao select { width: auto; min-height: 2.5rem; max-width: 100%; }
+.apagar { color: var(--erro); margin-right: auto; }
+.apagar:hover { color: var(--erro); }
+
+/* Números (financeiro e engajamento) */
+.numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--e-2); margin-bottom: var(--e-5); }
+.numero-card { padding: var(--e-3); border: 1px solid var(--filete-forte); border-radius: var(--raio); }
+.numero-valor { font-family: var(--serif); font-size: var(--t-40); line-height: 1.1; margin: var(--e-1) 0 .25rem; }
+
+.busca-equipe { margin-top: var(--e-3); max-width: 36rem; display: grid; gap: var(--e-1); }

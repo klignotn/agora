@@ -4,275 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Painel · Ágora</title>
+<title>Painel da equipe · Ágora</title>
 <meta name="theme-color" content="#0D0E18">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="base.css">
-<style>
-  main { max-width: 68rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
-  h1 { font-size: 2.25rem; }
-  h2 { font-size: 1.6rem; margin-bottom: 1rem; }
-
-  #login { max-width: 22rem; margin: 18vh auto 0; display: grid; gap: 1rem; text-align: center; }
-
-  .topo { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
-  nav { display: flex; gap: .25rem; overflow-x: auto; border-bottom: 1px solid var(--filete); margin-bottom: 2rem; }
-  nav button {
-    background: none; border: 0; border-bottom: 2px solid transparent; color: var(--marfim-2);
-    font: 400 .92rem var(--sans); padding: .75rem .9rem; cursor: pointer; white-space: nowrap;
-  }
-  nav button[aria-selected=true] { color: var(--marfim); border-bottom-color: var(--ouro); }
-  .contador { color: var(--ouro); margin-left: .25rem; }
-
-  .filtros { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
-  .filtros button { background: none; border: 1px solid var(--filete); color: var(--marfim-2); border-radius: 2px; padding: .35rem .9rem; font: inherit; font-size: .85rem; cursor: pointer; }
-  .filtros button[aria-pressed=true] { border-color: var(--ouro); color: var(--marfim); }
-
-  .tabela { width: 100%; border-collapse: collapse; font-size: .9rem; }
-  .tabela th { text-align: left; font-weight: 400; color: var(--marfim-2); font-size: .8rem; padding: .5rem .6rem; border-bottom: 1px solid var(--filete); }
-  .tabela td { padding: .75rem .6rem; border-bottom: 1px solid var(--filete); vertical-align: top; }
-  .tabela .sub { color: var(--marfim-2); font-size: .8rem; }
-  .rolagem { overflow-x: auto; }
-
-  .status { display: inline-block; padding: .1rem .6rem; border-radius: 2px; font-size: .78rem; border: 1px solid currentColor; }
-  .s-ativo { color: var(--ok); }
-  .s-pendente { color: var(--marfim-2); }
-  .s-cancelado, .s-inadimplente { color: var(--erro); }
-  .aviso { color: var(--erro); font-size: .78rem; }
-
-  .linha-form { display: grid; gap: .75rem; margin-bottom: 1.5rem; align-items: end; }
-  @media (min-width: 640px) { .linha-form { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); } }
-  .vazio { color: var(--marfim-2); padding: 1rem 0; }
-  .dir { text-align: right; }
-  .intro { color: var(--marfim-2); margin-bottom: var(--e-2); }
-  #msg { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); background: var(--noite-3); border: 1px solid var(--filete); padding: .6rem 1.1rem; border-radius: var(--raio); font-size: .9rem; max-width: calc(100% - 2rem); }
-</style>
+<link rel="stylesheet" href="portal.css">
+<link rel="stylesheet" href="painel.css">
+<script src="config.js"></script>
 </head>
 <body>
-<main>
-  <form id="login" hidden>
-    <h1>Painel da Ágora</h1>
-    <input id="senha" type="password" autocomplete="current-password" aria-label="Senha" placeholder="Senha" required>
-    <button class="btn" type="submit">Entrar</button>
-    <p class="erro" id="login-erro" hidden></p>
-  </form>
-
-  <div id="painel" hidden>
-    <div class="topo">
-      <h1>Painel</h1>
-      <button class="btn btn-linha btn-pequeno" id="sair">Sair</button>
-    </div>
-    <nav role="tablist">
-      <button role="tab" data-aba="membros" aria-selected="true">Membros</button>
-      <button role="tab" data-aba="remover">Remover do grupo<span class="contador" id="n-remover"></span></button>
-      <button role="tab" data-aba="encontros">Encontros</button>
-      <button role="tab" data-aba="grupo">Link do grupo</button>
-      <button role="tab" data-aba="cupons">Cupons</button>
+<header class="cabecalho">
+  <div class="wrap">
+    <a class="marca" href="index.html">Ágora</a>
+    <nav class="navegacao" aria-label="Painel">
+      <span class="so-largo pequeno secundario">Painel da equipe</span>
+      <a href="portal.html">Portal</a>
+      <button class="link" type="button" id="b-sair">Sair</button>
     </nav>
-
-    <section data-painel="membros">
-      <div class="filtros" id="filtros"></div>
-      <div class="rolagem"><table class="tabela">
-        <thead><tr><th>Nome</th><th>Status</th><th>Plano</th><th>Entrada</th><th>Última cobrança</th><th></th></tr></thead>
-        <tbody id="t-membros"></tbody>
-      </table></div>
-    </section>
-
-    <section data-painel="remover" hidden>
-      <h2>Remover do grupo</h2>
-      <div class="rolagem"><table class="tabela">
-        <thead><tr><th>Nome</th><th>WhatsApp</th><th>Motivo</th><th>Desde</th><th></th></tr></thead>
-        <tbody id="t-remover"></tbody>
-      </table></div>
-    </section>
-
-    <section data-painel="encontros" hidden>
-      <h2>Encontros</h2>
-      <p class="intro">Sempre às 21h, horário de Brasília. A boas-vindas usa a próxima "Porta de Prata".</p>
-      <form class="linha-form" id="f-encontro">
-        <div><label for="e-data">Data</label><input id="e-data" type="date" required></div>
-        <div><label for="e-nome">Encontro</label><input id="e-nome" type="text" value="Porta de Prata" required></div>
-        <button class="btn" type="submit">Adicionar</button>
-      </form>
-      <table class="tabela"><tbody id="t-encontros"></tbody></table>
-    </section>
-
-    <section data-painel="grupo" hidden>
-      <h2>Link do grupo</h2>
-      <form class="linha-form" id="f-grupo">
-        <div><label for="g-link">Link enviado na boas-vindas</label><input id="g-link" type="url" placeholder="https://chat.whatsapp.com/…" required></div>
-        <button class="btn" type="submit">Salvar</button>
-      </form>
-    </section>
-
-    <section data-painel="cupons" hidden>
-      <h2>Cupons de bolsa</h2>
-      <form class="linha-form" id="f-cupom">
-        <div><label for="c-codigo">Código</label><input id="c-codigo" type="text" required placeholder="BOLSA-MARIA"></div>
-        <div><label for="c-desconto">Desconto</label><select id="c-desconto"><option value="100">100%</option><option value="50">50%</option></select></div>
-        <div><label for="c-usos">Limite de usos</label><input id="c-usos" type="number" min="1" value="1"></div>
-        <button class="btn" type="submit">Criar</button>
-      </form>
-      <table class="tabela">
-        <thead><tr><th>Código</th><th>Desconto</th><th>Usos</th><th></th></tr></thead>
-        <tbody id="t-cupons"></tbody>
-      </table>
-    </section>
   </div>
-  <div id="msg" role="status" hidden></div>
+</header>
+
+<main class="wrap area" id="app" aria-busy="true">
+  <p class="carregando">Carregando…</p>
 </main>
 
-<script src="config.js"></script>
-<script>
-  const API = `${window.AGORA_CONFIG.functionsUrl}/admin`;
-  const $ = (id) => document.getElementById(id);
-  let token = null;
-  try { token = sessionStorage.getItem("agora-admin"); } catch {}
-  let dados = null;
-  let filtro = "todos";
-
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const data = (iso) => iso ? new Date(iso.length === 10 ? iso + "T12:00:00" : iso).toLocaleDateString("pt-BR") : "—";
-  const reais = (n) => Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-  const fone = (w) => w ? `+${w.slice(0, 2)} (${w.slice(2, 4)}) ${w.slice(4, -4)}-${w.slice(-4)}` : "";
-
-  function aviso(texto, erro = false) {
-    const m = $("msg");
-    m.textContent = texto;
-    m.className = erro ? "erro" : "";
-    m.hidden = false;
-    clearTimeout(aviso.t);
-    aviso.t = setTimeout(() => (m.hidden = true), 3500);
-  }
-
-  async function api(action, extra = {}) {
-    const res = await fetch(API, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify({ action, ...extra }),
-    });
-    const body = await res.json().catch(() => ({}));
-    if (res.status === 401 && action !== "login") { sair(); throw new Error(body.error); }
-    if (!res.ok) throw new Error(body.error || "Erro.");
-    return body;
-  }
-
-  function sair() {
-    token = null;
-    try { sessionStorage.removeItem("agora-admin"); } catch {}
-    $("painel").hidden = true;
-    $("login").hidden = false;
-  }
-
-  async function carregar() {
-    dados = await api("overview");
-    $("login").hidden = true;
-    $("painel").hidden = false;
-    render();
-  }
-
-  async function acao(action, extra, sucesso) {
-    try { await api(action, extra); if (sucesso) aviso(sucesso); await carregar(); return true; }
-    catch (e) { aviso(e.message, true); return false; }
-  }
-
-  function render() {
-    // Membros
-    const contagem = { todos: dados.members.length };
-    for (const m of dados.members) contagem[m.status] = (contagem[m.status] || 0) + 1;
-    $("filtros").innerHTML = ["todos", "ativo", "pendente", "inadimplente", "cancelado"].map((s) =>
-      `<button aria-pressed="${s === filtro}" data-filtro="${s}">${s} (${contagem[s] || 0})</button>`).join("");
-    const lista = dados.members.filter((m) => filtro === "todos" || m.status === filtro);
-    $("t-membros").innerHTML = lista.length ? lista.map((m) => `
-      <tr>
-        <td>${esc(m.name)}<div class="sub">${esc(m.email)}<br>${esc(fone(m.whatsapp))}</div></td>
-        <td><span class="status s-${m.status}">${m.status}</span>
-          ${m.status === "ativo" && !m.welcome_sent_at ? '<div class="aviso">boas-vindas pendente</div>' : ""}
-          ${m.last_message_error ? `<div class="aviso" title="${esc(m.last_message_error)}">erro no WhatsApp</div>` : ""}</td>
-        <td>${m.plan}<div class="sub">${m.payment_method === "bolsa" ? "bolsa integral" : `${m.payment_method === "pix" ? "Pix" : "cartão"} · ${reais(m.price)}`}${m.coupon_code ? ` · ${esc(m.coupon_code)}` : ""}</div></td>
-        <td>${data(m.joined_at)}</td>
-        <td>${data(m.last_charge_at)}${m.paid_until ? `<div class="sub">pago até ${data(m.paid_until)}</div>` : ""}</td>
-        <td>${m.status === "ativo" ? `<button class="btn btn-linha btn-pequeno" data-boasvindas="${m.id}">Reenviar boas-vindas</button>` : ""}</td>
-      </tr>`).join("") : `<tr><td colspan="6" class="vazio">Nenhum membro.</td></tr>`;
-
-    // Remover do grupo
-    $("n-remover").textContent = dados.removals.length ? ` ${dados.removals.length}` : "";
-    $("t-remover").innerHTML = dados.removals.length ? dados.removals.map((r) => `
-      <tr>
-        <td>${esc(r.members?.name)}</td>
-        <td>${esc(fone(r.members?.whatsapp))}</td>
-        <td>${r.reason}</td>
-        <td>${data(r.created_at)}</td>
-        <td><button class="btn btn-pequeno" data-removido="${r.id}">Já removi</button></td>
-      </tr>`).join("") : `<tr><td colspan="5" class="vazio">Ninguém para remover.</td></tr>`;
-
-    // Encontros
-    $("t-encontros").innerHTML = dados.meetings.length ? dados.meetings.map((e) => `
-      <tr><td>${data(e.date)}</td><td>${esc(e.name)}</td>
-        <td class="dir"><button class="btn btn-linha btn-pequeno" data-apagar-encontro="${e.id}">Apagar</button></td></tr>`).join("")
-      : `<tr><td class="vazio">Nenhum encontro cadastrado.</td></tr>`;
-
-    // Grupo
-    $("g-link").value = dados.groupLink;
-
-    // Cupons
-    $("t-cupons").innerHTML = dados.coupons.length ? dados.coupons.map((c) => `
-      <tr><td>${esc(c.code)}</td><td>${c.percent_off}%</td><td>${c.uses}${c.max_uses ? ` / ${c.max_uses}` : ""}</td>
-        <td class="dir"><button class="btn btn-linha btn-pequeno" data-cupom="${esc(c.code)}" data-ativo="${!c.active}">${c.active ? "Desativar" : "Reativar"}</button></td></tr>`).join("")
-      : `<tr><td colspan="4" class="vazio">Nenhum cupom.</td></tr>`;
-  }
-
-  // Abas
-  document.querySelector("nav").addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-aba]");
-    if (!b) return;
-    for (const t of document.querySelectorAll("nav button")) t.setAttribute("aria-selected", t === b);
-    for (const p of document.querySelectorAll("[data-painel]")) p.hidden = p.dataset.painel !== b.dataset.aba;
-  });
-
-  // Cliques nas tabelas
-  $("painel").addEventListener("click", (e) => {
-    const b = e.target.closest("button");
-    if (!b) return;
-    if (b.dataset.filtro) { filtro = b.dataset.filtro; render(); }
-    else if (b.dataset.removido) acao("mark_removed", { id: b.dataset.removido }, "Marcado como removido.");
-    else if (b.dataset.apagarEncontro && confirm("Apagar este encontro?")) acao("delete_meeting", { id: b.dataset.apagarEncontro }, "Encontro apagado.");
-    else if (b.dataset.cupom) acao("toggle_coupon", { code: b.dataset.cupom, active: b.dataset.ativo === "true" }, "Cupom atualizado.");
-    else if (b.dataset.boasvindas) acao("resend_welcome", { id: b.dataset.boasvindas }, "Boas-vindas enviada.");
-  });
-
-  $("f-encontro").addEventListener("submit", (e) => {
-    e.preventDefault();
-    acao("add_meeting", { date: $("e-data").value, name: $("e-nome").value }, "Encontro adicionado.");
-  });
-  $("f-grupo").addEventListener("submit", (e) => {
-    e.preventDefault();
-    acao("set_group_link", { value: $("g-link").value }, "Link salvo.");
-  });
-  $("f-cupom").addEventListener("submit", (e) => {
-    e.preventDefault();
-    acao("create_coupon", { code: $("c-codigo").value, percent_off: $("c-desconto").value, max_uses: $("c-usos").value }, "Cupom criado.")
-      .then((ok) => { if (ok) $("c-codigo").value = ""; });
-  });
-
-  $("login").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    $("login-erro").hidden = true;
-    try {
-      ({ token } = await api("login", { password: $("senha").value }));
-      try { sessionStorage.setItem("agora-admin", token); } catch {}
-      $("senha").value = "";
-      await carregar();
-    } catch (err) {
-      $("login-erro").textContent = err.message === "Failed to fetch" ? "Sem conexão com o servidor." : err.message;
-      $("login-erro").hidden = false;
-    }
-  });
-  $("sair").addEventListener("click", sair);
-
-  if (token) carregar().catch(sair); else sair();
-</script>
+<script type="module" src="js/painel.js"></script>
 </body>
 </html>
