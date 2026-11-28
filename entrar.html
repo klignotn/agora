@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar · Ágora</title>
+<meta name="theme-color" content="#0D0E18">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  main { max-width: 26rem; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+  .voltar { font-size: .88rem; text-decoration: none; color: var(--marfim-2); }
+  h1 { font-size: clamp(2.25rem, 9vw, 3rem); margin: 1.5rem 0 .75rem; text-align: center; }
+  .sub { text-align: center; color: var(--marfim-2); margin-bottom: 2rem; font-size: .95rem; }
+  .abas { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--linha); margin-bottom: 1.75rem; }
+  .abas a {
+    text-align: center; padding: .75rem 0; text-decoration: none; color: var(--marfim-2);
+    font-size: .92rem; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .abas a[aria-current="page"] { color: var(--marfim); border-color: var(--ouro); }
+  form { display: grid; gap: 1.15rem; }
+  .check { display: flex; gap: .75rem; align-items: flex-start; color: var(--marfim); font-size: .92rem; cursor: pointer; margin: 0; }
+  .check input { accent-color: var(--ouro); width: 1.1rem; height: 1.1rem; margin-top: .2rem; flex: none; }
+  .ajuda { font-size: .8rem; color: var(--marfim-2); margin-top: .3rem; }
+  form .btn { width: 100%; margin-top: .25rem; }
+  .link-baixo { text-align: center; font-size: .88rem; margin-top: 1.25rem; }
+  .link-baixo a { color: var(--marfim-2); }
+  .aviso { text-align: center; }
+  .aviso p { color: var(--marfim-2); margin-bottom: 1.5rem; }
+  .aviso strong { color: var(--marfim); font-weight: 500; }
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<main>
+  <a class="voltar" href="index.html">← Ágora</a>
+  <h1>Ágora</h1>
+  <p class="sub">Os Graus 0 e I são grátis. Crie sua conta para começar.</p>
+
+  <nav class="abas" id="abas" aria-label="Entrar ou criar conta">
+    <a href="#entrar" data-aba="entrar">Entrar</a>
+    <a href="#cadastro" data-aba="cadastro">Criar conta</a>
+  </nav>
+
+  <!-- Entrar -->
+  <section data-tela="entrar">
+    <form id="f-entrar" novalidate>
+      <div>
+        <label for="e-email">E-mail</label>
+        <input id="e-email" name="email" type="email" autocomplete="email" required>
+      </div>
+      <div>
+        <label for="e-senha">Senha</label>
+        <input id="e-senha" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <p class="erro" role="alert" hidden></p>
+      <button class="btn" type="submit">Entrar</button>
+    </form>
+    <p class="link-baixo"><a href="#esqueci">Esqueci minha senha</a></p>
+  </section>
+
+  <!-- Criar conta -->
+  <section data-tela="cadastro" hidden>
+    <form id="f-cadastro" novalidate>
+      <div>
+        <label for="c-nome">Nome</label>
+        <input id="c-nome" name="name" type="text" autocomplete="name" required maxlength="120">
+      </div>
+      <div>
+        <label for="c-email">E-mail</label>
+        <input id="c-email" name="email" type="email" autocomplete="email" required>
+        <p class="ajuda">Se você já assina, use o mesmo e-mail da assinatura.</p>
+      </div>
+      <div>
+        <label for="c-senha">Senha</label>
+        <input id="c-senha" name="password" type="password" autocomplete="new-password" minlength="8" required>
+        <p class="ajuda">Pelo menos 8 caracteres.</p>
+      </div>
+      <label class="check"><input type="checkbox" name="age18" required> Tenho 18 anos ou mais.</label>
+      <p class="erro" role="alert" hidden></p>
+      <button class="btn" type="submit">Criar conta</button>
+    </form>
+  </section>
+
+  <!-- Esqueci a senha -->
+  <section data-tela="esqueci" hidden>
+    <form id="f-esqueci" novalidate>
+      <p class="ajuda" style="font-size:.92rem">Digite o e-mail da sua conta. Enviaremos um link para criar uma senha nova.</p>
+      <div>
+        <label for="r-email">E-mail</label>
+        <input id="r-email" name="email" type="email" autocomplete="email" required>
+      </div>
+      <p class="erro" role="alert" hidden></p>
+      <button class="btn" type="submit">Enviar link</button>
+    </form>
+    <p class="link-baixo"><a href="#entrar">Voltar para entrar</a></p>
+  </section>
+
+  <!-- Senha nova (depois do link do e-mail) -->
+  <section data-tela="nova-senha" hidden>
+    <form id="f-nova" novalidate>
+      <div>
+        <label for="n-senha">Senha nova</label>
+        <input id="n-senha" name="password" type="password" autocomplete="new-password" minlength="8" required>
+        <p class="ajuda">Pelo menos 8 caracteres.</p>
+      </div>
+      <p class="erro" role="alert" hidden></p>
+      <button class="btn" type="submit">Salvar senha</button>
+    </form>
+  </section>
+
+  <!-- Avisos -->
+  <section data-tela="confira" class="aviso" hidden>
+    <p>Enviamos um link para <strong id="confira-email"></strong>.</p>
+    <p id="confira-texto">Abra o e-mail e clique no link para confirmar a conta. Se não chegar em alguns minutos, olhe a caixa de spam.</p>
+    <a class="btn btn-linha" href="#entrar">Voltar para entrar</a>
+  </section>
+</main>
+
+<script type="module">
+  import { sb, authMessage } from "./js/sb.js";
+
+  const portal = new URL("portal.html", location.href).href;
+  const telas = [...document.querySelectorAll("[data-tela]")];
+  let recovering = false;
+
+  function show(name) {
+    for (const t of telas) t.hidden = t.dataset.tela !== name;
+    document.getElementById("abas").hidden = !["entrar", "cadastro"].includes(name);
+    for (const a of document.querySelectorAll("[data-aba]")) {
+      if (a.dataset.aba === name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    }
+    for (const e of document.querySelectorAll(".erro")) e.hidden = true;
+  }
+
+  function route() {
+    if (recovering) return show("nova-senha");
+    const name = location.hash.slice(1);
+    show(["entrar", "cadastro", "esqueci"].includes(name) ? name : "entrar");
+  }
+  window.addEventListener("hashchange", route);
+
+  // O link de "esqueci a senha" volta para cá com o token; o Supabase avisa por este evento.
+  sb.auth.onAuthStateChange((event) => {
+    if (event === "PASSWORD_RECOVERY") { recovering = true; show("nova-senha"); }
+  });
+
+  // Quem já está logado vai direto para o portal (exceto no fluxo de senha nova).
+  const isRecoveryLink = /type=recovery/.test(location.hash);
+  const { data: { session } } = await sb.auth.getSession();
+  if (session && !isRecoveryLink && !recovering) { location.replace(portal); }
+  route();
+
+  function fail(form, err) {
+    const box = form.querySelector(".erro");
+    box.textContent = typeof err === "string" ? err : authMessage(err);
+    box.hidden = false;
+  }
+
+  async function busy(form, label, fn) {
+    const button = form.querySelector("button[type=submit]");
+    const original = button.textContent;
+    button.disabled = true;
+    button.textContent = label;
+    form.querySelector(".erro").hidden = true;
+    try { await fn(); } catch (err) { fail(form, err); } finally {
+      button.disabled = false;
+      button.textContent = original;
+    }
+  }
+
+  const validEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+
+  document.getElementById("f-entrar").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const email = form.email.value.trim().toLowerCase();
+    const password = form.password.value;
+    if (!validEmail(email) || !password) return fail(form, "Preencha e-mail e senha.");
+    busy(form, "Entrando…", async () => {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      location.replace(portal);
+    });
+  });
+
+  document.getElementById("f-cadastro").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const name = form.querySelector("[name=name]").value.trim().replace(/\s+/g, " ");
+    const email = form.email.value.trim().toLowerCase();
+    const password = form.password.value;
+    if (name.length < 2) return fail(form, "Informe seu nome.");
+    if (!validEmail(email)) return fail(form, "Informe um e-mail válido.");
+    if (password.length < 8) return fail(form, "A senha precisa ter pelo menos 8 caracteres.");
+    if (!form.age18.checked) return fail(form, "É preciso ter 18 anos ou mais para entrar.");
+    busy(form, "Criando…", async () => {
+      const { data, error } = await sb.auth.signUp({
+        email, password,
+        options: { data: { name, age_confirmed_at: new Date().toISOString() }, emailRedirectTo: portal },
+      });
+      if (error) throw error;
+      // Sem confirmação de e-mail ligada, a sessão já vem pronta.
+      if (data.session) return location.replace(portal);
+      document.getElementById("confira-email").textContent = email;
+      document.getElementById("confira-texto").textContent =
+        "Abra o e-mail e clique no link para confirmar a conta. Se não chegar em alguns minutos, olhe a caixa de spam.";
+      show("confira");
+    });
+  });
+
+  document.getElementById("f-esqueci").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const email = form.email.value.trim().toLowerCase();
+    if (!validEmail(email)) return fail(form, "Informe um e-mail válido.");
+    busy(form, "Enviando…", async () => {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: new URL("entrar.html", location.href).href });
+      if (error) throw error;
+      document.getElementById("confira-email").textContent = email;
+      document.getElementById("confira-texto").textContent =
+        "Se existir uma conta com este e-mail, o link para criar uma senha nova chega em alguns minutos. Olhe também a caixa de spam.";
+      show("confira");
+    });
+  });
+
+  document.getElementById("f-nova").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const password = form.password.value;
+    if (password.length < 8) return fail(form, "A senha precisa ter pelo menos 8 caracteres.");
+    busy(form, "Salvando…", async () => {
+      const { error } = await sb.auth.updateUser({ password });
+      if (error) throw error;
+      location.replace(portal);
+    });
+  });
+</script>
+</body>
+</html>

@@ -74,6 +74,8 @@
     max-width: 28rem; margin: 1.5rem auto 3rem;
   }
   .acoes { display: flex; flex-direction: column; gap: .875rem; max-width: 20rem; margin: 0 auto; }
+  .topo .ja-membro { font-size: .92rem; margin: 1.5rem auto 0; }
+  .ja-membro a { color: var(--ouro); }
 
   /* 2. Como funciona */
   .blocos { display: grid; gap: 3rem; list-style: none; }
@@ -161,9 +163,10 @@
       <h1>Ágora</h1>
       <p>Estude filosofia, religiões e esoterismo com quem gosta de ir às fontes.</p>
       <div class="acoes">
-        <a class="btn btn-ouro" href="#assinatura">Começar a escada</a>
+        <a class="btn btn-ouro" href="entrar.html#cadastro">Criar conta grátis</a>
         <a class="btn btn-linha" href="https://discord.com/invite/agoraobscur" target="_blank" rel="noopener">Entrar no Discord</a>
       </div>
+      <p class="ja-membro">Já tem conta? <a href="entrar.html">Entrar</a></p>
     </div>
   </header>
 
@@ -229,13 +232,15 @@
   <section id="assinatura" aria-labelledby="t-assinatura">
     <div class="wrap">
       <div class="cartao">
-        <h2 id="t-assinatura">Entre na escada</h2>
+        <h2 id="t-assinatura">Suba a escada</h2>
+        <p class="nota" style="margin:-1rem 0 1.75rem">Os Graus 0 e I são grátis: basta criar uma conta.</p>
         <p class="preco">R$ 29,90 <small>por mês</small></p>
         <p class="preco-ano">ou R$ 299 por ano</p>
         <ul class="itens">
-          <li>Encontros mensais</li>
+          <li>Do Grau II em diante</li>
+          <li>Todas as aulas em vídeo</li>
           <li>Textos de apoio em PDF e áudio</li>
-          <li>Rodas de conversa</li>
+          <li>Rodas de conversa e debates</li>
           <li>Cartão de membro</li>
         </ul>
         <a class="btn btn-ouro" href="assinar.html">Assinar</a>

@@ -54,6 +54,7 @@
       <div>
         <label for="email">E-mail</label>
         <input id="email" name="email" type="email" autocomplete="email" required>
+        <p class="ajuda">Use o mesmo e-mail da sua conta na Ágora: é ele que libera o conteúdo para assinantes.</p>
       </div>
       <div>
         <label for="whatsapp">WhatsApp com DDD</label>
@@ -111,6 +112,11 @@
 <script>
   const form = document.getElementById("form");
   const erro = document.getElementById("erro");
+
+  // Vindo do portal, já preenche nome e e-mail da conta (o e-mail liga a assinatura à conta).
+  const params = new URLSearchParams(location.search);
+  if (params.get("email")) document.getElementById("email").value = params.get("email");
+  if (params.get("name")) document.getElementById("name").value = params.get("name");
 
   // Sem Pix Automático, o Pix é comum: um link de pagamento a cada ciclo.
   if (!window.AGORA_CONFIG.pixAutomatic) {

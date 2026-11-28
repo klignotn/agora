@@ -13,7 +13,32 @@ Site e sistema de assinatura da Ágora.
 
 As páginas são estáticas (podem ficar no GitHub Pages). Todas as chaves ficam em variáveis de ambiente do Supabase, nunca no código. O único endereço no site é o das funções, em `config.js`, que é público.
 
-## Como funciona
+## Plataforma de estudo (LMS)
+
+- `entrar.html`: entrar, criar conta (e-mail e senha), esqueci a senha.
+- `portal.html` + `js/portal.js`: cartão de selos, grau e subgrau, "Neste mês" (passo, prática, pergunta, prova), encontros, e o estudo de cada grau (palavra do selo, fios fixos de Dante e Agrippa, textos da Ágora, aulas e leituras com "marcar como lida").
+- `perfil.html` + `js/perfil.js`: cartão de membro (foto, nº, grau, padrinho, irmão de selo, núcleo, ofício), requisitos para o próximo grau, monografias (prova do grau: rascunho, envio, devolutiva), textos da Ágora, diário privado, dados pessoais, assinatura, histórico e segurança.
+- Migrações (em `supabase/migrations/`, aplicadas em 28/11/2026 pelo SQL Editor, não pela CLI):
+  - `…100000_lms.sql`: graus (com a doutrina dos selos), subgraus, perfis, conteúdo e regras de acesso.
+  - `…100100_conteudo.sql`: as 28 monografias da Ágora e as leituras de cada grau.
+  - `…100200_perfil.sql`: leituras feitas, monografias do membro, diário, fotos e requisitos.
+  - `…100300_permissoes.sql` e `…100400_correcoes_rls.sql`: permissões da API (este projeto não libera tabelas novas automaticamente; toda tabela nova precisa de `grant`).
+
+Status da monografia do membro: `rascunho` → `enviada` → `em_leitura` → `passa` ou `ainda_nao` (com `feedback`). Por enquanto o staff muda o status e escreve a devolutiva no Table Editor (`member_monographs`); o sorteio de leitores vem na fase 3.
+
+| Regra | Como funciona |
+|---|---|
+| Grau novo | Toda conta começa no Grau 0. Mudar de grau, por enquanto, é no Table Editor (`profiles.grade_level`); a senha de grau vem na fase 2. |
+| Subgraus | Avançam sozinhos: subgrau = 1 + encontros da tabela `meetings` depois da entrada no grau (máx. 4). |
+| Graus 0 e I | Grátis. Aulas com `requires_subscription = true` ficam só para assinantes. |
+| Grau II em diante | Pede assinatura ativa: `members.status = 'ativo'` com o mesmo e-mail (confirmado) da conta. |
+| PDFs dos livros | `readings.url` (ex.: Google Drive) e `readings.pdf_path` (bucket `textos`) só aparecem para assinantes. |
+| Textos da Ágora | PDF e áudio no bucket privado `textos`, abertos por link assinado de 1 hora. |
+
+Para cadastrar conteúdo, use o Table Editor do Supabase nas tabelas `readings`, `lessons`, `texts` e `debates`.
+Em `lessons.youtube_id` vai só o código do vídeo (os 11 caracteres depois de `watch?v=`).
+
+## Como funciona (assinatura)
 
 | Situação | O que acontece |
 |---|---|
