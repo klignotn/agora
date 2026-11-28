@@ -3,260 +3,239 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ágora</title>
-<meta name="description" content="Estude filosofia, religiões e esoterismo com quem gosta de ir às fontes.">
+<title>Ágora · Escola livre de filosofia, religiões e esoterismo</title>
+<meta name="description" content="Escola livre de filosofia, religiões e esoterismo: estudo com fontes, discussão em grupo e acesso aberto ao conhecimento.">
 <meta name="theme-color" content="#0D0E18">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
 <style>
-  :root {
-    --noite: #0D0E18;
-    --noite-2: #141626;
-    --ouro: #C9A45A;
-    --ouro-suave: rgba(201, 164, 90, .42);
-    --marfim: #EDE7D9;
-    --marfim-2: rgba(237, 231, 217, .66);
-    --serif: "Cormorant Garamond", Garamond, "Times New Roman", serif;
-    --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Topo: o único bloco centralizado do site */
+  .topo { padding: var(--e-7) 0 var(--e-6); text-align: center; }
+  .topo .rotulo { margin-bottom: var(--e-3); }
+  .topo h1 { font-size: var(--t-56); font-weight: 400; }
+  .topo .subtitulo { font-family: var(--serif); font-size: var(--t-28); line-height: 1.25; margin-top: var(--e-2); }
+  .topo .missao { max-width: 36rem; margin: var(--e-3) auto 0; color: var(--marfim-2); }
+  .topo .acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--e-2); margin-top: var(--e-5); }
+
+  /* O que fazemos */
+  .frentes { list-style: none; display: grid; gap: var(--e-4); }
+  @media (min-width: 640px) { .frentes { grid-template-columns: 1fr 1fr; gap: var(--e-5) var(--e-4); } }
+  .frentes .icon { color: var(--marfim-2); margin-bottom: var(--e-2); }
+  .frentes h3 { margin-bottom: var(--e-1); }
+  .frentes p { color: var(--marfim-2); max-width: 34ch; }
+
+  /* Como estudamos */
+  .metodo { display: grid; gap: var(--e-3); margin: var(--e-4) 0 var(--e-5); }
+  @media (min-width: 640px) { .metodo { grid-template-columns: repeat(3, 1fr); } }
+  .metodo dt { margin-bottom: var(--e-1); }
+  .metodo dd { color: var(--marfim-2); font-size: var(--t-14); }
+  .percurso { list-style: none; border-top: 1px solid var(--filete); }
+  .percurso li {
+    display: grid; grid-template-columns: 2.5rem 1fr; gap: 0 var(--e-2); align-items: baseline;
+    padding: var(--e-2) 0; border-bottom: 1px solid var(--filete);
+  }
+  .percurso .icon { color: var(--marfim-2); align-self: center; grid-row: span 2; }
+  .percurso .etapa { display: flex; flex-direction: column-reverse; font-family: var(--serif); font-size: var(--t-20); line-height: 1.3; }
+  .percurso .etapa span { color: var(--marfim-3); font-family: var(--sans); font-size: var(--t-14); }
+  .percurso .autores { color: var(--marfim-2); font-size: var(--t-14); }
+  @media (min-width: 800px) {
+    .percurso li { grid-template-columns: 2.5rem 18rem 1fr; }
+    .percurso .icon { grid-row: auto; }
   }
 
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-  body {
-    background: var(--noite);
-    color: var(--marfim);
-    font-family: var(--sans);
-    font-weight: 300;
-    font-size: 1rem;
-    line-height: 1.65;
-    -webkit-font-smoothing: antialiased;
-  }
-  a { color: inherit; }
+  /* Acesso */
+  .acesso { display: grid; gap: var(--e-4); }
+  @media (min-width: 800px) { .acesso { grid-template-columns: 1fr auto; align-items: end; } }
+  .preco { font-family: var(--serif); font-size: var(--t-40); line-height: 1.1; }
+  .preco + p { margin-top: var(--e-2); }
+  .preco small { display: block; margin-top: var(--e-1); font-family: var(--sans); font-size: var(--t-16); color: var(--marfim-2); }
+  .acesso .acoes { display: flex; flex-wrap: wrap; gap: var(--e-2); }
 
-  .wrap { width: 100%; max-width: 64rem; margin: 0 auto; padding: 0 1.5rem; }
-  section { padding: 6rem 0; }
-  section + section { border-top: 1px solid rgba(237, 231, 217, .06); }
+  /* Calendário */
+  .calendario li { display: grid; grid-template-columns: 4.5rem 1fr; gap: var(--e-2); align-items: baseline; }
+  .calendario .data { font-family: var(--serif); font-size: var(--t-28); line-height: 1; }
+  .calendario .data small { display: block; font-family: var(--sans); font-size: var(--t-14); color: var(--marfim-3); margin-top: .25rem; }
+  .calendario .nome { font-size: var(--t-16); font-weight: 500; }
+  .calendario .desc { color: var(--marfim-2); font-size: var(--t-14); margin-top: .25rem; }
 
-  h1, h2, h3 { font-family: var(--serif); font-weight: 500; line-height: 1.1; }
-  h2 {
-    font-size: clamp(2rem, 6vw, 2.75rem);
-    text-align: center;
-    margin-bottom: 3rem;
-  }
-  .lede { text-align: center; color: var(--marfim-2); max-width: 32rem; margin: -1.5rem auto 3rem; }
-
-  /* Botões */
-  .btn {
-    display: inline-flex; align-items: center; justify-content: center;
-    min-height: 3.25rem; padding: 0 2rem;
-    font-family: var(--sans); font-size: .95rem; font-weight: 500; letter-spacing: .02em;
-    text-decoration: none; border-radius: 999px;
-    transition: background-color .2s, color .2s, border-color .2s;
-  }
-  .btn-ouro { background: var(--ouro); color: var(--noite); border: 1px solid var(--ouro); }
-  .btn-ouro:hover { background: #d8b56c; border-color: #d8b56c; }
-  .btn-linha { color: var(--ouro); border: 1px solid var(--ouro-suave); }
-  .btn-linha:hover { border-color: var(--ouro); }
-  .btn:focus-visible { outline: 2px solid var(--marfim); outline-offset: 3px; }
-
-  /* 1. Topo */
-  .topo {
-    min-height: 100vh; min-height: 100svh;
-    display: flex; align-items: center;
-    text-align: center; padding: 5rem 0;
-  }
-  .estrela { width: 3.5rem; height: 3.5rem; color: var(--ouro); margin: 0 auto 2.5rem; display: block; opacity: .9; }
-  .topo h1 { font-size: clamp(4rem, 18vw, 7.5rem); font-weight: 400; letter-spacing: .02em; }
-  .topo p {
-    font-size: clamp(1.05rem, 3.6vw, 1.25rem);
-    color: var(--marfim-2);
-    max-width: 28rem; margin: 1.5rem auto 3rem;
-  }
-  .acoes { display: flex; flex-direction: column; gap: .875rem; max-width: 20rem; margin: 0 auto; }
-  .topo .ja-membro { font-size: .92rem; margin: 1.5rem auto 0; }
-  .ja-membro a { color: var(--ouro); }
-
-  /* 2. Como funciona */
-  .blocos { display: grid; gap: 3rem; list-style: none; }
-  .blocos li { text-align: center; max-width: 20rem; margin: 0 auto; }
-  .blocos h3 { font-size: 1.6rem; color: var(--ouro); margin-bottom: .75rem; }
-  .blocos p { color: var(--marfim-2); }
-
-  /* 3. A escada */
-  .selos {
-    list-style: none;
-    display: grid; grid-template-columns: repeat(4, 1fr);
-    gap: 2rem 1rem; max-width: 22rem; margin: 0 auto;
-  }
-  .selos li { display: flex; flex-direction: column; align-items: center; gap: .6rem; }
-  .selo {
-    width: 3.5rem; height: 3.5rem; border-radius: 50%;
-    border: 1px solid var(--ouro-suave);
-    display: grid; place-items: center;
-    color: var(--ouro); font-size: 1.5rem; line-height: 1;
-    font-family: "Segoe UI Symbol", "Noto Sans Symbols", "Apple Symbols", serif;
-  }
-  .selo svg { width: 1.5rem; height: 1.5rem; }
-  .selos span { font-size: .78rem; letter-spacing: .04em; color: var(--marfim-2); }
-
-  /* 4. Próximos encontros */
-  .encontros { list-style: none; max-width: 28rem; margin: 0 auto; }
-  .encontros li {
-    display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
-    padding: 1.1rem 0; border-bottom: 1px solid rgba(237, 231, 217, .1);
-  }
-  .encontros li:first-child { border-top: 1px solid rgba(237, 231, 217, .1); }
-  .encontros time { font-variant-numeric: tabular-nums; color: var(--marfim-2); font-size: .95rem; }
-  .encontros strong { font-family: var(--serif); font-weight: 500; font-size: 1.3rem; color: var(--marfim); }
-
-  /* 5. Assinatura */
-  .cartao {
-    max-width: 24rem; margin: 0 auto; text-align: center;
-    padding: 3rem 1.75rem; border: 1px solid var(--ouro-suave); border-radius: 4px;
-    background: var(--noite-2);
-  }
-  .cartao h2 { margin-bottom: 2rem; }
-  .preco { font-family: var(--serif); font-size: 2.5rem; font-weight: 500; color: var(--ouro); line-height: 1.1; }
-  .preco small { display: block; font-size: 1.15rem; color: var(--marfim-2); margin-top: .35rem; }
-  .preco-ano { color: var(--marfim-2); font-size: .95rem; margin-top: .5rem; }
-  .itens { list-style: none; margin: 2.25rem 0; text-align: left; display: inline-block; }
-  .itens li { padding: .35rem 0 .35rem 1.5rem; position: relative; }
-  .itens li::before {
-    content: ""; position: absolute; left: 0; top: 50%;
-    width: .5rem; height: .5rem; margin-top: -.25rem;
-    border: 1px solid var(--ouro); transform: rotate(45deg);
-  }
-  .cartao .btn { width: 100%; }
-  .nota { font-size: .82rem; color: var(--marfim-2); margin-top: 1.25rem; }
-
-  /* 6. Rodapé */
-  footer {
-    padding: 3rem 0 4rem; text-align: center;
-    font-size: .85rem; color: var(--marfim-2);
-    border-top: 1px solid rgba(237, 231, 217, .06);
-  }
-  footer a { color: var(--ouro); text-decoration: none; display: inline-block; margin-top: .5rem; }
-  footer a:hover { text-decoration: underline; }
-
-  /* Telas maiores */
-  @media (min-width: 640px) {
-    .acoes { flex-direction: row; max-width: none; justify-content: center; }
-    .selos { grid-template-columns: repeat(8, 1fr); max-width: 44rem; }
-  }
-  @media (min-width: 820px) {
-    section { padding: 8rem 0; }
-    .blocos { grid-template-columns: repeat(3, 1fr); gap: 2.5rem; }
-  }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  /* Apoio */
+  .apoio p { color: var(--marfim-2); }
 </style>
+<script src="config.js"></script>
 </head>
 <body>
+<header class="cabecalho">
+  <div class="wrap">
+    <a class="marca" href="index.html">Ágora</a>
+    <nav class="navegacao" aria-label="Seções">
+      <a class="so-largo" href="#o-que-fazemos">O que fazemos</a>
+      <a class="so-largo" href="#como-estudamos">Como estudamos</a>
+      <a class="so-largo" href="#acesso">Acesso</a>
+      <a class="so-largo" href="#calendario">Calendário</a>
+      <a class="btn btn-linha btn-pequeno" href="entrar.html">Entrar</a>
+    </nav>
+  </div>
+</header>
 
 <main>
-  <!-- 1. Topo -->
-  <header class="topo">
+  <section class="topo" aria-labelledby="t-topo">
     <div class="wrap">
-      <svg class="estrela" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
-        <path d="M32 2 L36.5 21.2 L53.2 10.8 L42.8 27.5 L62 32 L42.8 36.5 L53.2 53.2 L36.5 42.8 L32 62 L27.5 42.8 L10.8 53.2 L21.2 36.5 L2 32 L21.2 27.5 L10.8 10.8 L27.5 21.2 Z"/>
-      </svg>
-      <h1>Ágora</h1>
-      <p>Estude filosofia, religiões e esoterismo com quem gosta de ir às fontes.</p>
+      <p class="rotulo">Escola livre</p>
+      <h1 id="t-topo">Ágora</h1>
+      <p class="subtitulo">Escola livre de filosofia, religiões e esoterismo</p>
+      <p class="missao">Lemos os textos que formaram o pensamento ocidental direto nas fontes, discutimos em grupo e mantemos o conhecimento aberto: toda leitura tem referência pública e pode ser conferida por qualquer pessoa.</p>
       <div class="acoes">
-        <a class="btn btn-ouro" href="entrar.html#cadastro">Criar conta grátis</a>
-        <a class="btn btn-linha" href="https://discord.com/invite/agoraobscur" target="_blank" rel="noopener">Entrar no Discord</a>
+        <a class="btn" href="entrar.html#cadastro">Criar conta</a>
+        <a class="btn btn-linha" href="#como-estudamos">Conhecer o percurso</a>
       </div>
-      <p class="ja-membro">Já tem conta? <a href="entrar.html">Entrar</a></p>
     </div>
-  </header>
+  </section>
 
-  <!-- 2. Como funciona -->
-  <section aria-labelledby="t-como">
-    <div class="wrap">
-      <h2 id="t-como">Como funciona</h2>
-      <ul class="blocos">
+  <section class="secao" id="o-que-fazemos" aria-labelledby="t-fazemos">
+    <div class="wrap grade-editorial">
+      <div class="secao-cabeca">
+        <p class="rotulo">01</p>
+        <h2 id="t-fazemos">O que fazemos</h2>
+      </div>
+      <ul class="frentes">
         <li>
-          <h3>Um ciclo de estudo</h3>
-          <p>Oito etapas, de Platão a Agrippa, com leituras indicadas trecho por trecho.</p>
+          <svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#calendario"/></svg>
+          <h3>Ciclo de estudo</h3>
+          <p>Um percurso de oito etapas, de Platão a Agrippa, com leituras indicadas trecho por trecho.</p>
         </li>
         <li>
-          <h3>Um texto por mês</h3>
-          <p>A cada lua cheia, um novo texto de apoio em PDF e em áudio.</p>
+          <svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#texto"/></svg>
+          <h3>Textos de apoio</h3>
+          <p>A cada lua cheia, um texto escrito pela própria escola, em PDF e em áudio, que situa as leituras do mês.</p>
         </li>
         <li>
+          <svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#grupo"/></svg>
           <h3>Rodas de conversa</h3>
-          <p>Discussão em grupo todo mês, conduzida pelos próprios membros.</p>
+          <p>Encontros mensais em formato de diálogo, conduzidos pelos próprios participantes, com até doze pessoas por roda.</p>
         </li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- 3. A escada -->
-  <section aria-labelledby="t-escada">
-    <div class="wrap">
-      <h2 id="t-escada">A escada</h2>
-      <p class="lede">Oito etapas, uma para cada céu, da Lua a Saturno, até a Oitava.</p>
-      <ol class="selos">
-        <li><div class="selo" aria-hidden="true">&#x263E;&#xFE0E;</div><span>Lua</span></li>
-        <li><div class="selo" aria-hidden="true">&#x263F;&#xFE0E;</div><span>Mercúrio</span></li>
-        <li><div class="selo" aria-hidden="true">&#x2640;&#xFE0E;</div><span>Vênus</span></li>
-        <li><div class="selo" aria-hidden="true">&#x2609;&#xFE0E;</div><span>Sol</span></li>
-        <li><div class="selo" aria-hidden="true">&#x2642;&#xFE0E;</div><span>Marte</span></li>
-        <li><div class="selo" aria-hidden="true">&#x2643;&#xFE0E;</div><span>Júpiter</span></li>
-        <li><div class="selo" aria-hidden="true">&#x2644;&#xFE0E;</div><span>Saturno</span></li>
         <li>
-          <div class="selo" aria-hidden="true">
-            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3"><path d="M32 2 L36.5 21.2 L53.2 10.8 L42.8 27.5 L62 32 L42.8 36.5 L53.2 53.2 L36.5 42.8 L32 62 L27.5 42.8 L10.8 53.2 L21.2 36.5 L2 32 L21.2 27.5 L10.8 10.8 L27.5 21.2 Z"/></svg>
-          </div>
-          <span>Oitava</span>
+          <svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#aula"/></svg>
+          <h3>Aulas abertas</h3>
+          <p>Aulas em vídeo sobre os autores e os temas do percurso, algumas abertas a qualquer pessoa com conta.</p>
         </li>
-      </ol>
-    </div>
-  </section>
-
-  <!-- 4. Próximos encontros -->
-  <section aria-labelledby="t-encontros">
-    <div class="wrap">
-      <h2 id="t-encontros">Próximos encontros</h2>
-      <p class="lede">Sempre às 21h, horário de Brasília.</p>
-      <ul class="encontros">
-        <li><time datetime="2026-12-23T21:00-03:00">23/12/2026</time><strong>Porta de Prata</strong></li>
-        <li><time datetime="2027-01-22T21:00-03:00">22/01/2027</time><strong>Porta de Prata</strong></li>
-        <li><time datetime="2027-02-20T21:00-03:00">20/02/2027</time><strong>Porta de Prata</strong></li>
-        <li><time datetime="2027-03-20T21:00-03:00">20/03/2027</time><strong>Segundo Selo</strong></li>
       </ul>
     </div>
   </section>
 
-  <!-- 5. Assinatura -->
-  <section id="assinatura" aria-labelledby="t-assinatura">
-    <div class="wrap">
-      <div class="cartao">
-        <h2 id="t-assinatura">Suba a escada</h2>
-        <p class="nota" style="margin:-1rem 0 1.75rem">Os Graus 0 e I são grátis: basta criar uma conta.</p>
-        <p class="preco">R$ 29,90 <small>por mês</small></p>
-        <p class="preco-ano">ou R$ 299 por ano</p>
-        <ul class="itens">
-          <li>Do Grau II em diante</li>
-          <li>Todas as aulas em vídeo</li>
-          <li>Textos de apoio em PDF e áudio</li>
-          <li>Rodas de conversa e debates</li>
-          <li>Cartão de membro</li>
-        </ul>
-        <a class="btn btn-ouro" href="assinar.html">Assinar</a>
-        <p class="nota">Bolsa para quem não pode pagar. Cancele quando quiser.</p>
+  <section class="secao" id="como-estudamos" aria-labelledby="t-estudamos">
+    <div class="wrap grade-editorial">
+      <div class="secao-cabeca">
+        <p class="rotulo">02</p>
+        <h2 id="t-estudamos">Como estudamos</h2>
       </div>
+      <div>
+        <p class="prosa secundario">O percurso tem oito etapas, ordenadas como as esferas da cosmologia antiga, da Lua a Saturno, no esquema que aparece no <em>Sonho de Cipião</em> de Cícero e no <em>Poimandres</em>. Cada etapa dura cerca de três meses e se divide em quatro módulos mensais.</p>
+        <dl class="metodo">
+          <div><dt class="rotulo">Ritmo</dt><dd>Um módulo por mês, com um texto de apoio e uma roda de conversa.</dd></div>
+          <div><dt class="rotulo">Leitura</dt><dd>Uma leitura central para todos; leituras complementares e de aprofundamento, opcionais.</dd></div>
+          <div><dt class="rotulo">Avaliação</dt><dd>Uma monografia curta por etapa, lida e comentada por dois colegas.</dd></div>
+        </dl>
+        <ol class="percurso">
+          <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#lua"/></svg><p class="etapa">Mito e narrativa <span>Etapa 1 · Lua</span></p><p class="autores">Apuleio, Calímaco, Cícero</p></li>
+          <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#mercurio"/></svg><p class="etapa">Leitura crítica de fontes <span>Etapa 2 · Mercúrio</span></p><p class="autores">Platão, <em>Fedro</em>; Corpus Hermeticum</p></li>
+          <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#venus"/></svg><p class="etapa">Amor e amizade <span>Etapa 3 · Vênus</span></p><p class="autores">Platão, <em>Banquete</em>; Aristóteles; Eurípides</p></li>
+          <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#sol"/></svg><p class="etapa">Conhecimento de si <span>Etapa 4 · Sol</span></p><p class="autores">Versos Áureos; Platão, <em>Apologia</em> e <em>República</em></p></li>
+          <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#marte"/></svg><p class="etapa">Ética e disciplina <span>Etapa 5 · Marte</span></p><p class="autores"><em>Bhagavad Gita</em>; Epicteto</p></li>
+          <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#jupiter"/></svg><p class="etapa">Dádiva e vida em comum <span>Etapa 6 · Júpiter</span></p><p class="autores">Sêneca, Mauss, Marco Aurélio</p></li>
+          <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#saturno"/></svg><p class="etapa">Silêncio, morte e crítica <span>Etapa 7 · Saturno</span></p><p class="autores">Jâmblico; Platão, <em>Fédon</em>; Agrippa</p></li>
+          <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#oitava"/></svg><p class="etapa">Síntese <span>Oitava</span></p><p class="autores">Dante, Attar, Jung, Fernando Pessoa</p></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao" id="acesso" aria-labelledby="t-acesso">
+    <div class="wrap grade-editorial">
+      <div class="secao-cabeca">
+        <p class="rotulo">03</p>
+        <h2 id="t-acesso">Acesso</h2>
+      </div>
+      <div class="acesso">
+        <div class="prosa">
+          <p class="preco">R$ 29,90 <small>por mês, ou R$ 299 por ano</small></p>
+          <p class="secundario">A mensalidade dá acesso ao percurso completo, às aulas e aos textos de apoio. Há bolsas integrais e parciais para quem não pode pagar: basta pedir. O cancelamento é livre.</p>
+        </div>
+        <div class="acoes">
+          <a class="btn" href="assinar.html">Assinar</a>
+          <a class="btn btn-linha" href="https://discord.com/invite/agoraobscur" target="_blank" rel="noopener">Pedir bolsa</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao" id="calendario" aria-labelledby="t-calendario">
+    <div class="wrap grade-editorial">
+      <div class="secao-cabeca">
+        <p class="rotulo">04</p>
+        <h2 id="t-calendario">Calendário</h2>
+        <p>Todos os encontros às 21h, horário de Brasília.</p>
+      </div>
+      <ul class="lista-filetes calendario" id="lista-encontros">
+        <li><p class="data">23<small>dez</small></p><div><p class="nome">Porta de Prata</p><p class="desc">Lua cheia: acolhida de novos participantes e início do módulo do mês.</p></div></li>
+        <li><p class="data">22<small>jan</small></p><div><p class="nome">Porta de Prata</p><p class="desc">Lua cheia: acolhida de novos participantes e início do módulo do mês.</p></div></li>
+        <li><p class="data">20<small>fev</small></p><div><p class="nome">Porta de Prata</p><p class="desc">Lua cheia: acolhida de novos participantes e início do módulo do mês.</p></div></li>
+        <li><p class="data">20<small>mar</small></p><div><p class="nome">Segundo Selo</p><p class="desc">Início de etapa: a turma conclui a etapa atual e começa a seguinte.</p></div></li>
+      </ul>
     </div>
   </section>
 </main>
 
-<!-- 6. Rodapé -->
-<footer>
+<footer class="rodape">
   <div class="wrap">
-    <p>Ágora · criada por Iuri Piragibe (@iuripiragibe)</p>
-    <a href="https://discord.com/invite/agoraobscur" target="_blank" rel="noopener">discord.com/invite/agoraobscur</a>
+    <div class="rodape-grade">
+      <div>
+        <a class="marca" href="index.html">Ágora</a>
+        <p>Escola livre de filosofia, religiões e esoterismo. Criada por Iuri Piragibe.</p>
+      </div>
+      <div>
+        <h2>Escola</h2>
+        <ul>
+          <li><a href="#como-estudamos">Percurso</a></li>
+          <li><a href="#calendario">Calendário</a></li>
+          <li><a href="entrar.html">Entrar</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Contato</h2>
+        <ul>
+          <li><a href="https://discord.com/invite/agoraobscur" target="_blank" rel="noopener">Discord</a></li>
+          <li><a href="https://instagram.com/iuripiragibe" target="_blank" rel="noopener">Instagram @iuripiragibe</a></li>
+        </ul>
+      </div>
+      <div class="apoio">
+        <h2>Apoio</h2>
+        <p>Este espaço vai reunir as instituições parceiras e apoiadoras da Ágora. Para apoiar a escola, fale com a gente pelo Discord.</p>
+      </div>
+    </div>
+    <p class="rodape-fim">© <span id="ano">2026</span> Ágora</p>
   </div>
 </footer>
 
+<script type="module">
+  import { describeMeeting, fetchMeetings, dateParts } from "./js/agenda.js";
+  document.getElementById("ano").textContent = new Date().getFullYear();
+  // As datas vêm da tabela pública de encontros; se falhar, fica a lista escrita acima.
+  try {
+    const meetings = await fetchMeetings(4);
+    if (meetings.length) {
+      const lista = document.getElementById("lista-encontros");
+      lista.replaceChildren(...meetings.map((m) => {
+        const d = dateParts(m.date);
+        const li = document.createElement("li");
+        li.innerHTML = `<p class="data">${d.dia}<small>${d.mes}</small></p><div><p class="nome"></p><p class="desc"></p></div>`;
+        li.querySelector(".nome").textContent = m.name;
+        li.querySelector(".desc").textContent = `${d.semana[0].toUpperCase()}${d.semana.slice(1)}. ${describeMeeting(m.name)}`;
+        return li;
+      }));
+    }
+  } catch {}
+</script>
 </body>
 </html>
