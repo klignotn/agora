@@ -10,7 +10,7 @@ document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOu
 
 const DISCORD = "https://discord.com/invite/agoraobscur";
 
-let me, grades, meetings, current, rel;
+let me, grades, meetings, current, rel, reqs, reviews;
 
 // ---------- Utilidades ----------
 
@@ -52,6 +52,7 @@ function render() {
   blocos.push(el("div", { class: "inicio" },
     el("div", { class: "inicio-principal" },
       renderHere(grade, subs, sub),
+      renderToReview(),
       renderMonth(grade, sub),
       renderPair(grade),
       renderNextMeeting(),
@@ -99,7 +100,36 @@ function renderHere(grade, subs, sub) {
       }))),
       el("p", { class: "progresso-legenda" }, caption)));
   }
+  if (reqs?.next) box.append(renderRequirements());
   return box;
+}
+
+/** O que falta para o próximo grau (subida automática na data do selo). */
+function renderRequirements() {
+  const n = reqs.next;
+  const nome = n.level === 8 ? n.name : `${gradeLabel(n.level)} · ${n.name}`;
+  const quando = reqs.next_date ? ` em ${dateParts(reqs.next_date).curta}` : "";
+  return el("div", { class: "falta" },
+    el("p", { class: "falta-titulo" }, reqs.ready
+      ? `Tudo pronto para subir ao ${nome}${quando}.`
+      : `Para subir ao ${nome}${quando}:`),
+    el("ul", { class: "falta-lista" }, reqs.items.map((i) => el("li", { class: i.done ? "feito" : "" },
+      icon(i.done ? "check" : "pendente", "16"),
+      el("span", {}, i.label, el("span", { class: "falta-det" }, ` · ${i.detail}`))))),
+    el("p", { class: "ajuda" }, "A subida é automática na data do selo para quem cumpriu tudo."));
+}
+
+/** Provas atribuídas para ler (avaliadores). */
+function renderToReview() {
+  const abertas = reviews.filter((r) => !r.verdict);
+  if (!abertas.length) return null;
+  const prazo = abertas.map((r) => r.due_at).sort()[0];
+  return el("section", { class: "bloco aviso-avaliar", "aria-label": "Provas para ler" },
+    icon("ler", "24"),
+    el("div", {},
+      el("p", { class: "tarefa-verbo" }, "Avaliar"),
+      el("p", {}, `${abertas.length} ${abertas.length === 1 ? "prova espera" : "provas esperam"} a sua leitura. Prazo mais próximo: ${formatDate(prazo)}.`),
+      el("a", { class: "link link-ouro", href: "avaliar.html" }, "Ler e avaliar", icon("seta", "16"))));
 }
 
 function renderMonth(grade, sub) {
@@ -444,13 +474,18 @@ try {
   me = p.data;
   grades = g.data;
   meetings = m.data;
-  const [c, r] = await Promise.all([
+  const [c, r, q, v] = await Promise.all([
     sb.rpc("grade_content", { p_level: me.grade_level }),
     sb.rpc("my_relationships"),
+    sb.rpc("my_requirements"),
+    sb.rpc("my_reviews"),
   ]);
   if (c.error) throw c.error;
   current = c.data;
   rel = r.data ?? null;
+  reqs = q.data ?? null;
+  reviews = v.data ?? [];
+  if (me.reviewer_volunteer || reviews.length) document.getElementById("nav-avaliar").hidden = false;
   render();
   if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
 } catch (err) {

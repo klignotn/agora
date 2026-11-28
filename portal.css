@@ -162,3 +162,21 @@ dialog.largo { width: min(46rem, calc(100% - 2rem)); }
 /* Diálogo com formulário */
 .dialogo { display: grid; gap: var(--e-3); }
 .dialogo-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e-2); }
+
+/* O que falta para o próximo grau */
+.falta { margin-top: var(--e-4); max-width: 40rem; }
+.falta-titulo { font-weight: 500; margin-bottom: var(--e-1); }
+.falta-lista { list-style: none; display: grid; gap: .375rem; margin-bottom: var(--e-1); }
+.falta-lista li { display: flex; gap: var(--e-1); align-items: baseline; font-size: var(--t-14); color: var(--marfim); }
+.falta-lista li .icon { color: var(--marfim-3); transform: translateY(.15rem); }
+.falta-lista li.feito .icon { color: var(--ok); }
+.falta-lista li.feito > span { color: var(--marfim-2); }
+.falta-det { color: var(--marfim-3); }
+
+/* Aviso de provas para ler */
+.aviso-avaliar {
+  display: grid; grid-template-columns: 1.5rem 1fr; gap: var(--e-2);
+  padding: var(--e-3); border: 1px solid var(--filete-forte); border-radius: var(--raio);
+}
+.aviso-avaliar > .icon { color: var(--marfim-2); }
+.aviso-avaliar .link { padding: 0; margin-top: var(--e-1); }

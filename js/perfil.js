@@ -23,6 +23,7 @@ async function load() {
   for (const x of [p, g, r, m, j, rl]) if (x.error) throw x.error;
   if (!p.data) throw new Error("Não encontramos o seu perfil. Saia e entre de novo; se continuar, fale com a gente.");
   me = p.data; grades = g.data; reqs = r.data; monos = m.data; journal = j.data; rel = rl.data;
+  if (me.reviewer_volunteer) document.getElementById("nav-avaliar").hidden = false;
 }
 
 // ---------- Utilidades ----------
@@ -142,14 +143,14 @@ function renderRequirements() {
   }
   const n = reqs.next;
   return section("requisitos", `Rumo ao ${n.level === 8 ? n.name : `${gradeLabel(n.level)} · ${n.name}`}`,
-    el("p", { class: "ajuda" }, `O próximo grau abre no rito do selo, com a senha entregue lá. Antes dele, confira o que falta.`),
+    el("p", { class: "ajuda" }, `Na data do próximo selo${reqs.next_date ? ` (${formatDate(reqs.next_date)})` : ""}, quem cumpriu tudo sobe de grau automaticamente.`),
     el("ul", { class: "requisitos" }, reqs.items.map((i) => el("li", { class: i.done === true ? "ok-req" : i.done === null ? "info-req" : "" },
       el("span", { class: "marca-req" }, i.done === true ? icon("check", "16") : i.done === null ? icon("pendente", "16") : null),
       el("div", {}, el("div", {}, i.label, i.done === true ? el("span", { class: "sr-only" }, " (cumprido)") : null),
         i.detail && el("div", { class: "det" }, i.detail))))),
     el("p", { class: `pronto ${reqs.ready ? "ok" : "ajuda"}` }, reqs.ready
-      ? "Tudo pronto. Falta só a senha do rito."
-      : "Os itens sem marca ainda estão pendentes; o relógio indica o que acontece no rito."));
+      ? "Tudo pronto: você sobe na data do selo."
+      : "Os itens sem marca ainda estão pendentes."));
 }
 
 // ---------- Minhas monografias ----------
