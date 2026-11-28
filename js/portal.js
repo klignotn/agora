@@ -1,6 +1,6 @@
 // Portal do membro: onde estou, o que fazer este mês, próximo encontro e o estudo do grau.
 import {
-  authMessage, avatar, el, formatDate, formatDateTime, GRADE_COLUMNS, gradeLabel, icon, openFile, requireSession, sb, sealCard, toast, todayBR,
+  authMessage, avatar, el, formatDate, formatDateTime, GRADE_COLUMNS, gradeLabel, gravura, icon, openFile, requireSession, sb, sealCard, setGradeAccent, toast, todayBR,
 } from "./sb.js";
 import { dateParts, describeMeeting, HORA } from "./agenda.js";
 
@@ -30,6 +30,37 @@ function storage(fn) {
   try { return fn(window.localStorage); } catch { return null; }
 }
 
+/** Registra que a pessoa abriu o texto do mês (medida de engajamento). */
+function logOpen(textId, kind) {
+  sb.rpc("log_text_open", { p_text: textId, p_kind: kind }).then(() => {}, () => {});
+}
+
+/**
+ * Compara o grau e o subgrau de agora com os da última visita. Se avançou, devolve o aviso
+ * de conclusão (com animação discreta) e grava a posição nova.
+ */
+function renderProgressNews(grade, sub) {
+  const key = `agora:visto:${me.id}`;
+  const now = { level: me.grade_level, sub: sub?.position ?? 1 };
+  const before = storage((s) => JSON.parse(s.getItem(key) || "null"));
+  storage((s) => s.setItem(key, JSON.stringify(now)));
+  if (!before) return null;
+  const subiuGrau = now.level > before.level;
+  const novoSub = now.level === before.level && now.sub > before.sub;
+  if (!subiuGrau && !novoSub) return null;
+  justCompleted = novoSub ? before.sub : null;
+  const nome = me.grade_level === 8 ? grade.name : `${gradeLabel(me.grade_level)} · ${grade.name}`;
+  const box = el("section", { class: "concluido", role: "status" },
+    icon(subiuGrau ? GRADE_ICONS[me.grade_level] : "check", "24"),
+    el("p", {}, subiuGrau
+      ? `Você subiu para o ${nome}. As leituras, a prática e a nova dupla já estão aqui.`
+      : `Subgrau ${before.level}.${before.sub} concluído. Começa agora o ${now.level}.${now.sub} · ${sub?.name ?? ""}.`),
+    el("button", { type: "button", class: "link", "aria-label": "Fechar", onclick: () => box.remove() }, icon("fechar")));
+  return box;
+}
+let justCompleted = null;
+const GRADE_ICONS = ["oitava", "lua", "mercurio", "venus", "sol", "marte", "jupiter", "saturno", "oitava"];
+
 function lockNote(reason) {
   if (reason === "assinatura") {
     return el("p", { class: "cadeado" }, icon("cadeado", "16"), el("a", { href: assinarHref() }, "disponível com a assinatura"));
@@ -48,6 +79,8 @@ function render() {
   const blocos = [];
   const welcome = renderWelcome();
   if (welcome) blocos.push(welcome);
+  const news = renderProgressNews(grade, sub);
+  if (news) blocos.push(news);
 
   blocos.push(el("div", { class: "inicio" },
     el("div", { class: "inicio-principal" },
@@ -57,7 +90,7 @@ function render() {
       renderPair(grade),
       renderNextMeeting(),
       renderHowItWorks()),
-    el("aside", { class: "inicio-lado", "aria-label": "Cartão de selos" }, sealCard(grades, me.grade_level, 128))));
+    el("aside", { class: "inicio-lado", "aria-label": "Gravura do grau e cartão de selos" }, gravura(me.grade_level), sealCard(grades, me.grade_level, 128))));
 
   blocos.push(renderStudy());
   app.replaceChildren(...blocos);
@@ -95,7 +128,7 @@ function renderHere(grade, subs, sub) {
       : (nextSeal ? `Etapa 4 de 4 · próximo selo em ${dateParts(nextSeal.date).curta}` : "Etapa 4 de 4");
     box.append(el("div", { class: "progresso" },
       el("ol", { "aria-label": caption }, subs.map((s) => el("li", {
-        class: s.position < cur ? "feito" : s.position === cur ? "atual" : "",
+        class: s.position < cur ? `feito${s.position === justCompleted ? " recem-feito" : ""}` : s.position === cur ? "atual" : "",
         title: `${me.grade_level}.${s.position} · ${s.name}`,
       }))),
       el("p", { class: "progresso-legenda" }, caption)));
@@ -404,8 +437,8 @@ function renderText(t) {
     el("p", { class: "item-titulo" }, [t.code, t.title].filter(Boolean).join(" · ")),
     t.summary && el("p", { class: "item-det" }, t.summary),
     !t.locked && (t.pdf_path || t.audio_path) && el("div", { class: "item-acoes" },
-      t.pdf_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "textos", t.pdf_path) }, icon("arquivo", "16"), "Ler PDF"),
-      t.audio_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "textos", t.audio_path) }, icon("audio", "16"), "Ouvir áudio")),
+      t.pdf_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => { openFile(e, "textos", t.pdf_path); logOpen(t.id, "pdf"); } }, icon("arquivo", "16"), "Ler PDF"),
+      t.audio_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => { openFile(e, "textos", t.audio_path); logOpen(t.id, "audio"); } }, icon("audio", "16"), "Ouvir áudio")),
     lockNote(t.locked));
 }
 
@@ -472,6 +505,7 @@ try {
   for (const r of [p, g, m]) if (r.error) throw r.error;
   if (!p.data) throw new Error("Não encontramos o seu perfil. Saia e entre de novo; se continuar, fale com a gente.");
   me = p.data;
+  setGradeAccent(me.grade_level);
   grades = g.data;
   meetings = m.data;
   const [c, r, q, v] = await Promise.all([

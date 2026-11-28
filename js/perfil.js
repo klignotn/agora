@@ -1,7 +1,7 @@
 // Perfil do membro: cartão, requisitos do próximo grau, monografias, textos da Ágora, diário,
 // dados pessoais, assinatura, histórico e segurança.
 import {
-  authMessage, avatar, el, formatDate, GRADE_COLUMNS, gradeLabel, icon, openFile, requireSession, sb, sealCard, signedUrl, toast, TZ,
+  authMessage, avatar, el, formatDate, GRADE_COLUMNS, gradeLabel, icon, openFile, requireSession, sb, sealCard, setGradeAccent, signedUrl, toast, TZ,
 } from "./sb.js";
 
 const app = document.getElementById("app");
@@ -24,6 +24,7 @@ async function load() {
   if (!p.data) throw new Error("Não encontramos o seu perfil. Saia e entre de novo; se continuar, fale com a gente.");
   me = p.data; grades = g.data; reqs = r.data; monos = m.data; journal = j.data; rel = rl.data;
   if (me.reviewer_volunteer) document.getElementById("nav-avaliar").hidden = false;
+  setGradeAccent(me.grade_level);
 }
 
 // ---------- Utilidades ----------
@@ -120,6 +121,7 @@ document.getElementById("arquivo-foto").addEventListener("change", async (e) => 
     if (old) sb.storage.from("avatars").remove([old]);
     me.avatar_path = path;
     render();
+    toast("Foto atualizada.");
   } catch (err) {
     alert(`Não foi possível trocar a foto: ${authMessage(err)}`);
   }
@@ -171,7 +173,7 @@ function renderMonographs() {
         el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: () => openEditor(m) },
           ["rascunho", "ainda_nao"].includes(m.status) ? "Continuar" : "Ver"),
         m.file_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "monografias", m.file_path) }, "Arquivo")))))
-    : el("p", { class: "secundario" }, "Você ainda não escreveu nenhuma monografia.");
+    : el("p", { class: "vazio-proximo" }, "Você ainda não escreveu nenhuma monografia. Comece por um rascunho: ele fica só com você até ser enviado.");
 
   const proof = grade(me.grade_level).seal_proof;
   return section("monografias", "Minhas monografias",
@@ -222,6 +224,7 @@ function openEditor(m) {
         : await sb.from("member_monographs").insert({ ...row, profile_id: uid, grade_level: Number(gradeSel.value) });
       if (res.error) throw res.error;
       dlg.close();
+      toast(status === "enviada" ? "Prova enviada. Dois leitores serão sorteados." : "Rascunho salvo.");
       await refresh();
     } catch (err) {
       feedback(erro, authMessage(err));
@@ -289,8 +292,8 @@ function renderAgoraTexts() {
           t.locked === "subgrau" && el("p", { class: "cadeado" }, icon("cadeado", "16"), `abre no subgrau ${g.level}.${t.subgrade_position}`),
           t.locked === "assinatura" && el("p", { class: "cadeado" }, icon("cadeado", "16"), el("a", { href: assinarHref() }, "disponível com a assinatura")),
           !t.locked && (t.pdf_path || t.audio_path) && el("div", { class: "item-acoes" },
-            t.pdf_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "textos", t.pdf_path) }, "Ler PDF"),
-            t.audio_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "textos", t.audio_path) }, "Ouvir áudio"))))))));
+            t.pdf_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => { openFile(e, "textos", t.pdf_path); sb.rpc("log_text_open", { p_text: t.id, p_kind: "pdf" }).then(() => {}, () => {}); } }, "Ler PDF"),
+            t.audio_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => { openFile(e, "textos", t.audio_path); sb.rpc("log_text_open", { p_text: t.id, p_kind: "audio" }).then(() => {}, () => {}); } }, "Ouvir áudio"))))))));
     })
     .catch((err) => box.replaceChildren(el("p", { class: "erro" }, authMessage(err))));
   return section("textos", "Textos da Ágora",
@@ -307,6 +310,7 @@ function renderJournal() {
     if (!text.value.trim()) return;
     const { error } = await sb.from("journal_entries").insert({ body: text.value.trim(), grade_level: me.grade_level });
     if (error) return feedback(msg, authMessage(error));
+    toast("Anotação guardada.");
     await refresh();
   } },
   el("label", { for: "diario-novo", class: "sr-only" }, "Nova anotação"), text,
@@ -322,7 +326,7 @@ function renderJournal() {
         if (error) return alert(authMessage(error));
         await refresh();
       } }, "apagar"))))
-    : null;
+    : el("p", { class: "vazio-proximo diario-lista" }, "Nenhuma anotação ainda. Comece respondendo à pergunta do grau, ou anote o que a leitura de hoje despertou.");
 
   const q = grade(me.grade_level).journal_question;
   return section("diario", "Diário de estudo",

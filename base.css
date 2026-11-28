@@ -280,3 +280,22 @@ legend { font-size: var(--t-14); color: var(--marfim-2); margin-bottom: var(--e-
 .toast.saindo { opacity: 0; transform: translateY(.5rem); }
 @keyframes toast-entra { from { opacity: 0; transform: translateY(.5rem); } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; transition: none; } }
+
+/* ---------- Cor do grau (acento da área do membro) ----------
+   Cada grau usa o tom do seu metal: no cabeçalho, na barra de progresso e no selo atual.
+   --acento é para traços e superfícies (contraste ≥ 3:1); --acento-texto, para texto (≥ 4.5:1). */
+:root { --acento: var(--ouro); --acento-texto: var(--ouro); }
+[data-grau="1"] { --acento: #C7CBD6; --acento-texto: #C7CBD6; }   /* Lua · prata */
+[data-grau="2"] { --acento: #8E949E; --acento-texto: #A9AEB7; }   /* Mercúrio · mercúrio */
+[data-grau="3"] { --acento: #5E9E7A; --acento-texto: #7DB896; }   /* Vênus · cobre (verde) */
+[data-grau="4"] { --acento: #C9A45A; --acento-texto: #C9A45A; }   /* Sol · ouro */
+[data-grau="5"] { --acento: #B5483B; --acento-texto: #DA8173; }   /* Marte · ferro */
+[data-grau="6"] { --acento: #4A6FA5; --acento-texto: #8DA9D4; }   /* Júpiter · estanho */
+[data-grau="7"] { --acento: #7D8090; --acento-texto: #A3A6B4; }   /* Saturno · chumbo */
+[data-grau="8"] { --acento: #EDE7D9; --acento-texto: #EDE7D9; }   /* Oitava */
+body[data-grau] .cabecalho { border-top: 3px solid var(--acento); }
+
+/* ---------- Gravuras ---------- */
+.gravura { margin: 0; }
+.gravura img { width: 100%; height: auto; border-radius: var(--raio); border: 1px solid var(--filete); background: var(--noite-2); }
+.gravura figcaption { margin-top: var(--e-1); font-size: .75rem; line-height: 1.4; color: var(--marfim-3); }

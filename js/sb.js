@@ -75,6 +75,33 @@ export function icon(name, size = "") {
   return svg;
 }
 
+/** Gravura de cada grau (domínio público; créditos em img/gravuras/CREDITOS.md). */
+const DE_SPHAERA = "De Sphaera, c. 1470, Biblioteca Estense, Módena · domínio público";
+export const GRAVURAS = [
+  { src: "img/gravuras/flammarion.jpg", alt: "Gravura em madeira: um viajante atravessa o limite do céu e vê as engrenagens do cosmos.", credito: "Gravura de Flammarion, 1888 · domínio público" },
+  { src: "img/gravuras/lua.jpg", alt: "Miniatura colorida: a Lua num carro puxado por duas mulheres, sobre pescadores e barqueiros.", credito: `Luna, ${DE_SPHAERA}` },
+  { src: "img/gravuras/mercurio.jpg", alt: "Miniatura colorida: Mercúrio a cavalo, sobre artesãos, escribas e músicos.", credito: `Mercurius, ${DE_SPHAERA}` },
+  { src: "img/gravuras/venus.jpg", alt: "Miniatura colorida: Vênus num jardim com amantes e músicos.", credito: `Venus, ${DE_SPHAERA}` },
+  { src: "img/gravuras/sol.jpg", alt: "Miniatura colorida: o Sol no alto, sobre um rei e cenas de corte.", credito: `Sol, ${DE_SPHAERA}` },
+  { src: "img/gravuras/marte.jpg", alt: "Miniatura colorida: Marte armado a cavalo, sobre cenas de combate.", credito: `Mars, ${DE_SPHAERA}` },
+  { src: "img/gravuras/jupiter.jpg", alt: "Miniatura colorida: Júpiter a cavalo, sobre juízes, sábios e caçadores.", credito: `Iupiter, ${DE_SPHAERA}` },
+  { src: "img/gravuras/saturno.jpg", alt: "Miniatura colorida: Saturno idoso com a foice, sobre lavradores e prisioneiros.", credito: `Saturnus, ${DE_SPHAERA}` },
+  { src: "img/gravuras/cellarius.jpg", alt: "Mapa celeste antigo com as constelações desenhadas como figuras.", credito: "Planisphaerium Arateum, Andreas Cellarius, Harmonia Macrocosmica, 1660 · domínio público" },
+];
+
+/** Figura com a gravura de um grau e o crédito. */
+export function gravura(level) {
+  const g = GRAVURAS[level] ?? GRAVURAS[0];
+  return el("figure", { class: "gravura" },
+    el("img", { src: g.src, alt: g.alt, loading: "lazy", decoding: "async" }),
+    el("figcaption", {}, g.credito));
+}
+
+/** Marca o grau atual na página: as cores de acento vêm de [data-grau] no base.css. */
+export function setGradeAccent(level) {
+  document.body.dataset.grau = String(level);
+}
+
 /** Ícone de cada grau no sprite. */
 export const GRADE_ICON = ["oitava", "lua", "mercurio", "venus", "sol", "marte", "jupiter", "saturno", "oitava"];
 
@@ -115,7 +142,7 @@ export function sealCard(grades, level, size = 136) {
     const open = g.level >= 1 && level >= g.level;
     const color = g.color ?? "#EDE7D9";
     const label = `${g.level === 8 ? "Oitava" : `${g.level}º selo · ${g.sphere}`} · ${g.name}${open ? " (aberto)" : ""}`;
-    const grp = add(svg, "g", { class: "selo", tabindex: "0", role: "button", "aria-label": label });
+    const grp = add(svg, "g", { class: `selo${g.level === level ? " selo-atual" : ""}`, tabindex: "0", role: "button", "aria-label": label });
     add(grp, "circle", {
       cx, cy, r, fill: open ? color : "transparent",
       stroke: open ? (light(color) ? color : "rgba(237,231,217,.55)") : "rgba(237,231,217,.3)",

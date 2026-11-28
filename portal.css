@@ -180,3 +180,32 @@ dialog.largo { width: min(46rem, calc(100% - 2rem)); }
 }
 .aviso-avaliar > .icon { color: var(--marfim-2); }
 .aviso-avaliar .link { padding: 0; margin-top: var(--e-1); }
+
+/* Acento do grau */
+.aqui .rotulo { color: var(--acento-texto); }
+.progresso li.atual { background: var(--acento); }
+.etapa-atual .etapa-num { color: var(--acento-texto); }
+.selos .selo-atual > circle { stroke: var(--acento); stroke-width: 2.5; }
+.inicio-lado { display: grid; gap: var(--e-4); align-content: start; }
+.inicio-lado .gravura { max-width: 13rem; margin: 0 auto; }
+@media (max-width: 959px) {
+  .inicio-lado { grid-template-columns: minmax(0, 9rem) 1fr; align-items: center; gap: var(--e-3); }
+  .inicio-lado .gravura { margin: 0; }
+}
+
+/* Subgrau concluído: aviso com animação discreta */
+.concluido {
+  display: flex; gap: var(--e-2); align-items: center; margin-bottom: var(--e-4);
+  padding: var(--e-2) var(--e-3); border: 1px solid var(--acento); border-radius: var(--raio);
+  animation: concluido-entra .6s ease-out;
+}
+.concluido .icon { color: var(--acento-texto); animation: concluido-brilho 1.6s ease-out; }
+.concluido p { flex: 1; }
+.concluido .link { padding: 0; }
+@keyframes concluido-entra { from { opacity: 0; transform: translateY(-.5rem); } }
+@keyframes concluido-brilho { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
+.progresso li.recem-feito { animation: barra-enche 1.2s ease-out; transform-origin: left; }
+@keyframes barra-enche { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .concluido, .concluido .icon, .progresso li.recem-feito { animation: none; }
+}
