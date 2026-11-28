@@ -1,155 +1,216 @@
-// Portal do membro: grau atual, subgraus, encontros, aulas, textos e leituras.
+// Portal do membro: onde estou, o que fazer este mês, próximo encontro e o estudo do grau.
 import {
-  authMessage, el, formatDate, formatDateTime, GRADE_COLUMNS, gradeLabel, openFile, requireSession, sb, sealCard, todayBR,
+  authMessage, el, formatDate, formatDateTime, GRADE_COLUMNS, gradeLabel, icon, openFile, requireSession, sb, sealCard, todayBR,
 } from "./sb.js";
+import { dateParts, describeMeeting, HORA } from "./agenda.js";
 
 const app = document.getElementById("app");
 await requireSession();
-
 document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOut());
 
-// ---------- Carga inicial ----------
+const DISCORD = "https://discord.com/invite/agoraobscur";
 
 let me, grades, meetings, current;
-try {
-  const today = todayBR();
-  const [p, g, m] = await Promise.all([
-    sb.rpc("my_profile"),
-    sb.from("grades").select(GRADE_COLUMNS).order("level"),
-    sb.from("meetings").select("date, name").gte("date", today).order("date").limit(8),
-  ]);
-  for (const r of [p, g, m]) if (r.error) throw r.error;
-  if (!p.data) throw new Error("Não encontramos o seu perfil. Saia e entre de novo; se continuar, fale com a gente.");
-  me = p.data;
-  grades = g.data;
-  meetings = m.data;
 
-  const c = await sb.rpc("grade_content", { p_level: me.grade_level });
-  if (c.error) throw c.error;
-  current = c.data;
-  render();
-} catch (err) {
-  app.replaceChildren(el("p", { class: "carregando erro" }, authMessage(err)));
-} finally {
-  app.removeAttribute("aria-busy");
+// ---------- Utilidades ----------
+
+function assinarHref() {
+  return `assinar.html?${new URLSearchParams({ email: me.email ?? "", name: me.name ?? "" })}`;
+}
+
+const futureMeetings = () => meetings.filter((m) => m.date > todayBR());
+
+/** "qua., 23 de dezembro" */
+function longDate(iso) {
+  return new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short", day: "numeric", month: "long" })
+    .format(new Date(`${iso}T12:00:00-03:00`));
+}
+
+function storage(fn) {
+  try { return fn(window.localStorage); } catch { return null; }
+}
+
+function lockNote(reason) {
+  if (reason === "assinatura") {
+    return el("p", { class: "cadeado" }, icon("cadeado", "16"), el("a", { href: assinarHref() }, "disponível com a assinatura"));
+  }
+  if (reason === "subgrau") return el("p", { class: "cadeado" }, icon("cadeado", "16"), "abre com o subgrau");
+  return null;
 }
 
 // ---------- Tela ----------
-
-function assinarHref() {
-  const q = new URLSearchParams({ email: me.email ?? "", name: me.name ?? "" });
-  return `assinar.html?${q}`;
-}
 
 function render() {
   const grade = current.grade;
   const subs = current.subgrades;
   const sub = subs.find((s) => s.position === current.subgrade);
-  const gradeName = me.grade_level === 8 ? grade.name : `${gradeLabel(me.grade_level)} · ${grade.name}`;
 
-  const heroi = el("section", { class: "heroi" },
-    el("div", { class: "cartao-selos" }, sealCard(grades, me.grade_level)),
-    el("p", { class: "ola" }, `Olá, ${me.nickname || (me.name || "").split(" ")[0] || "membro"}. Você está no`),
-    el("h1", {}, gradeName),
-    el("p", { class: "sentido" }, [grade.meaning, grade.sphere].filter(Boolean).join(" · ")),
-    sub && el("p", { class: "subgrau" },
-      `Subgrau ${me.grade_level}.${sub.position} · `, el("b", {}, sub.name), ` (${sub.meaning})`),
-  );
+  const blocos = [];
+  const welcome = renderWelcome();
+  if (welcome) blocos.push(welcome);
 
-  const blocos = [heroi];
+  blocos.push(el("div", { class: "inicio" },
+    el("div", { class: "inicio-principal" },
+      renderHere(grade, subs, sub),
+      renderMonth(grade, sub),
+      renderNextMeeting(),
+      renderHowItWorks()),
+    el("aside", { class: "inicio-lado", "aria-label": "Cartão de selos" }, sealCard(grades, me.grade_level, 128))));
 
-  if (!me.subscribed) {
-    const texto = me.grade_level >= 2
-      ? [el("strong", {}, "Sua assinatura não está ativa. "),
-        `O conteúdo do ${gradeLabel(me.grade_level)} fica bloqueado até ela voltar. Se você já assina, confira se a conta usa o mesmo e-mail da assinatura.`]
-      : [el("strong", {}, "Os Graus 0 e I são grátis. "),
-        "A assinatura libera todas as aulas, os PDFs das leituras e, do Grau II em diante, a escada inteira. Se você já assina, use na conta o mesmo e-mail da assinatura."];
-    blocos.push(el("div", { class: "aviso" },
-      el("p", {}, texto),
-      el("a", { class: "btn btn-pequeno", href: assinarHref() }, "Assinar")));
-  }
-
-  // Neste mês: prática, passo do subgrau, pergunta do diário e a prova do próximo selo.
-  const mes = [
-    sub?.practice_step && ["Passo desta lua", sub.practice_step],
-    grade.practice && ["Prática do grau", grade.practice],
-    grade.journal_question && ["Pergunta para o diário", grade.journal_question],
-    grade.seal_proof && ["Prova do próximo selo", grade.seal_proof],
-  ].filter(Boolean);
-  if (mes.length) {
-    blocos.push(el("section", { class: "bloco", "aria-labelledby": "t-mes" },
-      el("h2", { id: "t-mes" }, "Neste mês"),
-      el("dl", { class: "mes" }, mes.map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v)))),
-      el("p", { class: "ajuda", style: "margin-top:.75rem" },
-        el("a", { href: "perfil.html#diario" }, "Abrir o diário"), " · ",
-        el("a", { href: "perfil.html#requisitos" }, "Ver o que falta para o próximo grau"))));
-  }
-
-  blocos.push(renderEncontros());
-
-  const conteudo = el("section", { class: "bloco", "aria-labelledby": "t-estudo" },
-    el("h2", { id: "t-estudo" }, "Estudo"));
-  if (me.grade_level > 0) {
-    const nav = el("div", { class: "graus", role: "group", "aria-label": "Escolha o grau" });
-    for (let l = 0; l <= me.grade_level; l++) {
-      nav.append(el("button", {
-        type: "button", "data-level": l, "aria-pressed": l === me.grade_level ? "true" : "false",
-        onclick: () => openGrade(l, nav, area),
-      }, gradeLabel(l)));
-    }
-    conteudo.append(nav);
-  }
-  const area = el("div", {});
-  area.append(renderGrade(current, true));
-  conteudo.append(area);
-  blocos.push(conteudo);
-
+  blocos.push(renderStudy());
   app.replaceChildren(...blocos);
 }
 
-async function openGrade(level, nav, area) {
-  for (const b of nav.querySelectorAll("button")) b.setAttribute("aria-pressed", String(Number(b.dataset.level) === level));
+function renderWelcome() {
+  const key = `agora:boas-vindas:${me.id}`;
+  if (storage((s) => s.getItem(key))) return null;
+  const box = el("section", { class: "boas-vindas", "aria-label": "Boas-vindas" },
+    el("div", {},
+      el("p", { class: "boas-vindas-titulo" }, "Boas-vindas à Ágora."),
+      el("p", {}, "Em “Este mês” estão a leitura, a prática e a pergunta do momento; os encontros são sempre às 21h, horário de Brasília."),
+      el("p", {}, "Se tiver dúvida sobre graus, selos ou a prova, abra “Como funciona”.")),
+    el("button", {
+      type: "button", class: "link", "aria-label": "Fechar as boas-vindas",
+      onclick: () => { storage((s) => s.setItem(key, "1")); box.remove(); },
+    }, icon("fechar"), el("span", { class: "sr-only" }, "Fechar")));
+  return box;
+}
+
+function renderHere(grade, subs, sub) {
+  const name = me.grade_level === 8 ? grade.name : `${gradeLabel(me.grade_level)} · ${grade.name}`;
+  const box = el("section", { class: "aqui", "aria-labelledby": "t-aqui" },
+    el("p", { class: "rotulo" }, "Você está aqui"),
+    el("h1", { id: "t-aqui" }, name),
+    sub && el("p", { class: "aqui-subgrau" }, `Subgrau ${me.grade_level}.${sub.position} · ${sub.name}, ${sub.meaning.toLowerCase()}`),
+    grade.description && el("p", { class: "aqui-objetivo prosa" }, grade.description));
+
+  if (subs.length) {
+    const cur = current.subgrade ?? 1;
+    const next = futureMeetings()[0];
+    const nextSeal = futureMeetings().find((m) => /selo|oitava/i.test(m.name));
+    const caption = cur < 4
+      ? (next ? `Etapa ${cur} de 4 · próxima etapa em ${dateParts(next.date).curta}` : `Etapa ${cur} de 4`)
+      : (nextSeal ? `Etapa 4 de 4 · próximo selo em ${dateParts(nextSeal.date).curta}` : "Etapa 4 de 4");
+    box.append(el("div", { class: "progresso" },
+      el("ol", { "aria-label": caption }, subs.map((s) => el("li", {
+        class: s.position < cur ? "feito" : s.position === cur ? "atual" : "",
+        title: `${me.grade_level}.${s.position} · ${s.name}`,
+      }))),
+      el("p", { class: "progresso-legenda" }, caption)));
+  }
+  return box;
+}
+
+function renderMonth(grade, sub) {
+  const inSub = (x) => (sub ? x.subgrade_position === sub.position : true);
+  const text = current.texts.find((t) => inSub(t));
+  const centrals = current.readings.filter((r) => inSub(r) && r.layer === "central");
+  const central = centrals.find((r) => !r.read) ?? centrals[0];
+  const anchor = sub ? `#sub-${me.grade_level}-${sub.position}` : "#estudo";
+
+  const ler = [text && [text.code, text.title].filter(Boolean).join(" · "),
+    central && `Leitura central: ${[central.author, central.title, central.excerpt].filter(Boolean).join(", ")}`].filter(Boolean);
+  const practice = sub?.practice_step || grade.practice;
+  const debate = current.debates.find((d) => !d.locked);
+
+  const items = [
+    ler.length && { icon: "ler", verb: "Ler", text: ler, link: { href: anchor, label: "Ver as leituras", open: anchor } },
+    practice && { icon: "praticar", verb: "Praticar", text: practice, link: grade.practice ? { href: "#pratica", label: "Ver a prática do grau" } : null },
+    grade.journal_question && { icon: "escrever", verb: "Escrever", text: grade.journal_question, link: { href: "perfil.html#diario", label: "Abrir o diário" } },
+    debate
+      ? { icon: "conversar", verb: "Conversar", text: `${debate.title}, ${formatDateTime(debate.starts_at)}`, link: debate.link ? { href: debate.link, label: "Entrar na sala", ext: true } : null }
+      : { icon: "conversar", verb: "Conversar", text: "A roda do mês acontece na semana seguinte à lua cheia.", link: { href: DISCORD, label: "Combinar no Discord", ext: true } },
+  ].filter(Boolean).slice(0, 4);
+
+  return el("section", { class: "bloco", "aria-labelledby": "t-mes" },
+    el("h2", { id: "t-mes" }, "Este mês"),
+    el("ul", { class: "tarefas" }, items.map((i) => el("li", {},
+      icon(i.icon, "24"),
+      el("div", {},
+        el("p", { class: "tarefa-verbo" }, i.verb),
+        [i.text].flat().map((t) => el("p", { class: "tarefa-texto" }, t)),
+        i.link && el("a", {
+          class: "link link-ouro", href: i.link.href,
+          target: i.link.ext ? "_blank" : null, rel: i.link.ext ? "noopener" : null,
+          onclick: i.link.open ? () => { const d = document.querySelector(i.link.open); if (d) d.open = true; } : null,
+        }, i.link.label, icon(i.link.ext ? "seta-fora" : "seta", "16")))))));
+}
+
+function renderNextMeeting() {
+  const [next, ...rest] = meetings;
+  if (!next) {
+    return el("section", { class: "bloco", "aria-labelledby": "t-encontro" },
+      el("h2", { id: "t-encontro" }, "Próximo encontro"),
+      el("p", { class: "secundario" }, "As próximas datas ainda não foram marcadas."));
+  }
+  return el("section", { class: "bloco encontro", "aria-labelledby": "t-encontro" },
+    el("h2", { id: "t-encontro" }, "Próximo encontro"),
+    el("p", { class: "encontro-data" }, longDate(next.date)),
+    el("p", { class: "encontro-hora" }, `${HORA}, horário de Brasília · ${next.name}`),
+    el("p", { class: "secundario prosa" }, describeMeeting(next.name)),
+    rest.length > 0 && el("details", { class: "recolhivel" },
+      el("summary", {}, "Ver as próximas datas", icon("abrir", "16")),
+      el("ul", { class: "lista-filetes datas" }, rest.slice(0, 5).map((m) => el("li", {},
+        el("span", { class: "numero" }, formatDate(m.date)), el("span", {}, m.name))))));
+}
+
+function renderHowItWorks() {
+  const qa = [
+    ["O que é um grau?", "Uma etapa do percurso, com cerca de três meses de leituras, uma prática e uma roda por mês. São sete graus, da Lua a Saturno, e a Oitava."],
+    ["O que é um subgrau?", "Cada grau tem quatro subgraus, um por lua cheia. A cada lua cheia abre o subgrau seguinte, com um novo texto e uma nova leitura central."],
+    ["O que é um selo?", "O encontro que marca a passagem de um grau para o seguinte, nos solstícios e equinócios. Nele, quem cumpriu os requisitos recebe a senha do novo grau."],
+    ["Como se sobe de grau?", "Você entrega a prova do grau, uma monografia curta. Dois membros sorteados leem e respondem “passa” ou “ainda não”, com perguntas. Com “passa”, você sobe no selo seguinte; com “ainda não”, tenta de novo no próximo, sem punição."],
+    ["O que são as três camadas de leitura?", "A leitura central é para todos e é a base da roda. A complementar amplia o tema; o aprofundamento traz um texto mais difícil ou acadêmico. Essas duas são opcionais."],
+  ];
+  return el("section", { class: "bloco", "aria-label": "Como funciona" },
+    el("details", { class: "recolhivel como-funciona" },
+      el("summary", {}, el("span", { class: "como-titulo" }, "Como funciona"), icon("abrir", "16")),
+      el("dl", {}, qa.map(([q, a]) => el("div", {}, el("dt", {}, q), el("dd", {}, a))))));
+}
+
+// ---------- Estudo do grau ----------
+
+function renderStudy() {
+  const section = el("section", { class: "bloco estudo", id: "estudo", "aria-labelledby": "t-estudo" },
+    el("h2", { id: "t-estudo" }, "Estudo do grau"));
+  const area = el("div", {});
+  if (me.grade_level > 0) {
+    const tabs = el("div", { class: "abas", role: "group", "aria-label": "Escolha o grau" });
+    for (let l = 0; l <= me.grade_level; l++) {
+      tabs.append(el("button", {
+        type: "button", "data-level": l, "aria-pressed": String(l === me.grade_level),
+        onclick: () => openGrade(l, tabs, area),
+      }, gradeLabel(l)));
+    }
+    section.append(tabs);
+  }
+  area.append(renderGrade(current, true));
+  section.append(area);
+  return section;
+}
+
+async function openGrade(level, tabs, area) {
+  for (const b of tabs.querySelectorAll("button")) b.setAttribute("aria-pressed", String(Number(b.dataset.level) === level));
   if (level === me.grade_level) return area.replaceChildren(renderGrade(current, true));
-  area.replaceChildren(el("p", { class: "vazio" }, "Carregando…"));
+  area.replaceChildren(el("p", { class: "secundario" }, "Carregando…"));
   const { data, error } = await sb.rpc("grade_content", { p_level: level });
   area.replaceChildren(error ? el("p", { class: "erro" }, authMessage(error)) : renderGrade(data, false));
 }
 
-function renderEncontros() {
-  const itens = [
-    ...meetings.map((m) => ({ at: `${m.date}T21:00:00-03:00`, title: m.name, meta: "Sempre às 21h, horário de Brasília" })),
-    ...current.debates.map((d) => ({
-      at: d.starts_at, title: d.title,
-      meta: d.locked === "assinatura" ? "Para assinantes" : [d.location, d.description].filter(Boolean).join(" · "),
-      link: d.link,
-    })),
-  ].sort((a, b) => new Date(a.at) - new Date(b.at)).slice(0, 6);
-
-  return el("section", { class: "bloco", "aria-labelledby": "t-encontros" },
-    el("h2", { id: "t-encontros" }, "Próximos encontros"),
-    itens.length
-      ? el("ul", { class: "lista" }, itens.map((i) => el("li", {},
-        el("div", {}, el("strong", {}, i.title), i.meta && el("span", { class: "meta" }, i.meta)),
-        el("div", { style: "text-align:right" },
-          el("time", { datetime: i.at }, formatDateTime(i.at)),
-          i.link && el("div", {}, el("a", { href: i.link, target: "_blank", rel: "noopener", class: "ajuda" }, "Entrar na sala"))))))
-      : el("p", { class: "vazio" }, "As próximas datas ainda não foram marcadas."));
-}
-
-// ---------- Conteúdo de um grau ----------
-
 function renderGrade(data, isCurrent) {
   const box = el("div", {});
-  if (data.grade.description) box.append(el("p", { class: "ajuda", style: "margin-bottom:1.25rem" }, data.grade.description));
   const g = data.grade;
   const sobre = [
     g.word && ["Palavra do selo", `${g.word} (${g.word_meaning})`],
-    g.vice && ["Devolve ao atravessar", g.vice],
     g.office && ["O grau abre", g.office],
+    g.practice && ["Prática do grau", g.practice, "pratica"],
     g.dante && ["Fio fixo · Dante", g.dante],
     g.agrippa && ["Fio fixo · Agrippa, Filosofia Oculta", g.agrippa],
   ].filter(Boolean);
-  if (sobre.length) box.append(el("dl", { class: "mes sobre-grau" }, sobre.map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v)))));
+  if (sobre.length) {
+    box.append(el("dl", { class: "sobre-grau" }, sobre.map(([k, v, id]) =>
+      el("div", { id: isCurrent ? id : null }, el("dt", { class: "rotulo" }, k), el("dd", {}, v)))));
+  }
 
   const groups = new Map(); // subgrau (ou 0 = grau todo) → itens
   const add = (kind, item) => {
@@ -161,103 +222,90 @@ function renderGrade(data, isCurrent) {
   for (const l of data.lessons) add("lessons", l);
   for (const r of data.readings) add("readings", r);
 
-  const nothing = !data.texts.length && !data.lessons.length && !data.readings.length;
-
   if (groups.has(0)) box.append(renderGroupBody(groups.get(0)));
 
   if (data.subgrades.length) {
-    // Próximas luas cheias: cada uma abre o subgrau seguinte.
-    const today = todayBR();
-    const future = meetings.filter((m) => m.date > today);
+    const future = futureMeetings();
+    const list = el("div", { class: "etapas" });
     for (const s of data.subgrades) {
       const cur = data.subgrade ?? 4;
-      const state = !isCurrent || s.position < cur ? "concluído" : s.position === cur ? "atual" : "fechado";
+      const state = !isCurrent || s.position < cur ? "concluido" : s.position === cur ? "atual" : "fechado";
       const opensAt = state === "fechado" ? future[s.position - cur - 1]?.date : null;
       const items = groups.get(s.position);
-      const det = el("details", { class: `etapa${state === "fechado" ? " fechada" : ""}`, open: state === "atual" },
-        el("summary", {},
-          el("span", { class: "num" }, `${data.grade.level}.${s.position}`),
-          el("span", { class: "nome" }, s.name),
-          el("span", { class: "tradu" }, s.meaning),
-          el("span", { class: `estado${state === "atual" ? " atual" : ""}` },
-            state === "fechado" ? (opensAt ? `abre em ${formatDate(opensAt)}` : "abre numa próxima lua") : state)),
-        el("div", { class: "etapa-corpo" },
-          items ? renderGroupBody(items) : el("p", { class: "vazio" }, state === "fechado"
-            ? "O conteúdo deste subgrau aparece aqui quando ele abrir."
-            : "Conteúdo em preparação.")));
-      box.append(det);
+      list.append(el("details", {
+        class: `etapa etapa-${state}`, id: `sub-${g.level}-${s.position}`, open: state === "atual",
+      },
+      el("summary", {},
+        el("span", { class: "etapa-num numero" }, `${g.level}.${s.position}`),
+        el("span", { class: "etapa-nome" }, s.name, el("span", { class: "etapa-sentido" }, s.meaning)),
+        el("span", { class: "etapa-estado" },
+          state === "atual" ? el("span", { class: "tag tag-ouro" }, "atual")
+            : state === "concluido" ? "concluído"
+              : (opensAt ? `abre em ${dateParts(opensAt).curta}` : "abre numa próxima lua")),
+        icon("abrir", "16")),
+      el("div", { class: "etapa-corpo" },
+        items ? renderGroupBody(items) : el("p", { class: "secundario" }, state === "fechado"
+          ? "O conteúdo deste subgrau aparece aqui quando ele abrir."
+          : "Conteúdo em preparação."))));
     }
-  } else if (nothing) {
-    box.append(el("p", { class: "vazio" }, "O conteúdo deste grau está em preparação."));
+    box.append(list);
+  } else if (!data.texts.length && !data.lessons.length && !data.readings.length) {
+    box.append(el("p", { class: "secundario" }, "O conteúdo deste grau está em preparação."));
   }
   return box;
 }
 
 function renderGroupBody(g) {
   const parts = [];
-  if (g.texts.length) parts.push(el("div", {}, el("h3", {}, "Textos da Ágora"), el("ul", { class: "itens" }, g.texts.map(renderText))));
-  if (g.lessons.length) parts.push(el("div", {}, el("h3", {}, "Aulas"), el("ul", { class: "itens" }, g.lessons.map(renderLesson))));
+  if (g.texts.length) parts.push(el("div", {}, el("h3", { class: "rotulo" }, "Textos da Ágora"), el("ul", { class: "itens" }, g.texts.map(renderText))));
+  if (g.lessons.length) parts.push(el("div", {}, el("h3", { class: "rotulo" }, "Aulas"), el("ul", { class: "itens" }, g.lessons.map(renderLesson))));
   if (g.readings.length) {
-    const layers = [["central", "Leitura central"], ["complementar", "Complementar"], ["aprofundamento", "Aprofundamento (opcional)"]];
-    const wrap = el("div", {}, el("h3", {}, "Leituras"));
+    const layers = [["central", "Leitura central"], ["complementar", "Complementar, opcional"], ["aprofundamento", "Aprofundamento, opcional"]];
+    const wrap = el("div", {});
     for (const [key, label] of layers) {
       const rs = g.readings.filter((r) => r.layer === key);
       if (!rs.length) continue;
-      wrap.append(el("p", { class: "camada" }, label), el("ul", { class: "itens" }, rs.map(renderReading)));
+      wrap.append(el("h3", { class: "rotulo" }, label), el("ul", { class: "itens" }, rs.map(renderReading)));
     }
     parts.push(wrap);
   }
-  const box = el("div", { class: "etapa-corpo", style: "padding:0" });
-  box.append(...parts);
-  return box;
-}
-
-function lockNote(reason) {
-  if (reason === "assinatura") {
-    return el("p", { class: "cadeado" }, "🔒 Para assinantes ·", el("a", { href: assinarHref() }, "assinar"));
-  }
-  if (reason === "subgrau") return el("p", { class: "cadeado" }, "🔒 Libera quando o subgrau abrir");
-  return null;
+  return el("div", { class: "grupo" }, parts);
 }
 
 function renderText(t) {
-  const li = el("li", { class: `item${t.locked ? " bloqueado" : ""}` },
-    el("div", { class: "titulo" }, [t.code, t.title].filter(Boolean).join(" · ")),
-    t.summary && el("p", { class: "det" }, t.summary),
+  return el("li", { class: `item${t.locked ? " bloqueado" : ""}` },
+    el("p", { class: "item-titulo" }, [t.code, t.title].filter(Boolean).join(" · ")),
+    t.summary && el("p", { class: "item-det" }, t.summary),
+    !t.locked && (t.pdf_path || t.audio_path) && el("div", { class: "item-acoes" },
+      t.pdf_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "textos", t.pdf_path) }, icon("arquivo", "16"), "Ler PDF"),
+      t.audio_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "textos", t.audio_path) }, icon("audio", "16"), "Ouvir áudio")),
     lockNote(t.locked));
-  if (!t.locked && (t.pdf_path || t.audio_path)) {
-    li.append(el("div", { class: "acoes" },
-      t.pdf_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "textos", t.pdf_path) }, "Ler PDF"),
-      t.audio_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "textos", t.audio_path) }, "Ouvir áudio")));
-  }
-  return li;
 }
 
 function renderLesson(l) {
   const li = el("li", { class: `item${l.locked ? " bloqueado" : ""}` },
-    el("div", { class: "titulo" }, l.title),
-    (l.description || l.duration_min) && el("p", { class: "det" },
+    el("p", { class: "item-titulo" }, l.title),
+    (l.description || l.duration_min) && el("p", { class: "item-det" },
       [l.description, l.duration_min ? `${l.duration_min} min` : null].filter(Boolean).join(" · ")),
     lockNote(l.locked));
   if (!l.locked && l.youtube_id) {
     const box = el("div", { class: "video" });
-    const play = el("button", {
+    box.append(el("button", {
       type: "button", "aria-label": `Assistir: ${l.title}`,
-      style: `background-image:url(https://i.ytimg.com/vi/${l.youtube_id}/hqdefault.jpg)`,
       onclick: () => box.replaceChildren(el("iframe", {
         src: `https://www.youtube-nocookie.com/embed/${l.youtube_id}?autoplay=1&rel=0&modestbranding=1`,
         title: l.title, allow: "autoplay; encrypted-media; picture-in-picture; fullscreen", allowfullscreen: true,
       })),
-    });
-    box.append(play);
+    }, el("img", { src: `https://i.ytimg.com/vi/${l.youtube_id}/hqdefault.jpg`, alt: "", loading: "lazy" }), icon("video", "32")));
     li.append(box);
   }
   return li;
 }
 
 function readToggle(r) {
+  const paint = () => button.replaceChildren(...(r.read ? [icon("check", "16"), "Lida"] : ["Marcar como lida"]));
   const button = el("button", {
-    type: "button", class: `btn btn-pequeno ${r.read ? "" : "btn-linha"}`, "aria-pressed": String(Boolean(r.read)),
+    type: "button", class: "btn btn-linha btn-pequeno lida", "aria-pressed": String(Boolean(r.read)),
     onclick: async () => {
       button.disabled = true;
       const { error } = r.read
@@ -266,23 +314,46 @@ function readToggle(r) {
       button.disabled = false;
       if (error) return alert(authMessage(error));
       r.read = !r.read;
-      button.className = `btn btn-pequeno ${r.read ? "" : "btn-linha"}`;
       button.setAttribute("aria-pressed", String(r.read));
-      button.textContent = r.read ? "✓ Lida" : "Marcar como lida";
+      paint();
     },
-  }, r.read ? "✓ Lida" : "Marcar como lida");
+  });
+  paint();
   return button;
 }
 
 function renderReading(r) {
   return el("li", { class: `item${r.locked ? " bloqueado" : ""}` },
-    el("div", { class: "titulo" }, el("span", { class: "autor" }, r.author), " · ", r.title),
-    r.excerpt && el("p", { class: "det" }, r.excerpt),
-    r.note && el("p", { class: "det" }, r.note),
-    r.locked !== "subgrau" && el("div", { class: "acoes" },
-      !r.locked && r.pdf_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "textos", r.pdf_path) }, "Abrir PDF"),
-      !r.locked && r.url && el("a", { class: "btn btn-linha btn-pequeno", href: r.url, target: "_blank", rel: "noopener" }, r.pdf_path ? "Link" : "Abrir PDF"),
+    el("p", { class: "item-titulo" }, el("span", { class: "item-autor" }, r.author), " · ", el("cite", {}, r.title)),
+    [r.excerpt, r.note].some(Boolean) && el("p", { class: "item-det" }, [r.excerpt, r.note].filter(Boolean).join(" · ")),
+    r.locked !== "subgrau" && el("div", { class: "item-acoes" },
+      !r.locked && r.pdf_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "textos", r.pdf_path) }, icon("arquivo", "16"), "Abrir PDF"),
+      !r.locked && r.url && el("a", { class: "btn btn-linha btn-pequeno", href: r.url, target: "_blank", rel: "noopener" }, icon("seta-fora", "16"), r.pdf_path ? "Link" : "Abrir PDF"),
       readToggle(r)),
-    !r.locked && r.file_locked && el("p", { class: "cadeado" }, "🔒 PDF para assinantes ·", el("a", { href: assinarHref() }, "assinar")),
+    !r.locked && r.file_locked && lockNote("assinatura"),
     lockNote(r.locked));
+}
+
+// ---------- Início (no fim do arquivo, depois de todas as declarações) ----------
+
+try {
+  const [p, g, m] = await Promise.all([
+    sb.rpc("my_profile"),
+    sb.from("grades").select(GRADE_COLUMNS).order("level"),
+    sb.from("meetings").select("date, name").gte("date", todayBR()).order("date").limit(8),
+  ]);
+  for (const r of [p, g, m]) if (r.error) throw r.error;
+  if (!p.data) throw new Error("Não encontramos o seu perfil. Saia e entre de novo; se continuar, fale com a gente.");
+  me = p.data;
+  grades = g.data;
+  meetings = m.data;
+  const c = await sb.rpc("grade_content", { p_level: me.grade_level });
+  if (c.error) throw c.error;
+  current = c.data;
+  render();
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+} catch (err) {
+  app.replaceChildren(el("p", { class: "carregando erro" }, authMessage(err)));
+} finally {
+  app.removeAttribute("aria-busy");
 }
