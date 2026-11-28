@@ -129,12 +129,15 @@ Deno.serve(async (req) => {
 
     const description = `Ágora ${input.plan}`;
 
-    if (input.method === "cartao") {
-      // Assinatura no cartão sem dados do cartão: a pessoa paga a primeira fatura
-      // na página do Asaas e o cartão fica salvo para as próximas cobranças.
+    const pixAutomatic = Deno.env.get("PIX_AUTOMATIC_ENABLED") === "true";
+
+    if (input.method === "cartao" || !pixAutomatic) {
+      // Assinatura sem dados de pagamento: a pessoa paga a primeira fatura na página do Asaas.
+      // Cartão: o cartão fica salvo para as próximas cobranças.
+      // Pix comum: a cada ciclo o Asaas gera uma nova cobrança Pix e envia o link por e-mail.
       const sub = await asaas("POST", "/subscriptions", {
         customer: customerId,
-        billingType: "CREDIT_CARD",
+        billingType: input.method === "cartao" ? "CREDIT_CARD" : "PIX",
         value: price,
         nextDueDate: today(),
         cycle: plan.asaasCycle,

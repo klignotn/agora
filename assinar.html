@@ -23,6 +23,7 @@
   }
   .opcao:has(input:checked) { border-color: var(--ouro); background: var(--noite-2); }
   .opcao input { accent-color: var(--ouro); width: 1.1rem; height: 1.1rem; flex: none; }
+  .opcao .dica { margin-left: auto; font-size: .78rem; color: var(--marfim-2); }
   .opcao .valor { margin-left: auto; font-family: var(--serif); font-size: 1.2rem; color: var(--ouro); }
   .check { display: flex; gap: .75rem; align-items: flex-start; color: var(--marfim); font-size: .92rem; cursor: pointer; margin: 0; }
   .check input { accent-color: var(--ouro); width: 1.1rem; height: 1.1rem; margin-top: .2rem; flex: none; }
@@ -72,7 +73,7 @@
 
       <fieldset>
         <legend>Pagamento</legend>
-        <label class="opcao"><input type="radio" name="method" value="pix" checked> Pix Automático</label>
+        <label class="opcao" id="opcao-pix"><input type="radio" name="method" value="pix" checked> Pix Automático</label>
         <label class="opcao"><input type="radio" name="method" value="cartao"> Cartão de crédito</label>
       </fieldset>
 
@@ -110,6 +111,13 @@
 <script>
   const form = document.getElementById("form");
   const erro = document.getElementById("erro");
+
+  // Sem Pix Automático, o Pix é comum: um link de pagamento a cada ciclo.
+  if (!window.AGORA_CONFIG.pixAutomatic) {
+    const pix = document.getElementById("opcao-pix");
+    pix.lastChild.textContent = " Pix";
+    pix.insertAdjacentHTML("beforeend", '<span class="dica">link de pagamento a cada ciclo</span>');
+  }
 
   function mask(el, fn) { el.addEventListener("input", () => { el.value = fn(el.value.replace(/\D/g, "")); }); }
   mask(document.getElementById("cpf"), (d) => {

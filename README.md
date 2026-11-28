@@ -17,7 +17,8 @@ As páginas são estáticas (podem ficar no GitHub Pages). Todas as chaves ficam
 
 | Situação | O que acontece |
 |---|---|
-| Pix Automático | A página mostra um QR Code. Ele paga o primeiro ciclo e autoriza as cobranças seguintes. |
+| Pix comum (padrão) | A pessoa vai para a fatura do Asaas e paga com Pix. A cada ciclo, o Asaas gera uma nova cobrança e manda o link por e-mail. |
+| Pix Automático (quando ligado) | A página mostra um QR Code. Ele paga o primeiro ciclo e autoriza as cobranças seguintes. |
 | Cartão | A pessoa vai para a fatura do Asaas, paga, e o cartão fica salvo para as próximas cobranças. |
 | Cupom de 100% | O membro é ativado na hora, sem passar pelo Asaas. |
 | Cupom de 50% | A assinatura é criada com metade do valor: R$ 14,95 por mês ou R$ 149,50 por ano. |
@@ -28,7 +29,15 @@ As páginas são estáticas (podem ficar no GitHub Pages). Todas as chaves ficam
 
 Além dos três status pedidos, existe o `pendente`: quem preencheu o formulário mas ainda não pagou.
 
-Se a boas-vindas não puder sair (por exemplo, sem link do grupo ou sem Porta de Prata futura na tabela), o painel mostra "boas-vindas pendente" e um botão para reenviar.
+Se a boas-vindas não puder sair (por exemplo, sem link do grupo, sem Porta de Prata futura na tabela ou com o WhatsApp não configurado), o painel mostra "boas-vindas pendente" e um botão para reenviar.
+
+## Estado atual (28/11/2026)
+
+- **Projeto Supabase:** `okjqibsdatyozuqwqpxg`. Tabelas criadas, as 4 funções publicadas (sem verificação de JWT) e a verificação diária agendada no pg_cron.
+- **Asaas:** conta de **produção** (`ASAAS_BASE_URL=https://api.asaas.com`), ou seja, as cobranças são reais.
+- **Pix:** funciona como Pix comum. A pessoa paga a primeira fatura na página do Asaas e, a cada ciclo, o Asaas gera uma nova cobrança Pix e manda o link por e-mail.
+- **Pix Automático:** desligado até o Asaas liberar na conta. Para ligar, defina `PIX_AUTOMATIC_ENABLED=true` no Supabase e `pixAutomatic: true` em `config.js`.
+- **WhatsApp:** não configurado. As mensagens são feitas à mão. O painel mostra quem está com "boas-vindas pendente" (mande o link do grupo) e a lista "remover do grupo".
 
 ## Configuração
 
@@ -59,7 +68,9 @@ Troque `SEU-PROJETO` em `config.js` pelo ID do projeto.
    - **Token de autenticação:** o mesmo valor de `ASAAS_WEBHOOK_TOKEN`
    - **Eventos:** `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED`, `SUBSCRIPTION_DELETED`, `SUBSCRIPTION_INACTIVATED`, `PIX_AUTOMATIC_RECURRING_AUTHORIZATION_ACTIVATED`, `PIX_AUTOMATIC_RECURRING_AUTHORIZATION_CANCELLED`
 
-### 3. WhatsApp (modelos para aprovar na Meta)
+### 3. WhatsApp (opcional, modelos para aprovar na Meta)
+
+Sem esta etapa o sistema funciona normalmente, e as mensagens são feitas à mão pelo painel.
 
 Crie os dois modelos em pt_BR, na categoria **Utilidade**.
 
