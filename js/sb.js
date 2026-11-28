@@ -59,7 +59,7 @@ export function todayBR() {
 export const ROMAN = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
 
 /** Colunas públicas da tabela de graus (a senha do grau nunca é lida). */
-export const GRADE_COLUMNS = "level, name, meaning, sphere, symbol, description, is_free, metal, color, vice, word, word_meaning, office, magic_square, dante, agrippa, practice, journal_question, seal_proof, min_moons, requires_monograph";
+export const GRADE_COLUMNS = "level, name, meaning, sphere, symbol, description, is_free, metal, color, vice, word, word_meaning, office, magic_square, dante, agrippa, practice, journal_question, seal_proof, min_moons, requires_monograph, min_checkins";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -73,6 +73,33 @@ export function icon(name, size = "") {
   use.setAttribute("href", `icons.svg#${name}`);
   svg.append(use);
   return svg;
+}
+
+/** Gravura de cada grau (domínio público; créditos em img/gravuras/CREDITOS.md). */
+const DE_SPHAERA = "De Sphaera, c. 1470, Biblioteca Estense, Módena · domínio público";
+export const GRAVURAS = [
+  { src: "img/gravuras/flammarion.jpg", alt: "Gravura em madeira: um viajante atravessa o limite do céu e vê as engrenagens do cosmos.", credito: "Gravura de Flammarion, 1888 · domínio público" },
+  { src: "img/gravuras/lua.jpg", alt: "Miniatura colorida: a Lua num carro puxado por duas mulheres, sobre pescadores e barqueiros.", credito: `Luna, ${DE_SPHAERA}` },
+  { src: "img/gravuras/mercurio.jpg", alt: "Miniatura colorida: Mercúrio a cavalo, sobre artesãos, escribas e músicos.", credito: `Mercurius, ${DE_SPHAERA}` },
+  { src: "img/gravuras/venus.jpg", alt: "Miniatura colorida: Vênus num jardim com amantes e músicos.", credito: `Venus, ${DE_SPHAERA}` },
+  { src: "img/gravuras/sol.jpg", alt: "Miniatura colorida: o Sol no alto, sobre um rei e cenas de corte.", credito: `Sol, ${DE_SPHAERA}` },
+  { src: "img/gravuras/marte.jpg", alt: "Miniatura colorida: Marte armado a cavalo, sobre cenas de combate.", credito: `Mars, ${DE_SPHAERA}` },
+  { src: "img/gravuras/jupiter.jpg", alt: "Miniatura colorida: Júpiter a cavalo, sobre juízes, sábios e caçadores.", credito: `Iupiter, ${DE_SPHAERA}` },
+  { src: "img/gravuras/saturno.jpg", alt: "Miniatura colorida: Saturno idoso com a foice, sobre lavradores e prisioneiros.", credito: `Saturnus, ${DE_SPHAERA}` },
+  { src: "img/gravuras/cellarius.jpg", alt: "Mapa celeste antigo com as constelações desenhadas como figuras.", credito: "Planisphaerium Arateum, Andreas Cellarius, Harmonia Macrocosmica, 1660 · domínio público" },
+];
+
+/** Figura com a gravura de um grau e o crédito. */
+export function gravura(level) {
+  const g = GRAVURAS[level] ?? GRAVURAS[0];
+  return el("figure", { class: "gravura" },
+    el("img", { src: g.src, alt: g.alt, loading: "lazy", decoding: "async" }),
+    el("figcaption", {}, g.credito));
+}
+
+/** Marca o grau atual na página: as cores de acento vêm de [data-grau] no base.css. */
+export function setGradeAccent(level) {
+  document.body.dataset.grau = String(level);
 }
 
 /** Ícone de cada grau no sprite. */
@@ -115,7 +142,7 @@ export function sealCard(grades, level, size = 136) {
     const open = g.level >= 1 && level >= g.level;
     const color = g.color ?? "#EDE7D9";
     const label = `${g.level === 8 ? "Oitava" : `${g.level}º selo · ${g.sphere}`} · ${g.name}${open ? " (aberto)" : ""}`;
-    const grp = add(svg, "g", { class: "selo", tabindex: "0", role: "button", "aria-label": label });
+    const grp = add(svg, "g", { class: `selo${g.level === level ? " selo-atual" : ""}`, tabindex: "0", role: "button", "aria-label": label });
     add(grp, "circle", {
       cx, cy, r, fill: open ? color : "transparent",
       stroke: open ? (light(color) ? color : "rgba(237,231,217,.55)") : "rgba(237,231,217,.3)",
@@ -169,6 +196,32 @@ export async function openFile(event, bucket, path) {
   } finally {
     button.disabled = false;
   }
+}
+
+/** Foto de perfil (ou iniciais, enquanto carrega ou se não houver foto). */
+export function avatar(person, size = "m") {
+  const nome = (person?.nickname || person?.name || "?").trim();
+  const initials = nome.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  const box = el("span", { class: `avatar avatar-${size}`, "aria-hidden": "true" }, initials);
+  if (person?.avatar_path) {
+    signedUrl("avatars", person.avatar_path)
+      .then((url) => box.replaceChildren(el("img", { src: url, alt: "" })))
+      .catch(() => {});
+  }
+  return box;
+}
+
+/** Mensagem curta de confirmação no rodapé da tela (some sozinha). */
+export function toast(message, kind = "ok") {
+  let area = document.getElementById("toasts");
+  if (!area) {
+    area = el("div", { id: "toasts", class: "toasts", role: "status", "aria-live": "polite" });
+    document.body.append(area);
+  }
+  const item = el("p", { class: `toast toast-${kind}` }, kind === "ok" ? icon("check", "16") : null, message);
+  area.append(item);
+  setTimeout(() => item.classList.add("saindo"), 3200);
+  setTimeout(() => item.remove(), 3600);
 }
 
 /** Exige login: devolve a sessão ou manda para a página de entrar. */

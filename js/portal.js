@@ -1,6 +1,6 @@
 // Portal do membro: onde estou, o que fazer este mês, próximo encontro e o estudo do grau.
 import {
-  authMessage, el, formatDate, formatDateTime, GRADE_COLUMNS, gradeLabel, icon, openFile, requireSession, sb, sealCard, todayBR,
+  authMessage, avatar, el, formatDate, formatDateTime, GRADE_COLUMNS, gradeLabel, gravura, icon, openFile, requireSession, sb, sealCard, setGradeAccent, toast, todayBR,
 } from "./sb.js";
 import { dateParts, describeMeeting, HORA } from "./agenda.js";
 
@@ -10,7 +10,7 @@ document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOu
 
 const DISCORD = "https://discord.com/invite/agoraobscur";
 
-let me, grades, meetings, current;
+let me, grades, meetings, current, rel, reqs, reviews;
 
 // ---------- Utilidades ----------
 
@@ -30,6 +30,37 @@ function storage(fn) {
   try { return fn(window.localStorage); } catch { return null; }
 }
 
+/** Registra que a pessoa abriu o texto do mês (medida de engajamento). */
+function logOpen(textId, kind) {
+  sb.rpc("log_text_open", { p_text: textId, p_kind: kind }).then(() => {}, () => {});
+}
+
+/**
+ * Compara o grau e o subgrau de agora com os da última visita. Se avançou, devolve o aviso
+ * de conclusão (com animação discreta) e grava a posição nova.
+ */
+function renderProgressNews(grade, sub) {
+  const key = `agora:visto:${me.id}`;
+  const now = { level: me.grade_level, sub: sub?.position ?? 1 };
+  const before = storage((s) => JSON.parse(s.getItem(key) || "null"));
+  storage((s) => s.setItem(key, JSON.stringify(now)));
+  if (!before) return null;
+  const subiuGrau = now.level > before.level;
+  const novoSub = now.level === before.level && now.sub > before.sub;
+  if (!subiuGrau && !novoSub) return null;
+  justCompleted = novoSub ? before.sub : null;
+  const nome = me.grade_level === 8 ? grade.name : `${gradeLabel(me.grade_level)} · ${grade.name}`;
+  const box = el("section", { class: "concluido", role: "status" },
+    icon(subiuGrau ? GRADE_ICONS[me.grade_level] : "check", "24"),
+    el("p", {}, subiuGrau
+      ? `Você subiu para o ${nome}. As leituras, a prática e a nova dupla já estão aqui.`
+      : `Subgrau ${before.level}.${before.sub} concluído. Começa agora o ${now.level}.${now.sub} · ${sub?.name ?? ""}.`),
+    el("button", { type: "button", class: "link", "aria-label": "Fechar", onclick: () => box.remove() }, icon("fechar")));
+  return box;
+}
+let justCompleted = null;
+const GRADE_ICONS = ["oitava", "lua", "mercurio", "venus", "sol", "marte", "jupiter", "saturno", "oitava"];
+
 function lockNote(reason) {
   if (reason === "assinatura") {
     return el("p", { class: "cadeado" }, icon("cadeado", "16"), el("a", { href: assinarHref() }, "disponível com a assinatura"));
@@ -48,14 +79,18 @@ function render() {
   const blocos = [];
   const welcome = renderWelcome();
   if (welcome) blocos.push(welcome);
+  const news = renderProgressNews(grade, sub);
+  if (news) blocos.push(news);
 
   blocos.push(el("div", { class: "inicio" },
     el("div", { class: "inicio-principal" },
       renderHere(grade, subs, sub),
+      renderToReview(),
       renderMonth(grade, sub),
+      renderPair(grade),
       renderNextMeeting(),
       renderHowItWorks()),
-    el("aside", { class: "inicio-lado", "aria-label": "Cartão de selos" }, sealCard(grades, me.grade_level, 128))));
+    el("aside", { class: "inicio-lado", "aria-label": "Gravura do grau e cartão de selos" }, gravura(me.grade_level), sealCard(grades, me.grade_level, 128))));
 
   blocos.push(renderStudy());
   app.replaceChildren(...blocos);
@@ -93,12 +128,41 @@ function renderHere(grade, subs, sub) {
       : (nextSeal ? `Etapa 4 de 4 · próximo selo em ${dateParts(nextSeal.date).curta}` : "Etapa 4 de 4");
     box.append(el("div", { class: "progresso" },
       el("ol", { "aria-label": caption }, subs.map((s) => el("li", {
-        class: s.position < cur ? "feito" : s.position === cur ? "atual" : "",
+        class: s.position < cur ? `feito${s.position === justCompleted ? " recem-feito" : ""}` : s.position === cur ? "atual" : "",
         title: `${me.grade_level}.${s.position} · ${s.name}`,
       }))),
       el("p", { class: "progresso-legenda" }, caption)));
   }
+  if (reqs?.next) box.append(renderRequirements());
   return box;
+}
+
+/** O que falta para o próximo grau (subida automática na data do selo). */
+function renderRequirements() {
+  const n = reqs.next;
+  const nome = n.level === 8 ? n.name : `${gradeLabel(n.level)} · ${n.name}`;
+  const quando = reqs.next_date ? ` em ${dateParts(reqs.next_date).curta}` : "";
+  return el("div", { class: "falta" },
+    el("p", { class: "falta-titulo" }, reqs.ready
+      ? `Tudo pronto para subir ao ${nome}${quando}.`
+      : `Para subir ao ${nome}${quando}:`),
+    el("ul", { class: "falta-lista" }, reqs.items.map((i) => el("li", { class: i.done ? "feito" : "" },
+      icon(i.done ? "check" : "pendente", "16"),
+      el("span", {}, i.label, el("span", { class: "falta-det" }, ` · ${i.detail}`))))),
+    el("p", { class: "ajuda" }, "A subida é automática na data do selo para quem cumpriu tudo."));
+}
+
+/** Provas atribuídas para ler (avaliadores). */
+function renderToReview() {
+  const abertas = reviews.filter((r) => !r.verdict);
+  if (!abertas.length) return null;
+  const prazo = abertas.map((r) => r.due_at).sort()[0];
+  return el("section", { class: "bloco aviso-avaliar", "aria-label": "Provas para ler" },
+    icon("ler", "24"),
+    el("div", {},
+      el("p", { class: "tarefa-verbo" }, "Avaliar"),
+      el("p", {}, `${abertas.length} ${abertas.length === 1 ? "prova espera" : "provas esperam"} a sua leitura. Prazo mais próximo: ${formatDate(prazo)}.`),
+      el("a", { class: "link link-ouro", href: "avaliar.html" }, "Ler e avaliar", icon("seta", "16"))));
 }
 
 function renderMonth(grade, sub) {
@@ -134,6 +198,102 @@ function renderMonth(grade, sub) {
           target: i.link.ext ? "_blank" : null, rel: i.link.ext ? "noopener" : null,
           onclick: i.link.open ? () => { const d = document.querySelector(i.link.open); if (d) d.open = true; } : null,
         }, i.link.label, icon(i.link.ext ? "seta-fora" : "seta", "16")))))));
+}
+
+// ---------- Sua dupla (irmão de selo) e padrinho ----------
+
+function renderPair(grade) {
+  const section = el("section", { class: "bloco dupla", id: "dupla", "aria-labelledby": "t-dupla" },
+    el("h2", { id: "t-dupla" }, "Sua dupla"));
+  const d = rel?.dupla;
+
+  if (!d) {
+    section.append(el("p", { class: "vazio-proximo" },
+      me.grade_level === 0
+        ? "A dupla de estudo começa no Grau I: na entrada, a Ágora sorteia um irmão ou irmã de selo entre quem entrou com você."
+        : "Sua dupla é sorteada entre quem entrou no grau com você. Assim que o sorteio sair, ela aparece aqui."));
+  } else {
+    section.append(
+      el("ul", { class: "dupla-membros" }, (d.membros ?? []).map((m) => el("li", {},
+        avatar(m, "m"),
+        el("div", {},
+          el("p", { class: "dupla-nome" }, m.nickname ? `${m.nickname} · ${m.name}` : m.name),
+          el("p", { class: "dupla-estado" }, m.checked_this_week ? [icon("check", "16"), "marcou a conversa desta semana"] : "ainda não marcou a conversa desta semana"))))),
+      renderPairDay(d),
+      el("div", { class: "dupla-acoes" },
+        d.checked_this_week
+          ? el("p", { class: "tag tag-ok" }, icon("check", "16"), "Conversa desta semana registrada")
+          : el("button", {
+            type: "button", class: "btn", onclick: async (e) => {
+              e.currentTarget.disabled = true;
+              const { error } = await sb.rpc("seal_checkin", { p_group: d.group_id });
+              if (error) { e.currentTarget.disabled = false; return toast(authMessage(error), "erro"); }
+              d.checked_this_week = true; d.my_checkins += 1;
+              toast("Conversa desta semana registrada.");
+              section.replaceWith(renderPair(grade));
+            },
+          }, "Conversamos esta semana"),
+        d.open_swap
+          ? el("p", { class: "ajuda" }, "Pedido de troca enviado à equipe.")
+          : el("button", { type: "button", class: "link", onclick: () => openSwap(d, () => section.replaceWith(renderPair(grade))) }, "Pedir troca")),
+      grade.min_checkins > 0 ? el("p", { class: "ajuda" },
+        `Neste grau, as conversas semanais contam como prática: ${Math.min(d.my_checkins, grade.min_checkins)} de ${grade.min_checkins}.`) : "");
+  }
+
+  // Padrinho ou madrinha
+  const p = rel?.padrinho;
+  section.append(el("div", { class: "padrinho" },
+    p ? [avatar(p, "s"), el("p", {}, "Padrinho ou madrinha: ", el("strong", {}, p.nickname || p.name))]
+      : el("p", { class: "ajuda" }, "Você ainda não tem padrinho ou madrinha. A equipe indica alguém, ou ",
+        el("a", { href: "perfil.html#convites" }, "use um código de convite"), ".")));
+  return section;
+}
+
+function renderPairDay(d) {
+  const box = el("div", { class: "dupla-dia" });
+  const view = () => box.replaceChildren(
+    icon("calendario", "16"),
+    el("span", {}, d.meeting_day ? `Conversa semanal: ${d.meeting_day}` : "Combinem um dia para a conversa semanal."),
+    el("button", { type: "button", class: "link link-ouro", onclick: edit }, d.meeting_day ? "mudar" : "combinar dia"));
+  const edit = () => {
+    const input = el("input", { type: "text", maxlength: "60", value: d.meeting_day ?? "", placeholder: "ex.: quarta, 20h", "aria-label": "Dia da conversa semanal" });
+    const form = el("form", { class: "dupla-dia-form", onsubmit: async (e) => {
+      e.preventDefault();
+      const { error } = await sb.rpc("set_seal_day", { p_group: d.group_id, p_day: input.value });
+      if (error) return toast(authMessage(error), "erro");
+      d.meeting_day = input.value.trim() || null;
+      toast("Dia da conversa salvo.");
+      view();
+    } }, input, el("button", { type: "submit", class: "btn btn-pequeno" }, "Salvar"),
+    el("button", { type: "button", class: "link", onclick: view }, "cancelar"));
+    box.replaceChildren(form);
+    input.focus();
+  };
+  view();
+  return box;
+}
+
+function openSwap(d, done) {
+  const reason = el("textarea", { id: "troca-motivo", maxlength: "2000", placeholder: "Opcional. Só a equipe lê." });
+  const dlg = el("dialog", {},
+    el("form", { method: "dialog", class: "dialogo", onsubmit: async (e) => {
+      e.preventDefault();
+      const { error } = await sb.rpc("request_seal_swap", { p_group: d.group_id, p_reason: reason.value });
+      if (error) return toast(authMessage(error), "erro");
+      d.open_swap = true;
+      dlg.close();
+      toast("Pedido de troca enviado à equipe.");
+      done();
+    } },
+    el("h2", {}, "Pedir troca de dupla"),
+    el("p", { class: "secundario" }, "A equipe recebe o pedido e sorteia ou indica outra dupla. A outra pessoa não vê o motivo."),
+    el("div", {}, el("label", { for: "troca-motivo" }, "Motivo"), reason),
+    el("div", { class: "dialogo-acoes" },
+      el("button", { type: "button", class: "btn btn-linha", onclick: () => dlg.close() }, "Cancelar"),
+      el("button", { type: "submit", class: "btn" }, "Enviar pedido"))));
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
 }
 
 function renderNextMeeting() {
@@ -277,8 +437,8 @@ function renderText(t) {
     el("p", { class: "item-titulo" }, [t.code, t.title].filter(Boolean).join(" · ")),
     t.summary && el("p", { class: "item-det" }, t.summary),
     !t.locked && (t.pdf_path || t.audio_path) && el("div", { class: "item-acoes" },
-      t.pdf_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "textos", t.pdf_path) }, icon("arquivo", "16"), "Ler PDF"),
-      t.audio_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "textos", t.audio_path) }, icon("audio", "16"), "Ouvir áudio")),
+      t.pdf_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => { openFile(e, "textos", t.pdf_path); logOpen(t.id, "pdf"); } }, icon("arquivo", "16"), "Ler PDF"),
+      t.audio_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => { openFile(e, "textos", t.audio_path); logOpen(t.id, "audio"); } }, icon("audio", "16"), "Ouvir áudio")),
     lockNote(t.locked));
 }
 
@@ -345,11 +505,21 @@ try {
   for (const r of [p, g, m]) if (r.error) throw r.error;
   if (!p.data) throw new Error("Não encontramos o seu perfil. Saia e entre de novo; se continuar, fale com a gente.");
   me = p.data;
+  setGradeAccent(me.grade_level);
   grades = g.data;
   meetings = m.data;
-  const c = await sb.rpc("grade_content", { p_level: me.grade_level });
+  const [c, r, q, v] = await Promise.all([
+    sb.rpc("grade_content", { p_level: me.grade_level }),
+    sb.rpc("my_relationships"),
+    sb.rpc("my_requirements"),
+    sb.rpc("my_reviews"),
+  ]);
   if (c.error) throw c.error;
   current = c.data;
+  rel = r.data ?? null;
+  reqs = q.data ?? null;
+  reviews = v.data ?? [];
+  if (me.reviewer_volunteer || reviews.length) document.getElementById("nav-avaliar").hidden = false;
   render();
   if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
 } catch (err) {

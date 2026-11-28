@@ -1,0 +1,593 @@
+// Painel da equipe: login pelo Supabase Auth e abas por papel.
+// Papéis: fundador (tudo), acolhimento, escada, ritos, membros. As regras valem no banco (RLS e
+// funções staff_*); a tela só esconde o que o papel não pode usar.
+import {
+  authMessage, avatar, el, formatDate, formatDateTime, gradeLabel, icon, sb, toast, todayBR,
+} from "./sb.js";
+
+const app = document.getElementById("app");
+document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOut());
+
+const { data: { session } } = await sb.auth.getSession();
+if (!session) location.replace(`entrar.html?volta=${encodeURIComponent("admin.html")}`);
+sb.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") location.replace("entrar.html"); });
+
+let roles = [];
+const can = (...r) => roles.includes("fundador") || r.some((x) => roles.includes(x));
+
+const STATUS_ASSINATURA = { ativo: "ativa", pendente: "pendente", cancelado: "cancelada", inadimplente: "inadimplente" };
+const STATUS_PROVA = { rascunho: "rascunho", enviada: "enviada", em_leitura: "em leitura", passa: "passa", ainda_nao: "ainda não" };
+const GRAUS = Array.from({ length: 9 }, (_, l) => l);
+
+// ---------- Utilidades ----------
+
+async function rpc(name, args = {}) {
+  const { data, error } = await sb.rpc(name, args);
+  if (error) throw error;
+  return data;
+}
+
+async function run(fn, ok) {
+  try {
+    const r = await fn();
+    if (ok) toast(ok);
+    return r ?? true;
+  } catch (err) {
+    toast(authMessage(err), "erro");
+    return false;
+  }
+}
+
+function table(columns, rows, empty = "Nada por aqui.") {
+  if (!rows.length) return el("p", { class: "vazio-proximo" }, empty);
+  return el("div", { class: "rolagem" }, el("table", { class: "tabela" },
+    el("thead", {}, el("tr", {}, columns.map((c) => el("th", { scope: "col" }, c.label)))),
+    el("tbody", {}, rows.map((r) => el("tr", {}, columns.map((c) => el("td", { class: c.class ?? null }, c.render(r))))))));
+}
+
+function select(options, value, attrs = {}) {
+  return el("select", attrs, options.map(([v, label]) => el("option", { value: v, selected: String(v) === String(value ?? "") }, label)));
+}
+
+const gradeOptions = (withAll) => [...(withAll ? [["", "Todos os graus"]] : []), ...GRAUS.map((l) => [l, gradeLabel(l)])];
+
+function dialog(title, body, actions) {
+  const dlg = el("dialog", { class: "largo" },
+    el("div", { class: "dialogo" },
+      el("div", { class: "dialogo-topo" }, el("h2", {}, title),
+        el("button", { type: "button", class: "link", "aria-label": "Fechar", onclick: () => dlg.close() }, icon("fechar"))),
+      body, actions && el("div", { class: "dialogo-acoes" }, actions)));
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+  return dlg;
+}
+
+/** Horário de Brasília no formato do input datetime-local. */
+function toLocalInput(iso) {
+  if (!iso) return "";
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false,
+  }).formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour === "24" ? "00" : p.hour}:${p.minute}`;
+}
+
+// ---------- Entrada: papéis ----------
+
+async function start() {
+  const me = await rpc("staff_me");
+  roles = me.roles ?? [];
+  if (!roles.length) return renderNoAccess(me);
+  renderShell();
+}
+
+function renderNoAccess(me) {
+  const blocks = [el("p", { class: "rotulo" }, "Painel da equipe"), el("h1", {}, "Acesso da equipe")];
+  if (me.claimable && !me.founder_exists) {
+    const code = el("input", { id: "codigo-fundador", type: "text", autocomplete: "off", placeholder: "FUNDADOR-XXXXXXXXXX" });
+    blocks.push(
+      el("p", { class: "secundario prosa" }, "Ainda não há fundador. Se você é o fundador, digite o código de uso único para assumir o painel."),
+      el("form", { class: "formulario form-curto", onsubmit: async (e) => {
+        e.preventDefault();
+        if (await run(() => rpc("claim_founder", { p_code: code.value }), "Pronto: você é o fundador.")) start();
+      } }, el("div", {}, el("label", { for: "codigo-fundador" }, "Código"), code),
+      el("button", { type: "submit", class: "btn" }, "Assumir como fundador")));
+  } else {
+    blocks.push(el("p", { class: "secundario prosa" }, "Sua conta não faz parte da equipe. Se deveria, peça ao fundador para te dar um papel no painel."));
+  }
+  app.replaceChildren(el("section", { class: "bloco" }, blocks));
+}
+
+const TABS = [
+  ["membros", "Membros", ["membros", "acolhimento"], renderMembers],
+  ["provas", "Provas", ["escada"], renderReviews],
+  ["conteudo", "Conteúdo", ["escada", "ritos"], renderContent],
+  ["turmas", "Turmas", ["acolhimento", "ritos"], renderCohorts],
+  ["assinaturas", "Assinaturas", ["membros"], renderSubscriptions],
+  ["financeiro", "Financeiro", [], renderFinance],
+  ["equipe", "Equipe", [], renderTeam],
+];
+
+function renderShell() {
+  const visible = TABS.filter(([, , r]) => can(...r));
+  const area = el("div", { class: "painel-area" });
+  const tabs = el("div", { class: "abas", role: "tablist", "aria-label": "Seções do painel" });
+  const open = (id) => {
+    const tab = visible.find((t) => t[0] === id) ?? visible[0];
+    for (const b of tabs.children) b.setAttribute("aria-selected", String(b.dataset.tab === tab[0]));
+    history.replaceState(null, "", `#${tab[0]}`);
+    area.replaceChildren(el("p", { class: "secundario" }, "Carregando…"));
+    tab[3](area).catch((err) => area.replaceChildren(el("p", { class: "erro" }, authMessage(err))));
+  };
+  for (const [id, label] of visible) {
+    tabs.append(el("button", { type: "button", role: "tab", "data-tab": id, onclick: () => open(id) }, label));
+  }
+  app.replaceChildren(
+    el("div", { class: "painel-topo" }, el("h1", {}, "Painel da equipe"),
+      el("p", { class: "secundario pequeno" }, `Seus papéis: ${roles.join(", ")}`)),
+    tabs, area);
+  open(location.hash.slice(1));
+}
+
+// ---------- Membros ----------
+
+async function renderMembers(area) {
+  const search = el("input", { type: "search", placeholder: "Nome, apelido ou e-mail", "aria-label": "Buscar membro" });
+  const grade = select(gradeOptions(true), "", { "aria-label": "Filtrar por grau" });
+  const list = el("div", {});
+  const load = async () => {
+    const rows = await rpc("staff_members", { p_search: search.value.trim(), p_grade: grade.value === "" ? null : Number(grade.value) });
+    list.replaceChildren(el("p", { class: "ajuda contagem" }, `${rows.length} ${rows.length === 1 ? "pessoa" : "pessoas"}`), table([
+      { label: "Pessoa", render: (r) => el("button", { type: "button", class: "pessoa", onclick: () => openMember(r.id, load) },
+        avatar(r, "s"), el("span", {}, el("span", { class: "pessoa-nome" }, r.name || "(sem nome)"), el("span", { class: "ajuda" }, r.email))) },
+      { label: "Grau", render: (r) => r.grade_level >= 1 && r.grade_level <= 7 ? `${gradeLabel(r.grade_level)} · ${r.grade_level}.${r.subgrade}` : gradeLabel(r.grade_level) },
+      { label: "Assinatura", render: (r) => r.subscription ? el("span", { class: `tag ${r.subscription === "ativo" ? "tag-ok" : ""}` }, STATUS_ASSINATURA[r.subscription]) : "—" },
+      { label: "Padrinho", render: (r) => r.padrinho ?? "—" },
+      { label: "Desde", render: (r) => formatDate(r.created_at) },
+    ], rows, "Ninguém encontrado."));
+  };
+  let t;
+  search.addEventListener("input", () => { clearTimeout(t); t = setTimeout(load, 300); });
+  grade.addEventListener("change", load);
+  area.replaceChildren(el("div", { class: "filtros" }, search, grade), list);
+  await load();
+}
+
+async function openMember(id, reload) {
+  const m = await run(() => rpc("staff_member", { p_id: id }));
+  if (!m) return;
+  const reqs = m.requirements;
+
+  const notes = el("textarea", { id: "notas", maxlength: "5000" });
+  notes.value = m.staff_notes ?? "";
+  const newGrade = select(gradeOptions(false), m.grade_level, { id: "novo-grau" });
+  const reason = el("input", { id: "motivo", type: "text", maxlength: "200", placeholder: "ex.: entrada na Porta de Prata de 23/12" });
+
+  const body = el("div", { class: "ficha" },
+    el("div", { class: "ficha-topo" }, avatar(m, "l"),
+      el("div", {}, el("p", { class: "ficha-nome" }, m.name || "(sem nome)"),
+        el("p", { class: "ajuda" }, [m.email, m.whatsapp && `WhatsApp ${m.whatsapp}`, `nº ${String(m.member_number).padStart(4, "0")}`].filter(Boolean).join(" · ")))),
+    el("dl", { class: "ficha-dados" },
+      ...[
+        ["Grau", m.grade_level >= 1 && m.grade_level <= 7 ? `${gradeLabel(m.grade_level)} · subgrau ${m.grade_level}.${m.subgrade}` : gradeLabel(m.grade_level)],
+        ["No grau desde", formatDate(m.grade_since)],
+        ["Assinatura", m.subscription ? `${STATUS_ASSINATURA[m.subscription.status]} · ${m.subscription.plan} · ${m.subscription.payment_method}` : "não assina"],
+        ["Cidade e núcleo", [m.city, m.state, m.nucleus].filter(Boolean).join(" · ") || "—"],
+        ["Voluntário", [m.reviewer_volunteer && "avalia provas", m.sponsor_volunteer && "apadrinha"].filter(Boolean).join(", ") || "—"],
+        ["Equipe", m.roles?.length ? m.roles.join(", ") : "—"],
+      ].map(([k, v]) => el("div", {}, el("dt", { class: "rotulo" }, k), el("dd", {}, v)))),
+    reqs?.next && el("div", {}, el("h3", { class: "rotulo" }, `Para o ${gradeLabel(reqs.next.level)}`),
+      el("ul", { class: "falta-lista" }, reqs.items.map((i) => el("li", { class: i.done ? "feito" : "" },
+        icon(i.done ? "check" : "pendente", "16"), el("span", {}, `${i.label} · ${i.detail}`))))),
+    el("div", {}, el("h3", { class: "rotulo" }, "Relações"),
+      m.relationships.length
+        ? el("ul", { class: "lista-filetes compacta" }, m.relationships.map((r) => el("li", { class: r.ended_at ? "encerrada" : "" },
+          `${r.role} ${r.other_name}${r.grade_level != null ? ` · ${gradeLabel(r.grade_level)}` : ""} · desde ${formatDate(r.started_at)}${r.ended_at ? ` · encerrada em ${formatDate(r.ended_at)}` : ""}`)))
+        : el("p", { class: "ajuda" }, "Nenhuma.")),
+    el("div", {}, el("h3", { class: "rotulo" }, "Provas"),
+      m.monographs.length
+        ? el("ul", { class: "lista-filetes compacta" }, m.monographs.map((x) => el("li", {}, `${x.title || "Sem título"} · ${gradeLabel(x.grade_level)} · ${STATUS_PROVA[x.status]}`)))
+        : el("p", { class: "ajuda" }, "Nenhuma.")),
+    el("div", {}, el("h3", { class: "rotulo" }, "Histórico de grau"),
+      m.history.length
+        ? el("ul", { class: "lista-filetes compacta" }, m.history.map((h) => el("li", {}, `${formatDate(h.at)} · ${h.from == null ? "—" : gradeLabel(h.from)} → ${gradeLabel(h.to)} · ${h.reason}`)))
+        : el("p", { class: "ajuda" }, "Sem mudanças.")),
+    el("form", { class: "formulario", onsubmit: async (e) => {
+      e.preventDefault();
+      if (await run(() => rpc("staff_set_notes", { p_id: m.id, p_notes: notes.value }), "Notas salvas.")) reload?.();
+    } }, el("div", {}, el("label", { for: "notas" }, "Notas da equipe (o membro não vê)"), notes),
+    el("button", { type: "submit", class: "btn btn-linha btn-pequeno" }, "Salvar notas")),
+    el("form", { class: "formulario mudar-grau", onsubmit: async (e) => {
+      e.preventDefault();
+      if (await run(() => rpc("staff_set_grade", { p_id: m.id, p_level: Number(newGrade.value), p_reason: reason.value }), "Grau alterado.")) {
+        dlg.close(); reload?.();
+      }
+    } }, el("h3", { class: "rotulo" }, "Mudar grau"),
+    el("div", { class: "linha-campos" },
+      el("div", {}, el("label", { for: "novo-grau" }, "Novo grau"), newGrade),
+      el("div", {}, el("label", { for: "motivo" }, "Motivo (fica no histórico)"), reason)),
+    el("button", { type: "submit", class: "btn btn-pequeno" }, "Mudar grau")));
+
+  const dlg = dialog("Ficha do membro", body);
+}
+
+// ---------- Provas ----------
+
+async function renderReviews(area) {
+  const rows = await rpc("staff_reviews_queue");
+  const now = Date.now();
+  area.replaceChildren(
+    el("p", { class: "secundario prosa intro-aba" }, "Provas enviadas e em leitura. Cada uma precisa de dois avaliadores; em empate, um terceiro. Substitua quem passou do prazo."),
+    rows.length ? el("div", { class: "fila" }, rows.map((m) => {
+      const ativos = m.reviews.filter((r) => !r.replaced_at);
+      return el("article", { class: "fila-item" },
+        el("div", { class: "fila-cabeca" },
+          el("p", { class: "fila-titulo" }, m.title || "Sem título"),
+          el("span", { class: "tag" }, STATUS_PROVA[m.status])),
+        el("p", { class: "ajuda" }, `${m.author} · ${gradeLabel(m.grade_level)} · enviada em ${formatDate(m.submitted_at)}`),
+        ativos.length
+          ? el("ul", { class: "lista-filetes compacta" }, ativos.map((r) => {
+            const late = !r.verdict && new Date(r.due_at) < now;
+            return el("li", { class: "avaliador" },
+              el("span", {}, r.reviewer),
+              el("span", { class: late ? "prazo-curto" : "ajuda" }, r.verdict ? `${r.verdict === "passa" ? "passa" : "ainda não"} em ${formatDate(r.decided_at)}` : `prazo ${formatDate(r.due_at)}${late ? " (vencido)" : ""}`),
+              !r.verdict && el("button", { type: "button", class: "link link-ouro", onclick: async () => {
+                if (await run(() => rpc("staff_replace_reviewer", { p_review: r.id }), "Avaliador substituído.")) renderReviews(area);
+              } }, "substituir"));
+          }))
+          : el("p", { class: "erro" }, "Nenhum avaliador disponível no sorteio: verifique os voluntários."),
+        el("div", { class: "item-acoes" }, el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async () => {
+          const n = await run(() => rpc("staff_add_reviewer", { p_monograph: m.id }));
+          if (n === false) return;
+          toast(n ? "Mais um avaliador sorteado." : "Nenhum voluntário elegível para sortear.", n ? "ok" : "erro");
+          renderReviews(area);
+        } }, "Sortear mais um avaliador")));
+    })) : el("p", { class: "vazio-proximo" }, "Nenhuma prova esperando leitura."));
+}
+
+// ---------- Conteúdo ----------
+
+const SUB = [["", "Grau todo"], [1, "1"], [2, "2"], [3, "3"], [4, "4"]];
+const CONTENT = {
+  texts: {
+    label: "Textos da Ágora", role: "escada", order: ["grade_level", "subgrade_position", "position"],
+    cols: [["Grau", (r) => gradeLabel(r.grade_level)], ["Sub", (r) => r.subgrade_position ?? "—"], ["Texto", (r) => [r.code, r.title].filter(Boolean).join(" · ")],
+      ["Arquivos", (r) => [r.pdf_path && "PDF", r.audio_path && "áudio"].filter(Boolean).join(", ") || "—"]],
+    fields: [["grade_level", "Grau", "grade"], ["subgrade_position", "Subgrau", "sub"], ["kind", "Tipo", [["instrucao", "Instrução"], ["monografia", "Monografia"]]],
+      ["code", "Código (ex.: I.1)", "text"], ["title", "Título", "text"], ["summary", "Resumo", "textarea"],
+      ["pdf_path", "PDF", "file"], ["audio_path", "Áudio", "file"], ["position", "Ordem", "number"]],
+  },
+  readings: {
+    label: "Leituras", role: "escada", order: ["grade_level", "subgrade_position", "layer", "position"],
+    cols: [["Grau", (r) => gradeLabel(r.grade_level)], ["Sub", (r) => r.subgrade_position ?? "—"], ["Camada", (r) => r.layer],
+      ["Leitura", (r) => `${r.author} · ${r.title}${r.excerpt ? ` (${r.excerpt})` : ""}`]],
+    fields: [["grade_level", "Grau", "grade"], ["subgrade_position", "Subgrau", "sub"],
+      ["layer", "Camada", [["central", "Central"], ["complementar", "Complementar"], ["aprofundamento", "Aprofundamento"]]],
+      ["author", "Autor", "text"], ["title", "Título", "text"], ["excerpt", "Trecho", "text"], ["note", "Nota", "textarea"],
+      ["url", "Link (só assinantes)", "text"], ["pdf_path", "PDF (só assinantes)", "file"], ["position", "Ordem", "number"]],
+  },
+  lessons: {
+    label: "Aulas", role: "escada", order: ["grade_level", "subgrade_position", "position"],
+    cols: [["Grau", (r) => gradeLabel(r.grade_level)], ["Sub", (r) => r.subgrade_position ?? "—"], ["Aula", (r) => r.title],
+      ["Acesso", (r) => r.requires_subscription ? "assinantes" : "livre no grau"]],
+    fields: [["grade_level", "Grau", "grade"], ["subgrade_position", "Subgrau", "sub"], ["title", "Título", "text"], ["description", "Descrição", "textarea"],
+      ["youtube_id", "Código do vídeo no YouTube (11 caracteres)", "text"], ["duration_min", "Duração (min)", "number"],
+      ["requires_subscription", "Só para assinantes, mesmo nos graus grátis", "checkbox"], ["position", "Ordem", "number"]],
+  },
+  debates: {
+    label: "Debates", role: "ritos", order: ["starts_at"],
+    cols: [["Quando", (r) => formatDateTime(r.starts_at)], ["Grau", (r) => gradeLabel(r.grade_level)], ["Debate", (r) => r.title]],
+    fields: [["grade_level", "Grau", "grade"], ["subgrade_position", "Subgrau", "sub"], ["title", "Título", "text"],
+      ["starts_at", "Data e hora (Brasília)", "datetime"], ["link", "Link da sala", "text"], ["location", "Local presencial", "text"],
+      ["description", "Descrição", "textarea"]],
+  },
+  meetings: {
+    label: "Encontros", role: "ritos", order: ["date"],
+    cols: [["Data", (r) => formatDate(r.date)], ["Encontro", (r) => r.name]],
+    fields: [["date", "Data (sempre 21h, Brasília)", "date"], ["name", "Nome (ex.: Porta de Prata, Segundo Selo)", "text"]],
+  },
+};
+
+async function renderContent(area) {
+  const kinds = Object.entries(CONTENT).filter(([, c]) => can(c.role));
+  const which = select(kinds.map(([k, c]) => [k, c.label]), kinds[0][0], { "aria-label": "Tipo de conteúdo" });
+  const grade = select(gradeOptions(true), "", { "aria-label": "Filtrar por grau" });
+  const list = el("div", {});
+  const load = async () => {
+    const spec = CONTENT[which.value];
+    grade.hidden = which.value === "meetings";
+    let q = sb.from(which.value).select("*");
+    if (grade.value !== "" && which.value !== "meetings") q = q.eq("grade_level", Number(grade.value));
+    for (const o of spec.order) q = q.order(o, { ascending: true, nullsFirst: true });
+    const { data, error } = await q;
+    if (error) throw error;
+    list.replaceChildren(table([
+      ...spec.cols.map(([label, render]) => ({ label, render })),
+      { label: "", class: "dir", render: (r) => el("button", { type: "button", class: "link link-ouro", onclick: () => editRow(which.value, r, load) }, "editar") },
+    ], data, "Nada cadastrado com este filtro."));
+  };
+  which.addEventListener("change", () => load().catch((e) => toast(authMessage(e), "erro")));
+  grade.addEventListener("change", () => load().catch((e) => toast(authMessage(e), "erro")));
+  area.replaceChildren(
+    el("div", { class: "filtros" }, which, grade,
+      el("button", { type: "button", class: "btn btn-pequeno", onclick: () => editRow(which.value, null, load) }, "Novo")),
+    list);
+  await load();
+}
+
+function editRow(kind, row, reload) {
+  const spec = CONTENT[kind];
+  const inputs = {};
+  const files = {};
+  const body = el("form", { class: "formulario", id: "form-conteudo", onsubmit: (e) => { e.preventDefault(); save(); } },
+    spec.fields.map(([name, label, type]) => {
+      const id = `f-${name}`;
+      const value = row?.[name] ?? null;
+      let input;
+      if (type === "grade") input = select(gradeOptions(false), value ?? 0, { id });
+      else if (type === "sub") input = select(SUB, value ?? "", { id });
+      else if (Array.isArray(type)) input = select(type, value ?? type[0][0], { id });
+      else if (type === "textarea") { input = el("textarea", { id }); input.value = value ?? ""; }
+      else if (type === "checkbox") {
+        input = el("input", { id, type: "checkbox", checked: Boolean(value) });
+        inputs[name] = input;
+        return el("label", { class: "check" }, input, label);
+      } else if (type === "file") {
+        input = el("input", { id, type: "file", accept: name === "audio_path" ? "audio/*" : "application/pdf" });
+        files[name] = input;
+        inputs[name] = { value };
+        return el("div", {}, el("label", { for: id }, label),
+          value && el("p", { class: "ajuda" }, `Atual: ${value}`), input);
+      } else if (type === "datetime") input = el("input", { id, type: "datetime-local", value: toLocalInput(value) });
+      else input = el("input", { id, type: type === "number" ? "number" : type === "date" ? "date" : "text", value: value ?? "" });
+      inputs[name] = input;
+      return el("div", {}, el("label", { for: id }, label), input);
+    }));
+
+  async function save() {
+    const out = {};
+    for (const [name, , type] of spec.fields) {
+      const inp = inputs[name];
+      if (type === "checkbox") out[name] = inp.checked;
+      else if (type === "file") out[name] = inp.value ?? null;
+      else if (type === "number" || type === "grade") out[name] = inp.value === "" ? (type === "number" ? 0 : null) : Number(inp.value);
+      else if (type === "sub") out[name] = inp.value === "" ? null : Number(inp.value);
+      else if (type === "datetime") out[name] = inp.value ? new Date(`${inp.value}:00-03:00`).toISOString() : null;
+      else out[name] = inp.value.trim() === "" ? null : inp.value.trim();
+    }
+    const ok = await run(async () => {
+      for (const [name, input] of Object.entries(files)) {
+        const file = input.files[0];
+        if (!file) continue;
+        const safe = file.name.normalize("NFD").replace(/[^\w.-]+/g, "_").slice(-80);
+        const path = `grau-${out.grade_level ?? 0}/${Date.now()}-${safe}`;
+        const up = await sb.storage.from("textos").upload(path, file, { contentType: file.type || undefined });
+        if (up.error) throw up.error;
+        out[name] = path;
+      }
+      const res = row ? await sb.from(kind).update(out).eq("id", row.id) : await sb.from(kind).insert(out);
+      if (res.error) throw res.error;
+    }, row ? "Alterações salvas." : "Cadastrado.");
+    if (ok) { dlg.close(); reload(); }
+  }
+
+  const dlg = dialog(row ? `Editar: ${spec.label}` : `Novo: ${spec.label}`, body, [
+    row && el("button", { type: "button", class: "link apagar", onclick: async () => {
+      if (!confirm("Apagar este item? Não dá para desfazer.")) return;
+      const ok = await run(async () => { const r = await sb.from(kind).delete().eq("id", row.id); if (r.error) throw r.error; }, "Apagado.");
+      if (ok) { dlg.close(); reload(); }
+    } }, "Apagar"),
+    el("button", { type: "button", class: "btn btn-linha", onclick: () => dlg.close() }, "Cancelar"),
+    el("button", { type: "submit", class: "btn", form: "form-conteudo" }, "Salvar"),
+  ]);
+}
+
+// ---------- Turmas e relações ----------
+
+async function renderCohorts(area) {
+  const [cohorts, queue] = await Promise.all([
+    rpc("staff_cohorts"),
+    can("acolhimento") ? rpc("staff_relations_queue") : Promise.resolve(null),
+  ]);
+  const parts = [];
+
+  if (queue) {
+    parts.push(el("section", { class: "bloco" }, el("h2", {}, "Pedidos de troca de dupla"),
+      queue.trocas.length ? el("ul", { class: "lista-filetes" }, queue.trocas.map((t) => el("li", { class: "linha-acao" },
+        el("div", {}, el("p", {}, `${t.name} pediu troca (dupla: ${t.dupla ?? "—"})`),
+          el("p", { class: "ajuda" }, `${formatDate(t.created_at)}${t.reason ? ` · motivo: ${t.reason}` : " · sem motivo"}`)),
+        el("div", { class: "item-acoes" },
+          el("button", { type: "button", class: "btn btn-pequeno", onclick: async () => {
+            if (await run(() => rpc("staff_resolve_swap", { p_request: t.id, p_redraw: true }), "Dupla desfeita e novo sorteio feito.")) renderCohorts(area);
+          } }, "Desfazer e sortear"),
+          el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async () => {
+            if (await run(() => rpc("staff_resolve_swap", { p_request: t.id, p_redraw: false }), "Dupla desfeita.")) renderCohorts(area);
+          } }, "Só desfazer")))))
+        : el("p", { class: "vazio-proximo" }, "Nenhum pedido aberto.")));
+
+    const vols = queue.voluntarios;
+    parts.push(el("section", { class: "bloco" }, el("h2", {}, "Sem padrinho ou madrinha"),
+      el("p", { class: "secundario prosa intro-aba" }, `${vols.length} ${vols.length === 1 ? "voluntário" : "voluntários"} para apadrinhar (Grau III em diante).`),
+      queue.sem_padrinho.length ? el("ul", { class: "lista-filetes" }, queue.sem_padrinho.map((p) => {
+        const sel = select([["", "Escolha um voluntário"], ...vols.map((v) => [v.id, `${v.name} · ${gradeLabel(v.grade_level)} · ${v.afilhados} afilhado(s)`])], "", { "aria-label": `Padrinho para ${p.name}` });
+        return el("li", { class: "linha-acao" },
+          el("div", {}, el("p", {}, p.name || "(sem nome)"), el("p", { class: "ajuda" }, `${gradeLabel(p.grade_level)} · conta de ${formatDate(p.created_at)}`)),
+          el("div", { class: "item-acoes" }, sel, el("button", { type: "button", class: "btn btn-pequeno", onclick: async () => {
+            if (!sel.value) return toast("Escolha um voluntário.", "erro");
+            if (await run(() => rpc("staff_set_sponsor", { p_afilhado: p.id, p_padrinho: sel.value }), "Padrinho indicado.")) renderCohorts(area);
+          } }, "Indicar")));
+      })) : el("p", { class: "vazio-proximo" }, "Todo mundo tem padrinho ou madrinha.")));
+  }
+
+  parts.push(el("section", { class: "bloco" }, el("h2", {}, "Turmas"),
+    el("p", { class: "secundario prosa intro-aba" }, "Quem entrou em cada grau em cada data (a turma). O sorteio forma duplas entre quem ainda não tem, evitando repetir pares."),
+    cohorts.length ? el("div", { class: "fila" }, cohorts.map((c) => {
+      const semDupla = c.membros.filter((m) => !m.dupla).length;
+      return el("article", { class: "fila-item" },
+        el("div", { class: "fila-cabeca" },
+          el("p", { class: "fila-titulo" }, `${gradeLabel(c.grade_level)} · turma de ${formatDate(c.cohort)}`),
+          el("span", { class: "ajuda" }, `${c.membros.length} ${c.membros.length === 1 ? "pessoa" : "pessoas"}`)),
+        el("p", { class: "turma-nomes" }, c.membros.map((m) => m.name || "(sem nome)").join(", ")),
+        c.grade_level >= 1 && c.grade_level <= 7 && semDupla >= 2 && el("div", { class: "item-acoes" },
+          el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async () => {
+            const n = await run(() => rpc("staff_draw_pairs", { p_level: c.grade_level, p_cohort: c.cohort }));
+            if (n !== false) { toast(`${n} dupla(s) sorteada(s).`); renderCohorts(area); }
+          } }, `Sortear duplas (${semDupla} sem dupla)`)));
+    })) : el("p", { class: "vazio-proximo" }, "Nenhuma turma ainda.")));
+  area.replaceChildren(...parts);
+}
+
+// ---------- Assinaturas ----------
+
+async function renderSubscriptions(area) {
+  const [mem, rem, cup, link] = await Promise.all([
+    sb.from("members").select("id, name, email, whatsapp, status, plan, payment_method, price, welcome_sent_at, paid_until").order("created_at", { ascending: false }),
+    sb.from("removal_queue").select("id, reason, created_at, member_id").is("removed_at", null).order("created_at"),
+    sb.from("coupons").select("*").order("created_at", { ascending: false }),
+    sb.from("settings").select("value").eq("key", "group_link").maybeSingle(),
+  ]);
+  for (const r of [mem, rem, cup, link]) if (r.error) throw r.error;
+  const byId = Object.fromEntries(mem.data.map((m) => [m.id, m]));
+  const pendWelcome = mem.data.filter((m) => m.status === "ativo" && !m.welcome_sent_at);
+
+  const linkInput = el("input", { type: "url", value: link.data?.value ?? "", placeholder: "https://chat.whatsapp.com/…", "aria-label": "Link do grupo" });
+  const code = el("input", { type: "text", placeholder: "BOLSA-NOME", "aria-label": "Código do cupom" });
+  const pct = select([[100, "100%"], [50, "50%"]], 100, { "aria-label": "Desconto" });
+  const uses = el("input", { type: "number", min: "1", value: "1", "aria-label": "Limite de usos" });
+
+  area.replaceChildren(
+    el("section", { class: "bloco" }, el("h2", {}, "Remover do grupo"),
+      table([
+        { label: "Pessoa", render: (r) => byId[r.member_id]?.name ?? "—" },
+        { label: "WhatsApp", render: (r) => byId[r.member_id]?.whatsapp ?? "—" },
+        { label: "Motivo", render: (r) => r.reason },
+        { label: "Desde", render: (r) => formatDate(r.created_at) },
+        { label: "", class: "dir", render: (r) => el("button", { type: "button", class: "btn btn-pequeno", onclick: async () => {
+          if (await run(async () => { const x = await sb.from("removal_queue").update({ removed_at: new Date().toISOString() }).eq("id", r.id); if (x.error) throw x.error; }, "Marcado como removido.")) renderSubscriptions(area);
+        } }, "Já removi") },
+      ], rem.data, "Ninguém para remover.")),
+    el("section", { class: "bloco" }, el("h2", {}, "Boas-vindas pendentes"),
+      el("p", { class: "secundario prosa intro-aba" }, "Assinantes ativos que ainda não receberam o link do grupo. Mande pelo WhatsApp e marque aqui."),
+      table([
+        { label: "Pessoa", render: (r) => r.name },
+        { label: "WhatsApp", render: (r) => r.whatsapp },
+        { label: "", class: "dir", render: (r) => el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async () => {
+          if (await run(async () => { const x = await sb.from("members").update({ welcome_sent_at: new Date().toISOString() }).eq("id", r.id); if (x.error) throw x.error; }, "Boas-vindas marcada como enviada.")) renderSubscriptions(area);
+        } }, "Marcar enviada") },
+      ], pendWelcome, "Nenhuma boas-vindas pendente.")),
+    el("section", { class: "bloco" }, el("h2", {}, "Link do grupo"),
+      el("form", { class: "linha-campos", onsubmit: async (e) => {
+        e.preventDefault();
+        if (!/^https:\/\/\S+$/.test(linkInput.value.trim())) return toast("O link precisa começar com https://", "erro");
+        await run(async () => { const x = await sb.from("settings").upsert({ key: "group_link", value: linkInput.value.trim() }); if (x.error) throw x.error; }, "Link salvo.");
+      } }, linkInput, el("button", { type: "submit", class: "btn btn-pequeno" }, "Salvar"))),
+    el("section", { class: "bloco" }, el("h2", {}, "Cupons de bolsa"),
+      el("form", { class: "linha-campos", onsubmit: async (e) => {
+        e.preventDefault();
+        const c = code.value.trim().toUpperCase();
+        if (!/^[A-Z0-9-]{4,40}$/.test(c)) return toast("Código: 4 a 40 letras, números ou hífen.", "erro");
+        if (await run(async () => {
+          const x = await sb.from("coupons").insert({ code: c, percent_off: Number(pct.value), max_uses: uses.value ? Number(uses.value) : null });
+          if (x.error) throw x.error;
+        }, "Cupom criado.")) renderSubscriptions(area);
+      } }, code, pct, uses, el("button", { type: "submit", class: "btn btn-pequeno" }, "Criar")),
+      table([
+        { label: "Código", render: (r) => r.code },
+        { label: "Desconto", render: (r) => `${r.percent_off}%` },
+        { label: "Usos", render: (r) => `${r.uses}${r.max_uses ? ` / ${r.max_uses}` : ""}` },
+        { label: "", class: "dir", render: (r) => el("button", { type: "button", class: "link link-ouro", onclick: async () => {
+          if (await run(async () => { const x = await sb.from("coupons").update({ active: !r.active }).eq("code", r.code); if (x.error) throw x.error; }, "Cupom atualizado.")) renderSubscriptions(area);
+        } }, r.active ? "desativar" : "reativar") },
+      ], cup.data, "Nenhum cupom.")));
+}
+
+// ---------- Financeiro (fundador) ----------
+
+async function renderFinance(area) {
+  const [f, m] = await Promise.all([rpc("staff_finance"), rpc("staff_metrics").catch(() => null)]);
+  const brl = (n) => Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const cards = [
+    ["Assinaturas ativas", f.ativos, `${f.ativos_pagantes} pagantes · ${f.bolsistas} bolsistas`],
+    ["Receita recorrente (mês)", brl(f.receita_recorrente), `${f.mensais} mensais · ${f.anuais} anuais`],
+    ["Recebido neste mês", brl(f.receita_mes), "cobranças confirmadas"],
+    ["Fora", f.cancelados + f.inadimplentes, `${f.cancelados} cancelados · ${f.inadimplentes} inadimplentes · ${f.pendentes} pendentes`],
+  ];
+  area.replaceChildren(
+    el("div", { class: "numeros" }, cards.map(([k, v, d]) => el("div", { class: "numero-card" },
+      el("p", { class: "rotulo" }, k), el("p", { class: "numero-valor" }, String(v)), el("p", { class: "ajuda" }, d)))),
+    el("section", { class: "bloco" }, el("h2", {}, "Entradas e saídas por mês"),
+      table([
+        { label: "Mês", render: (r) => r.mes },
+        { label: "Entradas", render: (r) => r.entradas },
+        { label: "Saídas", render: (r) => r.saidas },
+      ], f.por_mes)),
+    m && renderMetrics(m));
+}
+
+function renderMetrics(m) {
+  return el("section", { class: "bloco" }, el("h2", {}, "Engajamento"),
+    el("div", { class: "numeros" }, [
+      ["Leram o texto do mês", `${m.leram_texto_mes} de ${m.ativos_portal}`, "abriram o PDF ou o áudio nos últimos 30 dias"],
+      ["Marcaram leituras", m.marcaram_leitura, "contas com leitura marcada nos últimos 30 dias"],
+      ["Conversas de dupla", m.conversas_semana, "registradas nesta semana"],
+      ["Provas", `${m.provas_abertas} abertas`, `${m.provas_passa} passa · ${m.provas_ainda_nao} ainda não (total)`],
+    ].map(([k, v, d]) => el("div", { class: "numero-card" },
+      el("p", { class: "rotulo" }, k), el("p", { class: "numero-valor" }, String(v)), el("p", { class: "ajuda" }, d)))));
+}
+
+// ---------- Equipe e histórico (fundador) ----------
+
+async function renderTeam(area) {
+  const [team, audit] = await Promise.all([rpc("staff_team"), rpc("staff_audit", { p_limit: 80 })]);
+  const ROLES = ["fundador", "acolhimento", "escada", "ritos", "membros"];
+  const find = el("input", { type: "search", placeholder: "Buscar pessoa para a equipe (nome ou e-mail)", "aria-label": "Buscar pessoa" });
+  const results = el("div", {});
+  find.addEventListener("change", async () => {
+    if (!find.value.trim()) return results.replaceChildren();
+    const rows = await run(() => rpc("staff_members", { p_search: find.value.trim(), p_grade: null }));
+    if (!rows) return;
+    results.replaceChildren(el("ul", { class: "lista-filetes" }, rows.slice(0, 10).map((p) => el("li", { class: "linha-acao" },
+      el("span", {}, `${p.name || "(sem nome)"} · ${p.email}`),
+      el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async () => {
+        if (await run(() => rpc("staff_set_role", { p_profile: p.id, p_role: "membros", p_on: true }), "Adicionado à equipe (papel membros).")) renderTeam(area);
+      } }, "Adicionar à equipe")))));
+  });
+
+  area.replaceChildren(
+    el("section", { class: "bloco" }, el("h2", {}, "Equipe"),
+      table([
+        { label: "Pessoa", render: (p) => el("span", {}, p.name, el("span", { class: "ajuda bloco-linha" }, p.email)) },
+        ...ROLES.map((r) => ({ label: r, render: (p) => el("input", {
+          type: "checkbox", "aria-label": `${r} para ${p.name}`, checked: (p.roles ?? []).includes(r),
+          onchange: async (e) => {
+            const ok = await run(() => rpc("staff_set_role", { p_profile: p.id, p_role: r, p_on: e.target.checked }), "Papel atualizado.");
+            if (!ok) e.target.checked = !e.target.checked;
+          },
+        }) })),
+      ], team),
+      el("div", { class: "busca-equipe" }, find, results)),
+    el("section", { class: "bloco" }, el("h2", {}, "Histórico de alterações"),
+      table([
+        { label: "Quando", render: (a) => formatDateTime(a.at) },
+        { label: "Quem", render: (a) => a.actor },
+        { label: "O quê", render: (a) => `${a.table_name} · ${({ INSERT: "criou", UPDATE: "alterou", DELETE: "apagou" })[a.op]}` },
+        { label: "Detalhe", render: (a) => diff(a) },
+      ], audit, "Nenhuma alteração registrada.")));
+}
+
+function diff(a) {
+  if (a.op !== "UPDATE") return a.row_id ?? "";
+  const keys = Object.keys(a.new ?? {}).filter((k) => k !== "updated_at" && JSON.stringify(a.new[k]) !== JSON.stringify(a.old?.[k]));
+  return keys.slice(0, 4).map((k) => `${k}: ${short(a.old?.[k])} → ${short(a.new[k])}`).join("; ") + (keys.length > 4 ? "…" : "");
+}
+const short = (v) => { const s = v == null ? "—" : typeof v === "string" ? v : JSON.stringify(v); return s.length > 40 ? `${s.slice(0, 40)}…` : s; };
+
+// ---------- Início ----------
+
+try {
+  await start();
+} catch (err) {
+  app.replaceChildren(el("p", { class: "carregando erro" }, authMessage(err)));
+} finally {
+  app.removeAttribute("aria-busy");
+}

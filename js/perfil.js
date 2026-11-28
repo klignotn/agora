@@ -1,7 +1,7 @@
 // Perfil do membro: cartão, requisitos do próximo grau, monografias, textos da Ágora, diário,
 // dados pessoais, assinatura, histórico e segurança.
 import {
-  authMessage, el, formatDate, GRADE_COLUMNS, gradeLabel, icon, openFile, requireSession, sb, sealCard, signedUrl, TZ,
+  authMessage, avatar, el, formatDate, GRADE_COLUMNS, gradeLabel, icon, openFile, requireSession, sb, sealCard, setGradeAccent, signedUrl, toast, TZ,
 } from "./sb.js";
 
 const app = document.getElementById("app");
@@ -9,19 +9,22 @@ const session = await requireSession();
 const uid = session.user.id;
 document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOut());
 
-let me, grades, reqs, monos, journal;
+let me, grades, reqs, monos, journal, rel;
 
 async function load() {
-  const [p, g, r, m, j] = await Promise.all([
+  const [p, g, r, m, j, rl] = await Promise.all([
     sb.rpc("my_profile"),
     sb.from("grades").select(GRADE_COLUMNS).order("level"),
     sb.rpc("my_requirements"),
     sb.from("member_monographs").select("*").order("created_at", { ascending: false }),
     sb.from("journal_entries").select("id, grade_level, body, created_at").order("created_at", { ascending: false }).limit(30),
+    sb.rpc("my_relationships"),
   ]);
-  for (const x of [p, g, r, m, j]) if (x.error) throw x.error;
+  for (const x of [p, g, r, m, j, rl]) if (x.error) throw x.error;
   if (!p.data) throw new Error("Não encontramos o seu perfil. Saia e entre de novo; se continuar, fale com a gente.");
-  me = p.data; grades = g.data; reqs = r.data; monos = m.data; journal = j.data;
+  me = p.data; grades = g.data; reqs = r.data; monos = m.data; journal = j.data; rel = rl.data;
+  if (me.reviewer_volunteer) document.getElementById("nav-avaliar").hidden = false;
+  setGradeAccent(me.grade_level);
 }
 
 // ---------- Utilidades ----------
@@ -51,12 +54,12 @@ function feedback(box, message, ok = false) {
 
 function render() {
   const nav = el("nav", { class: "indice", "aria-label": "Seções do perfil" },
-    [["requisitos", "Próximo grau"], ["monografias", "Monografias"], ["textos", "Textos da Ágora"], ["diario", "Diário"],
+    [["requisitos", "Próximo grau"], ["monografias", "Monografias"], ["textos", "Textos da Ágora"], ["diario", "Diário"], ["convites", "Convites"],
       ["dados", "Dados pessoais"], ["assinatura", "Assinatura"], ["historico", "Histórico"], ["seguranca", "Segurança"]]
       .map(([id, label]) => el("a", { href: `#${id}` }, label)));
 
   app.replaceChildren(
-    renderCard(), nav, renderRequirements(), renderMonographs(), renderAgoraTexts(), renderJournal(),
+    renderCard(), nav, renderRequirements(), renderMonographs(), renderAgoraTexts(), renderJournal(), renderInvites(),
     renderPersonal(), renderSubscription(), renderHistory(), renderSecurity(),
   );
 }
@@ -89,8 +92,8 @@ function renderCard() {
       fact("Na Ágora desde", formatDate(me.created_at)),
       fact("No grau desde", formatDate(me.grade_since)),
       fact("Luas no grau", String(me.moons_in_grade ?? 0)),
-      fact("Padrinho/madrinha", me.sponsor_name || "—"),
-      fact("Irmão de selo", me.seal_sibling || "—"),
+      fact("Padrinho/madrinha", rel?.padrinho ? (rel.padrinho.nickname || rel.padrinho.name) : "—"),
+      fact("Irmão de selo", rel?.dupla?.membros?.length ? rel.dupla.membros.map((x) => x.nickname || x.name).join(" e ") : "—"),
       fact("Núcleo", me.nucleus || "—"),
       g.office && fact("Ofício do grau", g.office),
       me.is_staff && fact("Equipe", me.staff_area || "sim")),
@@ -118,6 +121,7 @@ document.getElementById("arquivo-foto").addEventListener("change", async (e) => 
     if (old) sb.storage.from("avatars").remove([old]);
     me.avatar_path = path;
     render();
+    toast("Foto atualizada.");
   } catch (err) {
     alert(`Não foi possível trocar a foto: ${authMessage(err)}`);
   }
@@ -141,14 +145,14 @@ function renderRequirements() {
   }
   const n = reqs.next;
   return section("requisitos", `Rumo ao ${n.level === 8 ? n.name : `${gradeLabel(n.level)} · ${n.name}`}`,
-    el("p", { class: "ajuda" }, `O próximo grau abre no rito do selo, com a senha entregue lá. Antes dele, confira o que falta.`),
+    el("p", { class: "ajuda" }, `Na data do próximo selo${reqs.next_date ? ` (${formatDate(reqs.next_date)})` : ""}, quem cumpriu tudo sobe de grau automaticamente.`),
     el("ul", { class: "requisitos" }, reqs.items.map((i) => el("li", { class: i.done === true ? "ok-req" : i.done === null ? "info-req" : "" },
       el("span", { class: "marca-req" }, i.done === true ? icon("check", "16") : i.done === null ? icon("pendente", "16") : null),
       el("div", {}, el("div", {}, i.label, i.done === true ? el("span", { class: "sr-only" }, " (cumprido)") : null),
         i.detail && el("div", { class: "det" }, i.detail))))),
     el("p", { class: `pronto ${reqs.ready ? "ok" : "ajuda"}` }, reqs.ready
-      ? "Tudo pronto. Falta só a senha do rito."
-      : "Os itens sem marca ainda estão pendentes; o relógio indica o que acontece no rito."));
+      ? "Tudo pronto: você sobe na data do selo."
+      : "Os itens sem marca ainda estão pendentes."));
 }
 
 // ---------- Minhas monografias ----------
@@ -169,7 +173,7 @@ function renderMonographs() {
         el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: () => openEditor(m) },
           ["rascunho", "ainda_nao"].includes(m.status) ? "Continuar" : "Ver"),
         m.file_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "monografias", m.file_path) }, "Arquivo")))))
-    : el("p", { class: "secundario" }, "Você ainda não escreveu nenhuma monografia.");
+    : el("p", { class: "vazio-proximo" }, "Você ainda não escreveu nenhuma monografia. Comece por um rascunho: ele fica só com você até ser enviado.");
 
   const proof = grade(me.grade_level).seal_proof;
   return section("monografias", "Minhas monografias",
@@ -220,6 +224,7 @@ function openEditor(m) {
         : await sb.from("member_monographs").insert({ ...row, profile_id: uid, grade_level: Number(gradeSel.value) });
       if (res.error) throw res.error;
       dlg.close();
+      toast(status === "enviada" ? "Prova enviada. Dois leitores serão sorteados." : "Rascunho salvo.");
       await refresh();
     } catch (err) {
       feedback(erro, authMessage(err));
@@ -287,8 +292,8 @@ function renderAgoraTexts() {
           t.locked === "subgrau" && el("p", { class: "cadeado" }, icon("cadeado", "16"), `abre no subgrau ${g.level}.${t.subgrade_position}`),
           t.locked === "assinatura" && el("p", { class: "cadeado" }, icon("cadeado", "16"), el("a", { href: assinarHref() }, "disponível com a assinatura")),
           !t.locked && (t.pdf_path || t.audio_path) && el("div", { class: "item-acoes" },
-            t.pdf_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "textos", t.pdf_path) }, "Ler PDF"),
-            t.audio_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "textos", t.audio_path) }, "Ouvir áudio"))))))));
+            t.pdf_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => { openFile(e, "textos", t.pdf_path); sb.rpc("log_text_open", { p_text: t.id, p_kind: "pdf" }).then(() => {}, () => {}); } }, "Ler PDF"),
+            t.audio_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => { openFile(e, "textos", t.audio_path); sb.rpc("log_text_open", { p_text: t.id, p_kind: "audio" }).then(() => {}, () => {}); } }, "Ouvir áudio"))))))));
     })
     .catch((err) => box.replaceChildren(el("p", { class: "erro" }, authMessage(err))));
   return section("textos", "Textos da Ágora",
@@ -305,6 +310,7 @@ function renderJournal() {
     if (!text.value.trim()) return;
     const { error } = await sb.from("journal_entries").insert({ body: text.value.trim(), grade_level: me.grade_level });
     if (error) return feedback(msg, authMessage(error));
+    toast("Anotação guardada.");
     await refresh();
   } },
   el("label", { for: "diario-novo", class: "sr-only" }, "Nova anotação"), text,
@@ -320,12 +326,70 @@ function renderJournal() {
         if (error) return alert(authMessage(error));
         await refresh();
       } }, "apagar"))))
-    : null;
+    : el("p", { class: "vazio-proximo diario-lista" }, "Nenhuma anotação ainda. Comece respondendo à pergunta do grau, ou anote o que a leitura de hoje despertou.");
 
   const q = grade(me.grade_level).journal_question;
   return section("diario", "Diário de estudo",
     q && el("p", { class: "nota" }, `Pergunta do grau: ${q}`),
     el("p", { class: "ajuda intro-secao" }, "Só você lê o seu diário. Nem a equipe tem acesso."), form, list);
+}
+
+// ---------- Convites: padrinho, afilhados e código ----------
+
+function renderInvites() {
+  const parts = [];
+
+  // Quem já tem padrinho vê quem é; quem não tem pode usar um código.
+  if (rel?.padrinho) {
+    parts.push(el("div", { class: "vinculo" }, avatar(rel.padrinho, "m"),
+      el("div", {}, el("p", { class: "rotulo" }, "Padrinho ou madrinha"),
+        el("p", { class: "vinculo-nome" }, rel.padrinho.nickname || rel.padrinho.name),
+        el("p", { class: "ajuda" }, `Desde ${formatDate(rel.padrinho.since)}`))));
+  } else {
+    const input = el("input", { id: "codigo-convite", type: "text", maxlength: "20", placeholder: "AGORA-XXXXXX", autocapitalize: "characters", autocomplete: "off" });
+    const msg = el("p", { hidden: true });
+    parts.push(el("form", { class: "form-grade form-convite", onsubmit: async (e) => {
+      e.preventDefault();
+      if (!input.value.trim()) return feedback(msg, "Digite o código.");
+      const { data, error } = await sb.rpc("redeem_invite", { p_code: input.value });
+      if (error) return feedback(msg, authMessage(error));
+      toast(`Pronto: ${data.name} agora é seu padrinho ou madrinha.`);
+      await refresh();
+    } },
+    el("div", {}, el("label", { for: "codigo-convite" }, "Tenho um código de convite"), input,
+      el("p", { class: "ajuda" }, "Sem código, a equipe indica um padrinho ou madrinha entre os voluntários.")),
+    el("div", { class: "acoes-form" }, msg, el("button", { type: "submit", class: "btn btn-linha" }, "Usar código"))));
+  }
+
+  // Do Grau III em diante: código próprio, afilhados e a vontade de apadrinhar.
+  if (me.grade_level >= 3 && me.invite_code) {
+    const link = new URL(`entrar.html?convite=${me.invite_code}#cadastro`, location.href).href;
+    parts.push(el("div", { class: "convite" },
+      el("p", { class: "rotulo" }, "Seu código de convite"),
+      el("p", { class: "convite-codigo numero" }, me.invite_code),
+      el("div", { class: "item-acoes" },
+        el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async () => {
+          try { await navigator.clipboard.writeText(link); toast("Link de convite copiado."); } catch { prompt("Copie o link:", link); }
+        } }, "Copiar link de convite")),
+      el("p", { class: "ajuda" }, "Quem criar a conta com este código fica ligado a você como afilhado.")));
+
+    const vol = el("input", { type: "checkbox", checked: me.sponsor_volunteer, onchange: async (e) => {
+      const { error } = await sb.from("profiles").update({ sponsor_volunteer: e.target.checked }).eq("id", uid);
+      if (error) { e.target.checked = !e.target.checked; return toast(authMessage(error), "erro"); }
+      me.sponsor_volunteer = e.target.checked;
+      toast(e.target.checked ? "Você está na lista de voluntários para apadrinhar." : "Você saiu da lista de voluntários.");
+    } });
+    parts.push(el("label", { class: "check" }, vol, "Aceito apadrinhar quem entrar sem código (a equipe faz a indicação)."));
+
+    const afilhados = rel?.afilhados ?? [];
+    parts.push(el("div", {}, el("p", { class: "rotulo" }, "Seus afilhados"),
+      afilhados.length
+        ? el("ul", { class: "vinculos" }, afilhados.map((a) => el("li", { class: "vinculo" }, avatar(a, "s"),
+          el("span", {}, a.nickname || a.name), el("span", { class: "ajuda" }, gradeLabel(a.grade_level)))))
+        : el("p", { class: "ajuda" }, "Ninguém ainda. Compartilhe o link de convite.")));
+  }
+
+  return section("convites", "Convites", el("div", { class: "pilha" }, parts));
 }
 
 // ---------- Dados pessoais ----------
