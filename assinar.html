@@ -3,50 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Assinar · Ágora</title>
+<title>Assinatura · Ágora</title>
 <meta name="theme-color" content="#0D0E18">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="base.css">
-<style>
-  main { max-width: 28rem; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
-  .voltar { font-size: .88rem; text-decoration: none; color: var(--marfim-2); }
-  h1 { font-size: clamp(2.25rem, 9vw, 3rem); margin: 1.5rem 0 2rem; text-align: center; }
-  form { display: grid; gap: 1.25rem; }
-  fieldset { border: 0; display: grid; gap: .6rem; }
-  legend { font-size: .88rem; color: var(--marfim-2); margin-bottom: .35rem; }
-  .opcao {
-    display: flex; align-items: center; gap: .75rem;
-    padding: .9rem 1rem; border: 1px solid var(--linha); border-radius: 6px;
-    cursor: pointer; color: var(--marfim); font-size: .95rem; margin: 0;
-  }
-  .opcao:has(input:checked) { border-color: var(--ouro); background: var(--noite-2); }
-  .opcao input { accent-color: var(--ouro); width: 1.1rem; height: 1.1rem; flex: none; }
-  .opcao .dica { margin-left: auto; font-size: .78rem; color: var(--marfim-2); }
-  .opcao .valor { margin-left: auto; font-family: var(--serif); font-size: 1.2rem; color: var(--ouro); }
-  .check { display: flex; gap: .75rem; align-items: flex-start; color: var(--marfim); font-size: .92rem; cursor: pointer; margin: 0; }
-  .check input { accent-color: var(--ouro); width: 1.1rem; height: 1.1rem; margin-top: .2rem; flex: none; }
-  details summary { cursor: pointer; font-size: .88rem; color: var(--marfim-2); }
-  details[open] summary { margin-bottom: .6rem; }
-  .ajuda { font-size: .8rem; color: var(--marfim-2); margin-top: .3rem; }
-  button[type=submit] { width: 100%; margin-top: .5rem; }
-
-  .resultado { text-align: center; }
-  .resultado h1 { margin-top: 0; }
-  .resultado p { color: var(--marfim-2); margin-bottom: 1.5rem; }
-  .qr { background: #fff; padding: .75rem; border-radius: 8px; width: 15rem; max-width: 100%; margin: 0 auto 1.5rem; display: block; }
-  .copia { display: flex; gap: .5rem; margin-bottom: 1.5rem; }
-  .copia input { font-size: .8rem; }
-</style>
 </head>
 <body>
-<main>
-  <a class="voltar" href="index.html">← Ágora</a>
-
+<header class="cabecalho">
+  <div class="wrap">
+    <a class="marca" href="index.html">Ágora</a>
+    <nav class="navegacao" aria-label="Site"><a href="index.html">Voltar ao site</a></nav>
+  </div>
+</header>
+<main class="wrap pagina-estreita">
   <section id="etapa-form">
-    <h1>Entre na escada</h1>
-    <form id="form" novalidate>
+    <h1>Assinatura</h1>
+    <p class="introducao">R$ 29,90 por mês ou R$ 299 por ano, com acesso ao percurso completo, às aulas e aos textos de apoio. Cancelamento livre; há bolsas para quem não pode pagar.</p>
+    <form id="form" class="formulario" novalidate>
       <div>
         <label for="name">Nome</label>
         <input id="name" name="name" type="text" autocomplete="name" required maxlength="120">
@@ -78,8 +53,8 @@
         <label class="opcao"><input type="radio" name="method" value="cartao"> Cartão de crédito</label>
       </fieldset>
 
-      <details>
-        <summary>Tenho um cupom de bolsa</summary>
+      <details class="recolhivel">
+        <summary>Tenho um cupom de bolsa <svg class="icon icon-16" aria-hidden="true"><use href="icons.svg#abrir"/></svg></summary>
         <input id="coupon" name="coupon" type="text" autocomplete="off" aria-label="Cupom de bolsa">
       </details>
 
@@ -87,7 +62,7 @@
       <label class="check"><input type="checkbox" name="whatsappOptin" required> Aceito receber mensagens da Ágora no WhatsApp</label>
 
       <p class="erro" id="erro" role="alert" hidden></p>
-      <button class="btn" type="submit">Continuar para o pagamento</button>
+      <button class="btn btn-largo" type="submit">Continuar para o pagamento</button>
     </form>
   </section>
 
