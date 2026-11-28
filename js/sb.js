@@ -59,7 +59,7 @@ export function todayBR() {
 export const ROMAN = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
 
 /** Colunas públicas da tabela de graus (a senha do grau nunca é lida). */
-export const GRADE_COLUMNS = "level, name, meaning, sphere, symbol, description, is_free, metal, color, vice, word, word_meaning, office, magic_square, dante, agrippa, practice, journal_question, seal_proof, min_moons, requires_monograph";
+export const GRADE_COLUMNS = "level, name, meaning, sphere, symbol, description, is_free, metal, color, vice, word, word_meaning, office, magic_square, dante, agrippa, practice, journal_question, seal_proof, min_moons, requires_monograph, min_checkins";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -169,6 +169,32 @@ export async function openFile(event, bucket, path) {
   } finally {
     button.disabled = false;
   }
+}
+
+/** Foto de perfil (ou iniciais, enquanto carrega ou se não houver foto). */
+export function avatar(person, size = "m") {
+  const nome = (person?.nickname || person?.name || "?").trim();
+  const initials = nome.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  const box = el("span", { class: `avatar avatar-${size}`, "aria-hidden": "true" }, initials);
+  if (person?.avatar_path) {
+    signedUrl("avatars", person.avatar_path)
+      .then((url) => box.replaceChildren(el("img", { src: url, alt: "" })))
+      .catch(() => {});
+  }
+  return box;
+}
+
+/** Mensagem curta de confirmação no rodapé da tela (some sozinha). */
+export function toast(message, kind = "ok") {
+  let area = document.getElementById("toasts");
+  if (!area) {
+    area = el("div", { id: "toasts", class: "toasts", role: "status", "aria-live": "polite" });
+    document.body.append(area);
+  }
+  const item = el("p", { class: `toast toast-${kind}` }, kind === "ok" ? icon("check", "16") : null, message);
+  area.append(item);
+  setTimeout(() => item.classList.add("saindo"), 3200);
+  setTimeout(() => item.remove(), 3600);
 }
 
 /** Exige login: devolve a sessão ou manda para a página de entrar. */

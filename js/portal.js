@@ -1,6 +1,6 @@
 // Portal do membro: onde estou, o que fazer este mês, próximo encontro e o estudo do grau.
 import {
-  authMessage, el, formatDate, formatDateTime, GRADE_COLUMNS, gradeLabel, icon, openFile, requireSession, sb, sealCard, todayBR,
+  authMessage, avatar, el, formatDate, formatDateTime, GRADE_COLUMNS, gradeLabel, icon, openFile, requireSession, sb, sealCard, toast, todayBR,
 } from "./sb.js";
 import { dateParts, describeMeeting, HORA } from "./agenda.js";
 
@@ -10,7 +10,7 @@ document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOu
 
 const DISCORD = "https://discord.com/invite/agoraobscur";
 
-let me, grades, meetings, current;
+let me, grades, meetings, current, rel;
 
 // ---------- Utilidades ----------
 
@@ -53,6 +53,7 @@ function render() {
     el("div", { class: "inicio-principal" },
       renderHere(grade, subs, sub),
       renderMonth(grade, sub),
+      renderPair(grade),
       renderNextMeeting(),
       renderHowItWorks()),
     el("aside", { class: "inicio-lado", "aria-label": "Cartão de selos" }, sealCard(grades, me.grade_level, 128))));
@@ -134,6 +135,102 @@ function renderMonth(grade, sub) {
           target: i.link.ext ? "_blank" : null, rel: i.link.ext ? "noopener" : null,
           onclick: i.link.open ? () => { const d = document.querySelector(i.link.open); if (d) d.open = true; } : null,
         }, i.link.label, icon(i.link.ext ? "seta-fora" : "seta", "16")))))));
+}
+
+// ---------- Sua dupla (irmão de selo) e padrinho ----------
+
+function renderPair(grade) {
+  const section = el("section", { class: "bloco dupla", id: "dupla", "aria-labelledby": "t-dupla" },
+    el("h2", { id: "t-dupla" }, "Sua dupla"));
+  const d = rel?.dupla;
+
+  if (!d) {
+    section.append(el("p", { class: "vazio-proximo" },
+      me.grade_level === 0
+        ? "A dupla de estudo começa no Grau I: na entrada, a Ágora sorteia um irmão ou irmã de selo entre quem entrou com você."
+        : "Sua dupla é sorteada entre quem entrou no grau com você. Assim que o sorteio sair, ela aparece aqui."));
+  } else {
+    section.append(
+      el("ul", { class: "dupla-membros" }, (d.membros ?? []).map((m) => el("li", {},
+        avatar(m, "m"),
+        el("div", {},
+          el("p", { class: "dupla-nome" }, m.nickname ? `${m.nickname} · ${m.name}` : m.name),
+          el("p", { class: "dupla-estado" }, m.checked_this_week ? [icon("check", "16"), "marcou a conversa desta semana"] : "ainda não marcou a conversa desta semana"))))),
+      renderPairDay(d),
+      el("div", { class: "dupla-acoes" },
+        d.checked_this_week
+          ? el("p", { class: "tag tag-ok" }, icon("check", "16"), "Conversa desta semana registrada")
+          : el("button", {
+            type: "button", class: "btn", onclick: async (e) => {
+              e.currentTarget.disabled = true;
+              const { error } = await sb.rpc("seal_checkin", { p_group: d.group_id });
+              if (error) { e.currentTarget.disabled = false; return toast(authMessage(error), "erro"); }
+              d.checked_this_week = true; d.my_checkins += 1;
+              toast("Conversa desta semana registrada.");
+              section.replaceWith(renderPair(grade));
+            },
+          }, "Conversamos esta semana"),
+        d.open_swap
+          ? el("p", { class: "ajuda" }, "Pedido de troca enviado à equipe.")
+          : el("button", { type: "button", class: "link", onclick: () => openSwap(d, () => section.replaceWith(renderPair(grade))) }, "Pedir troca")),
+      grade.min_checkins > 0 ? el("p", { class: "ajuda" },
+        `Neste grau, as conversas semanais contam como prática: ${Math.min(d.my_checkins, grade.min_checkins)} de ${grade.min_checkins}.`) : "");
+  }
+
+  // Padrinho ou madrinha
+  const p = rel?.padrinho;
+  section.append(el("div", { class: "padrinho" },
+    p ? [avatar(p, "s"), el("p", {}, "Padrinho ou madrinha: ", el("strong", {}, p.nickname || p.name))]
+      : el("p", { class: "ajuda" }, "Você ainda não tem padrinho ou madrinha. A equipe indica alguém, ou ",
+        el("a", { href: "perfil.html#convites" }, "use um código de convite"), ".")));
+  return section;
+}
+
+function renderPairDay(d) {
+  const box = el("div", { class: "dupla-dia" });
+  const view = () => box.replaceChildren(
+    icon("calendario", "16"),
+    el("span", {}, d.meeting_day ? `Conversa semanal: ${d.meeting_day}` : "Combinem um dia para a conversa semanal."),
+    el("button", { type: "button", class: "link link-ouro", onclick: edit }, d.meeting_day ? "mudar" : "combinar dia"));
+  const edit = () => {
+    const input = el("input", { type: "text", maxlength: "60", value: d.meeting_day ?? "", placeholder: "ex.: quarta, 20h", "aria-label": "Dia da conversa semanal" });
+    const form = el("form", { class: "dupla-dia-form", onsubmit: async (e) => {
+      e.preventDefault();
+      const { error } = await sb.rpc("set_seal_day", { p_group: d.group_id, p_day: input.value });
+      if (error) return toast(authMessage(error), "erro");
+      d.meeting_day = input.value.trim() || null;
+      toast("Dia da conversa salvo.");
+      view();
+    } }, input, el("button", { type: "submit", class: "btn btn-pequeno" }, "Salvar"),
+    el("button", { type: "button", class: "link", onclick: view }, "cancelar"));
+    box.replaceChildren(form);
+    input.focus();
+  };
+  view();
+  return box;
+}
+
+function openSwap(d, done) {
+  const reason = el("textarea", { id: "troca-motivo", maxlength: "2000", placeholder: "Opcional. Só a equipe lê." });
+  const dlg = el("dialog", {},
+    el("form", { method: "dialog", class: "dialogo", onsubmit: async (e) => {
+      e.preventDefault();
+      const { error } = await sb.rpc("request_seal_swap", { p_group: d.group_id, p_reason: reason.value });
+      if (error) return toast(authMessage(error), "erro");
+      d.open_swap = true;
+      dlg.close();
+      toast("Pedido de troca enviado à equipe.");
+      done();
+    } },
+    el("h2", {}, "Pedir troca de dupla"),
+    el("p", { class: "secundario" }, "A equipe recebe o pedido e sorteia ou indica outra dupla. A outra pessoa não vê o motivo."),
+    el("div", {}, el("label", { for: "troca-motivo" }, "Motivo"), reason),
+    el("div", { class: "dialogo-acoes" },
+      el("button", { type: "button", class: "btn btn-linha", onclick: () => dlg.close() }, "Cancelar"),
+      el("button", { type: "submit", class: "btn" }, "Enviar pedido"))));
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
 }
 
 function renderNextMeeting() {
@@ -347,9 +444,13 @@ try {
   me = p.data;
   grades = g.data;
   meetings = m.data;
-  const c = await sb.rpc("grade_content", { p_level: me.grade_level });
+  const [c, r] = await Promise.all([
+    sb.rpc("grade_content", { p_level: me.grade_level }),
+    sb.rpc("my_relationships"),
+  ]);
   if (c.error) throw c.error;
   current = c.data;
+  rel = r.data ?? null;
   render();
   if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
 } catch (err) {

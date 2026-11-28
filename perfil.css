@@ -94,3 +94,11 @@
 .lista { list-style: none; border-top: 1px solid var(--filete); max-width: 44rem; }
 .lista li { display: flex; justify-content: space-between; gap: var(--e-2); padding: var(--e-2) 0; border-bottom: 1px solid var(--filete); }
 .lista time { color: var(--marfim-2); font-size: var(--t-14); white-space: nowrap; }
+
+/* Convites e vínculos */
+.pilha { display: grid; gap: var(--e-4); max-width: 44rem; }
+.vinculo { display: flex; align-items: center; gap: var(--e-2); }
+.vinculo-nome { font-family: var(--serif); font-size: var(--t-20); }
+.vinculos { list-style: none; display: grid; gap: var(--e-1); margin-top: var(--e-1); }
+.convite-codigo { font-size: var(--t-28); letter-spacing: .06em; margin: .25rem 0 var(--e-1); }
+.form-convite { max-width: 28rem; }
