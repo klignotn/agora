@@ -61,55 +61,86 @@ export const ROMAN = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
 /** Colunas públicas da tabela de graus (a senha do grau nunca é lida). */
 export const GRADE_COLUMNS = "level, name, meaning, sphere, symbol, description, is_free, metal, color, vice, word, word_meaning, office, magic_square, dante, agrippa, practice, journal_question, seal_proof, min_moons, requires_monograph";
 
+const NS = "http://www.w3.org/2000/svg";
+
+/** Ícone do sprite icons.svg (traço fino, cor do texto). */
+export function icon(name, size = "") {
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("class", `icon${size ? ` icon-${size}` : ""}`);
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  const use = document.createElementNS(NS, "use");
+  use.setAttribute("href", `icons.svg#${name}`);
+  svg.append(use);
+  return svg;
+}
+
+/** Ícone de cada grau no sprite. */
+export const GRADE_ICON = ["oitava", "lua", "mercurio", "venus", "sol", "marte", "jupiter", "saturno", "oitava"];
+
 /**
  * Cartão de selos: 7 círculos em volta (Lua a Saturno) e a Oitava no centro.
  * Os selos já abertos (graus 1 até o atual) aparecem preenchidos na cor do metal.
+ * Tocar (ou focar) um selo mostra o nome dele na legenda.
  */
-export function sealCard(grades, level, size = 168) {
-  const NS = "http://www.w3.org/2000/svg";
+export function sealCard(grades, level, size = 136) {
+  const fig = document.createElement("figure");
+  fig.className = "selos";
+  const caption = document.createElement("figcaption");
+  caption.className = "selos-legenda";
+  caption.setAttribute("aria-live", "polite");
+  const opened = level >= 1 ? Math.min(level, 7) : 0;
+  const resumo = `${opened} de 7 selos abertos${level === 8 ? " e a Oitava" : ""}`;
+  caption.textContent = resumo;
+
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 0 120 120");
   svg.setAttribute("width", size);
   svg.setAttribute("height", size);
-  svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", `Cartão de selos: ${level >= 1 ? Math.min(level, 7) : 0} de 7 selos abertos${level === 8 ? " e a Oitava" : ""}`);
-  const add = (tag, attrs, text) => {
+  svg.setAttribute("role", "group");
+  svg.setAttribute("aria-label", `Cartão de selos: ${resumo}`);
+  const add = (parent, tag, attrs) => {
     const n = document.createElementNS(NS, tag);
     for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
-    if (text) n.textContent = text;
-    svg.append(n);
+    parent.append(n);
     return n;
   };
-  add("circle", { cx: 60, cy: 60, r: 57, fill: "none", stroke: "rgba(201,164,90,.35)", "stroke-width": 0.6 });
-  const dark = (hex) => {
+  add(svg, "circle", { cx: 60, cy: 60, r: 58, fill: "none", stroke: "rgba(237,231,217,.18)", "stroke-width": 1, "vector-effect": "non-scaling-stroke" });
+
+  const light = (hex) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    return (r * 299 + g * 587 + b * 114) / 1000 < 110;
+    return (r * 299 + g * 587 + b * 114) / 1000 > 140;
   };
-  const circle = (g, cx, cy, r) => {
-    const open = level >= g.level && g.level >= 1;
-    const color = g.color ?? "#C9A45A";
-    const t = add("circle", {
-      cx, cy, r,
-      fill: open ? color : "transparent",
-      stroke: open ? (dark(color) ? "#C9A45A" : color) : "rgba(237,231,217,.22)",
-      "stroke-width": open && dark(color) ? 0.9 : 0.7,
+  const seal = (g, cx, cy, r) => {
+    const open = g.level >= 1 && level >= g.level;
+    const color = g.color ?? "#EDE7D9";
+    const label = `${g.level === 8 ? "Oitava" : `${g.level}º selo · ${g.sphere}`} · ${g.name}${open ? " (aberto)" : ""}`;
+    const grp = add(svg, "g", { class: "selo", tabindex: "0", role: "button", "aria-label": label });
+    add(grp, "circle", {
+      cx, cy, r, fill: open ? color : "transparent",
+      stroke: open ? (light(color) ? color : "rgba(237,231,217,.55)") : "rgba(237,231,217,.3)",
+      "stroke-width": 1, "vector-effect": "non-scaling-stroke",
     });
-    add("title", {}, `${g.level === 8 ? "Oitava" : `${g.level}º selo · ${g.sphere}`}${open ? " (aberto)" : ""}`);
-    t.append(svg.lastChild);
-    add("text", {
-      x: cx, y: cy + r * 0.36, "text-anchor": "middle", "font-size": r * 1.05,
-      fill: open ? (dark(color) ? "#EDE7D9" : "#0D0E18") : "rgba(237,231,217,.35)",
-      "font-family": "Segoe UI Symbol, Noto Sans Symbols, Apple Symbols, serif",
-    }, g.symbol ?? "");
+    const s = r * 1.15;
+    add(grp, "use", {
+      href: `icons.svg#${GRADE_ICON[g.level]}`, x: cx - s / 2, y: cy - s / 2, width: s, height: s,
+      fill: "none", "stroke-width": 1.25, "stroke-linecap": "round", "stroke-linejoin": "round",
+      stroke: open ? (light(color) ? "#0D0E18" : "#EDE7D9") : "rgba(237,231,217,.55)",
+    });
+    const show = () => { caption.textContent = label; };
+    grp.addEventListener("click", show);
+    grp.addEventListener("focus", show);
+    grp.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(); } });
   };
-  const ring = grades.filter((g) => g.level >= 1 && g.level <= 7);
-  ring.forEach((g, i) => {
+  grades.filter((g) => g.level >= 1 && g.level <= 7).forEach((g, i) => {
     const a = -Math.PI / 2 + (i * 2 * Math.PI) / 7;
-    circle(g, 60 + 40 * Math.cos(a), 60 + 40 * Math.sin(a), 11);
+    seal(g, 60 + 40 * Math.cos(a), 60 + 40 * Math.sin(a), 12);
   });
   const oitava = grades.find((g) => g.level === 8);
-  if (oitava) circle({ ...oitava, color: "#EDE7D9" }, 60, 60, 14);
-  return svg;
+  if (oitava) seal({ ...oitava, color: "#EDE7D9" }, 60, 60, 14);
+
+  fig.append(svg, caption);
+  return fig;
 }
 
 /** Nome do grau para mostrar: "Grau I", ..., "Oitava". */
