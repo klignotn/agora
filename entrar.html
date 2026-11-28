@@ -54,7 +54,6 @@
       <div>
         <label for="c-email">E-mail</label>
         <input id="c-email" name="email" type="email" autocomplete="email" required>
-        <p class="ajuda">Se você já assina, use o mesmo e-mail da assinatura.</p>
       </div>
       <div>
         <label for="c-senha">Senha</label>
@@ -105,7 +104,10 @@
 <script type="module">
   import { sb, authMessage } from "./js/sb.js";
 
-  const portal = new URL("portal.html", location.href).href;
+  // Depois de entrar, volta para a página de origem (só caminhos do próprio site), ou vai ao portal.
+  const volta = new URLSearchParams(location.search).get("volta");
+  const destino = volta && /^[a-z0-9_-]+\.html([?#].*)?$/i.test(volta) ? volta : "portal.html";
+  const portal = new URL(destino, location.href).href;
   const telas = [...document.querySelectorAll("[data-tela]")];
   let recovering = false;
 

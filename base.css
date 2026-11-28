@@ -244,3 +244,10 @@ legend { font-size: var(--t-14); color: var(--marfim-2); margin-bottom: var(--e-
 .qr { background: #fff; padding: var(--e-2); border-radius: var(--raio); width: 15rem; max-width: 100%; margin-bottom: var(--e-3); }
 .copia { display: flex; gap: var(--e-1); margin-bottom: var(--e-3); }
 .copia input { font-size: var(--t-14); }
+
+/* ---------- Pagamento em análise ---------- */
+.status-linha { display: flex; align-items: center; gap: var(--e-1); margin-bottom: var(--e-2); }
+.acoes-pagamento { display: flex; flex-wrap: wrap; gap: var(--e-2); margin-bottom: var(--e-3); }
+.pulso { width: .5rem; height: .5rem; border-radius: 50%; background: var(--ouro); animation: pulso 1.6s ease-in-out infinite; }
+@keyframes pulso { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pulso { animation: none; } }

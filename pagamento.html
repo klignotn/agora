@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pagamento · Ágora</title>
+<meta name="theme-color" content="#0D0E18">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<script src="config.js"></script>
+</head>
+<body>
+<header class="cabecalho">
+  <div class="wrap">
+    <a class="marca" href="index.html">Ágora</a>
+    <nav class="navegacao" aria-label="Portal"><a href="portal.html">Portal</a></nav>
+  </div>
+</header>
+<main class="wrap pagina-estreita" aria-live="polite">
+  <!-- Aguardando a confirmação do pagamento -->
+  <section id="analise">
+    <p class="rotulo status-linha"><span class="pulso" aria-hidden="true"></span> Pagamento em análise</p>
+    <h1>Quase lá</h1>
+    <p class="introducao" id="analise-texto">Assim que o pagamento for confirmado, o acesso de assinante é liberado na sua conta. Esta página se atualiza sozinha.</p>
+    <div class="acoes-pagamento">
+      <a class="btn" id="abrir-fatura" href="#" target="_blank" rel="noopener" hidden>Abrir a fatura</a>
+      <a class="btn btn-linha" href="portal.html">Ir para o portal</a>
+    </div>
+    <p class="ajuda" id="ultima-verificacao"></p>
+  </section>
+
+  <!-- Confirmado -->
+  <section id="ativo" hidden>
+    <p class="rotulo status-linha"><svg class="icon icon-16" aria-hidden="true"><use href="icons.svg#check"/></svg> Assinatura ativa</p>
+    <h1>Pagamento confirmado</h1>
+    <p class="introducao">Seu acesso de assinante está liberado: o percurso completo, as aulas e os PDFs das leituras.</p>
+    <a class="btn" href="portal.html">Ir para o portal</a>
+  </section>
+
+  <!-- Parou de consultar -->
+  <section id="pausado" hidden>
+    <h1>Ainda não recebemos a confirmação</h1>
+    <p class="introducao">Pagamentos por Pix costumam ser confirmados em poucos minutos; por cartão, podem levar até um dia. Você pode fechar esta página: o acesso é liberado na conta assim que o pagamento cair.</p>
+    <button class="btn btn-linha" type="button" id="verificar">Verificar de novo</button>
+  </section>
+</main>
+
+<script type="module">
+  import { requireSession, sb } from "./js/sb.js";
+
+  await requireSession();
+  const params = new URLSearchParams(location.search);
+  const fatura = params.get("fatura");
+  const texto = document.getElementById("analise-texto");
+
+  // Só abre faturas do Asaas.
+  if (fatura && /^https:\/\/([a-z0-9-]+\.)*asaas\.com\//i.test(fatura)) {
+    const link = document.getElementById("abrir-fatura");
+    link.href = fatura;
+    link.hidden = false;
+    texto.textContent = "Abra a fatura para pagar. Quando o pagamento for confirmado, o acesso de assinante é liberado na sua conta; esta página se atualiza sozinha.";
+  } else if (params.has("pendente")) {
+    texto.textContent = "Sua assinatura foi criada. O link da primeira fatura vai chegar no seu e-mail em alguns minutos; quando o pagamento for confirmado, esta página se atualiza sozinha.";
+  } else if (params.has("bolsa")) {
+    texto.textContent = "Sua bolsa foi aplicada. Estamos liberando o acesso na sua conta.";
+  }
+
+  const show = (id) => { for (const s of document.querySelectorAll("main > section")) s.hidden = s.id !== id; };
+  const INTERVALO = 5000;            // consulta a cada 5 segundos
+  const LIMITE = 30 * 60 * 1000;     // por até 30 minutos
+  let inicio = Date.now();
+  let timer = null;
+
+  async function verificar() {
+    const { data } = await sb.rpc("my_profile");
+    document.getElementById("ultima-verificacao").textContent =
+      `Última verificação: ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+    if (data?.subscribed) { clearInterval(timer); show("ativo"); return; }
+    if (Date.now() - inicio > LIMITE) { clearInterval(timer); show("pausado"); }
+  }
+
+  function comecar() {
+    inicio = Date.now();
+    show("analise");
+    verificar();
+    clearInterval(timer);
+    timer = setInterval(() => { if (!document.hidden) verificar(); }, INTERVALO);
+  }
+  document.getElementById("verificar").addEventListener("click", comecar);
+  comecar();
+</script>
+</body>
+</html>

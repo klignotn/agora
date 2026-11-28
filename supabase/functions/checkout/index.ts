@@ -1,6 +1,9 @@
 // POST /checkout — recebe o formulário de assinatura e abre o pagamento no Asaas.
+// Exige a pessoa logada: cabeçalho "Authorization: Bearer <token da sessão do Supabase>".
+// A assinatura fica ligada à conta (members.profile_id); nome e e-mail vêm da conta.
 // Respostas:
-//   { kind: "redirect", url }          cartão: manda para a fatura do Asaas
+//   { kind: "redirect", url }          fatura do Asaas (cartão ou Pix comum)
+//   { kind: "pendente" }               assinatura criada, mas a fatura ainda não saiu: o link vai por e-mail
 //   { kind: "pix", payload, image }    Pix Automático: QR Code para autorizar e pagar
 //   { kind: "bolsa" }                  cupom de 100%: membro ativado na hora
 import { asaas, AsaasError } from "../_shared/asaas.ts";
@@ -69,13 +72,24 @@ Deno.serve(async (req) => {
   } catch {
     return json(req, { error: "Dados inválidos." }, 400);
   }
-  const input = parse(body);
+  const sb = db();
+
+  // Só assina quem está logado: nome e e-mail vêm da conta, e a assinatura fica ligada a ela.
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const { data: auth } = token ? await sb.auth.getUser(token) : { data: { user: null } };
+  const user = auth?.user;
+  if (!user?.email) return json(req, { error: "Entre na sua conta para assinar." }, 401);
+  if (!user.email_confirmed_at) return json(req, { error: "Confirme o e-mail da sua conta antes de assinar." }, 403);
+  // deno-lint-ignore no-explicit-any
+  const input = parse({ ...(body as any), email: user.email });
   if ("error" in input) return json(req, input, 400);
 
-  const sb = db();
-  const { data: existing } = await sb.from("members").select("*").eq("email", input.email).maybeSingle();
+  // A assinatura da conta (ou, para quem assinou antes de ter conta, a do mesmo e-mail).
+  const { data: byProfile } = await sb.from("members").select("*").eq("profile_id", user.id).maybeSingle();
+  const { data: byEmail } = byProfile ? { data: null } : await sb.from("members").select("*").eq("email", input.email).maybeSingle();
+  const existing = (byProfile ?? byEmail) as Member | null;
   if (existing?.status === "ativo") {
-    return json(req, { error: "Este e-mail já tem uma assinatura ativa. Se precisar de ajuda, responda a mensagem da Ágora no WhatsApp." }, 409);
+    return json(req, { error: "Sua conta já tem uma assinatura ativa." }, 409);
   }
 
   // Cupom: reserva um uso agora e devolve se algo der errado adiante.
@@ -92,7 +106,8 @@ Deno.serve(async (req) => {
     const price = Math.round(plan.price * (100 - percentOff)) / 100;
     const now = new Date().toISOString();
 
-    const { data: saved, error } = await sb.from("members").upsert({
+    const row = {
+      profile_id: user.id,
       name: input.name,
       email: input.email,
       whatsapp: input.whatsapp,
@@ -103,7 +118,10 @@ Deno.serve(async (req) => {
       age_confirmed_at: now,
       whatsapp_optin_at: now,
       updated_at: now,
-    }, { onConflict: "email" }).select().single();
+    };
+    const { data: saved, error } = existing
+      ? await sb.from("members").update(row).eq("id", existing.id).select().single()
+      : await sb.from("members").insert(row).select().single();
     if (error) throw error;
     const member = saved as Member;
 
@@ -146,10 +164,15 @@ Deno.serve(async (req) => {
       });
       await sb.from("members").update({ asaas_subscription_id: sub.id, asaas_pix_authorization_id: null })
         .eq("id", member.id);
-      const payments = await asaas("GET", `/subscriptions/${sub.id}/payments`);
-      const url = payments?.data?.[0]?.invoiceUrl;
-      if (!url) throw new Error("O Asaas não devolveu o link da fatura.");
-      return json(req, { kind: "redirect", url });
+      // A primeira cobrança às vezes demora a aparecer: tenta 3 vezes, com 1 segundo entre elas.
+      // Se não vier, a assinatura já existe e o Asaas manda o link por e-mail.
+      let url: string | undefined;
+      for (let attempt = 0; attempt < 3 && !url; attempt++) {
+        if (attempt > 0) await new Promise((r) => setTimeout(r, 1000));
+        const payments = await asaas("GET", `/subscriptions/${sub.id}/payments`);
+        url = payments?.data?.[0]?.invoiceUrl;
+      }
+      return json(req, url ? { kind: "redirect", url } : { kind: "pendente" });
     }
 
     // Pix Automático: o QR Code paga o primeiro ciclo e autoriza os seguintes.

@@ -5,3 +5,4 @@ supabase/.temp/
 supabase/.branches/
 *.local.txt
 .claude/
+supabase/.dist/
