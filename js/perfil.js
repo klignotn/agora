@@ -1,7 +1,7 @@
 // Perfil do membro: cartão, requisitos do próximo grau, monografias, textos da Ágora, diário,
 // dados pessoais, assinatura, histórico e segurança.
 import {
-  authMessage, el, formatDate, GRADE_COLUMNS, gradeLabel, openFile, requireSession, sb, sealCard, signedUrl, TZ,
+  authMessage, el, formatDate, GRADE_COLUMNS, gradeLabel, icon, openFile, requireSession, sb, sealCard, signedUrl, TZ,
 } from "./sb.js";
 
 const app = document.getElementById("app");
@@ -35,6 +35,10 @@ const words = (s) => (s.trim().match(/\S+/g) ?? []).length;
 
 function section(id, title, ...children) {
   return el("section", { class: "bloco", id, "aria-labelledby": `t-${id}` }, el("h2", { id: `t-${id}` }, title), ...children);
+}
+
+function assinarHref() {
+  return `assinar.html?${new URLSearchParams({ email: me.email ?? "", name: me.name ?? "" })}`;
 }
 
 function feedback(box, message, ok = false) {
@@ -77,10 +81,10 @@ function renderCard() {
       el("h1", {}, me.name || "Sem nome"),
       me.nickname && el("p", { class: "apelido" }, `Prefere ser chamado(a) de ${me.nickname}`),
       el("div", { class: "selos-perfil" },
-        el("span", { class: "selo-tag ouro" }, `${g.symbol ?? ""} ${fullGrade(me.grade_level)}`.trim()),
-        me.subgrade && me.grade_level >= 1 && me.grade_level <= 7 && el("span", { class: "selo-tag" }, `Subgrau ${me.grade_level}.${me.subgrade}`),
-        me.founder && el("span", { class: "selo-tag" }, "Fundador do Primeiro Selo"),
-        me.subscribed && el("span", { class: "selo-tag" }, "Assinante"))),
+        el("span", { class: "tag tag-ouro" }, fullGrade(me.grade_level)),
+        me.subgrade && me.grade_level >= 1 && me.grade_level <= 7 && el("span", { class: "tag" }, `Subgrau ${me.grade_level}.${me.subgrade}`),
+        me.founder && el("span", { class: "tag" }, "Fundador do Primeiro Selo"),
+        me.subscribed && el("span", { class: "tag" }, "Assinante"))),
     el("dl", { class: "fatos" },
       fact("Na Ágora desde", formatDate(me.created_at)),
       fact("No grau desde", formatDate(me.grade_since)),
@@ -90,7 +94,7 @@ function renderCard() {
       fact("Núcleo", me.nucleus || "—"),
       g.office && fact("Ofício do grau", g.office),
       me.is_staff && fact("Equipe", me.staff_area || "sim")),
-    el("div", { class: "cartao-selos", style: "grid-column:1 / -1;margin:0" }, sealCard(grades, me.grade_level, 150)),
+    el("div", { class: "cartao-selos" }, sealCard(grades, me.grade_level, 120)),
   );
 }
 
@@ -133,18 +137,18 @@ async function squareJpeg(file, size) {
 
 function renderRequirements() {
   if (!reqs.next) {
-    return section("requisitos", "Próximo grau", el("p", { class: "vazio" }, "Você chegou à Oitava, o fim da escada."));
+    return section("requisitos", "Próximo grau", el("p", { class: "secundario" }, "Você chegou à Oitava, o fim da escada."));
   }
   const n = reqs.next;
   return section("requisitos", `Rumo ao ${n.level === 8 ? n.name : `${gradeLabel(n.level)} · ${n.name}`}`,
     el("p", { class: "ajuda" }, `O próximo grau abre no rito do selo, com a senha entregue lá. Antes dele, confira o que falta.`),
     el("ul", { class: "requisitos" }, reqs.items.map((i) => el("li", { class: i.done === true ? "ok-req" : i.done === null ? "info-req" : "" },
-      el("span", { class: "marca-req", "aria-hidden": "true" }, i.done === true ? "✓" : i.done === null ? "…" : ""),
+      el("span", { class: "marca-req" }, i.done === true ? icon("check", "16") : i.done === null ? icon("pendente", "16") : null),
       el("div", {}, el("div", {}, i.label, i.done === true ? el("span", { class: "sr-only" }, " (cumprido)") : null),
         i.detail && el("div", { class: "det" }, i.detail))))),
     el("p", { class: `pronto ${reqs.ready ? "ok" : "ajuda"}` }, reqs.ready
       ? "Tudo pronto. Falta só a senha do rito."
-      : "Os itens sem marca ainda estão pendentes."));
+      : "Os itens sem marca ainda estão pendentes; o relógio indica o que acontece no rito."));
 }
 
 // ---------- Minhas monografias ----------
@@ -153,26 +157,26 @@ function renderMonographs() {
   const list = monos.length
     ? el("ul", { class: "itens" }, monos.map((m) => el("li", { class: "item" },
       el("div", { class: "linha-mono" },
-        el("div", { class: "titulo" }, m.title || "Sem título"),
+        el("p", { class: "item-titulo" }, m.title || "Sem título"),
         el("span", { class: `status ${m.status}` }, STATUS[m.status])),
-      el("p", { class: "det" }, [
+      el("p", { class: "item-det" }, [
         gradeLabel(m.grade_level),
         `${words(m.body)} palavras`,
         m.submitted_at ? `enviada em ${dateTimeBR(m.submitted_at)}` : `editada em ${dateTimeBR(m.updated_at)}`,
       ].join(" · ")),
       m.feedback && el("div", { class: "devolutiva" }, m.feedback),
-      el("div", { class: "acoes" },
+      el("div", { class: "item-acoes" },
         el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: () => openEditor(m) },
           ["rascunho", "ainda_nao"].includes(m.status) ? "Continuar" : "Ver"),
         m.file_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "monografias", m.file_path) }, "Arquivo")))))
-    : el("p", { class: "vazio" }, "Você ainda não escreveu nenhuma monografia.");
+    : el("p", { class: "secundario" }, "Você ainda não escreveu nenhuma monografia.");
 
   const proof = grade(me.grade_level).seal_proof;
   return section("monografias", "Minhas monografias",
     el("p", { class: "ajuda" }, "A monografia é a prova do grau, entregue antes do próximo selo. Dois membros sorteados leem e respondem \"passa\" ou \"ainda não\", com perguntas. Quem recebe \"ainda não\" tenta de novo no selo seguinte, sem punição."),
-    proof && el("p", { class: "devolutiva", style: "margin:1rem 0" }, `Prova do ${gradeLabel(me.grade_level)}: ${proof}`),
+    proof && el("p", { class: "nota" }, `Prova do ${gradeLabel(me.grade_level)}: ${proof}`),
     list,
-    el("div", { class: "acoes-form", style: "margin-top:1rem" },
+    el("div", { class: "acoes-form acoes-fim" },
       el("button", { type: "button", class: "btn btn-pequeno", onclick: () => openEditor(null) }, "Nova monografia")));
 }
 
@@ -253,7 +257,7 @@ function openEditor(m) {
     el("div", {}, el("label", { for: "m-grau" }, "Grau"), gradeSel),
     el("div", {}, el("label", { for: "m-titulo" }, "Título"), title),
     el("div", {}, el("label", { for: "m-texto" }, "Texto"), body, counter),
-    el("div", {}, el("label", {}, "Arquivo (opcional: PDF, DOCX ou ODT, até 10 MB)"), fileInfo, editable && el("div", { style: "margin-top:.4rem" }, fileInput)),
+    el("div", {}, el("label", {}, "Arquivo (opcional: PDF, DOCX ou ODT, até 10 MB)"), fileInfo, editable && el("div", { class: "campo-arquivo" }, fileInput)),
     buttons));
   dlg.addEventListener("close", () => dlg.remove());
   document.body.append(dlg);
@@ -270,19 +274,19 @@ async function refresh() {
 // ---------- Textos da Ágora (monografias da casa) ----------
 
 function renderAgoraTexts() {
-  const box = el("div", {}, el("p", { class: "vazio" }, "Carregando…"));
+  const box = el("div", {}, el("p", { class: "secundario" }, "Carregando…"));
   Promise.all(Array.from({ length: me.grade_level + 1 }, (_, l) => sb.rpc("grade_content", { p_level: l })))
     .then((results) => {
       const groups = results.map((r, l) => ({ level: l, texts: r.data?.texts ?? [] })).filter((g) => g.texts.length).reverse();
-      if (!groups.length) return box.replaceChildren(el("p", { class: "vazio" }, "Os textos da Ágora aparecem aqui à medida que forem publicados."));
-      box.replaceChildren(...groups.map((g) => el("div", { style: "margin-bottom:1.5rem" },
-        el("p", { class: "camada" }, fullGrade(g.level)),
+      if (!groups.length) return box.replaceChildren(el("p", { class: "secundario" }, "Os textos da Ágora aparecem aqui à medida que forem publicados."));
+      box.replaceChildren(...groups.map((g) => el("div", { class: "grupo-grau" },
+        el("h3", { class: "rotulo" }, fullGrade(g.level)),
         el("ul", { class: "itens" }, g.texts.map((t) => el("li", { class: `item${t.locked ? " bloqueado" : ""}` },
-          el("div", { class: "titulo" }, [t.code, t.title].filter(Boolean).join(" · ")),
-          t.summary && el("p", { class: "det" }, t.summary),
-          t.locked === "subgrau" && el("p", { class: "cadeado" }, `🔒 Libera no subgrau ${g.level}.${t.subgrade_position}`),
-          t.locked === "assinatura" && el("p", { class: "cadeado" }, "🔒 Para assinantes ·", el("a", { href: "assinar.html" }, "assinar")),
-          !t.locked && (t.pdf_path || t.audio_path) && el("div", { class: "acoes" },
+          el("p", { class: "item-titulo" }, [t.code, t.title].filter(Boolean).join(" · ")),
+          t.summary && el("p", { class: "item-det" }, t.summary),
+          t.locked === "subgrau" && el("p", { class: "cadeado" }, icon("cadeado", "16"), `abre no subgrau ${g.level}.${t.subgrade_position}`),
+          t.locked === "assinatura" && el("p", { class: "cadeado" }, icon("cadeado", "16"), el("a", { href: assinarHref() }, "disponível com a assinatura")),
+          !t.locked && (t.pdf_path || t.audio_path) && el("div", { class: "item-acoes" },
             t.pdf_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "textos", t.pdf_path) }, "Ler PDF"),
             t.audio_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "textos", t.audio_path) }, "Ouvir áudio"))))))));
     })
@@ -307,7 +311,7 @@ function renderJournal() {
   el("div", { class: "acoes-form" }, msg, el("button", { class: "btn btn-pequeno", type: "submit" }, "Guardar anotação")));
 
   const list = journal.length
-    ? el("div", { style: "margin-top:1.5rem" }, journal.map((j) => el("article", { class: "diario-item" },
+    ? el("div", { class: "diario-lista" }, journal.map((j) => el("article", { class: "diario-item" },
       el("time", { datetime: j.created_at }, `${dateTimeBR(j.created_at)}${j.grade_level != null ? ` · ${gradeLabel(j.grade_level)}` : ""}`),
       el("p", {}, j.body),
       el("button", { type: "button", class: "link", onclick: async () => {
@@ -320,8 +324,8 @@ function renderJournal() {
 
   const q = grade(me.grade_level).journal_question;
   return section("diario", "Diário de estudo",
-    q && el("p", { class: "devolutiva", style: "margin-bottom:1rem" }, `Pergunta do grau: ${q}`),
-    el("p", { class: "ajuda", style: "margin-bottom:1rem" }, "Só você lê o seu diário. Nem a equipe tem acesso."), form, list);
+    q && el("p", { class: "nota" }, `Pergunta do grau: ${q}`),
+    el("p", { class: "ajuda intro-secao" }, "Só você lê o seu diário. Nem a equipe tem acesso."), form, list);
 }
 
 // ---------- Dados pessoais ----------
@@ -366,8 +370,8 @@ function renderPersonal() {
   field("discord", "Discord", { type: "text", maxlength: "60", value: me.discord ?? "" }),
   field("nucleus", "Núcleo local (cidade ou grupo presencial)", { type: "text", maxlength: "80", value: me.nucleus ?? "" }),
   el("div", { class: "toda" }, el("label", { for: "bio" }, "Sobre você (interesses, caminho, o que busca na Ágora)"), bio),
-  me.grade_level >= 2 && el("label", { class: "check toda", style: "display:flex;gap:.6rem;align-items:flex-start;color:var(--marfim)" },
-    el("input", { type: "checkbox", name: "reviewer_volunteer", checked: me.reviewer_volunteer, style: "accent-color:var(--ouro);margin-top:.3rem" }),
+  me.grade_level >= 2 && el("label", { class: "check toda" },
+    el("input", { type: "checkbox", name: "reviewer_volunteer", checked: me.reviewer_volunteer }),
     "Aceito ser sorteado(a) para ler provas de graus abaixo do meu (a leitura é anônima)."),
   el("div", { class: "acoes-form toda" }, msg, el("button", { class: "btn", type: "submit" }, "Salvar dados")));
 
@@ -382,17 +386,17 @@ function renderSubscription() {
   const s = me.subscription;
   if (!s) {
     return section("assinatura", "Assinatura",
-      el("p", { class: "ajuda", style: "margin-bottom:1rem" }, "Você ainda não assina. Os Graus 0 e I são grátis; a assinatura libera todas as aulas, os PDFs das leituras e a escada do Grau II em diante."),
-      el("a", { class: "btn btn-pequeno", href: `assinar.html?${new URLSearchParams({ email: me.email, name: me.name ?? "" })}` }, "Assinar"));
+      el("p", { class: "secundario prosa intro-secao" }, "Você ainda não assina. A assinatura dá acesso ao percurso completo, às aulas e aos PDFs das leituras."),
+      el("a", { class: "btn btn-pequeno", href: assinarHref() }, "Assinar"));
   }
   return section("assinatura", "Assinatura",
-    el("dl", { class: "fatos", style: "margin-bottom:1rem" },
+    el("dl", { class: "fatos intro-secao" },
       fact("Situação", SUB_STATUS[s.status] ?? s.status),
       fact("Plano", s.plan === "anual" ? "Anual" : "Mensal"),
       fact("Pagamento", s.payment_method === "cartao" ? "Cartão" : s.payment_method === "bolsa" ? "Bolsa" : "Pix"),
       fact("Pago até", s.paid_until ? formatDate(s.paid_until) : "—")),
-    s.status !== "ativo" && el("a", { class: "btn btn-pequeno", href: `assinar.html?${new URLSearchParams({ email: me.email, name: me.name ?? "" })}` }, "Voltar a assinar"),
-    el("p", { class: "ajuda", style: "margin-top:1rem" }, "Para trocar de plano, pedir bolsa ou cancelar, fale com o staff. Cancelar não apaga o seu progresso na escada."));
+    s.status !== "ativo" && el("a", { class: "btn btn-pequeno", href: assinarHref() }, "Voltar a assinar"),
+    el("p", { class: "ajuda nota-fim" }, "Para trocar de plano, pedir bolsa ou cancelar, fale com o staff. Cancelar não apaga o seu progresso na escada."));
 }
 
 // ---------- Histórico ----------
@@ -427,9 +431,9 @@ function renderSecurity() {
 
   return section("seguranca", "Segurança",
     form,
-    el("div", { class: "acoes-form", style: "margin-top:1.5rem;justify-content:flex-start" },
+    el("div", { class: "acoes-form acoes-inicio" },
       el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: () => sb.auth.signOut({ scope: "global" }) }, "Sair de todos os aparelhos")),
-    el("p", { class: "ajuda", style: "margin-top:1rem" }, "Para baixar uma cópia dos seus dados ou excluir a conta, fale com o staff (LGPD)."));
+    el("p", { class: "ajuda nota-fim" }, "Para baixar uma cópia dos seus dados ou excluir a conta, fale com o staff (LGPD)."));
 }
 
 // ---------- Início (no fim do arquivo, depois de todas as declarações) ----------
