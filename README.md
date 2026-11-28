@@ -38,6 +38,37 @@ Status da monografia do membro: `rascunho` → `enviada` → `em_leitura` → `p
 Para cadastrar conteúdo, use o Table Editor do Supabase nas tabelas `readings`, `lessons`, `texts` e `debates`.
 Em `lessons.youtube_id` vai só o código do vídeo (os 11 caracteres depois de `watch?v=`).
 
+## Operação (desde 29/11/2026)
+
+| Peça | Onde | Observação |
+|---|---|---|
+| Assinatura | `assinar.html` → `checkout` → `pagamento.html` | Exige login. A assinatura fica em `members.profile_id`; o acesso de assinante depende desse vínculo. |
+| Padrinho e dupla | `relationships`, `seal_checkins`, `swap_requests` | Código de convite (Grau III+), sorteio de duplas por turma, "Sua dupla" no portal. |
+| Provas | `member_monographs`, `monograph_reviews`, `avaliar.html` | Dois avaliadores sorteados; empate chama um terceiro. |
+| Subida de grau | `promote_due()` no pg_cron às 21h30 de Brasília | Promove quem cumpriu `requirements_for()` na data do selo (Grau 0: qualquer Porta de Prata). |
+| E-mails | `email_outbox` → `send_pending_emails()` a cada 10 min; `send_reminders()` às 9h | Só saem com a chave da Resend no Vault (abaixo). |
+| Painel | `admin.html` | Login da equipe com papéis em `staff_roles`; histórico em `audit_log`. |
+
+**Primeiro acesso ao painel:** entre com a sua conta em `admin.html` e use o código de uso único de fundador (guardado fora do git, em `supabase/conta-teste.local.txt`). Depois, dê os papéis da equipe na aba Equipe.
+
+**E-mails pela Resend:** crie a conta, verifique o domínio e rode no SQL Editor:
+`select vault.create_secret('re_…', 'resend_api_key');` e, se quiser outro remetente,
+`insert into settings (key, value) values ('email_from', 'Ágora <contato@novaagora.org>');`.
+
+**Publicar uma Edge Function sem a CLI:** `scripts/empacotar-funcao.sh checkout` gera `supabase/.dist/checkout.ts`; cole no painel do Supabase (Edge Functions → checkout → Code) e clique em Deploy updates.
+
+**Permissões:** este projeto não concede acesso automático às tabelas novas. Toda tabela nova precisa de `grant` para `authenticated` (o `service_role` já recebe por padrão desde a Fase 1).
+
+### Roteiro de teste no sandbox do Asaas
+
+1. No Supabase (Edge Functions → Secrets), troque `ASAAS_BASE_URL` para `https://api-sandbox.asaas.com` e `ASAAS_API_KEY` pela chave do sandbox; no Asaas sandbox, crie o webhook com a URL da função `asaas-webhook` e o mesmo `ASAAS_WEBHOOK_TOKEN`.
+2. Entre no site com uma conta de teste e assine com **Pix**: a página vai para "Pagamento em análise"; pague a fatura no sandbox e veja a página mudar para "Assinatura ativa".
+3. Repita com **cartão** (cartão de teste do Asaas) e confira se as próximas cobranças usam o cartão salvo.
+4. **Cupom de 100%**: a página vai direto para ativo. **Cupom de 50%**: a fatura sai pela metade.
+5. **Cancelamento**: cancele a assinatura no sandbox; o membro vira `cancelado` e entra em "remover do grupo".
+6. **Atraso de 7 dias**: no SQL Editor, ponha `paid_until` 8 dias no passado e rode `daily-check`; o membro vira `inadimplente`.
+7. Volte as duas variáveis para produção.
+
 ## Como funciona (assinatura)
 
 | Situação | O que acontece |
