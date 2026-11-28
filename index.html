@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ágora</title>
+<meta name="description" content="Estude filosofia, religiões e esoterismo com quem gosta de ir às fontes.">
+<meta name="theme-color" content="#0D0E18">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --noite: #0D0E18;
+    --noite-2: #141626;
+    --ouro: #C9A45A;
+    --ouro-suave: rgba(201, 164, 90, .42);
+    --marfim: #EDE7D9;
+    --marfim-2: rgba(237, 231, 217, .66);
+    --serif: "Cormorant Garamond", Garamond, "Times New Roman", serif;
+    --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--noite);
+    color: var(--marfim);
+    font-family: var(--sans);
+    font-weight: 300;
+    font-size: 1rem;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+
+  .wrap { width: 100%; max-width: 64rem; margin: 0 auto; padding: 0 1.5rem; }
+  section { padding: 6rem 0; }
+  section + section { border-top: 1px solid rgba(237, 231, 217, .06); }
+
+  h1, h2, h3 { font-family: var(--serif); font-weight: 500; line-height: 1.1; }
+  h2 {
+    font-size: clamp(2rem, 6vw, 2.75rem);
+    text-align: center;
+    margin-bottom: 3rem;
+  }
+  .lede { text-align: center; color: var(--marfim-2); max-width: 32rem; margin: -1.5rem auto 3rem; }
+
+  /* Botões */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 3.25rem; padding: 0 2rem;
+    font-family: var(--sans); font-size: .95rem; font-weight: 500; letter-spacing: .02em;
+    text-decoration: none; border-radius: 999px;
+    transition: background-color .2s, color .2s, border-color .2s;
+  }
+  .btn-ouro { background: var(--ouro); color: var(--noite); border: 1px solid var(--ouro); }
+  .btn-ouro:hover { background: #d8b56c; border-color: #d8b56c; }
+  .btn-linha { color: var(--ouro); border: 1px solid var(--ouro-suave); }
+  .btn-linha:hover { border-color: var(--ouro); }
+  .btn:focus-visible { outline: 2px solid var(--marfim); outline-offset: 3px; }
+
+  /* 1. Topo */
+  .topo {
+    min-height: 100vh; min-height: 100svh;
+    display: flex; align-items: center;
+    text-align: center; padding: 5rem 0;
+  }
+  .estrela { width: 3.5rem; height: 3.5rem; color: var(--ouro); margin: 0 auto 2.5rem; display: block; opacity: .9; }
+  .topo h1 { font-size: clamp(4rem, 18vw, 7.5rem); font-weight: 400; letter-spacing: .02em; }
+  .topo p {
+    font-size: clamp(1.05rem, 3.6vw, 1.25rem);
+    color: var(--marfim-2);
+    max-width: 28rem; margin: 1.5rem auto 3rem;
+  }
+  .acoes { display: flex; flex-direction: column; gap: .875rem; max-width: 20rem; margin: 0 auto; }
+
+  /* 2. Como funciona */
+  .blocos { display: grid; gap: 3rem; list-style: none; }
+  .blocos li { text-align: center; max-width: 20rem; margin: 0 auto; }
+  .blocos h3 { font-size: 1.6rem; color: var(--ouro); margin-bottom: .75rem; }
+  .blocos p { color: var(--marfim-2); }
+
+  /* 3. A escada */
+  .selos {
+    list-style: none;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 2rem 1rem; max-width: 22rem; margin: 0 auto;
+  }
+  .selos li { display: flex; flex-direction: column; align-items: center; gap: .6rem; }
+  .selo {
+    width: 3.5rem; height: 3.5rem; border-radius: 50%;
+    border: 1px solid var(--ouro-suave);
+    display: grid; place-items: center;
+    color: var(--ouro); font-size: 1.5rem; line-height: 1;
+    font-family: "Segoe UI Symbol", "Noto Sans Symbols", "Apple Symbols", serif;
+  }
+  .selo svg { width: 1.5rem; height: 1.5rem; }
+  .selos span { font-size: .78rem; letter-spacing: .04em; color: var(--marfim-2); }
+
+  /* 4. Próximos encontros */
+  .encontros { list-style: none; max-width: 28rem; margin: 0 auto; }
+  .encontros li {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+    padding: 1.1rem 0; border-bottom: 1px solid rgba(237, 231, 217, .1);
+  }
+  .encontros li:first-child { border-top: 1px solid rgba(237, 231, 217, .1); }
+  .encontros time { font-variant-numeric: tabular-nums; color: var(--marfim-2); font-size: .95rem; }
+  .encontros strong { font-family: var(--serif); font-weight: 500; font-size: 1.3rem; color: var(--marfim); }
+
+  /* 5. Assinatura */
+  .cartao {
+    max-width: 24rem; margin: 0 auto; text-align: center;
+    padding: 3rem 1.75rem; border: 1px solid var(--ouro-suave); border-radius: 4px;
+    background: var(--noite-2);
+  }
+  .cartao h2 { margin-bottom: 2rem; }
+  .preco { font-family: var(--serif); font-size: 2.5rem; font-weight: 500; color: var(--ouro); line-height: 1.1; }
+  .preco small { display: block; font-size: 1.15rem; color: var(--marfim-2); margin-top: .35rem; }
+  .preco-ano { color: var(--marfim-2); font-size: .95rem; margin-top: .5rem; }
+  .itens { list-style: none; margin: 2.25rem 0; text-align: left; display: inline-block; }
+  .itens li { padding: .35rem 0 .35rem 1.5rem; position: relative; }
+  .itens li::before {
+    content: ""; position: absolute; left: 0; top: 50%;
+    width: .5rem; height: .5rem; margin-top: -.25rem;
+    border: 1px solid var(--ouro); transform: rotate(45deg);
+  }
+  .cartao .btn { width: 100%; }
+  .nota { font-size: .82rem; color: var(--marfim-2); margin-top: 1.25rem; }
+
+  /* 6. Rodapé */
+  footer {
+    padding: 3rem 0 4rem; text-align: center;
+    font-size: .85rem; color: var(--marfim-2);
+    border-top: 1px solid rgba(237, 231, 217, .06);
+  }
+  footer a { color: var(--ouro); text-decoration: none; display: inline-block; margin-top: .5rem; }
+  footer a:hover { text-decoration: underline; }
+
+  /* Telas maiores */
+  @media (min-width: 640px) {
+    .acoes { flex-direction: row; max-width: none; justify-content: center; }
+    .selos { grid-template-columns: repeat(8, 1fr); max-width: 44rem; }
+  }
+  @media (min-width: 820px) {
+    section { padding: 8rem 0; }
+    .blocos { grid-template-columns: repeat(3, 1fr); gap: 2.5rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<main>
+  <!-- 1. Topo -->
+  <header class="topo">
+    <div class="wrap">
+      <svg class="estrela" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
+        <path d="M32 2 L36.5 21.2 L53.2 10.8 L42.8 27.5 L62 32 L42.8 36.5 L53.2 53.2 L36.5 42.8 L32 62 L27.5 42.8 L10.8 53.2 L21.2 36.5 L2 32 L21.2 27.5 L10.8 10.8 L27.5 21.2 Z"/>
+      </svg>
+      <h1>Ágora</h1>
+      <p>Estude filosofia, religiões e esoterismo com quem gosta de ir às fontes.</p>
+      <div class="acoes">
+        <a class="btn btn-ouro" href="#assinatura">Começar a escada</a>
+        <a class="btn btn-linha" href="https://discord.com/invite/agoraobscur" target="_blank" rel="noopener">Entrar no Discord</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. Como funciona -->
+  <section aria-labelledby="t-como">
+    <div class="wrap">
+      <h2 id="t-como">Como funciona</h2>
+      <ul class="blocos">
+        <li>
+          <h3>Um ciclo de estudo</h3>
+          <p>Oito etapas, de Platão a Agrippa, com leituras indicadas trecho por trecho.</p>
+        </li>
+        <li>
+          <h3>Um texto por mês</h3>
+          <p>A cada lua cheia, um novo texto de apoio em PDF e em áudio.</p>
+        </li>
+        <li>
+          <h3>Rodas de conversa</h3>
+          <p>Discussão em grupo todo mês, conduzida pelos próprios membros.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 3. A escada -->
+  <section aria-labelledby="t-escada">
+    <div class="wrap">
+      <h2 id="t-escada">A escada</h2>
+      <p class="lede">Oito etapas, uma para cada céu, da Lua a Saturno, até a Oitava.</p>
+      <ol class="selos">
+        <li><div class="selo" aria-hidden="true">&#x263E;&#xFE0E;</div><span>Lua</span></li>
+        <li><div class="selo" aria-hidden="true">&#x263F;&#xFE0E;</div><span>Mercúrio</span></li>
+        <li><div class="selo" aria-hidden="true">&#x2640;&#xFE0E;</div><span>Vênus</span></li>
+        <li><div class="selo" aria-hidden="true">&#x2609;&#xFE0E;</div><span>Sol</span></li>
+        <li><div class="selo" aria-hidden="true">&#x2642;&#xFE0E;</div><span>Marte</span></li>
+        <li><div class="selo" aria-hidden="true">&#x2643;&#xFE0E;</div><span>Júpiter</span></li>
+        <li><div class="selo" aria-hidden="true">&#x2644;&#xFE0E;</div><span>Saturno</span></li>
+        <li>
+          <div class="selo" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3"><path d="M32 2 L36.5 21.2 L53.2 10.8 L42.8 27.5 L62 32 L42.8 36.5 L53.2 53.2 L36.5 42.8 L32 62 L27.5 42.8 L10.8 53.2 L21.2 36.5 L2 32 L21.2 27.5 L10.8 10.8 L27.5 21.2 Z"/></svg>
+          </div>
+          <span>Oitava</span>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 4. Próximos encontros -->
+  <section aria-labelledby="t-encontros">
+    <div class="wrap">
+      <h2 id="t-encontros">Próximos encontros</h2>
+      <p class="lede">Sempre às 21h, horário de Brasília.</p>
+      <ul class="encontros">
+        <li><time datetime="2026-12-23T21:00-03:00">23/12/2026</time><strong>Porta de Prata</strong></li>
+        <li><time datetime="2027-01-22T21:00-03:00">22/01/2027</time><strong>Porta de Prata</strong></li>
+        <li><time datetime="2027-02-20T21:00-03:00">20/02/2027</time><strong>Porta de Prata</strong></li>
+        <li><time datetime="2027-03-20T21:00-03:00">20/03/2027</time><strong>Segundo Selo</strong></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 5. Assinatura -->
+  <section id="assinatura" aria-labelledby="t-assinatura">
+    <div class="wrap">
+      <div class="cartao">
+        <h2 id="t-assinatura">Entre na escada</h2>
+        <p class="preco">R$ 29,90 <small>por mês</small></p>
+        <p class="preco-ano">ou R$ 299 por ano</p>
+        <ul class="itens">
+          <li>Encontros mensais</li>
+          <li>Textos de apoio em PDF e áudio</li>
+          <li>Rodas de conversa</li>
+          <li>Cartão de membro</li>
+        </ul>
+        <a class="btn btn-ouro" href="assinar.html">Assinar</a>
+        <p class="nota">Bolsa para quem não pode pagar. Cancele quando quiser.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 6. Rodapé -->
+<footer>
+  <div class="wrap">
+    <p>Ágora · criada por Iuri Piragibe (@iuripiragibe)</p>
+    <a href="https://discord.com/invite/agoraobscur" target="_blank" rel="noopener">discord.com/invite/agoraobscur</a>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assinar · Ágora</title>
+<meta name="theme-color" content="#0D0E18">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  main { max-width: 28rem; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+  .voltar { font-size: .88rem; text-decoration: none; color: var(--marfim-2); }
+  h1 { font-size: clamp(2.25rem, 9vw, 3rem); margin: 1.5rem 0 2rem; text-align: center; }
+  form { display: grid; gap: 1.25rem; }
+  fieldset { border: 0; display: grid; gap: .6rem; }
+  legend { font-size: .88rem; color: var(--marfim-2); margin-bottom: .35rem; }
+  .opcao {
+    display: flex; align-items: center; gap: .75rem;
+    padding: .9rem 1rem; border: 1px solid var(--linha); border-radius: 6px;
+    cursor: pointer; color: var(--marfim); font-size: .95rem; margin: 0;
+  }
+  .opcao:has(input:checked) { border-color: var(--ouro); background: var(--noite-2); }
+  .opcao input { accent-color: var(--ouro); width: 1.1rem; height: 1.1rem; flex: none; }
+  .opcao .valor { margin-left: auto; font-family: var(--serif); font-size: 1.2rem; color: var(--ouro); }
+  .check { display: flex; gap: .75rem; align-items: flex-start; color: var(--marfim); font-size: .92rem; cursor: pointer; margin: 0; }
+  .check input { accent-color: var(--ouro); width: 1.1rem; height: 1.1rem; margin-top: .2rem; flex: none; }
+  details summary { cursor: pointer; font-size: .88rem; color: var(--marfim-2); }
+  details[open] summary { margin-bottom: .6rem; }
+  .ajuda { font-size: .8rem; color: var(--marfim-2); margin-top: .3rem; }
+  button[type=submit] { width: 100%; margin-top: .5rem; }
+
+  .resultado { text-align: center; }
+  .resultado h1 { margin-top: 0; }
+  .resultado p { color: var(--marfim-2); margin-bottom: 1.5rem; }
+  .qr { background: #fff; padding: .75rem; border-radius: 8px; width: 15rem; max-width: 100%; margin: 0 auto 1.5rem; display: block; }
+  .copia { display: flex; gap: .5rem; margin-bottom: 1.5rem; }
+  .copia input { font-size: .8rem; }
+</style>
+</head>
+<body>
+<main>
+  <a class="voltar" href="index.html">← Ágora</a>
+
+  <section id="etapa-form">
+    <h1>Entre na escada</h1>
+    <form id="form" novalidate>
+      <div>
+        <label for="name">Nome</label>
+        <input id="name" name="name" type="text" autocomplete="name" required maxlength="120">
+      </div>
+      <div>
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="email" required>
+      </div>
+      <div>
+        <label for="whatsapp">WhatsApp com DDD</label>
+        <input id="whatsapp" name="whatsapp" type="tel" autocomplete="tel-national" inputmode="tel" placeholder="(11) 98765-4321" required>
+      </div>
+      <div>
+        <label for="cpf">CPF</label>
+        <input id="cpf" name="cpf" type="text" inputmode="numeric" placeholder="000.000.000-00" required>
+        <p class="ajuda">Exigido pelo Asaas, que processa o pagamento.</p>
+      </div>
+
+      <fieldset>
+        <legend>Plano</legend>
+        <label class="opcao"><input type="radio" name="plan" value="mensal" checked> Mensal <span class="valor">R$ 29,90</span></label>
+        <label class="opcao"><input type="radio" name="plan" value="anual"> Anual <span class="valor">R$ 299</span></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Pagamento</legend>
+        <label class="opcao"><input type="radio" name="method" value="pix" checked> Pix Automático</label>
+        <label class="opcao"><input type="radio" name="method" value="cartao"> Cartão de crédito</label>
+      </fieldset>
+
+      <details>
+        <summary>Tenho um cupom de bolsa</summary>
+        <input id="coupon" name="coupon" type="text" autocomplete="off" aria-label="Cupom de bolsa">
+      </details>
+
+      <label class="check"><input type="checkbox" name="age18" required> Tenho 18 anos ou mais</label>
+      <label class="check"><input type="checkbox" name="whatsappOptin" required> Aceito receber mensagens da Ágora no WhatsApp</label>
+
+      <p class="erro" id="erro" role="alert" hidden></p>
+      <button class="btn" type="submit">Continuar para o pagamento</button>
+    </form>
+  </section>
+
+  <section id="etapa-pix" class="resultado" hidden>
+    <h1>Pague com Pix Automático</h1>
+    <p>Abra o app do seu banco, leia o QR Code e autorize a cobrança recorrente.</p>
+    <img id="pix-qr" class="qr" alt="QR Code do Pix">
+    <div class="copia">
+      <input id="pix-code" type="text" readonly aria-label="Pix copia e cola">
+      <button class="btn btn-pequeno" type="button" id="copiar">Copiar</button>
+    </div>
+    <p>Assim que o pagamento for confirmado, você recebe a mensagem de boas-vindas no WhatsApp.</p>
+  </section>
+
+  <section id="etapa-bolsa" class="resultado" hidden>
+    <h1>Bolsa confirmada</h1>
+    <p>Você vai receber a mensagem de boas-vindas no WhatsApp.</p>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script>
+  const form = document.getElementById("form");
+  const erro = document.getElementById("erro");
+
+  function mask(el, fn) { el.addEventListener("input", () => { el.value = fn(el.value.replace(/\D/g, "")); }); }
+  mask(document.getElementById("cpf"), (d) => {
+    d = d.slice(0, 11);
+    return d.replace(/^(\d{3})(\d)/, "$1.$2").replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d)/, ".$1-$2");
+  });
+  mask(document.getElementById("whatsapp"), (d) => {
+    d = d.slice(0, 11);
+    if (d.length <= 2) return d.length ? "(" + d : d;
+    const rest = d.slice(2);
+    const split = rest.length > 8 ? 5 : 4;
+    return `(${d.slice(0, 2)}) ${rest.slice(0, split)}${rest.length > split ? "-" + rest.slice(split) : ""}`;
+  });
+
+  function show(id) {
+    for (const s of document.querySelectorAll("main > section")) s.hidden = s.id !== id;
+    window.scrollTo(0, 0);
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    erro.hidden = true;
+    const f = new FormData(form);
+    const missing = [...form.querySelectorAll("[required]")].find((el) => el.type === "checkbox" ? !el.checked : !el.value.trim());
+    if (missing) {
+      erro.textContent = missing.type === "checkbox" ? "Marque as duas caixas de confirmação para continuar." : "Preencha todos os campos.";
+      erro.hidden = false;
+      missing.focus();
+      return;
+    }
+
+    const button = form.querySelector("button[type=submit]");
+    button.disabled = true;
+    button.textContent = "Abrindo o pagamento…";
+    try {
+      const res = await fetch(`${window.AGORA_CONFIG.functionsUrl}/checkout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: f.get("name"), email: f.get("email"), whatsapp: f.get("whatsapp"), cpf: f.get("cpf"),
+          plan: f.get("plan"), method: f.get("method"), coupon: f.get("coupon"),
+          age18: f.get("age18") === "on", whatsappOptin: f.get("whatsappOptin") === "on",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Não foi possível continuar. Tente de novo.");
+
+      if (data.kind === "redirect") { window.location.href = data.url; return; }
+      if (data.kind === "pix") {
+        document.getElementById("pix-qr").src = "data:image/png;base64," + data.image;
+        document.getElementById("pix-code").value = data.payload;
+        show("etapa-pix");
+      } else if (data.kind === "bolsa") {
+        show("etapa-bolsa");
+      }
+    } catch (err) {
+      erro.textContent = err.message === "Failed to fetch" ? "Sem conexão com o servidor. Tente de novo." : err.message;
+      erro.hidden = false;
+    } finally {
+      button.disabled = false;
+      button.textContent = "Continuar para o pagamento";
+    }
+  });
+
+  document.getElementById("copiar").addEventListener("click", async (e) => {
+    const code = document.getElementById("pix-code");
+    try { await navigator.clipboard.writeText(code.value); } catch { code.select(); document.execCommand("copy"); }
+    e.target.textContent = "Copiado";
+  });
+</script>
+</body>
+</html>

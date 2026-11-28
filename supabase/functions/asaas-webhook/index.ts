@@ -1,0 +1,97 @@
+// POST /asaas-webhook — recebe os eventos do Asaas e atualiza o status dos membros.
+// Configure no Asaas o mesmo token de ASAAS_WEBHOOK_TOKEN; ele chega no cabeçalho "asaas-access-token".
+import { activate, type Member, pause } from "../_shared/members.ts";
+import { addMonths, db, env, PLANS, safeEqual, today } from "../_shared/util.ts";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
+
+const ok = () => new Response("ok", { status: 200 });
+
+async function memberByCustomer(sb: SupabaseClient, customerId: string | undefined): Promise<Member | null> {
+  if (!customerId) return null;
+  const { data } = await sb.from("members").select("*").eq("asaas_customer_id", customerId).maybeSingle();
+  return data as Member | null;
+}
+
+// deno-lint-ignore no-explicit-any
+async function onPaymentPaid(sb: SupabaseClient, payment: any) {
+  const member = await memberByCustomer(sb, payment.customer);
+  if (!member) return;
+  const due = (payment.dueDate as string | undefined) ?? today();
+  const chargedAt = payment.confirmedDate ?? payment.paymentDate ?? payment.clientPaymentDate ?? today();
+  await activate(sb, member, {
+    chargedAt: new Date(`${String(chargedAt).slice(0, 10)}T12:00:00-03:00`).toISOString(),
+    paidUntil: addMonths(due, PLANS[member.plan].months),
+    subscriptionId: payment.subscription ?? null,
+  });
+}
+
+// deno-lint-ignore no-explicit-any
+async function onSubscriptionEnded(sb: SupabaseClient, subscription: any) {
+  const member = await memberByCustomer(sb, subscription.customer);
+  if (!member) return;
+  // Ignora o fim de uma assinatura antiga quando a pessoa já tem outra.
+  if (member.asaas_subscription_id && member.asaas_subscription_id !== subscription.id) return;
+  await pause(sb, member, "cancelado");
+}
+
+// deno-lint-ignore no-explicit-any
+async function onPixAuthorizationCancelled(sb: SupabaseClient, authorization: any) {
+  const member = await memberByCustomer(sb, authorization.customerId);
+  if (!member || member.asaas_pix_authorization_id !== authorization.id) return;
+  await pause(sb, member, "cancelado");
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return new Response("Método não permitido", { status: 405 });
+  const token = req.headers.get("asaas-access-token") ?? "";
+  if (!safeEqual(token, env("ASAAS_WEBHOOK_TOKEN"))) return new Response("Não autorizado", { status: 401 });
+
+  // deno-lint-ignore no-explicit-any
+  let evt: any;
+  try {
+    evt = await req.json();
+  } catch {
+    return new Response("JSON inválido", { status: 400 });
+  }
+  if (!evt?.id || !evt?.event) return new Response("Evento inválido", { status: 400 });
+
+  const sb = db();
+  // Idempotência: o Asaas pode entregar o mesmo evento mais de uma vez.
+  const { error: dup } = await sb.from("webhook_events").insert({ id: evt.id, event: evt.event });
+  if (dup) {
+    if (dup.code === "23505") return ok();
+    throw dup;
+  }
+
+  try {
+    switch (evt.event) {
+      case "PAYMENT_CONFIRMED":
+      case "PAYMENT_RECEIVED":
+        await onPaymentPaid(sb, evt.payment);
+        break;
+      case "SUBSCRIPTION_DELETED":
+      case "SUBSCRIPTION_INACTIVATED":
+        await onSubscriptionEnded(sb, evt.subscription);
+        break;
+      case "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_CANCELLED":
+        await onPixAuthorizationCancelled(sb, evt.authorization);
+        break;
+      case "PIX_AUTOMATIC_RECURRING_AUTHORIZATION_ACTIVATED": {
+        const subId = evt.authorization?.subscriptionId;
+        if (subId) {
+          await sb.from("members").update({ asaas_subscription_id: subId })
+            .eq("asaas_pix_authorization_id", evt.authorization.id);
+        }
+        break;
+      }
+      // Atrasos (PAYMENT_OVERDUE) não pausam na hora: a função daily-check
+      // pausa quem passa 7 dias além do período pago.
+    }
+  } catch (err) {
+    // Libera o evento para o Asaas reenviar.
+    await sb.from("webhook_events").delete().eq("id", evt.id);
+    console.error(`Falha ao processar ${evt.event} (${evt.id}):`, err);
+    return new Response("Erro ao processar", { status: 500 });
+  }
+  return ok();
+});

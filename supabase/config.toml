@@ -1,0 +1,15 @@
+project_id = "agora"
+
+# As funções fazem a própria verificação (token do Asaas, segredo do cron, senha do painel),
+# então o gateway do Supabase não exige JWT.
+[functions.checkout]
+verify_jwt = false
+
+[functions.asaas-webhook]
+verify_jwt = false
+
+[functions.daily-check]
+verify_jwt = false
+
+[functions.admin]
+verify_jwt = false

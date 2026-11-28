@@ -1,0 +1,119 @@
+# Ágora
+
+Site e sistema de assinatura da Ágora.
+
+- `index.html`: landing page.
+- `assinar.html`: formulário de assinatura (nome, e-mail, WhatsApp, CPF, plano, forma de pagamento, cupom e as duas confirmações).
+- `admin.html`: painel com senha (membros, "remover do grupo", encontros, link do grupo, cupons).
+- `supabase/`: banco (migração) e Edge Functions:
+  - `checkout`: valida o formulário, aplica o cupom e abre o pagamento no Asaas.
+  - `asaas-webhook`: recebe os eventos do Asaas, ativa ou pausa membros e manda as mensagens.
+  - `daily-check`: roda todo dia e pausa quem passou 7 dias sem pagar.
+  - `admin`: API do painel.
+
+As páginas são estáticas (podem ficar no GitHub Pages). Todas as chaves ficam em variáveis de ambiente do Supabase, nunca no código. O único endereço no site é o das funções, em `config.js`, que é público.
+
+## Como funciona
+
+| Situação | O que acontece |
+|---|---|
+| Pix Automático | A página mostra um QR Code. Ele paga o primeiro ciclo e autoriza as cobranças seguintes. |
+| Cartão | A pessoa vai para a fatura do Asaas, paga, e o cartão fica salvo para as próximas cobranças. |
+| Cupom de 100% | O membro é ativado na hora, sem passar pelo Asaas. |
+| Cupom de 50% | A assinatura é criada com metade do valor: R$ 14,95 por mês ou R$ 149,50 por ano. |
+| Pagamento confirmado | O status vira `ativo` e a data da última cobrança é atualizada. Na primeira ativação, ou na volta de alguém pausado, vai a boas-vindas no WhatsApp. |
+| Assinatura cancelada no Asaas, ou autorização do Pix revogada pelo banco | O status vira `cancelado`, a pessoa entra em "remover do grupo" e recebe a mensagem de pausa. |
+| 7 dias além do período pago | O status vira `inadimplente`, a pessoa entra em "remover do grupo" e recebe a mensagem de pausa. |
+| Pessoa pausada volta a pagar | Ela volta a `ativo`, sai da lista de remoção e recebe a boas-vindas de novo. |
+
+Além dos três status pedidos, existe o `pendente`: quem preencheu o formulário mas ainda não pagou.
+
+Se a boas-vindas não puder sair (por exemplo, sem link do grupo ou sem Porta de Prata futura na tabela), o painel mostra "boas-vindas pendente" e um botão para reenviar.
+
+## Configuração
+
+### 1. Supabase
+
+```bash
+npm i -g supabase
+supabase login
+supabase link --project-ref SEU-PROJETO
+supabase db push
+```
+
+Depois copie `supabase/.env.example` para `supabase/.env`, preencha os valores e rode:
+
+```bash
+supabase secrets set --env-file supabase/.env
+supabase functions deploy
+```
+
+Troque `SEU-PROJETO` em `config.js` pelo ID do projeto.
+
+### 2. Asaas
+
+1. Comece no sandbox (`ASAAS_BASE_URL=https://api-sandbox.asaas.com`). Para produção, use `https://api.asaas.com` e a chave de produção.
+2. Peça ao Asaas para habilitar o **Pix Automático** na conta.
+3. Em Integrações > Webhooks, crie um webhook:
+   - **URL:** `https://SEU-PROJETO.supabase.co/functions/v1/asaas-webhook`
+   - **Token de autenticação:** o mesmo valor de `ASAAS_WEBHOOK_TOKEN`
+   - **Eventos:** `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED`, `SUBSCRIPTION_DELETED`, `SUBSCRIPTION_INACTIVATED`, `PIX_AUTOMATIC_RECURRING_AUTHORIZATION_ACTIVATED`, `PIX_AUTOMATIC_RECURRING_AUTHORIZATION_CANCELLED`
+
+### 3. WhatsApp (modelos para aprovar na Meta)
+
+Crie os dois modelos em pt_BR, na categoria **Utilidade**.
+
+**`agora_boas_vindas`**, com três variáveis: nome, link do grupo e data.
+
+```
+Olá, {{1}}! Sua entrada na Ágora está confirmada. 🌕
+Seu acesso ao grupo: {{2}}
+Seu primeiro encontro é a Porta de Prata de {{3}}, às 21h (horário de Brasília).
+Lá você recebe o cartão de membro e o primeiro texto de estudo.
+Dúvidas sobre pagamento, bolsa ou cancelamento: é só responder esta mensagem.
+```
+
+**`agora_acesso_pausado`**, com uma variável: nome.
+
+```
+Olá, {{1}}. Seu acesso à Ágora foi pausado. Você pode voltar quando quiser e retomar a escada do ponto em que parou. Se precisar de algo, é só responder esta mensagem.
+```
+
+Use um token de **usuário do sistema** (System User), que não expira. O token temporário do painel da Meta dura 24 horas.
+
+### 4. Verificação diária (pg_cron)
+
+No SQL Editor do Supabase, ative as extensões `pg_cron` e `pg_net` e guarde o segredo no Vault:
+
+```sql
+select vault.create_secret('VALOR-DO-CRON_SECRET', 'cron_secret');
+
+select cron.schedule('agora-daily-check', '0 12 * * *', $$
+  select net.http_post(
+    url     := 'https://SEU-PROJETO.supabase.co/functions/v1/daily-check',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')
+    ),
+    body    := '{}'::jsonb
+  );
+$$);
+```
+
+O horário `0 12 * * *` é 12h UTC, que corresponde a 9h em Brasília.
+
+### 5. Painel
+
+Abra `admin.html` e entre com `ADMIN_PASSWORD`. Antes da primeira assinatura:
+
+1. Cadastre o link do grupo.
+2. Confira a tabela de encontros. As quatro datas da landing page já vêm cadastradas.
+3. Crie os cupons de bolsa. Prefira um código por pessoa, com limite de 1 uso. Os códigos ficam só no banco, nunca no repositório.
+
+## Antes de ir para produção, teste no sandbox
+
+Estes pontos seguem a documentação do Asaas, mas não foram testados de ponta a ponta:
+
+- **Cartão sem dados do cartão:** a assinatura é criada sem os dados do cartão e a pessoa paga a primeira fatura (`invoiceUrl`). Confira se o cartão fica salvo para as próximas cobranças.
+- **Data de início do Pix Automático:** `startDate` é a data da primeira cobrança recorrente, um ciclo depois de hoje, porque o QR Code já paga o primeiro ciclo. Confira se o Asaas interpreta assim.
+- **Cancelamento:** confira quais eventos chegam quando você cancela uma assinatura no painel do Asaas e quando a pessoa revoga o Pix Automático no banco.

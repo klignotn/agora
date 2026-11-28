@@ -1,0 +1,52 @@
+/* Estilos comuns às páginas de assinatura e do painel. */
+:root {
+  --noite: #0D0E18;
+  --noite-2: #141626;
+  --noite-3: #1b1e33;
+  --ouro: #C9A45A;
+  --ouro-suave: rgba(201, 164, 90, .42);
+  --marfim: #EDE7D9;
+  --marfim-2: rgba(237, 231, 217, .66);
+  --linha: rgba(237, 231, 217, .12);
+  --erro: #e59a8c;
+  --ok: #9cc7a4;
+  --serif: "Cormorant Garamond", Garamond, "Times New Roman", serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--noite); color: var(--marfim);
+  font-family: var(--sans); font-weight: 300; line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--ouro); }
+h1, h2 { font-family: var(--serif); font-weight: 500; line-height: 1.1; }
+[hidden] { display: none !important; }
+
+label { display: block; font-size: .88rem; color: var(--marfim-2); margin-bottom: .35rem; }
+input[type=text], input[type=email], input[type=tel], input[type=password], input[type=date], input[type=number], input[type=url], select {
+  width: 100%; min-height: 3rem; padding: .6rem .9rem;
+  background: var(--noite); color: var(--marfim);
+  border: 1px solid var(--linha); border-radius: 6px;
+  font: inherit; font-weight: 400; font-size: 1rem;
+  color-scheme: dark;
+}
+input:focus, select:focus { outline: none; border-color: var(--ouro); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 3rem; padding: 0 1.5rem; cursor: pointer;
+  font: 500 .95rem var(--sans); letter-spacing: .02em; text-decoration: none;
+  border-radius: 999px; border: 1px solid var(--ouro);
+  background: var(--ouro); color: var(--noite);
+}
+.btn:hover { background: #d8b56c; border-color: #d8b56c; }
+.btn:disabled { opacity: .6; cursor: wait; }
+.btn-linha { background: transparent; color: var(--ouro); border-color: var(--ouro-suave); }
+.btn-linha:hover { background: transparent; border-color: var(--ouro); }
+.btn-pequeno { min-height: 2.25rem; padding: 0 1rem; font-size: .82rem; }
+.btn:focus-visible, input:focus-visible { outline: 2px solid var(--marfim); outline-offset: 2px; }
+
+.erro { color: var(--erro); font-size: .9rem; }
+.ok { color: var(--ok); font-size: .9rem; }
