@@ -99,7 +99,8 @@ a:hover { color: var(--ouro-forte); }
 }
 
 /* Página estreita (entrar, assinar) */
-.pagina-estreita { max-width: 30rem; padding-top: var(--e-5); padding-bottom: var(--e-6); }
+.pagina-estreita { padding-top: var(--e-5); padding-bottom: var(--e-6); }
+.pagina-estreita > * { max-width: 30rem; }
 .pagina-estreita h1 { margin-bottom: var(--e-2); }
 .pagina-estreita .introducao { color: var(--marfim-2); margin-bottom: var(--e-4); }
 
