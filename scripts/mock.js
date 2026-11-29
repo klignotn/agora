@@ -60,6 +60,7 @@ const state = {
       checked_this_week: false, checked_by_name: null, my_checkins: 4, last_checkin: daqui(-7), open_swap: false,
     },
   },
+mensagens: {    "grau:1": [      { id: 1, corpo: "Alguém mais sentiu a Lua pesar nesta semana? A leitura do hino ficou comigo o dia todo.", criada_em: instante(-1), minha: false, nome: "Helena", apagada: false, pode_apagar: false, nova: false },      { id: 2, corpo: "Senti. Anotei a fase todas as noites e percebi que durmo pior na crescente.", criada_em: instante(-0.5), minha: false, nome: "Rafael", apagada: false, pode_apagar: false, nova: true },      { id: 3, corpo: "Vou tentar olhar a Lua no mesmo horário amanhã.", criada_em: instante(-0.1), minha: false, nome: "Helena", apagada: false, pode_apagar: false, nova: true },    ],    [`dupla:${DUPLA}`]: [{ id: 10, corpo: "Terça às 21h continua bom para você?", criada_em: instante(-2), minha: false, nome: "Ana", apagada: false, pode_apagar: false, nova: false }],  },
   monos: [{ id: "m-1", profile_id: ME, grade_level: 1, title: "O que deixei na porta", status: "rascunho", file_path: null, feedback: null,
     body: "## A pergunta do grau, e a minha resposta\n\nDeixei na porta a pressa de chegar. " + "Escrevo devagar sobre o que ficou do lado de fora. ".repeat(30) + "\n\n## Diálogo com as leituras (pelo menos duas, com a referência)\n\n\n## A prática, a partir do diário\n\n\n## O que é fonte e o que é interpretação minha\n",
     created_at: instante(-6), updated_at: instante(-1), submitted_at: null }],
@@ -170,6 +171,29 @@ const ASSID = {
 
 const RPC = {
   my_profile: () => state.profile,
+  // Conversas: sala do grau e da dupla, com duas mensagens novas no grau.
+  conversa: ({ p_dupla } = {}) => {
+    const chave = p_dupla ? `dupla:${p_dupla}` : `grau:${state.profile.grade_level}`;
+    const lista = (state.mensagens[chave] ??= []);
+    const r = { sala: chave, mensagens: lista.map((m) => ({ ...m })) };
+    for (const m of lista) m.nova = false;
+    return r;
+  },
+  enviar_mensagem: ({ p_corpo, p_dupla }) => {
+    const chave = p_dupla ? `dupla:${p_dupla}` : `grau:${state.profile.grade_level}`;
+    const lista = (state.mensagens[chave] ??= []);
+    const id = Date.now();
+    lista.push({ id, corpo: p_corpo, criada_em: new Date().toISOString(), minha: true, nome: state.profile.nickname || state.profile.name, apagada: false, pode_apagar: true, nova: false });
+    return id;
+  },
+  apagar_mensagem: ({ p_id }) => {
+    for (const lista of Object.values(state.mensagens)) for (const m of lista) if (m.id === p_id) Object.assign(m, { apagada: true, corpo: null, pode_apagar: false });
+    return null;
+  },
+  mensagens_novas: () => ({
+    grau: (state.mensagens[`grau:${state.profile.grade_level}`] ?? []).filter((m) => m.nova).length,
+    dupla: (state.mensagens[`dupla:${DUPLA}`] ?? []).filter((m) => m.nova).length,
+  }),
   graus_visiveis: () => GRADES,
   grupo_assinantes: () => (state.profile.subscribed ? "https://chat.whatsapp.com/exemplo" : null),
   my_relationships: () => state.rel,

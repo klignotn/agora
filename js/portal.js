@@ -670,6 +670,7 @@ function renderPair(grade) {
     d.checked_this_week
       ? el("p", { class: "tag tag-ok" }, icon("check", "16"), `Conversa desta semana registrada${d.checked_by_name ? ` por ${d.checked_by_name}` : ""}`)
       : el("a", { class: "btn btn-linha btn-pequeno", href: `sessao.html?dupla=${d.group_id}` }, "Abrir a conversa"),
+    el("a", { class: "btn btn-linha btn-pequeno", href: "conversa.html#dupla" }, "Mensagens da dupla"),
     d.open_swap
       ? el("p", { class: "ajuda" }, "Pedido de troca enviado à equipe.")
       : el("button", { type: "button", class: "link", onclick: () => openSwap(d, redraw) }, "Pedir troca")),

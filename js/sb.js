@@ -213,6 +213,20 @@ function marcarNavegacao() {
 export function ajustarNavegacao(me, { avaliar = false } = {}) {
   const link = document.getElementById("nav-avaliar");
   if (link && (avaliar || me?.reviewer_volunteer || me?.is_staff)) link.hidden = false;
+  mostrarNovas();
+}
+
+/** Número de mensagens novas (grau + dupla) ao lado de "Conversa" na navegação. */
+export async function mostrarNovas() {
+  const marca = document.getElementById("nav-novas");
+  if (!marca) return null;
+  const { data } = await sb.rpc("mensagens_novas");
+  const n = (data?.grau ?? 0) + (data?.dupla ?? 0);
+  const pagina = /conversa\.html$/.test(location.pathname);
+  marca.hidden = !n || pagina;
+  marca.textContent = n > 99 ? "99+" : String(n);
+  marca.setAttribute("aria-label", `${n} ${n === 1 ? "mensagem nova" : "mensagens novas"}`);
+  return data;
 }
 
 /**

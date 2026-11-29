@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://okjqibsdatyozuqwqpxg.supabase.co https://i.ytimg.com; media-src 'self' blob: https://okjqibsdatyozuqwqpxg.supabase.co; connect-src 'self' https://okjqibsdatyozuqwqpxg.supabase.co wss://okjqibsdatyozuqwqpxg.supabase.co https://cdn.jsdelivr.net; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversa · Ágora</title>
+<meta name="theme-color" content="#0D0E18">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="portal.css">
+<script src="config.js"></script>
+</head>
+<body>
+<header class="cabecalho">
+  <div class="wrap">
+    <a class="marca" href="index.html">Ágora</a>
+    <nav class="navegacao" aria-label="Portal">
+      <div class="nav-links">
+        <a href="portal.html" data-nav="inicio"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#porta"></use></svg><span>Início</span></a>
+        <a href="perfil.html#diario" data-nav="diario"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#escrever"></use></svg><span>Diário</span></a>
+        <a href="meditacao.html" data-nav="pratica"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#praticar"></use></svg><span>Prática</span></a>
+        <a href="conversa.html" data-nav="conversa" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#conversar"></use></svg><span>Conversa</span><span class="nav-novas" id="nav-novas" hidden></span></a>
+        <a href="avaliar.html" data-nav="avaliar" id="nav-avaliar" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#ler"></use></svg><span>Avaliar</span></a>
+        <a href="perfil.html" data-nav="perfil"><svg class="icon" aria-hidden="true" focusable="false"><use href="icons.svg#pessoa"></use></svg><span>Perfil</span></a>
+      </div>
+      <button class="link nav-sair" type="button" id="b-sair">Sair</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap area" id="app" aria-busy="true">
+  <div class="carregando-esq" role="status"><span class="sr-only">Carregando</span><div class="esqueleto" aria-hidden="true"><div class="esq-grupo"><span class="esq esq-linha" style="width:8rem;height:.75rem"></span><span class="esq esq-linha" style="width:70%;height:2.25rem"></span></div><span class="esq esq-bloco" style="height:5rem"></span><span class="esq esq-circulo esq-grande"></span></div></div>
+</main>
+
+<script type="module" src="js/conversa.js"></script>
+</body>
+</html>

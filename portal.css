@@ -518,3 +518,34 @@ body.em-pratica { overflow: hidden; }
 .grupo-whatsapp .btn { margin-top: var(--e-2); display: inline-flex; align-items: center; gap: .5rem; }
 .grupo-selo { display: inline-flex; align-items: center; gap: .375rem; margin-bottom: var(--e-1); font-size: var(--t-14); color: var(--ouro); }
 .grupo-trancado { border-color: color-mix(in srgb, var(--ouro) 35%, transparent); }
+
+/* ---------- Conversa (sala do grau e da dupla) ---------- */
+.nav-novas {
+  display: inline-block; min-width: 1.25rem; padding: 0 .3rem; margin-left: .35rem; border-radius: 999px;
+  background: var(--ouro); color: var(--noite); font: 500 .75rem/1.25rem var(--sans); text-align: center;
+}
+.nav-novas[hidden] { display: none; }
+.conversa { max-width: 46rem; display: flex; flex-direction: column; gap: var(--e-2); }
+.conversa-intro { max-width: var(--medida); }
+.conversa-abas { display: flex; gap: var(--e-3); border-bottom: 1px solid var(--filete); }
+.conversa-abas button:disabled { opacity: .45; cursor: default; }
+.conversa-lista {
+  list-style: none; margin: 0; padding: var(--e-1) 0; display: flex; flex-direction: column; gap: var(--e-2);
+  height: min(60vh, 34rem); overflow-y: auto; overscroll-behavior: contain;
+}
+.conversa-vazia { padding: var(--e-4) 0; text-align: center; }
+.msg { display: flex; align-items: flex-end; gap: var(--e-1); max-width: 85%; }
+.msg-minha { align-self: flex-end; }
+.msg-bolha {
+  background: var(--noite-2); border: 1px solid var(--filete); border-radius: 12px 12px 12px 3px;
+  padding: .6rem .85rem; min-width: 0;
+}
+.msg-minha .msg-bolha { background: var(--noite-3); border-color: var(--filete-forte); border-radius: 12px 12px 3px 12px; }
+.msg-nova .msg-bolha { border-color: var(--ouro); }
+.msg-cabeca { font-size: var(--t-14); color: var(--marfim-2); margin: 0 0 .2rem; }
+.msg-cabeca time { color: var(--marfim-3); margin-left: .35rem; }
+.msg-corpo { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg-apagada { margin: 0; font-style: italic; color: var(--marfim-3); }
+.msg-apagar { font-size: var(--t-14); margin-top: .25rem; }
+.conversa-form { display: flex; gap: var(--e-1); align-items: flex-end; }
+.conversa-form textarea { flex: 1; resize: vertical; min-height: 2.75rem; }
