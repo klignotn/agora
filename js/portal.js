@@ -1,6 +1,6 @@
 // Portal do membro: onde estou, o que fazer este mês, próximo encontro e o estudo do grau.
 import {
-  authMessage, avatar, el, formatDate, formatDateTime, gradeLabel, icon, milhar, openFile, ajustarNavegacao, requireSession, ROMAN, sb, setGradeAccent, textLabel, toast, todayBR,
+  authMessage, avatar, el, formatDate, formatDateTime, gradeLabel, icon, milhar, openFile, ajustarNavegacao, praticaLiberada, requireSession, ROMAN, sb, setGradeAccent, textLabel, toast, todayBR,
 } from "./sb.js";
 import { dateParts, describeMeeting, HORA } from "./agenda.js";
 import {
@@ -174,7 +174,7 @@ function renderTop(grade, subs, sub) {
     : me.grade_level === 0 ? `Grau 0 · ${grade.name}` : `${gradeLabel(me.grade_level)} · ${grade.name} · ${g.planeta}`;
   const box = el("section", { class: "portal-topo", "aria-labelledby": "t-aqui" },
     el("div", { class: "topo-selo" }, selo(me.grade_level, 88),
-      el("span", { class: `tag ${me.grade_level >= 1 ? "tag-ouro" : ""} tag-sigilo` }, me.grade_level >= 1 ? "Sigilo ativo" : "Sigilo desativado")),
+      el("span", { class: `tag ${praticaLiberada(me) ? "tag-ouro" : ""} tag-sigilo` }, praticaLiberada(me) ? "Sigilo ativo" : "Sigilo desativado")),
     el("div", { class: "portal-topo-texto" },
       el("p", { class: "rotulo" }, "Você está aqui"),
       el("h1", { id: "t-aqui" }, nome),
@@ -275,13 +275,13 @@ function renderMetas() {
 /** Grau 0: o que a Porta de Prata abre (a vela, a meditação, a dupla...), para nada sumir sem explicação. */
 function renderAbreNoGrauI() {
   const itens = [
-    ["lua", "Sigilo ativo e a vela", "Você escolhe um horário fixo; a vela mostra a sua constância nos últimos 14 dias."],
-    ["praticar", "Meditação com o sigilo", "De 5 a 20 minutos por dia, com sino e registro no diário."],
+    !praticaLiberada(me) && ["lua", "Sigilo ativo e a vela", "Você escolhe um horário fixo; a vela mostra a sua constância nos últimos 14 dias."],
+    !praticaLiberada(me) && ["praticar", "Meditação com o sigilo", "De 5 a 20 minutos por dia, com sino e registro no diário."],
     ["conversar", "Uma dupla", "Alguém do seu grau para 20 minutos de conversa por semana."],
     ["grupo", "Um padrinho", "Três encontros para acompanhar os primeiros passos."],
     ["escrever", "Diário de sonhos e de meditação", "Com incubação, os tipos de Macróbio e a leitura opcional pela IA."],
     ["ler", "Cadernos, leituras e a monografia", "O estudo do céu da Lua, liberado lua a lua."],
-  ];
+  ].filter(Boolean);
   const porta = futureMeetings().find((m) => /porta/i.test(m.name));
   return el("div", { class: "abre-grau" },
     el("p", { class: "rotulo" }, "O que abre no Grau I"),
@@ -358,7 +358,7 @@ function nextAction(grade, sub) {
     return { rotulo: "Seu horário", texto: `É a hora do seu ofício (${oficio.horario_fixo}).`,
       det: "Feito no horário fixo, a chama da vela fica alta.", link: { href: "#oficio", label: "Ir ao ofício" } };
   }
-  if (me.grade_level >= 1 && !oficio && !presenca?.no_horario && minutosDoHorario() <= 60) {
+  if (praticaLiberada(me) && !oficio && !presenca?.no_horario && minutosDoHorario() <= 60) {
     return { rotulo: "Seu horário", texto: `É a hora da sua vela (${(me.horario_fixo ?? "21:00").slice(0, 5)}).`,
       det: "A constância é a primeira lição do Grau I: volte ao mesmo horário todos os dias.",
       botao: { label: "Acender a vela", onclick: acenderVela }, link: { href: "perfil.html#cartao", label: "Ver a vela" } };
@@ -393,7 +393,7 @@ async function marcarEncontro() {
 const MINUTOS_SUBGRAU = [5, 5, 10, 15, 20];
 
 function renderPractice(grade) {
-  if (me.grade_level < 1 || oficio?.stage) return null; // com o ofício, a prática do dia está no cartão do topo
+  if (!praticaLiberada(me) || oficio?.stage) return null; // com o ofício, a prática do dia está no cartão do topo
   const min = MINUTOS_SUBGRAU[current.subgrade ?? 1] ?? 10;
   return el("section", { class: "bloco pratica-dia", id: "pratica-dia", "aria-labelledby": "t-pratica-dia" },
     el("h2", { id: "t-pratica-dia", class: "titulo-secao" }, el("span", { class: "romano", "aria-hidden": "true" }, "☾"), "Prática do dia"),
@@ -1139,9 +1139,9 @@ try {
   // Anotações nas leituras, presença do dia (automática) e meditação de hoje.
   const [n, pr, md, of] = await Promise.all([
     sb.from("reading_notes").select("reading_id, body, updated_at"),
-    me.grade_level >= 1 ? sb.rpc("registrar_presenca", { p_vela: false }) : Promise.resolve({ data: null }),
-    me.grade_level >= 1 ? sb.from("journal_entries").select("id, duration_min, date").eq("kind", "meditacao").eq("date", todayBR()).limit(1) : Promise.resolve({ data: [] }),
-    me.grade_level >= 1 ? sb.rpc("today_office") : Promise.resolve({ data: null }),
+    praticaLiberada(me) ? sb.rpc("registrar_presenca", { p_vela: false }) : Promise.resolve({ data: null }),
+    praticaLiberada(me) ? sb.from("journal_entries").select("id, duration_min, date").eq("kind", "meditacao").eq("date", todayBR()).limit(1) : Promise.resolve({ data: [] }),
+    praticaLiberada(me) ? sb.rpc("today_office") : Promise.resolve({ data: null }),
   ]);
   oficio = of.data ?? null;
   notas = new Map((n.data ?? []).map((x) => [x.reading_id, x]));

@@ -214,3 +214,11 @@ export function ajustarNavegacao(me, { avaliar = false } = {}) {
   const link = document.getElementById("nav-avaliar");
   if (link && (avaliar || me?.reviewer_volunteer || me?.is_staff)) link.hidden = false;
 }
+
+/**
+ * Nível usado para a prática diária (ofício, vela, meditação com o sigilo, horário fixo, lembrete, IA).
+ * Com a prática liberada para o Grau 0 (my_profile.pratica, interruptor no painel), o Grau 0 pratica como
+ * o Grau I; o grau do cartão, o conteúdo e a trilha até a Porta de Prata não mudam.
+ */
+export const nivelPratica = (me) => (me?.pratica ? Math.max(1, me?.grade_level ?? 0) : (me?.grade_level ?? 0));
+export const praticaLiberada = (me) => nivelPratica(me) >= 1;

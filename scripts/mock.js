@@ -232,6 +232,7 @@ const RPC = {
   check_coupon: ({ p_code }) => (/^BOLSA/i.test(p_code ?? "") ? 50 : null),
   // Painel da equipe: só o suficiente para ver a lista de membros.
   staff_me: () => ({ roles: ["fundador"], founder_exists: true }),
+  staff_pratica_grau0: () => true, staff_set_pratica_grau0: ({ p_on }) => p_on,
   staff_members: () => [
     ["Helena Duarte Vasconcelos", 1, 2, "ativo", "Marcos"], ["Ana Clara Ribeiro", 1, 2, "ativo", "Marcos"], ["Marcos Albuquerque", 3, 1, "ativo", null],
     ["Joaquim Teles", 0, null, null, null], ["Beatriz Nogueira", 2, 3, "inadimplente", "Marcos"], ["Ícaro Menezes", 1, 4, "pendente", null],
@@ -333,7 +334,8 @@ export function mockClient() {
   const pagina = location.pathname.split("/").pop();
   if (pagina === "assinar.html") Object.assign(state.profile, { grade_level: 0, subscribed: false, subscription: null });
   // ?mock=1&grau=0 mostra a conta de quem ainda não passou pela Porta de Prata.
-  if (new URLSearchParams(location.search).get("grau") === "0") Object.assign(state.profile, { grade_level: 0, subgrade: null });
+  // Com a prática liberada para o Grau 0 (chave do painel); ?pratica=0 mostra o Grau 0 sem ela.
+  if (new URLSearchParams(location.search).get("grau") === "0") Object.assign(state.profile, { grade_level: 0, subgrade: null, pratica: new URLSearchParams(location.search).get("pratica") !== "0" });
   // ?mock=1&assina=0 mostra a conta de quem ainda não assina (convite para o grupo dos assinantes).
   if (new URLSearchParams(location.search).get("assina") === "0") Object.assign(state.profile, { subscribed: false, subscription: null });
   if (pagina === "pagamento.html") {

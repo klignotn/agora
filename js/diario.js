@@ -1,6 +1,6 @@
 // Diário em abas: Grau, Sonhos (incubação e registro), Meditação e Visão geral.
 // Tudo só do dono (RLS); a equipe não tem acesso. Análise por IA trancada para quem não assina.
-import { authMessage, el, icon, sb, todayBR, toast } from "./sb.js";
+import { authMessage, el, icon, praticaLiberada, sb, todayBR, toast } from "./sb.js";
 import { botaoIA, renderAnalise } from "./ia.js";
 import { sigilo, vazio } from "./ui.js";
 
@@ -217,8 +217,8 @@ function abaMeditacao(ctx) {
       el("a", { class: "btn btn-pequeno", href: "meditacao.html" }, "Meditar agora"),
       el("p", { class: "ajuda" }, "Os registros da meditação com o sigilo aparecem aqui.")),
     ms.length ? el("div", { class: "diario-lista" }, ms.map((j) => cartaoRegistro(j, ctx, "#diario-meditacao")))
-      : vazio({ nivel: me.grade_level || 1, texto: me.grade_level >= 1 ? "Nenhuma meditação registrada ainda." : "A meditação com o sigilo começa no Grau I.",
-        acao: me.grade_level >= 1 ? { href: "meditacao.html", label: "Começar a prática" } : { href: "portal.html", label: "Voltar ao portal" } }));
+      : vazio({ nivel: me.grade_level || 1, texto: praticaLiberada(me) ? "Nenhuma meditação registrada ainda." : "A meditação com o sigilo começa no Grau I.",
+        acao: praticaLiberada(me) ? { href: "meditacao.html", label: "Começar a prática" } : { href: "portal.html", label: "Voltar ao portal" } }));
 }
 
 // ---------- Visão geral ----------

@@ -1,7 +1,7 @@
 // Perfil do membro: cartão, requisitos do próximo grau, monografias (uma por grau, do I ao VII),
 // Cadernos da Ágora, diário, convites, dados pessoais, assinatura, histórico e segurança.
 import {
-  authMessage, avatar, el, formatDate, gradeLabel, icon, milhar, openFile, ajustarNavegacao, requireSession, sb, setGradeAccent, signedUrl, textLabel, toast, TZ,
+  authMessage, avatar, el, formatDate, gradeLabel, icon, milhar, openFile, ajustarNavegacao, praticaLiberada, requireSession, sb, setGradeAccent, signedUrl, textLabel, toast, TZ,
 } from "./sb.js";
 import { esqueleto, GRAUS, revelar, romano, selo, vazio } from "./ui.js";
 import { renderCeuSection, renderFlorilegioSection } from "./perfil-oficio.js";
@@ -167,7 +167,7 @@ function renderCard() {
       el("div", {}, el("dt", {}, "Membro desde"), el("dd", {}, formatDate(me.created_at))),
       el("div", {}, el("dt", {}, "No grau desde"), el("dd", {}, formatDate(me.grade_since))),
       el("div", { class: "cartao-sigilo" }, el("dt", {}, "Sigilo"), el("dd", {}, sigiloDesde()
-        ? `Sigilo ativo desde ${formatDate(sigiloDesde())}` : me.grade_level >= 1 ? "Sigilo ativo" : "Sigilo desativado")),
+        ? `Sigilo ativo desde ${formatDate(sigiloDesde())}` : praticaLiberada(me) ? "Sigilo ativo" : "Sigilo desativado")),
       me.founder && el("div", {}, el("dt", {}, "Título"), el("dd", {}, "Fundador do Primeiro Selo")),
       badges.some((b) => b.code === "tres_luas") && el("div", { class: "cartao-insignia" }, el("dt", {}, "Insígnia"), el("dd", {}, "✶ Três luas"))));
 
@@ -733,7 +733,7 @@ function renderPersonal() {
   } },
   field("name", "Nome completo", { type: "text", autocomplete: "name", maxlength: "120", value: me.name ?? "" }),
   field("nickname", "Como prefere ser chamado(a)", { type: "text", maxlength: "60", value: me.nickname ?? "" }),
-  me.grade_level >= 1 && el("div", {}, el("label", { for: "horario_fixo" }, "Horário fixo diário (Brasília)"),
+  praticaLiberada(me) && el("div", {}, el("label", { for: "horario_fixo" }, "Horário fixo diário (Brasília)"),
     el("input", { id: "horario_fixo", name: "horario_fixo", type: "time", step: "300", value: (me.horario_fixo ?? "21:00").slice(0, 5) }),
     el("p", { class: "ajuda" }, "A sua hora de voltar todo dia. Perto dela, o portal mostra “Acender a vela”.")),
   field("email", "E-mail da conta", { type: "email", value: me.email ?? "", disabled: true }),
@@ -871,7 +871,7 @@ function renderMyData() {
   return section("meus-dados", "Meus dados",
     el("p", { class: "secundario prosa intro-secao" }, "Baixe uma cópia do que a Ágora guarda sobre você: perfil, assinatura, histórico de graus, monografias, diário, leituras da IA, anotações nas leituras, presenças, ofícios diários, Florilégio, sessões de prática, insígnias e a sua pontuação de assiduidade com a decomposição, num arquivo JSON."),
     el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: baixar }, icon("arquivo", "16"), "Baixar meus dados"),
-    me.grade_level >= 1 && el("div", { class: "consentimento" }, el("p", { class: "rotulo" }, "Lembrete do ofício diário"), lembrete),
+    praticaLiberada(me) && el("div", { class: "consentimento" }, el("p", { class: "rotulo" }, "Lembrete do ofício diário"), lembrete),
     el("div", { class: "consentimento" }, el("p", { class: "rotulo" }, "Análise por IA"), consent,
       el("p", { class: "ajuda" }, me.ai_consent_at ? `Consentimento dado em ${formatDate(me.ai_consent_at)}.` : "Sem consentimento, a IA nunca lê nada seu.")),
     el("div", { class: "excluir-conta" },

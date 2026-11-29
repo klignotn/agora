@@ -1,6 +1,6 @@
 // Análise por IA (Edge Function "analisar-diario"): botão trancado para quem não assina,
 // consentimento na primeira vez, limite do mês e a leitura assinada abaixo do registro.
-import { authMessage, el, icon, sb, toast } from "./sb.js";
+import { authMessage, el, icon, praticaLiberada, sb, toast } from "./sb.js";
 import { MOCK } from "./ui.js";
 
 let status = null;
@@ -85,13 +85,13 @@ async function chamar(payload) {
  * payload: { kind, entry_id? , month? }. onResult(analise) recebe a leitura salva.
  */
 export function botaoIA({ label = "Analisar", payload, onResult, me }) {
-  const liberado = Boolean(me?.subscribed) && (me?.grade_level ?? 0) >= 1;
+  const liberado = Boolean(me?.subscribed) && praticaLiberada(me);
   if (!liberado) {
-    const motivo = (me?.grade_level ?? 0) < 1 ? "A análise por IA começa no Grau I." : "A análise por IA é exclusiva para assinantes.";
+    const motivo = !praticaLiberada(me) ? "A análise por IA começa no Grau I." : "A análise por IA é exclusiva para assinantes.";
     return el("span", { class: "ia-trancado" },
       el("button", { type: "button", class: "btn btn-linha btn-pequeno", "aria-disabled": "true",
         onclick: () => toast(motivo, "erro") }, icon("cadeado", "16"), `${label} · para assinantes`),
-      (me?.grade_level ?? 0) >= 1 && el("a", { class: "link link-ouro", href: "assinar.html" }, "Assinar"));
+      praticaLiberada(me) && el("a", { class: "link link-ouro", href: "assinar.html" }, "Assinar"));
   }
   if (!payload) return el("button", { type: "button", class: "btn btn-linha btn-pequeno", disabled: true }, icon("ler", "16"), `${label} · registre primeiro`);
   const botao = el("button", { type: "button", class: "btn btn-linha btn-pequeno ia-botao", onclick: async () => {

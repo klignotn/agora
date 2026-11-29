@@ -1,7 +1,7 @@
 // Meditação com o sigilo: roteiro, duração por subgrau (editável), tela escura com o sigilo,
 // sino no início e no fim, e o registro logo depois (vai para o diário, aba Meditação).
 // Com ?oficio=1: a sessão guiada da etapa do ofício diário, um passo de cada vez (js/guiada.js).
-import { authMessage, el, icon, ajustarNavegacao, requireSession, sb, setGradeAccent, todayBR, toast } from "./sb.js";
+import { authMessage, el, icon, ajustarNavegacao, praticaLiberada, requireSession, sb, setGradeAccent, todayBR, toast } from "./sb.js";
 import { sigilo, sino, vazio } from "./ui.js";
 
 const app = document.getElementById("app");
@@ -15,9 +15,9 @@ const PASSOS = (palavra) => [
   "Acenda a vela. Ponha o sigilo na altura dos olhos, a um braço de distância.",
   "Fixe o olhar no sigilo, sem desviar.",
   "Feche os olhos e sustente a imagem residual.",
-  `Entoe a palavra do grau, ${palavra}, como mantra.`,
+  palavra && `Entoe a palavra do grau, ${palavra}, como mantra.`,
   "Ao sino, abra os olhos e registre.",
-];
+].filter(Boolean);
 
 function preparo() {
   const sugerido = MINUTOS_SUBGRAU[me.subgrade ?? 1] ?? 10;
@@ -26,9 +26,9 @@ function preparo() {
     el("p", { class: "rotulo" }, "Prática do dia"),
     el("h1", {}, "Meditação com o sigilo"),
     el("div", { class: "meditacao-sigilo" }, sigilo(220)),
-    el("ol", { class: "meditacao-passos" }, PASSOS(grade.word ?? "do grau").map((p) => el("li", {}, p))),
+    el("ol", { class: "meditacao-passos" }, PASSOS(grade.word).map((p) => el("li", {}, p))),
     el("div", { class: "meditacao-duracao" },
-      el("label", { for: "minutos" }, `Duração (no subgrau ${me.grade_level}.${me.subgrade ?? 1}, ${sugerido} minutos)`),
+      el("label", { for: "minutos" }, me.grade_level >= 1 ? `Duração (no subgrau ${me.grade_level}.${me.subgrade ?? 1}, ${sugerido} minutos)` : `Duração (sugerida: ${sugerido} minutos)`),
       el("div", { class: "linha-campos" }, minutos, el("span", { class: "secundario" }, "minutos"))),
     el("button", { type: "button", class: "btn btn-largo", onclick: () => {
       const m = Math.max(1, Math.min(60, Number(minutos.value) || sugerido));
@@ -114,7 +114,7 @@ try {
   me = data;
   setGradeAccent(me.grade_level);
   ajustarNavegacao(me);
-  if (me.grade_level < 1) {
+  if (!praticaLiberada(me)) {
     app.replaceChildren(vazio({ nivel: 1, texto: "A meditação com o sigilo começa no Grau I, depois do rito de entrada.", acao: { href: "portal.html", label: "Voltar ao portal" } }));
   } else {
     const g = await sb.rpc("graus_visiveis");

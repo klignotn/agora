@@ -1,5 +1,5 @@
 // Perfil: céu do grau (ao lado da vela), insígnias, selos de etapa e o Florilégio.
-import { authMessage, el, icon, sb, toast } from "./sb.js";
+import { authMessage, el, icon, nivelPratica, praticaLiberada, sb, toast } from "./sb.js";
 import { GRAVURAS } from "./ui.js";
 import { renderConstancia, renderVelaApagada } from "./constancia.js";
 import { abrirLeitura, ceuSvg, dataCurta, dataLonga, diaDoPlaneta, estrelaSvg, INSIGNIAS, PLANETAS } from "./oficio.js";
@@ -16,7 +16,7 @@ function section(id, title, ...children) {
 // ---------- Céu do grau + vela ----------
 
 export function renderCeuSection({ me, sky, badges, offices, eventos, stage }) {
-  if (me.grade_level < 1) {
+  if (!praticaLiberada(me)) {
     return section("ceu", "Céu e vela", el("div", { id: "constancia" }, renderVelaApagada()));
   }
   const detalhe = el("p", { class: "ceu-detalhe", "aria-live": "polite" }, "Toque numa estrela para ver o dia e a mansão.");
@@ -44,8 +44,8 @@ export function renderCeuSection({ me, sky, badges, offices, eventos, stage }) {
 }
 
 function renderInsignias({ me, badges }) {
-  const tem = (code) => badges.filter((b) => b.code === code && b.grade_level === me.grade_level);
-  const gravura = GRAVURAS[me.grade_level];
+  const tem = (code) => badges.filter((b) => b.code === code && b.grade_level === nivelPratica(me));
+  const gravura = GRAVURAS[nivelPratica(me)];
   const lista = Object.entries(INSIGNIAS).map(([code, info]) => {
     const n = tem(code).length;
     return el("li", { class: `insignia${n ? "" : " bloqueada"}${code === "tres_luas" && n ? " insignia-dourada" : ""}`, title: info.desc },

@@ -18,8 +18,25 @@ export async function renderOficioAdmin(area) {
   const calendario = el("div", {});
   const editor = el("div", { id: "oficio-editor" });
   const etapas = el("div", {});
+  const chave = el("div", {});
   let mes = todayBR().slice(0, 7);
   let leituras = [];
+
+  async function carregarChave() {
+    const { data, error } = await sb.rpc("staff_pratica_grau0");
+    if (error) return chave.replaceChildren(el("p", { class: "erro" }, authMessage(error)));
+    const caixa = el("input", { type: "checkbox", id: "of-grau0", checked: Boolean(data) });
+    caixa.addEventListener("change", async () => {
+      caixa.disabled = true;
+      const r = await sb.rpc("staff_set_pratica_grau0", { p_on: caixa.checked });
+      caixa.disabled = false;
+      if (r.error) { caixa.checked = !caixa.checked; return toast(authMessage(r.error), "erro"); }
+      toast(caixa.checked ? "Prática liberada para o Grau 0." : "Prática do Grau 0 desligada.");
+    });
+    chave.replaceChildren(
+      el("label", { class: "check", for: "of-grau0" }, caixa, " Liberar a prática diária do Grau I para quem está no Grau 0"),
+      el("p", { class: "secundario" }, "Ofício diário, vela e presença, meditação com o sigilo, horário fixo, lembrete por e-mail e análise por IA (só assinantes). O grau continua 0 no cartão; leituras, monografia, dupla e a trilha até a Porta de Prata não mudam."));
+  }
 
   async function carregarAvisos() {
     const { data, error } = await sb.rpc("staff_oficio_pendencias");
@@ -271,12 +288,13 @@ export async function renderOficioAdmin(area) {
   area.replaceChildren(
     el("p", { class: "ajuda intro-aba" }, "A leitura do dia é a mesma para toda a Ágora e só existe naquele dia. Mantenha pelo menos três meses prontos. Os membros nunca leem esta tabela direto: só o dia de hoje, pelo ofício."),
     avisos,
+    el("section", { class: "bloco" }, el("h2", {}, "Prática no Grau 0"), chave),
     el("section", { class: "bloco" }, el("h2", {}, "Calendário editorial"), calendario, editor),
     el("section", { class: "bloco" }, el("h2", {}, "Importar CSV"),
       el("p", { class: "secundario" }, "Colunas: date, planet, kind, title, context, body, source. Data no formato AAAA-MM-DD; planeta em minúsculas sem acento (lua, marte, mercurio, jupiter, venus, saturno, sol); tipo dia, rito, selo ou raro. O modelo da 1ª lunação está em scripts/oficio/leituras-lunacao-1.csv."),
       el("div", {}, el("label", { for: "of-csv" }, "Arquivo CSV (UTF-8)"), arquivo), csvMsg),
     el("section", { class: "bloco" }, el("h2", {}, "Etapas da prática"), etapas));
-  await Promise.all([carregarAvisos(), carregarMes(), carregarEtapas()]);
+  await Promise.all([carregarAvisos(), carregarChave(), carregarMes(), carregarEtapas()]);
 }
 
 /** CSV com aspas, aspas dobradas e quebras de linha dentro de campos (RFC 4180). */
