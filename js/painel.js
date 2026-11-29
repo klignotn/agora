@@ -255,7 +255,7 @@ async function openMember(id, reload) {
   const notes = el("textarea", { id: "notas", maxlength: "5000" });
   notes.value = m.staff_notes ?? "";
   const newGrade = select(gradeOptions(false), m.grade_level, { id: "novo-grau" });
-  const reason = el("input", { id: "motivo", type: "text", maxlength: "200", placeholder: "ex.: entrada na Porta de Prata de 23/12" });
+  const reason = el("input", { id: "motivo", type: "text", required: true, minlength: "3", maxlength: "200", placeholder: "ex.: entrada na Porta de Prata de 23/12" });
 
   const body = el("div", { class: "ficha" },
     el("div", { class: "ficha-topo" }, avatar(m, "l"),
@@ -293,13 +293,14 @@ async function openMember(id, reload) {
     el("button", { type: "submit", class: "btn btn-linha btn-pequeno" }, "Salvar notas")),
     el("form", { class: "formulario mudar-grau", onsubmit: async (e) => {
       e.preventDefault();
-      if (await run(() => rpc("staff_set_grade", { p_id: m.id, p_level: Number(newGrade.value), p_reason: reason.value }), "Grau alterado.")) {
+      if (await run(() => rpc("staff_set_grade", { p_id: m.id, p_level: Number(newGrade.value), p_reason: reason.value }),
+        `Grau alterado para ${gradeLabel(Number(newGrade.value))}.`)) {
         dlg.close(); reload?.();
       }
     } }, el("h3", { class: "rotulo" }, "Mudar grau"),
     el("div", { class: "linha-campos" },
       el("div", {}, el("label", { for: "novo-grau" }, "Novo grau"), newGrade),
-      el("div", {}, el("label", { for: "motivo" }, "Motivo (fica no histórico)"), reason)),
+      el("div", {}, el("label", { for: "motivo" }, "Motivo (obrigatório, fica no histórico)"), reason)),
     el("button", { type: "submit", class: "btn btn-pequeno" }, "Mudar grau")));
 
   const dlg = dialog("Ficha do membro", body);

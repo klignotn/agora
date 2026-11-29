@@ -282,6 +282,10 @@ const RPC = {
     ["Joaquim Teles", 0, null, null, null], ["Beatriz Nogueira", 2, 3, "inadimplente", "Marcos"], ["Ícaro Menezes", 1, 4, "pendente", null],
   ].map(([name, g, s, sub, pad], i) => ({ id: `s-${i}`, name, email: `${name.split(" ")[0].toLowerCase()}@exemplo.org`, grade_level: g, subgrade: s, subscription: sub, padrinho: pad, created_at: instante(-30 * (i + 1)), avatar_path: null,
     assiduidade_score: [72, 65, 88, 22, 31, 9][i], assiduidade_nivel: ["assíduo", "regular", "assíduo", "esfriando", "esfriando", "ausente"][i] })),
+  staff_member: ({ p_id }) => ({ id: p_id, name: "Joaquim Teles", email: "joaquim@exemplo.org", whatsapp: null, member_number: 4, grade_level: 0, subgrade: null,
+    grade_since: instante(-40), subscription: null, roles: [], relationships: [], monographs: [], history: [], requirements: null, staff_notes: "", avatar_path: null }),
+  staff_set_grade: ({ p_reason }) => { if ((p_reason ?? "").trim().length < 3) throw new Error("Informe o motivo."); return null; },
+  staff_set_notes: () => null,
   staff_reviews_queue: () => [], staff_cohorts: () => [], staff_relations_queue: () => ({ swaps: [], sem_padrinho: [], voluntarios: [] }),
   staff_finance: () => ({}), staff_metrics: () => ({}), staff_team: () => [], staff_audit: () => [],
 };

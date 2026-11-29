@@ -213,10 +213,18 @@ export function vazio({ texto, acao, nivel = 0 } = {}) {
 
 /** Aviso discreto no topo da tela, some em 4 segundos (role=status). */
 export function toast(message, kind = "ok") {
-  let area = document.getElementById("toasts");
+  // Com um diálogo modal aberto, o aviso vai dentro dele: fora, ficaria escondido atrás do fundo do modal.
+  const host = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body;
+  let area = host.querySelector(":scope > .toasts");
   if (!area) {
-    area = el("div", { id: "toasts", class: "toasts", role: "status", "aria-live": "polite" });
-    document.body.append(area);
+    area = el("div", { class: "toasts", role: "status", "aria-live": "polite" });
+    host.append(area);
+    // Se o diálogo fechar (ex.: "Salvo." logo antes de fechar), os avisos seguem visíveis na página.
+    if (host !== document.body) host.addEventListener("close", () => {
+      if (!area.childElementCount) return;
+      const naPagina = document.body.querySelector(":scope > .toasts");
+      if (naPagina) naPagina.append(...area.children); else document.body.append(area);
+    }, { once: true });
   }
   const item = el("p", { class: `toast toast-${kind}` }, icon(kind === "ok" ? "check" : "fechar", "16"), message);
   area.append(item);
