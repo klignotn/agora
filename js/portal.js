@@ -425,7 +425,7 @@ function renderPair(grade) {
     renderNextTalk(d),
     renderSchedule(d, redraw),
     renderRoom(d, redraw),
-    renderCalendar(d));
+    renderCalendar(d) ?? "");
 
   const min = grade.min_checkins;
   section.append(el("div", { class: "dupla-acoes" },
@@ -444,7 +444,7 @@ function renderPair(grade) {
 /** "Próxima conversa: quarta, 20h · Entrar na sala" (em destaque de 10 min antes a 30 min depois). */
 function renderNextTalk(d) {
   const prox = proximaConversa(d);
-  if (!prox) return el("p", { class: "dupla-proxima secundario" }, "Combinem o dia e a hora da conversa semanal.");
+  if (!prox) return el("p", { class: "dupla-proxima secundario" }, "Escolham o dia da conversa: terça ou sábado, às 21h.");
   const aberta = salaAberta(prox);
   return el("div", { class: `dupla-proxima${aberta ? " agora" : ""}` },
     icon("calendario", "16"),
@@ -460,29 +460,30 @@ function renderSchedule(d, redraw) {
   const recente = d.schedule_at && Date.now() - new Date(d.schedule_at).getTime() < 14 * 86400000;
   const view = () => box.replaceChildren(
     el("p", {}, el("span", { class: "rotulo" }, "Horário"), " ",
-      descreveHorario(d) ? `toda ${descreveHorario(d)}` : "não combinado",
+      descreveHorario(d) ? `${[0, 6].includes(d.weekday) ? "todo" : "toda"} ${descreveHorario(d)}` : "não combinado",
       !d.schedule_by_me && recente && d.schedule_by_name
         ? el("span", { class: "ajuda" }, ` · alterado por ${d.schedule_by_name} em ${formatDate(d.schedule_at)}`) : null),
-    el("button", { type: "button", class: "link link-ouro", onclick: edit }, descreveHorario(d) ? "Mudar horário" : "Combinar horário"));
+    el("button", { type: "button", class: "link link-ouro", onclick: edit }, descreveHorario(d) ? "Mudar o dia" : "Escolher o dia"));
+  // A conversa é sempre às 21h (Brasília); a dupla escolhe terça ou sábado.
   const edit = () => {
-    const dia = el("select", { id: "dupla-dia", "aria-label": "Dia da semana" },
-      DIAS.map((n, i) => el("option", { value: i, selected: (d.weekday ?? 3) === i }, n)));
-    const hora = el("input", { id: "dupla-hora", type: "time", step: "900", value: d.time_local ?? "20:00", "aria-label": "Hora (Brasília)", required: true });
-    box.replaceChildren(el("form", { class: "dupla-form", onsubmit: async (e) => {
+    const opcoes = [[2, "Toda terça, 21h"], [6, "Todo sábado, 21h"]].map(([v, label]) => el("label", { class: "opcao" },
+      el("input", { type: "radio", name: "dupla-dia", value: v, checked: d.weekday === v }), label));
+    box.replaceChildren(el("form", { class: "dupla-form dupla-form-dia", onsubmit: async (e) => {
       e.preventDefault();
-      if (!hora.value) return toast("Escolha a hora.", "erro");
-      const { error } = await sb.rpc("set_seal_schedule", { p_group: d.group_id, p_weekday: Number(dia.value), p_time: hora.value });
+      const escolha = box.querySelector("input[name=dupla-dia]:checked");
+      if (!escolha) return toast("Escolha terça ou sábado.", "erro");
+      const dia = Number(escolha.value);
+      const { error } = await sb.rpc("set_seal_schedule", { p_group: d.group_id, p_weekday: dia, p_time: "21:00" });
       if (error) return toast(authMessage(error), "erro");
-      Object.assign(d, { weekday: Number(dia.value), time_local: hora.value.slice(0, 5), schedule_by_me: true, schedule_at: new Date().toISOString() });
-      toast("Horário salvo. A dupla vê a mudança no portal.");
+      Object.assign(d, { weekday: dia, time_local: "21:00", schedule_by_me: true, schedule_at: new Date().toISOString() });
+      toast("Dia salvo. A dupla vê a mudança no portal.");
       redraw();
     } },
-    el("label", { for: "dupla-dia" }, "Dia"), dia,
-    el("label", { for: "dupla-hora" }, "Hora (Brasília)"), hora,
+    el("fieldset", {}, el("legend", {}, "Dia da conversa (horário de Brasília)"), opcoes),
     el("div", { class: "dupla-form-acoes" },
       el("button", { type: "submit", class: "btn btn-pequeno" }, "Salvar"),
       el("button", { type: "button", class: "link", onclick: view }, "Cancelar"))));
-    dia.focus();
+    box.querySelector("input[name=dupla-dia]").focus();
   };
   view();
   return box;

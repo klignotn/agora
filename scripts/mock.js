@@ -52,7 +52,7 @@ const state = {
     padrinho: { id: "p-1", name: "Marcos Albuquerque", nickname: "Marcos", avatar_path: null, since: instante(-40), rel_id: "r-pad", steps: [1] },
     afilhados: [],
     dupla: {
-      group_id: DUPLA, grade_level: 1, weekday: (new Date(Date.now() + 2 * dia).getDay()), time_local: "20:00",
+      group_id: DUPLA, grade_level: 1, weekday: 2, time_local: "21:00",
       call_url: "https://meet.google.com/abc-defg-hij", schedule_at: instante(-3), schedule_by_me: false, schedule_by_name: "Ana",
       since: instante(-40), week_start: hojeISO(), membros: [{ id: "d-1", name: "Ana Clara Ribeiro", nickname: "Ana", avatar_path: null }],
       checked_this_week: false, checked_by_name: null, my_checkins: 4, last_checkin: daqui(-7), open_swap: false,

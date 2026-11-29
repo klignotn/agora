@@ -406,3 +406,5 @@ dialog.largo { width: min(46rem, calc(100% - 2rem)); }
 @media (prefers-reduced-motion: reduce) { .sessao-fim.chegou .btn { animation: none; } }
 .sessao .filete-ouro { margin: 0; }
 .sessao .sessao-nota { margin: 0 auto; }
+.dupla-form-dia { grid-template-columns: 1fr; max-width: 22rem; }
+.dupla-form-dia fieldset { gap: var(--e-1); }

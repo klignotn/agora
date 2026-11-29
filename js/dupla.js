@@ -7,7 +7,7 @@ const OFFSET_MS = 3 * 3600 * 1000; // Brasília: UTC−3 (sem horário de verão
 const DURACAO_MIN = 20;
 
 export const TEXTO_PADRINHO = "Quem te convidou. Acompanha seus primeiros passos no Grau I: uma conversa antes da sua primeira Porta de Prata, uma depois da sua primeira roda e uma antes do 2º selo. Não manda em você nem avalia seu trabalho.";
-export const TEXTO_DUPLA = "Alguém do seu grau, sorteado a cada novo grau. Vocês conversam 20 minutos por semana sobre a leitura e a prática do mês. É compromisso entre iguais: ninguém avalia ninguém. Se não der certo, peça troca.";
+export const TEXTO_DUPLA = "Alguém do seu grau, sorteado a cada novo grau. Vocês conversam 20 minutos por semana, na terça ou no sábado às 21h (vocês escolhem o dia), sobre a leitura e a prática do mês. É compromisso entre iguais: ninguém avalia ninguém. Se não der certo, peça troca.";
 export const REGRAS = [
   ["Sem autoridade", "Padrinho e dupla não mandam em você. São companhia de caminho."],
   ["Sem avaliação mútua", "Ninguém avalia ninguém: as monografias são lidas por outras pessoas, sorteadas."],
