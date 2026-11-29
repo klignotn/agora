@@ -9,6 +9,7 @@ export type Input = {
   plan: Plan;
   method: "pix" | "cartao";
   coupon: string | null;
+  whatsappOptin: boolean; // aceitou mensagens no WhatsApp (opcional)
 };
 
 export function validCpf(cpf: string): boolean {
@@ -49,6 +50,5 @@ export function parse(body: any): Input | { error: string } {
   if (plan !== "mensal" && plan !== "anual") return { error: "Escolha o plano." };
   if (method !== "pix" && method !== "cartao") return { error: "Escolha a forma de pagamento." };
   if (body?.age18 !== true) return { error: "É preciso ter 18 anos ou mais para entrar." };
-  if (body?.whatsappOptin !== true) return { error: "É preciso aceitar receber mensagens da Ágora no WhatsApp." };
-  return { name, email, whatsapp, cpf, plan, method, coupon };
+  return { name, email, whatsapp, cpf, plan, method, coupon, whatsappOptin: body?.whatsappOptin === true };
 }

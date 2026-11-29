@@ -121,7 +121,7 @@ Deno.serve(async (req) => {
       price,
       coupon_code: input.coupon,
       age_confirmed_at: now,
-      whatsapp_optin_at: now,
+      whatsapp_optin_at: input.whatsappOptin ? now : null,
       updated_at: now,
     };
     const { data: saved, error } = existing

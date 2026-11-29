@@ -1,0 +1,10 @@
+# Ágora · novaagora.org
+# As páginas do portal (só para quem entra) têm "noindex" no próprio HTML; ficam liberadas
+# aqui para que os buscadores consigam ler essa instrução.
+User-agent: *
+Allow: /
+Disallow: /supabase/
+Disallow: /scripts/
+Disallow: /*?mock=
+
+Sitemap: https://novaagora.org/sitemap.xml

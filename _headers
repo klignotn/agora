@@ -1,0 +1,15 @@
+# Netlify: cabeçalhos por caminho.
+# Arquivos internos que ficam publicados junto com o site não devem aparecer em buscas.
+/supabase/*
+  X-Robots-Tag: noindex, nofollow
+/scripts/*
+  X-Robots-Tag: noindex, nofollow
+/README.md
+  X-Robots-Tag: noindex, nofollow
+
+# Imagens e fontes mudam pouco: uma semana de cache no navegador.
+/img/*
+  Cache-Control: public, max-age=604800
+
+/site.webmanifest
+  Content-Type: application/manifest+json

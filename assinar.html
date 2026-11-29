@@ -5,6 +5,61 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://okjqibsdatyozuqwqpxg.supabase.co https://i.ytimg.com; media-src 'self' blob: https://okjqibsdatyozuqwqpxg.supabase.co; connect-src 'self' https://okjqibsdatyozuqwqpxg.supabase.co wss://okjqibsdatyozuqwqpxg.supabase.co https://cdn.jsdelivr.net; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Assinatura · Ágora</title>
+<meta name="description" content="Assine a Ágora por R$ 29,90/mês ou R$ 299/ano: Magia na Prática, a biblioteca do grau, os graus do II em diante e o grupo dos assinantes. Há bolsas.">
+<link rel="canonical" href="https://novaagora.org/assinar.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ágora">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://novaagora.org/assinar.html">
+<meta property="og:title" content="Assinatura da Ágora · R$ 29,90 por mês">
+<meta property="og:description" content="Magia na Prática, a biblioteca de leituras do grau, os graus do II em diante e o grupo dos assinantes. Cancelamento livre e bolsas para quem precisa.">
+<meta property="og:image" content="https://novaagora.org/img/og-agora.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://novaagora.org/img/og-agora.jpg">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://novaagora.org/assinar.html",
+      "url": "https://novaagora.org/assinar.html",
+      "name": "Assinatura · Ágora",
+      "inLanguage": "pt-BR",
+      "isPartOf": { "@type": "WebSite", "@id": "https://novaagora.org/#site", "url": "https://novaagora.org/", "name": "Ágora" },
+      "breadcrumb": { "@id": "https://novaagora.org/assinar.html#trilha" },
+      "mainEntity": { "@id": "https://novaagora.org/assinar.html#assinatura" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://novaagora.org/assinar.html#trilha",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Ágora", "item": "https://novaagora.org/" },
+        { "@type": "ListItem", "position": 2, "name": "Assinatura", "item": "https://novaagora.org/assinar.html" }
+      ]
+    },
+    {
+      "@type": "Service",
+      "@id": "https://novaagora.org/assinar.html#assinatura",
+      "name": "Assinatura da Ágora",
+      "serviceType": "Assinatura de curso online",
+      "description": "Magia na Prática (ritual do mês, oficinas e encontro ao vivo), a biblioteca de leituras do grau, os graus do II em diante com aulas e cadernos, análise do diário por IA, horas planetárias completas e o grupo dos assinantes.",
+      "provider": { "@type": "EducationalOrganization", "@id": "https://novaagora.org/#escola", "name": "Ágora", "url": "https://novaagora.org/" },
+      "areaServed": "BR",
+      "offers": [
+        { "@type": "Offer", "name": "Mensal", "price": "29.90", "priceCurrency": "BRL", "availability": "https://schema.org/InStock", "url": "https://novaagora.org/assinar.html",
+          "priceSpecification": { "@type": "UnitPriceSpecification", "price": "29.90", "priceCurrency": "BRL", "referenceQuantity": { "@type": "QuantitativeValue", "value": 1, "unitCode": "MON" } } },
+        { "@type": "Offer", "name": "Anual", "price": "299.00", "priceCurrency": "BRL", "availability": "https://schema.org/InStock", "url": "https://novaagora.org/assinar.html",
+          "priceSpecification": { "@type": "UnitPriceSpecification", "price": "299.00", "priceCurrency": "BRL", "referenceQuantity": { "@type": "QuantitativeValue", "value": 1, "unitCode": "ANN" } } }
+      ]
+    }
+  ]
+}
+</script>
 <meta name="theme-color" content="#0D0E18">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -126,8 +181,8 @@
           <summary>Tenho um cupom de bolsa <svg class="icon icon-16" aria-hidden="true"><use href="icons.svg#abrir"/></svg></summary>
           <input id="coupon" name="coupon" type="text" autocomplete="off" aria-label="Cupom de bolsa">
         </details>
-        <label class="check"><input type="checkbox" name="age18" required> Tenho 18 anos ou mais</label>
-        <label class="check"><input type="checkbox" name="whatsappOptin" required> Aceito receber mensagens da Ágora no WhatsApp</label>
+        <label class="check"><input type="checkbox" name="age18" required> Tenho 18 anos ou mais e concordo com os <a href="termos.html" target="_blank">termos de uso</a> e a <a href="privacidade.html" target="_blank">política de privacidade</a>.</label>
+        <label class="check"><input type="checkbox" name="whatsappOptin"> Quero receber o link do grupo e os avisos da Ágora no WhatsApp (opcional: o link também fica no portal)</label>
         <p class="erro" id="erro" role="alert" hidden></p>
         <div>
           <button class="btn btn-largo" type="submit" id="enviar" disabled>Carregando…</button>

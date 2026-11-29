@@ -878,7 +878,8 @@ function renderMyData() {
     el("div", { class: "excluir-conta" },
       el("p", { class: "rotulo" }, "Excluir a conta"),
       el("p", { class: "secundario" }, "Apaga a conta e tudo o que está ligado a ela: perfil, diário, leituras da IA, anotações, monografias, presenças e vínculos. Não dá para desfazer."),
-      el("button", { type: "button", class: "btn btn-linha btn-pequeno apagar", onclick: excluirConta }, "Excluir minha conta")));
+      el("button", { type: "button", class: "btn btn-linha btn-pequeno apagar", onclick: excluirConta }, "Excluir minha conta")),
+    el("p", { class: "ajuda" }, "Leia a ", el("a", { href: "privacidade.html" }, "política de privacidade"), " e os ", el("a", { href: "termos.html" }, "termos de uso"), "."));
 }
 
 function excluirConta() {

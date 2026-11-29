@@ -41,6 +41,7 @@ Deno.test("Formulário: limpa os campos", () => {
     plan: "mensal",
     method: "pix",
     coupon: "BOLSA-1",
+    whatsappOptin: true,
   });
   assertEquals((parse({ ...ok, coupon: "  " }) as { coupon: string | null }).coupon, null);
 });
@@ -53,5 +54,9 @@ Deno.test("Formulário: recusa o que falta", () => {
   assert(erro({ plan: "semanal" }));
   assert(erro({ method: "boleto" }));
   assert(erro({ age18: false }));
-  assert(erro({ whatsappOptin: "true" })); // precisa ser booleano
+});
+
+Deno.test("Formulário: WhatsApp é opcional", () => {
+  assertEquals((parse({ ...ok, whatsappOptin: false }) as { whatsappOptin: boolean }).whatsappOptin, false);
+  assertEquals((parse({ ...ok, whatsappOptin: "true" }) as { whatsappOptin: boolean }).whatsappOptin, false); // só o booleano conta
 });

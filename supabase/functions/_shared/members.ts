@@ -18,6 +18,7 @@ export type Member = {
   asaas_subscription_id: string | null;
   asaas_pix_authorization_id: string | null;
   welcome_sent_at: string | null;
+  whatsapp_optin_at: string | null; // só quem aceitou recebe mensagens no WhatsApp
 };
 
 // ---------- WhatsApp Cloud API ----------
@@ -94,6 +95,8 @@ export async function activate(
   if (wasActive) return;
 
   await sb.from("removal_queue").delete().eq("member_id", member.id).is("removed_at", null);
+  // Quem não aceitou WhatsApp vê o link do grupo no portal; nada de mensagem.
+  if (!(updated as Member).whatsapp_optin_at) return;
   try {
     await sendWelcome(sb, updated as Member);
   } catch (err) {
@@ -115,6 +118,7 @@ export async function pause(sb: SupabaseClient, member: Member, reason: "cancela
   if (!changed?.length) return;
   await sb.from("removal_queue").insert({ member_id: member.id, reason });
 
+  if (!member.whatsapp_optin_at) return;
   try {
     await sendTemplate(member.whatsapp, env("WHATSAPP_TEMPLATE_EXIT"), [firstName(member.name)]);
   } catch (err) {

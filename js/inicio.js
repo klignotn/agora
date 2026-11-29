@@ -29,5 +29,27 @@ try {
       li.querySelector(".desc").textContent = `${d.semana[0].toUpperCase()}${d.semana.slice(1)}. ${describeMeeting(m.name)}`;
       return li;
     }));
+    marcarEventos(meetings);
   }
 } catch {}
+
+/** Dados estruturados (schema.org Event) dos próximos encontros, para os buscadores. */
+function marcarEventos(meetings) {
+  const eventos = meetings.map((m) => ({
+    "@type": "Event",
+    name: `${m.name} · Ágora`,
+    description: describeMeeting(m.name),
+    startDate: `${m.date.slice(0, 10)}T21:00:00-03:00`,
+    endDate: `${m.date.slice(0, 10)}T22:30:00-03:00`,
+    eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode",
+    eventStatus: "https://schema.org/EventScheduled",
+    location: { "@type": "VirtualLocation", url: "https://novaagora.org/#calendario" },
+    image: "https://novaagora.org/img/og-agora.jpg",
+    inLanguage: "pt-BR",
+    organizer: { "@type": "EducationalOrganization", name: "Ágora", url: "https://novaagora.org/" },
+  }));
+  const s = document.createElement("script");
+  s.type = "application/ld+json";
+  s.textContent = JSON.stringify({ "@context": "https://schema.org", "@graph": eventos });
+  document.head.append(s);
+}

@@ -553,14 +553,14 @@ async function renderCohorts(area) {
 
 async function renderSubscriptions(area) {
   const [mem, rem, cup, link] = await Promise.all([
-    sb.from("members").select("id, name, email, whatsapp, status, plan, payment_method, price, welcome_sent_at, paid_until").order("created_at", { ascending: false }),
+    sb.from("members").select("id, name, email, whatsapp, whatsapp_optin_at, status, plan, payment_method, price, welcome_sent_at, paid_until").order("created_at", { ascending: false }),
     sb.from("removal_queue").select("id, reason, created_at, member_id").is("removed_at", null).order("created_at"),
     sb.from("coupons").select("*").order("created_at", { ascending: false }),
     sb.from("settings").select("value").eq("key", "group_link").maybeSingle(),
   ]);
   for (const r of [mem, rem, cup, link]) if (r.error) throw r.error;
   const byId = Object.fromEntries(mem.data.map((m) => [m.id, m]));
-  const pendWelcome = mem.data.filter((m) => m.status === "ativo" && !m.welcome_sent_at);
+  const pendWelcome = mem.data.filter((m) => m.status === "ativo" && !m.welcome_sent_at && m.whatsapp_optin_at);
 
   const linkInput = el("input", { type: "url", value: link.data?.value ?? "", placeholder: "https://chat.whatsapp.com/…", "aria-label": "Link do grupo" });
   const code = el("input", { type: "text", placeholder: "BOLSA-NOME", "aria-label": "Código do cupom" });
