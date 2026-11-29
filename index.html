@@ -65,6 +65,35 @@
 
   .numeral-secao { font-size: var(--t-28); line-height: 1; margin-bottom: var(--e-2); }
   .topo .filete-ouro { max-width: 18rem; margin: var(--e-4) auto 0; }
+  /* A noite do Primeiro Selo: altares e relatos */
+  #primeiro-selo .secao-cabeca { max-width: 46rem; }
+  .altares { list-style: none; columns: 2; column-gap: var(--e-2); margin: var(--e-5) 0 var(--e-6); }
+  @media (min-width: 640px) { .altares { columns: 3; } }
+  @media (min-width: 1000px) { .altares { columns: 4; column-gap: var(--e-3); } }
+  .altares li { break-inside: avoid; margin-bottom: var(--e-2); }
+  @media (min-width: 1000px) { .altares li { margin-bottom: var(--e-3); } }
+  .altares img { width: 100%; height: auto; display: block; border-radius: var(--raio); border: 1px solid var(--filete); filter: saturate(.82) brightness(.95); transition: filter .4s; }
+  .altares li:hover img { filter: none; }
+  @media (prefers-reduced-motion: reduce) { .altares img { transition: none; } }
+  /* Celular: uma faixa que desliza para o lado, em vez de uma coluna longa */
+  @media (max-width: 639px) {
+    .altares { columns: auto; display: flex; gap: var(--e-1); overflow-x: auto; scroll-snap-type: x mandatory; margin-left: calc(-1 * var(--e-2)); margin-right: calc(-1 * var(--e-2)); padding: 0 var(--e-2) var(--e-1); scrollbar-width: thin; }
+    .altares li { flex: 0 0 auto; margin: 0; scroll-snap-align: start; }
+    .altares img { height: 320px; width: auto; max-width: none; }
+    #primeiro-selo .altares-dica { display: block; }
+  }
+  .altares-dica { display: none; font-size: var(--t-14); color: var(--marfim-3); margin-top: calc(-1 * var(--e-4)); margin-bottom: var(--e-5); }
+  .relatos-cabeca { max-width: 46rem; margin-bottom: var(--e-4); }
+  .relatos-cabeca h3 { font-size: var(--t-28); margin-bottom: var(--e-1); }
+  .relatos { display: grid; gap: var(--e-5) var(--e-6); }
+  @media (min-width: 800px) { .relatos { grid-template-columns: 1fr 1fr; } }
+  .relatos h4 { font: 500 var(--t-14)/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ouro); padding-bottom: var(--e-1); border-bottom: 1px solid var(--filete); margin-bottom: var(--e-2); }
+  .relatos figure { margin: 0 0 var(--e-3); }
+  .relatos blockquote p { font: italic 400 var(--t-20)/1.45 var(--serif); color: var(--marfim); }
+  .relatos blockquote p::before { content: "“"; color: var(--ouro); margin-right: .05em; }
+  .relatos blockquote p::after { content: "”"; color: var(--ouro); margin-left: .05em; }
+  .relatos figcaption { margin-top: .25rem; font-size: var(--t-14); color: var(--marfim-3); }
+  .relatos figcaption::before { content: "— "; }
   /* Apoio */
   .apoio p { color: var(--marfim-2); }
 </style>
@@ -77,6 +106,7 @@
     <nav class="navegacao" aria-label="Seções">
       <a class="so-largo" href="#o-que-fazemos">O que fazemos</a>
       <a class="so-largo" href="#como-estudamos">Como estudamos</a>
+      <a class="so-largo" href="#primeiro-selo">Primeiro Selo</a>
       <a class="so-largo" href="#acesso">Acesso</a>
       <a class="so-largo" href="#calendario">Calendário</a>
       <a class="btn btn-linha btn-pequeno" href="entrar.html">Entrar</a>
@@ -161,10 +191,68 @@
     </div>
   </section>
 
+  <section class="secao revela" id="primeiro-selo" aria-labelledby="t-selo">
+    <div class="wrap">
+      <div class="secao-cabeca">
+        <p class="romano numeral-secao" aria-hidden="true">III</p>
+        <h2 id="t-selo">A noite do Primeiro Selo</h2>
+        <p>Na abertura do Primeiro Selo, cada pessoa montou o seu altar em casa, com o que tinha e com a tradição que já trazia: búzios e alguidares, cristais, uma imagem de Anúbis, caldeirão, conchas, um anel de pentagrama, dados de RPG. No centro de todos, o mesmo sigilo, desenhado à mão, pirografado na madeira, riscado na ardósia. Muitos caminhos, uma mesma noite.</p>
+      </div>
+
+      <ul class="altares" tabindex="0" aria-label="Altares dos membros na noite do Primeiro Selo">
+        <li><img src="img/altares/altar-13.webp" width="506" height="900" loading="lazy" decoding="async" alt="Sigilo desenhado sobre uma pedra de ardósia, com búzios, contas, um prato de grãos, uma sineta, uma taça de água e uma vela."></li>
+        <li><img src="img/altares/altar-06.webp" width="506" height="900" loading="lazy" decoding="async" alt="Vela branca num ramequim, cercada de pedras e cristais, com o sigilo desenhado em grafite prateado."></li>
+        <li><img src="img/altares/altar-08.webp" width="506" height="900" loading="lazy" decoding="async" alt="Sigilo pirografado numa tábua, ao lado de uma imagem de Anúbis, com pedras, sal, incenso e uma vela."></li>
+        <li><img src="img/altares/altar-02.webp" width="720" height="720" loading="lazy" decoding="async" alt="Altar ao ar livre, na grama: caldeirão de ferro, velas brancas em losango, cristais, incensos e uma estátua sobre um disco gravado."></li>
+        <li><img src="img/altares/altar-01.webp" width="506" height="900" loading="lazy" decoding="async" alt="Vela acesa num pires com ervas, incenso num copo e o sigilo desenhado a lápis num papel no chão."></li>
+        <li><img src="img/altares/altar-12.webp" width="900" height="617" loading="lazy" decoding="async" alt="Sobre um tecido preto com brilho: vela num cinzeiro de latão, ametista, cristais, um bastão com cristal na ponta e o sigilo em papel envelhecido."></li>
+        <li><img src="img/altares/altar-05.webp" width="506" height="900" loading="lazy" decoding="async" alt="Mesa com conchas, duas imagens esculpidas, uma luminária em forma de lua e o sigilo a lápis diante de uma vela."></li>
+        <li><img src="img/altares/altar-11.webp" width="506" height="900" loading="lazy" decoding="async" alt="Altar no chão, entre plantas: estátua de bruxa, pedras, moedas, relógio de bolso, uma cuia de coco e o sigilo a carvão com uma vela verde."></li>
+        <li><img src="img/altares/altar-07.webp" width="900" height="675" loading="lazy" decoding="async" alt="Vela num castiçal em forma de caveira e o sigilo num caderno, cercado de dados de RPG."></li>
+        <li><img src="img/altares/altar-04.webp" width="506" height="900" loading="lazy" decoding="async" alt="Sigilo desenhado sobre uma pedra de ardósia, diante de uma estante com alguidares de barro, uma sineta e cabaças."></li>
+        <li><img src="img/altares/altar-09.webp" width="506" height="900" loading="lazy" decoding="async" alt="Sigilo desenhado a caneta num pedaço de papel kraft, com um anel de pentagrama."></li>
+        <li><img src="img/altares/altar-10.webp" width="506" height="900" loading="lazy" decoding="async" alt="Vela, cristal e pirâmide sobre uma cadeira coberta com um pano estampado, com dois sigilos impressos."></li>
+        <li><img src="img/altares/altar-03.webp" width="506" height="900" loading="lazy" decoding="async" alt="Vela branca num pires amarelo e o sigilo impresso sobre um tecido estampado em dourado."></li>
+      </ul>
+
+      <p class="altares-dica" aria-hidden="true">Deslize para ver os 13 altares →</p>
+
+      <div class="relatos-cabeca">
+        <h3>O que contaram no dia seguinte</h3>
+        <p class="ajuda">Relatos de membros sobre a noite do Primeiro Selo, com os nomes trocados para preservar quem escreveu. São experiências pessoais, não promessas.</p>
+      </div>
+      <div class="relatos">
+        <section aria-labelledby="t-r-paz">
+          <h4 id="t-r-paz">Paz e leveza</h4>
+          <figure><blockquote><p>Fiquei incrivelmente mais calma após o ritual. Gratidão imensa.</p></blockquote><figcaption>Marina</figcaption></figure>
+          <figure><blockquote><p>Senti uma sensação de bem-estar e de leveza no corpo, parecia que eu havia acabado de sair de uma aula de pilates.</p></blockquote><figcaption>Teresa</figcaption></figure>
+          <figure><blockquote><p>Meu coração está em paz…</p></blockquote><figcaption>Caio</figcaption></figure>
+        </section>
+        <section aria-labelledby="t-r-sono">
+          <h4 id="t-r-sono">Sono</h4>
+          <figure><blockquote><p>Dormi 8 horas seguidas, algo que não acontecia há muito tempo.</p></blockquote><figcaption>Lívia</figcaption></figure>
+          <figure><blockquote><p>Cada vez que deito pra dormir, desde o ritual, eu tombo feito pedra. Estou tendo a maior sequência de sonos reparadores desde que comecei a pagar boleto.</p></blockquote><figcaption>Rafael</figcaption></figure>
+          <figure><blockquote><p>Eu não sonhei com nada e dormi bem. É isso.</p></blockquote><figcaption>Otávio</figcaption></figure>
+        </section>
+        <section aria-labelledby="t-r-forca">
+          <h4 id="t-r-forca">Força e disposição</h4>
+          <figure><blockquote><p>Durante o ritual fui me sentindo cada vez mais segura, forte (há meses eu estava me sentindo insegura), com a autoestima se elevando. Quando terminou, estava feliz.</p></blockquote><figcaption>Beatriz</figcaption></figure>
+          <figure><blockquote><p>Fiz o ritual e me senti extremamente cansado depois, como se tivesse depositado muita energia nisso. No dia seguinte acordei com muita disposição. Me senti mais conectado ao momento presente.</p></blockquote><figcaption>Davi</figcaption></figure>
+        </section>
+        <section aria-labelledby="t-r-visoes">
+          <h4 id="t-r-visoes">Visões e conexão</h4>
+          <figure><blockquote><p>Pude ver as linhas do sigilo se conectando com a luz no meu peito, e se estendendo até os céus e a lua.</p></blockquote><figcaption>Joana</figcaption></figure>
+          <figure><blockquote><p>Senti uma energia forte, calafrios e luzes, e quando entoava o mantra, do nada, surgiu uma mariposa pequena e pousou no meu relógio.</p></blockquote><figcaption>Luísa</figcaption></figure>
+          <figure><blockquote><p>Senti a conexão com outras pessoas e, em um momento, foi como se eu ouvisse muitas vozes ao mesmo tempo, mas de certa forma não era barulhento.</p></blockquote><figcaption>Henrique</figcaption></figure>
+        </section>
+      </div>
+    </div>
+  </section>
+
   <section class="secao revela" id="acesso" aria-labelledby="t-acesso">
     <div class="wrap grade-editorial">
       <div class="secao-cabeca">
-        <p class="romano numeral-secao" aria-hidden="true">III</p>
+        <p class="romano numeral-secao" aria-hidden="true">IV</p>
         <h2 id="t-acesso">Acesso</h2>
       </div>
       <div class="acesso">
@@ -183,7 +271,7 @@
   <section class="secao revela" id="calendario" aria-labelledby="t-calendario">
     <div class="wrap grade-editorial">
       <div class="secao-cabeca">
-        <p class="romano numeral-secao" aria-hidden="true">IV</p>
+        <p class="romano numeral-secao" aria-hidden="true">V</p>
         <h2 id="t-calendario">Calendário</h2>
         <p>Todos os encontros às 21h, horário de Brasília.</p>
       </div>
