@@ -169,6 +169,7 @@ function renderCard() {
       el("div", { class: "cartao-sigilo" }, el("dt", {}, "Sigilo"), el("dd", {}, sigiloDesde()
         ? `Sigilo ativo desde ${formatDate(sigiloDesde())}` : praticaLiberada(me) ? "Sigilo ativo" : "Sigilo desativado")),
       me.founder && el("div", {}, el("dt", {}, "Título"), el("dd", {}, "Fundador do Primeiro Selo")),
+      me.subscription?.status === "ativo" && el("div", { class: "cartao-assinante" }, el("dt", {}, "Assinatura"), el("dd", { class: "selo-assinante" }, "✦ Assinante")),
       badges.some((b) => b.code === "tres_luas") && el("div", { class: "cartao-insignia" }, el("dt", {}, "Insígnia"), el("dd", {}, "✶ Três luas"))));
 
   return el("div", { class: "cartao-area" },

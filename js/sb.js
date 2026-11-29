@@ -213,6 +213,8 @@ function marcarNavegacao() {
 export function ajustarNavegacao(me, { avaliar = false } = {}) {
   const link = document.getElementById("nav-avaliar");
   if (link && (avaliar || me?.reviewer_volunteer || me?.is_staff)) link.hidden = false;
+  const cadeado = document.getElementById("nav-cadeado");
+  if (cadeado) cadeado.hidden = Boolean(me?.subscribed || me?.is_staff);
   mostrarNovas();
 }
 

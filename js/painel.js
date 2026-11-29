@@ -375,6 +375,22 @@ const CONTENT = {
       ["starts_at", "Data e hora (Brasília)", "datetime"], ["link", "Link da sala", "text"], ["location", "Local presencial", "text"],
       ["description", "Descrição", "textarea"]],
   },
+  magia: {
+    label: "Magia na Prática", role: "escada", bucket: "magia", order: ["kind", "position"],
+    cols: [["Tipo", (r) => ({ ritual: "Ritual do mês", oficina: "Oficina", biblioteca: "Biblioteca", ao_vivo: "Ao vivo" })[r.kind]],
+      ["Título", (r) => r.title], ["Quando", (r) => (r.starts_at ? formatDateTime(r.starts_at) : "—")],
+      ["Arquivos", (r) => [r.youtube_id && "vídeo", r.audio_path && "áudio", r.pdf_path && "PDF", r.body && "texto"].filter(Boolean).join(", ") || "—"],
+      ["Situação", (r) => (r.published ? "publicado" : "rascunho")]],
+    fields: [["kind", "Tipo", [["ritual", "Ritual do mês"], ["oficina", "Oficina"], ["ao_vivo", "Encontro ao vivo"], ["biblioteca", "Biblioteca (PDF)"]]],
+      ["title", "Título", "text"], ["summary", "Resumo (todos veem)", "textarea"],
+      ["preview", "Prévia: o primeiro parágrafo (todos veem)", "textarea"],
+      ["body", "Texto completo em markdown (só assinantes)", "textarea"],
+      ["youtube_id", "Código do vídeo no YouTube (11 caracteres; só assinantes)", "text"],
+      ["audio_path", "Áudio (só assinantes)", "file"], ["pdf_path", "PDF (só assinantes)", "file"],
+      ["starts_at", "Data e hora do encontro ao vivo (Brasília)", "datetime"], ["link", "Link da sala ao vivo (só assinantes)", "text"],
+      ["duration_min", "Duração (min)", "number"], ["published", "Publicado (desmarque para deixar como rascunho)", "checkbox"],
+      ["position", "Ordem", "number"]],
+  },
   meetings: {
     label: "Encontros", role: "ritos", order: ["date"],
     cols: [["Data", (r) => formatDate(r.date)], ["Encontro", (r) => r.name]],
@@ -391,9 +407,9 @@ async function renderContent(area) {
   const list = el("div", {});
   const load = async () => {
     const spec = CONTENT[which.value];
-    grade.hidden = which.value === "meetings";
+    grade.hidden = !spec.fields.some(([, , t]) => t === "grade");
     let q = sb.from(which.value).select("*");
-    if (grade.value !== "" && which.value !== "meetings") q = q.eq("grade_level", Number(grade.value));
+    if (grade.value !== "" && !grade.hidden) q = q.eq("grade_level", Number(grade.value));
     for (const o of spec.order) q = q.order(o, { ascending: true, nullsFirst: true });
     const { data, error } = await q;
     if (error) throw error;
@@ -418,7 +434,7 @@ function editRow(kind, row, reload) {
   const body = el("form", { class: "formulario", id: "form-conteudo", onsubmit: (e) => { e.preventDefault(); save(); } },
     spec.fields.map(([name, label, type]) => {
       const id = `f-${name}`;
-      const value = row?.[name] ?? null;
+      const value = row?.[name] ?? (name === "published" ? true : null);
       let input;
       if (type === "grade") input = select(gradeOptions(false), value ?? 0, { id });
       else if (type === "sub") input = select(SUB, value ?? "", { id });
@@ -456,8 +472,8 @@ function editRow(kind, row, reload) {
         const file = input.files[0];
         if (!file) continue;
         const safe = file.name.normalize("NFD").replace(/[^\w.-]+/g, "_").slice(-80);
-        const path = `grau-${out.grade_level ?? 0}/${Date.now()}-${safe}`;
-        const up = await sb.storage.from("textos").upload(path, file, { contentType: file.type || undefined });
+        const path = spec.bucket ? `${out.kind ?? "geral"}/${Date.now()}-${safe}` : `grau-${out.grade_level ?? 0}/${Date.now()}-${safe}`;
+        const up = await sb.storage.from(spec.bucket ?? "textos").upload(path, file, { contentType: file.type || undefined });
         if (up.error) throw up.error;
         out[name] = path;
       }

@@ -140,7 +140,8 @@ export function renderOficio(o, { onUpdate } = {}) {
       el("p", { class: "oficio-completo-texto" },
         o.mansion ? `Dia completo. A mansão ${o.mansion} da Lua (${o.mansion_name}) está acesa.` : "Dia completo.",
         o.on_time ? " Chama alta: no seu horário." : ""),
-      el("a", { class: "link link-ouro", href: "perfil.html#ceu" }, "Ver o céu do grau", icon("seta", "16"))));
+      el("a", { class: "link link-ouro", href: "perfil.html#ceu" }, "Ver o céu do grau", icon("seta", "16")),
+      el("a", { class: "link", href: "conversa.html?anexo=oficio" }, "Compartilhar com o grau")));
     return cartao;
   }
 

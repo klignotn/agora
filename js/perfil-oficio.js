@@ -51,7 +51,8 @@ function renderInsignias({ me, badges }) {
     return el("li", { class: `insignia${n ? "" : " bloqueada"}${code === "tres_luas" && n ? " insignia-dourada" : ""}`, title: info.desc },
       estrelaSvg(n ? "ouro" : "prata", 18),
       el("span", {}, info.nome, code === "coroa_lua" && n > 1 ? ` ×${n}` : ""),
-      el("span", { class: "sr-only" }, n ? " (conquistada)" : ` (ainda não: ${info.desc})`));
+      el("span", { class: "sr-only" }, n ? " (conquistada)" : ` (ainda não: ${info.desc})`),
+      n > 0 && el("a", { class: "link insignia-compartilhar", href: `conversa.html?anexo=insignia:${code}` }, "Compartilhar"));
   });
   const coroa = tem("coroa_lua").length > 0;
   const toggle = el("label", { class: "check" },

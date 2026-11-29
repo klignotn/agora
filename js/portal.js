@@ -93,6 +93,7 @@ function render() {
 
   // Ofício de hoje: no topo, acima do destaque.
   const of = renderOficio(oficio, { onUpdate: (novo) => { oficio = novo; render(); document.getElementById("oficio")?.scrollIntoView({ block: "nearest" }); } });
+  if (of && oficio?.completed_at && !me.subscribed) { const convite = conviteMagia(); if (convite) of.append(convite); }
   if (of) blocos.push(of);
 
   blocos.push(renderTop(grade, subs, sub));
@@ -119,6 +120,22 @@ function render() {
   app.replaceChildren(...blocos.filter(Boolean));
   for (const s of app.querySelectorAll(".painel .bloco, .abas-portal-bloco")) s.classList.add("revela");
   revelar(app);
+}
+
+/** Depois do ofício completo, um convite discreto para quem não assina (some com "Hoje não" até amanhã). */
+function conviteMagia() {
+  let dispensado = null;
+  try { dispensado = localStorage.getItem("agora-convite-magia"); } catch { /* sem armazenamento */ }
+  if (dispensado === todayBR()) return null;
+  const caixa = el("div", { class: "oficio-convite" },
+    el("p", { class: "secundario" }, icon("cadeado", "16"), " Quem assina tem o ritual do mês com áudio, oficinas e as horas planetárias da semana em Magia na Prática."),
+    el("div", { class: "item-acoes" },
+      el("a", { class: "btn btn-linha btn-pequeno", href: "magia.html" }, "Conhecer"),
+      el("button", { type: "button", class: "link", onclick: () => {
+        try { localStorage.setItem("agora-convite-magia", todayBR()); } catch { /* sem armazenamento */ }
+        caixa.remove();
+      } }, "Hoje não")));
+  return caixa;
 }
 
 /**

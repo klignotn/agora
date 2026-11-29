@@ -549,3 +549,79 @@ body.em-pratica { overflow: hidden; }
 .msg-apagar { font-size: var(--t-14); margin-top: .25rem; }
 .conversa-form { display: flex; gap: var(--e-1); align-items: flex-end; }
 .conversa-form textarea { flex: 1; resize: vertical; min-height: 2.75rem; }
+
+/* ---------- Magia na Prática ---------- */
+.nav-cadeado { width: .85rem; height: .85rem; margin-left: .25rem; opacity: .7; vertical-align: -1px; }
+.nav-cadeado[hidden] { display: none; }
+.magia { display: flex; flex-direction: column; gap: var(--e-4); max-width: 60rem; }
+.magia-cabeca .prosa { max-width: var(--medida); }
+.magia-convite { border: 1px solid var(--ouro); border-radius: var(--raio); padding: var(--e-3); background: var(--noite-2); }
+.magia-lista-beneficios { margin: var(--e-2) 0 var(--e-3); padding-left: 1.2rem; display: grid; gap: .4rem; }
+.magia-grade { display: grid; gap: var(--e-2); margin-top: var(--e-2); }
+@media (min-width: 720px) { .magia-grade { grid-template-columns: 1fr 1fr; } }
+.magia-item { border: 1px solid var(--filete); border-radius: var(--raio); padding: var(--e-2); display: flex; flex-direction: column; gap: .5rem; align-items: flex-start; }
+.magia-item.bloqueado { border-style: dashed; }
+.magia-titulo { font: 500 var(--t-20) var(--serif); margin: 0; display: flex; gap: .4rem; align-items: center; }
+.magia-previa { margin: 0; color: var(--marfim-2); }
+.magia-trancado { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; color: var(--marfim-2); font-size: var(--t-14); margin: 0; }
+.magia-corpo { width: 100%; display: flex; flex-direction: column; gap: var(--e-2); }
+.magia-audio { width: 100%; }
+.magia-hoje p { margin: .25rem 0; }
+.magia-dias { display: flex; gap: var(--e-1); margin: var(--e-2) 0; }
+.tabela-rolagem { overflow-x: auto; }
+.magia-tabela { width: 100%; border-collapse: collapse; font-size: var(--t-14); }
+.magia-tabela th, .magia-tabela td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--filete); }
+.magia-tabela tr.noite td { color: var(--marfim-2); }
+.magia-tabela tr.atual td { color: var(--marfim); background: var(--noite-3); }
+.magia-tabela tr.atual td:first-child { box-shadow: inset 2px 0 0 var(--ouro); }
+.magia-leituras { margin-top: var(--e-2); }
+.magia-leituras h3 { font: 500 var(--t-16) var(--sans); margin: 0 0 var(--e-1); }
+.selo-assinante { display: inline-flex; align-items: center; gap: .3rem; }
+.oficio-convite { margin-top: var(--e-2); padding: var(--e-2); border: 1px dashed var(--filete-forte); border-radius: var(--raio); display: flex; gap: var(--e-2); align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.oficio-convite p { margin: 0; }
+.magia-leituras .linha-acao { display: flex; gap: var(--e-2); justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.magia-leituras .linha-acao p { margin: 0; }
+
+/* Conversa: a caixa de escrever sempre à vista (no celular, acima da barra de navegação). */
+.conversa { gap: var(--e-1); }
+.conversa-topo h1 { margin: 0; }
+.conversa-intro { margin: .25rem 0 0; }
+.conversa-lista { height: calc(100dvh - 21rem); min-height: 12rem; }
+.conversa-form {
+  position: sticky; bottom: 0; z-index: 5; flex-direction: column; align-items: stretch; gap: .5rem;
+  background: var(--noite); padding: var(--e-1) 0 var(--e-2); border-top: 1px solid var(--filete);
+}
+.conversa-linha { display: flex; gap: var(--e-1); align-items: flex-end; }
+.conversa-linha textarea { flex: 1; resize: none; min-height: 2.75rem; max-height: 9rem; }
+.conversa-mais { min-width: 2.75rem; font-size: 1.25rem; line-height: 1; padding-inline: .6rem; }
+@media (max-width: 639px) {
+  .conversa-intro { display: none; }
+  .conversa-lista { height: calc(100dvh - 19rem); }
+  .conversa-form { bottom: calc(3.75rem + env(safe-area-inset-bottom)); padding-bottom: var(--e-1); }
+}
+.conversa-chip {
+  display: inline-flex; align-self: flex-start; align-items: center; gap: .4rem; max-width: 100%;
+  border: 1px solid var(--ouro); border-radius: 999px; padding: .2rem .4rem .2rem .7rem; font-size: var(--t-14);
+}
+.conversa-chip[hidden] { display: none; }
+.conversa-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compartilhar {
+  max-height: 45vh; overflow-y: auto; background: var(--noite-2); border: 1px solid var(--filete-forte);
+  border-radius: var(--raio); padding: var(--e-2);
+}
+.compartilhar[hidden] { display: none; }
+.compartilhar-topo { display: flex; justify-content: space-between; align-items: center; }
+.compartilhar-grupo { font-size: var(--t-14); color: var(--marfim-3); margin: var(--e-1) 0 .25rem; }
+.compartilhar ul { list-style: none; margin: 0; padding: 0; }
+.compartilhar-opcao {
+  display: flex; gap: .5rem; align-items: center; width: 100%; text-align: left; background: none; border: 0;
+  color: var(--marfim); font: 400 var(--t-14) var(--sans); padding: .5rem .25rem; cursor: pointer; border-radius: var(--raio);
+}
+.compartilhar-opcao:hover, .compartilhar-opcao:focus-visible { background: var(--noite-3); }
+.msg-anexo {
+  display: flex; gap: .6rem; align-items: center; margin-top: .4rem; padding: .55rem .7rem; text-decoration: none;
+  border: 1px solid var(--filete-forte); border-left: 2px solid var(--ouro); border-radius: var(--raio); color: var(--marfim);
+}
+a.msg-anexo:hover { background: var(--noite-3); }
+.msg-anexo span { display: flex; flex-direction: column; }
+.insignia-compartilhar { font-size: var(--t-14); margin-left: auto; }

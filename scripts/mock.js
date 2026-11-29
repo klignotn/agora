@@ -129,7 +129,7 @@ function gradeContent(level) {
     { id: "l-5", subgrade_position: 4, layer: "central", author: "Cícero", title: "O sonho de Cipião", excerpt: null, read: false, locked: lock(4) },
   ] : [];
   return {
-    grade: g, subgrades: subs, subgrade: subs.length ? cur : null, texts, readings,
+    grade: g, subgrades: subs, subgrade: subs.length ? cur : null, texts, readings: state.profile.subscribed ? readings : readings.map((r) => (r.url || r.pdf_path ? { ...r, url: undefined, pdf_path: undefined, file_locked: "assinatura" } : r)),
     lessons: level === 1 ? [{ id: "a-1", subgrade_position: 2, title: "Como ler um hino antigo", description: "Aula de abertura do subgrau", duration_min: 24, youtube_id: null, locked: null }] : [],
     debates: [{ title: "Roda do mês: o limiar", starts_at: instante(11), link: null, locked: false }],
   };
@@ -171,6 +171,24 @@ const ASSID = {
 
 const RPC = {
   my_profile: () => state.profile,
+  // Magia na Prática: quem não assina recebe só título, resumo e prévia.
+  magia_lista: () => {
+    const assina = Boolean(state.profile.subscribed);
+    const base = [
+      { id: "mg-1", kind: "ritual", title: "Rito da Lua cheia: a taça e o espelho", summary: "O rito desta lunação, para fazer em casa na noite de lua cheia.",
+        preview: "Prepare uma taça de água limpa e um espelho pequeno. O rito começa no pôr do sol, com a janela aberta para o leste.",
+        body: "## Preparação\n\nLimpe o espaço e acenda uma vela branca.\n\n## O rito\n\n1. Encha a taça.\n2. Segure o espelho de modo que reflita a Lua na água.\n3. Entoe a palavra do grau três vezes.",
+        duration_min: 30, tem_texto: true, tem_audio: false, tem_pdf: false, tem_video: false },
+      { id: "mg-2", kind: "oficina", title: "Oficina: como traçar um sigilo pessoal", summary: "Do desejo à figura: o método das letras e o da roda.",
+        preview: "Nesta oficina gravada, você escreve uma intenção, reduz as letras e monta a figura do sigilo passo a passo.",
+        duration_min: 48, tem_texto: false, tem_audio: false, tem_pdf: true, tem_video: true, youtube_id: "dQw4w9WgXcQ", pdf_path: "oficina/sigilo.pdf" },
+      { id: "mg-3", kind: "ao_vivo", title: "Perguntas e respostas de dezembro", summary: "Tire suas dúvidas sobre a prática do mês.",
+        preview: "Envie sua pergunta antes ou faça na hora.", starts_at: instante(5), duration_min: 60, link: "https://meet.google.com/abc-defg-hij",
+        tem_texto: false, tem_audio: false, tem_pdf: false, tem_video: false },
+    ];
+    return { assinante: assina, itens: base.map((i) => assina ? { ...i, locked: false }
+      : { ...i, body: undefined, youtube_id: undefined, pdf_path: undefined, link: undefined, audio_path: undefined, locked: true }) };
+  },
   // Conversas: sala do grau e da dupla, com duas mensagens novas no grau.
   conversa: ({ p_dupla } = {}) => {
     const chave = p_dupla ? `dupla:${p_dupla}` : `grau:${state.profile.grade_level}`;
@@ -179,11 +197,13 @@ const RPC = {
     for (const m of lista) m.nova = false;
     return r;
   },
-  enviar_mensagem: ({ p_corpo, p_dupla }) => {
+  enviar_mensagem: ({ p_corpo, p_dupla, p_anexo }) => {
     const chave = p_dupla ? `dupla:${p_dupla}` : `grau:${state.profile.grade_level}`;
     const lista = (state.mensagens[chave] ??= []);
     const id = Date.now();
-    lista.push({ id, corpo: p_corpo, criada_em: new Date().toISOString(), minha: true, nome: state.profile.nickname || state.profile.name, apagada: false, pode_apagar: true, nova: false });
+    const HREF = { oficio: "portal.html#oficio", insignia: "perfil.html#ceu", leitura: "portal.html#estudo", caderno: `caderno.html?id=${p_anexo?.ref}`, magia: `magia.html#m-${p_anexo?.ref}` };
+    const anexo = p_anexo ? { tipo: p_anexo.tipo, titulo: { oficio: "Ofício completo", insignia: "Insígnia" }[p_anexo.tipo] ?? `Compartilhado: ${p_anexo.ref}`, detalhe: "exemplo", href: HREF[p_anexo.tipo] } : null;
+    lista.push({ id, anexo, corpo: p_corpo || null, criada_em: new Date().toISOString(), minha: true, nome: state.profile.nickname || state.profile.name, apagada: false, pode_apagar: true, nova: false });
     return id;
   },
   apagar_mensagem: ({ p_id }) => {
