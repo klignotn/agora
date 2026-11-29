@@ -44,7 +44,7 @@ const state = {
     subscribed: true, is_staff: false, founder: false, reviewer_volunteer: true, sponsor_volunteer: false,
     whatsapp: "5511987654321", birth_date: "1991-04-12", city: "Belo Horizonte", state: "MG", country: "Brasil",
     instagram: "helena.dv", discord: "helena#2041", nucleus: "Núcleo BH", bio: "Professora de história. Vim pela Cabala, fiquei pela filosofia.",
-    avatar_path: null, invite_code: null,
+    avatar_path: null, invite_code: null, horario_fixo: "21:00:00", ai_consent_at: instante(-20),
     subscription: { status: "ativo", plan: "mensal", payment_method: "pix", paid_until: daqui(20), price: 29.9, joined_at: instante(-50), welcome_sent_at: instante(-50) },
     history: [{ from: 0, to: 1, at: instante(-40) }],
   },
@@ -62,9 +62,38 @@ const state = {
     body: "## A pergunta do grau, e a minha resposta\n\nDeixei na porta a pressa de chegar. " + "Escrevo devagar sobre o que ficou do lado de fora. ".repeat(30) + "\n\n## Diálogo com as leituras (pelo menos duas, com a referência)\n\n\n## A prática, a partir do diário\n\n\n## O que é fonte e o que é interpretação minha\n",
     created_at: instante(-6), updated_at: instante(-1), submitted_at: null }],
   journal: [
-    { id: "j-1", grade_level: 1, body: "Lua crescente às 19h40, nascendo atrás do prédio da esquina. Pensei na Carta do Limiar o dia inteiro.", created_at: instante(-2) },
-    { id: "j-2", grade_level: 1, body: "Li o Hino a Deméter. A parte do jejum ficou comigo.", created_at: instante(-9) },
+    { id: "j-1", kind: "grau", date: daqui(-2), grade_level: 1, body: "Lua crescente às 19h40, nascendo atrás do prédio da esquina. Pensei na Carta do Limiar o dia inteiro.", tags: [], created_at: instante(-2) },
+    { id: "j-2", kind: "grau", date: daqui(-9), grade_level: 1, body: "Li o Hino a Deméter. A parte do jejum ficou comigo.", tags: [], created_at: instante(-9) },
+    { id: "s-1", kind: "sonho", date: daqui(-1), hour: "06:40:00", grade_level: 1, title: "A porta na água", dream_type: "somnium", intention: "Mostrar o que deixo na porta.",
+      body: "Eu estava numa casa antiga à beira de um rio. A porta da frente abria para dentro da água, e a água era clara. Uma mulher de branco segurava uma lanterna e não dizia nada. Acordei com a sensação de ter esquecido uma chave.",
+      tags: ["água", "porta", "lanterna", "chave"], created_at: instante(-1) },
+    { id: "s-2", kind: "sonho", date: daqui(-6), hour: "05:15:00", grade_level: 1, title: "Escada de prata", dream_type: "visio", intention: null,
+      body: "Subia uma escada de prata que dava num terraço. Lá de cima a lua estava enorme e eu contava as fases nos dedos.", tags: ["lua", "escada", "prata"], created_at: instante(-6) },
+    { id: "s-3", kind: "sonho", date: daqui(-12), hour: "07:05:00", grade_level: 1, title: "O mestre no mercado", dream_type: "oraculum", intention: null,
+      body: "Um velho no mercado me entregou um livro sem título e disse: leia em voz alta. Acordei antes de abrir.", tags: ["livro", "velho", "porta"], created_at: instante(-12) },
+    { id: "m-1", kind: "meditacao", date: daqui(0), grade_level: 1, title: "Meditação com o sigilo", duration_min: 5, intensity: 3, tags: ["luz"],
+      body: "Imagem residual dourada, depois um círculo azul.", felt: "Calor nas mãos, respiração lenta.", created_at: instante(0) },
+    { id: "m-2", kind: "meditacao", date: daqui(-2), grade_level: 1, title: "Meditação com o sigilo", duration_min: 5, intensity: 2, tags: [],
+      body: "Pouca imagem; a mente voltava ao trabalho.", felt: "Inquietação no começo, calma no fim.", created_at: instante(-2) },
+    { id: "m-3", kind: "meditacao", date: daqui(-4), grade_level: 1, title: "Meditação com o sigilo", duration_min: 6.5, intensity: 4, tags: ["luz", "porta"],
+      body: "O heptagrama girou devagar; vi uma porta no centro.", felt: "Arrepio na nuca.", created_at: instante(-4) },
+    { id: "m-4", kind: "meditacao", date: daqui(-8), grade_level: 1, title: "Meditação com o sigilo", duration_min: 4, intensity: 3, tags: ["água"],
+      body: "Cor de prata e um som de água.", felt: "Sono.", created_at: instante(-8) },
   ],
+  analyses: [
+    { id: "a-1", entry_id: "s-1", month: null, kind: "registro", model: "claude-sonnet-5-5", created_at: instante(-1),
+      body: "É um somnium: imagens que pedem interpretação. A casa antiga à beira do rio é o limiar do Grau I, e a porta que se abre para a água mostra que a passagem não é para fora, mas para dentro. A mulher de branco com a lanterna lembra Ártemis e a Lua que guia sem falar.\n\nA chave esquecida volta no seu histórico (porta, chave, livro sem título): algo está pronto para ser aberto e ainda espera um gesto seu.\n\nNa prática, mantenha a vela no seu horário e anote, por uma semana, o que você deixa na porta ao entrar no estudo.\n\nQue chave você ainda carrega no bolso sem usar?" },
+    { id: "a-2", entry_id: null, month: `${hojeISO().slice(0, 7)}-01`, kind: "sintese", model: "claude-sonnet-5-5", created_at: instante(0),
+      body: "O mês gira em torno de portas e de água: a porta aparece em três registros, a água em dois. As meditações mostram a imagem residual ficando mais firme, de cinco para seis minutos e meio.\n\nO céu da Lua pede ritmo: os sonhos mais claros vieram depois dos dias em que a vela foi acesa no horário.\n\nPergunta para o diário: o que muda quando você volta ao mesmo lugar todos os dias?" },
+  ],
+  notes: [
+    { reading_id: "l-1", body: "O livro XI: a deusa aparece na lua cheia, depois das sete imersões. Ligação com a Porta de Prata.", updated_at: instante(-5) },
+    { reading_id: "l-2", body: "Ártemis pede ao pai as montanhas e a virgindade: o limiar como lugar próprio.", updated_at: instante(-3) },
+  ],
+  presencas: Array.from({ length: 30 }, (_, i) => 29 - i)
+    .filter((n) => ![12, 13, 14, 15, 21, 25].includes(n))
+    .map((n) => ({ date: daqui(-n), at: instante(-n), no_horario: n % 4 !== 1 })),
+  encontros: [],
   invites: [],
   reviews: [
     { id: "rv-1", assigned_at: instante(-3), due_at: instante(4), verdict: null, comment: null, criteria: null, grade_level: 1, title: "A porta que não fecha",
@@ -119,6 +148,19 @@ function requirements() {
   };
 }
 
+const ASSID = {
+  score: 72, nivel: "assíduo", janela: `${daqui(-90).split("-").reverse().join("/")} a ${hojeISO().split("-").reverse().join("/")}`,
+  itens: [
+    { key: "encontros", label: "Presença nas luas cheias e rodas", max: 30, aplica: true, pontos: 20, detalhe: "2 de 3" },
+    { key: "leituras", label: "Leituras centrais do grau", max: 20, aplica: true, pontos: 5, detalhe: "1 de 4" },
+    { key: "dupla", label: "Conversas da dupla", max: 15, aplica: true, pontos: 10.8, detalhe: "4 de 6 semanas" },
+    { key: "monografia", label: "Monografia do grau no prazo", max: 15, aplica: false, pontos: null, detalhe: "prazo ainda não chegou" },
+    { key: "avaliacoes", label: "Monografias avaliadas como leitor", max: 10, aplica: true, pontos: 3.3, detalhe: "1 de 3" },
+    { key: "acesso", label: "Presença diária (vela)", max: 5, aplica: true, pontos: 1.8, detalhe: "21,5 pontos em 90 dias" },
+    { key: "padrinho", label: "Encontros com afilhados", max: 5, aplica: false, pontos: null, detalhe: "0 de 0" },
+  ],
+};
+
 const RPC = {
   my_profile: () => state.profile,
   my_relationships: () => state.rel,
@@ -142,13 +184,39 @@ const RPC = {
   request_seal_swap: () => { state.rel.dupla.open_swap = true; },
   log_text_open: () => null,
   next_seal_date: () => MEETINGS.find((m) => /selo/i.test(m.name)).date,
+  registrar_presenca: ({ p_vela }) => {
+    const hoje = hojeISO();
+    let p = state.presencas.find((x) => x.date === hoje);
+    if (!p) { p = { date: hoje, at: new Date().toISOString(), no_horario: Boolean(p_vela) }; state.presencas.push(p); }
+    if (p_vela) Object.assign(p, { no_horario: true, at: new Date().toISOString() });
+    return p;
+  },
+  marcar_presenca_encontro: () => { state.encontros.push({ event_date: hojeISO(), kind: "encontro", created_at: new Date().toISOString() }); return { date: hojeISO(), kind: "encontro" }; },
+  my_ai_status: () => ({ ok: true, reason: null, used: state.analyses.length, limit: 20, consent_at: state.profile.ai_consent_at, grade: 1, subgrade: 2 }),
+  set_ai_consent: ({ p_on }) => { state.profile.ai_consent_at = p_on ? new Date().toISOString() : null; return state.profile.ai_consent_at; },
+  my_assiduidade: () => ASSID,
+  delete_my_account: () => { throw new Error("No modo de exemplo a conta não é excluída."); },
+  staff_assiduidade: () => ({
+    atual: ASSID,
+    meses: Array.from({ length: 6 }, (_, i) => ({ mes: daqui(-30 * (5 - i)).slice(0, 7), score: [48, 55, 61, 58, 66, 72][i] })),
+    contatos: [{ date: daqui(-20), note: "Conversamos no WhatsApp; voltou a acender a vela." }],
+  }),
+  staff_assiduidade_listas: () => ({
+    cuidar: [
+      { id: "s-4", name: "Beatriz Nogueira", grade_level: 2, score: 31, nivel: "esfriando", antes: "regular", motivo: "caiu de faixa", ultimo_contato: null },
+      { id: "s-3", name: "Joaquim Teles", grade_level: 0, score: 22, nivel: "esfriando", antes: "esfriando", motivo: "esfriando há 30 dias", ultimo_contato: daqui(-40) },
+    ],
+    convidar: [{ id: "s-2", name: "Marcos Albuquerque", grade_level: 3, score: 88, sugestao: "padrinho ou madrinha" }],
+  }),
+  staff_registrar_contato: () => null,
   check_coupon: ({ p_code }) => (/^BOLSA/i.test(p_code ?? "") ? 50 : null),
   // Painel da equipe: só o suficiente para ver a lista de membros.
   staff_me: () => ({ roles: ["fundador"], founder_exists: true }),
   staff_members: () => [
     ["Helena Duarte Vasconcelos", 1, 2, "ativo", "Marcos"], ["Ana Clara Ribeiro", 1, 2, "ativo", "Marcos"], ["Marcos Albuquerque", 3, 1, "ativo", null],
     ["Joaquim Teles", 0, null, null, null], ["Beatriz Nogueira", 2, 3, "inadimplente", "Marcos"], ["Ícaro Menezes", 1, 4, "pendente", null],
-  ].map(([name, g, s, sub, pad], i) => ({ id: `s-${i}`, name, email: `${name.split(" ")[0].toLowerCase()}@exemplo.org`, grade_level: g, subgrade: s, subscription: sub, padrinho: pad, created_at: instante(-30 * (i + 1)), avatar_path: null })),
+  ].map(([name, g, s, sub, pad], i) => ({ id: `s-${i}`, name, email: `${name.split(" ")[0].toLowerCase()}@exemplo.org`, grade_level: g, subgrade: s, subscription: sub, padrinho: pad, created_at: instante(-30 * (i + 1)), avatar_path: null,
+    assiduidade_score: [72, 65, 88, 22, 31, 9][i], assiduidade_nivel: ["assíduo", "regular", "assíduo", "esfriando", "esfriando", "ausente"][i] })),
   staff_reviews_queue: () => [], staff_cohorts: () => [], staff_relations_queue: () => ({ swaps: [], sem_padrinho: [], voluntarios: [] }),
   staff_finance: () => ({}), staff_metrics: () => ({}), staff_team: () => [], staff_audit: () => [],
 };
@@ -159,6 +227,10 @@ const TABLES = {
   member_monographs: () => state.monos,
   journal_entries: () => state.journal,
   reading_progress: () => [],
+  reading_notes: () => state.notes,
+  journal_analyses: () => state.analyses,
+  presencas: () => state.presencas,
+  meeting_presence: () => state.encontros,
 };
 
 /** Consulta encadeável no formato do supabase-js; resolve com { data, error }. */
@@ -177,6 +249,13 @@ function query(table) {
     maybeSingle() { single = true; return b; },
     single() { single = true; return b; },
     insert(row) { op = "insert"; payload = row; return b; },
+    upsert(row) {
+      const list = TABLES[table]?.();
+      const i = list?.findIndex((x) => x.reading_id === row.reading_id && (!row.profile_id || !x.profile_id || x.profile_id === row.profile_id)) ?? -1;
+      if (list && i >= 0) list.splice(i, 1);
+      op = "insert"; payload = row; return b;
+    },
+    neq(col, v) { filters.push((r) => r[col] !== v); return b; },
     update(row) { op = "update"; payload = row; return b; },
     delete() { op = "delete"; return b; },
     then(resolve, reject) {

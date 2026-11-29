@@ -13,6 +13,8 @@ saida="supabase/.dist/$nome.ts"
   echo "// Arquivo único gerado a partir de supabase/functions (para publicar pelo painel)."
   echo "// Não edite aqui: edite os arquivos de supabase/functions e gere de novo com scripts/empacotar-funcao.sh."
   echo 'import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";'
+  # Outros pacotes externos que a função usa (ex.: npm:@anthropic-ai/sdk).
+  grep -hE '^import .* from "(npm|jsr|https):' "$fonte" | grep -v 'supabase-js' || true
   for parte in supabase/functions/_shared/util.ts supabase/functions/_shared/asaas.ts supabase/functions/_shared/members.ts "$fonte"; do
     echo
     echo "// ===== ${parte#supabase/functions/} ====="

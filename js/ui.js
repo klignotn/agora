@@ -242,3 +242,62 @@ export function revelar(root = document) {
 
 /** Modo de exemplo (?mock=1): dados fictícios, sem login. */
 export const MOCK = new URLSearchParams(location.search).has("mock");
+
+// ---------- Sigilo da Ágora ----------
+
+/**
+ * Sigilo da Ágora em SVG (provisório: troque o desenho aqui pelo sigilo oficial).
+ * Círculo duplo, heptagrama {7/3} pelos sete céus, triângulo interno e o ponto do centro.
+ */
+export function sigilo(tamanho = 160, { classe = "" } = {}) {
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 200 200");
+  svg.setAttribute("width", tamanho);
+  svg.setAttribute("height", tamanho);
+  if (tamanho < 40) svg.setAttribute("aria-hidden", "true"); // ícone: decorativo
+  else { svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Sigilo da Ágora"); }
+  svg.setAttribute("class", `sigilo ${classe}`.trim());
+  const pts = Array.from({ length: 7 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / 7;
+    return [100 + 74 * Math.cos(a), 100 + 74 * Math.sin(a)];
+  });
+  const hepta = Array.from({ length: 8 }, (_, k) => pts[(k * 3) % 7]).map(([x, y], k) => `${k ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+  svg.innerHTML = `
+    <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="100" cy="100" r="92" stroke-width="2"/>
+      <circle cx="100" cy="100" r="84" stroke-width=".8" opacity=".7"/>
+      <path d="${hepta}" stroke-width="1.6"/>
+      <path d="M100 58 L136 120 L64 120 Z" stroke-width="1.2" opacity=".85"/>
+      <circle cx="100" cy="100" r="16" stroke-width="1.2"/>
+      ${pts.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="currentColor" stroke="none"/>`).join("")}
+    </g>
+    <circle cx="100" cy="100" r="3.5" fill="currentColor"/>`;
+  return svg;
+}
+
+// ---------- Sino (Web Audio) ----------
+
+let audio;
+/** Toque de sino sintetizado (parciais inarmônicos que decaem devagar). */
+export function sino({ volume = .35, duracao = 6 } = {}) {
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+    const t0 = audio.currentTime + .02;
+    const saida = audio.createGain();
+    saida.gain.value = volume;
+    saida.connect(audio.destination);
+    for (const [f, g, d] of [[220, .6, 1], [440, .5, .8], [528, .35, .7], [660, .25, .55], [880, .15, .45], [1188, .08, .35]]) {
+      const o = audio.createOscillator();
+      const e = audio.createGain();
+      o.type = "sine";
+      o.frequency.value = f;
+      e.gain.setValueAtTime(0, t0);
+      e.gain.linearRampToValueAtTime(g, t0 + .01);
+      e.gain.exponentialRampToValueAtTime(.0001, t0 + duracao * d);
+      o.connect(e).connect(saida);
+      o.start(t0);
+      o.stop(t0 + duracao * d + .05);
+    }
+  } catch { /* sem áudio: a prática segue em silêncio */ }
+}

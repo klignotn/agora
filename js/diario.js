@@ -1,0 +1,288 @@
+// Diário em abas: Grau, Sonhos (incubação e registro), Meditação e Visão geral.
+// Tudo só do dono (RLS); a equipe não tem acesso. Análise por IA trancada para quem não assina.
+import { authMessage, el, icon, sb, todayBR, toast } from "./sb.js";
+import { botaoIA, renderAnalise } from "./ia.js";
+import { sigilo, vazio } from "./ui.js";
+
+export const TIPOS_MACROBIO = [
+  ["somnium", "Somnium", "o sonho enigmático: imagens que pedem interpretação"],
+  ["visio", "Visio", "a visão que depois se cumpre como foi vista"],
+  ["oraculum", "Oraculum", "alguém de autoridade aparece e revela ou aconselha"],
+  ["insomnium", "Insomnium", "eco das preocupações do dia, sem presságio"],
+  ["visum", "Visum", "aparição entre a vigília e o sono"],
+];
+const NOME_TIPO = Object.fromEntries(TIPOS_MACROBIO.map(([k, n]) => [k, n]));
+
+const dataBR = (iso) => { const [y, m, d] = iso.slice(0, 10).split("-"); return `${d}/${m}/${y}`; };
+const horaAgora = () => new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+const etiquetas = (s) => [...new Set(s.split(/[,;]+/).map((t) => t.trim().toLowerCase()).filter(Boolean))].slice(0, 20);
+
+/**
+ * ctx: { me, grade (linha de grades), journal (todas as entradas), analyses, refresh() }.
+ * Devolve a seção #diario com as quatro abas.
+ */
+export function renderDiario(ctx) {
+  const { journal } = ctx;
+  const abas = [["grau", "Grau"], ["sonhos", "Sonhos"], ["meditacao", "Meditação"], ["visao", "Visão geral"]];
+  const inicial = abas.find(([k]) => location.hash === `#diario-${k}`)?.[0] ?? "grau";
+  const area = el("div", { class: "diario-area", role: "tabpanel", id: "diario-painel" });
+  const tabs = el("div", { class: "abas abas-diario", role: "tablist", "aria-label": "Diário" });
+  const abrir = (k, foco = false) => {
+    for (const b of tabs.children) {
+      const on = b.dataset.k === k;
+      b.setAttribute("aria-selected", String(on));
+      b.tabIndex = on ? 0 : -1;
+      if (on && foco) b.focus();
+    }
+    area.setAttribute("aria-labelledby", `aba-diario-${k}`);
+    area.replaceChildren(({ grau: abaGrau, sonhos: abaSonhos, meditacao: abaMeditacao, visao: abaVisao })[k](ctx));
+  };
+  for (const [k, label] of abas) {
+    tabs.append(el("button", {
+      type: "button", role: "tab", id: `aba-diario-${k}`, "data-k": k, "aria-controls": "diario-painel",
+      onclick: () => { abrir(k); history.replaceState(null, "", `#diario-${k}`); },
+      onkeydown: (e) => {
+        if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+        const i = abas.findIndex(([x]) => x === k);
+        abrir(abas[(i + (e.key === "ArrowRight" ? 1 : abas.length - 1)) % abas.length][0], true);
+      },
+    }, label, el("span", { class: "aba-n" }, ` ${journal.filter((j) => (k === "grau" ? j.kind === "grau" : k === "sonhos" ? j.kind === "sonho" && j.body : k === "meditacao" ? j.kind === "meditacao" : false)).length || ""}`)));
+  }
+  abrir(inicial);
+  return el("section", { class: "bloco", id: "diario", "aria-labelledby": "t-diario" },
+    el("h2", { id: "t-diario" }, "Diário"),
+    el("p", { class: "ajuda intro-secao" }, "Só você lê o seu diário. Nem a equipe tem acesso, e nada dele entra em nenhuma pontuação."),
+    tabs, area);
+}
+
+// ---------- Grau ----------
+
+function abaGrau({ me, grade, journal, refresh }) {
+  const text = el("textarea", { id: "diario-novo", maxlength: "20000", placeholder: "O que a leitura ou o encontro de hoje despertou em você?" });
+  const form = el("form", { class: "form-grade", onsubmit: async (e) => {
+    e.preventDefault();
+    if (!text.value.trim()) return;
+    const { error } = await sb.from("journal_entries").insert({ kind: "grau", date: todayBR(), body: text.value.trim(), grade_level: me.grade_level, profile_id: me.id });
+    if (error) return toast(authMessage(error), "erro");
+    toast("Anotação guardada.");
+    await refresh("#diario-grau");
+  } },
+  el("label", { for: "diario-novo", class: "sr-only" }, "Nova anotação"), text,
+  el("div", { class: "acoes-form" }, el("button", { class: "btn btn-pequeno", type: "submit" }, "Guardar anotação")));
+  const itens = journal.filter((j) => j.kind === "grau");
+  return el("div", {},
+    grade?.journal_question && el("p", { class: "nota" }, `Pergunta do grau: ${grade.journal_question}`),
+    form,
+    itens.length
+      ? el("div", { class: "diario-lista" }, itens.map((j) => el("article", { class: "diario-item" },
+        el("time", { datetime: j.date }, `${dataBR(j.date)}${j.grade_level != null ? ` · Grau ${["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"][j.grade_level]}` : ""}`),
+        el("p", {}, j.body),
+        apagar(j, refresh, "#diario-grau"))))
+      : el("div", { class: "diario-lista" }, vazio({ nivel: me.grade_level, texto: "Nenhuma anotação ainda. Comece pela pergunta do grau.", acao: { label: "Escrever agora", onclick: () => text.focus() } })));
+}
+
+function apagar(j, refresh, aba) {
+  return el("button", { type: "button", class: "link", onclick: async () => {
+    if (!confirm("Apagar este registro? As leituras da IA ligadas a ele também somem.")) return;
+    const { error } = await sb.from("journal_entries").delete().eq("id", j.id);
+    if (error) return toast(authMessage(error), "erro");
+    await refresh(aba);
+  } }, "apagar");
+}
+
+// ---------- Sonhos ----------
+
+function abaSonhos(ctx) {
+  const { me, grade, journal, refresh } = ctx;
+  // Incubação aberta: intenção gravada nas últimas 36 horas, sonho ainda não escrito.
+  const aberta = journal.find((j) => j.kind === "sonho" && j.intention && !j.body && Date.now() - new Date(j.created_at) < 36 * 3600e3);
+  const sonhos = journal.filter((j) => j.kind === "sonho" && j.body);
+
+  const incubar = el("div", { class: "incubar folha" },
+    el("p", { class: "rotulo" }, "À noite"),
+    aberta
+      ? [el("p", { class: "incubar-texto" }, `Intenção desta noite: “${aberta.intention}”`),
+        el("p", { class: "secundario" }, "Ao acordar, escreva o sonho logo abaixo: ele fica ligado a esta intenção.")]
+      : [el("p", { class: "incubar-texto" }, "Antes de dormir, leve uma pergunta para a noite."),
+        el("button", { type: "button", class: "btn btn-pequeno", onclick: () => abrirIncubacao(ctx) }, sigilo(18), "Incubar")]);
+
+  const titulo = el("input", { id: "s-titulo", type: "text", maxlength: "200", placeholder: "Um nome para o sonho" });
+  const texto = el("textarea", { id: "s-texto", maxlength: "20000", rows: "6", placeholder: "Conte o sonho como veio, sem corrigir." });
+  const data = el("input", { id: "s-data", type: "date", value: todayBR() });
+  const hora = el("input", { id: "s-hora", type: "time", value: horaAgora() });
+  const tags = el("input", { id: "s-tags", type: "text", maxlength: "300", placeholder: "água, porta, lua", autocomplete: "off" });
+  const tipos = el("fieldset", { class: "tipos-macrobio" },
+    el("legend", {}, "Tipo de sonho (Macróbio)"),
+    TIPOS_MACROBIO.map(([k, nome, exp]) => el("label", { class: "tipo-sonho" },
+      el("input", { type: "radio", name: "s-tipo", value: k }),
+      el("span", {}, el("strong", {}, nome), el("span", { class: "ajuda" }, ` · ${exp}`)))),
+    el("label", { class: "tipo-sonho" }, el("input", { type: "radio", name: "s-tipo", value: "", checked: true }), el("span", { class: "ajuda" }, "Não sei ainda")));
+  const msg = el("p", { class: "erro", role: "alert", hidden: true });
+  const form = el("form", { class: "formulario registro-sonho", onsubmit: async (e) => {
+    e.preventDefault();
+    msg.hidden = true;
+    if (!texto.value.trim()) { msg.textContent = "Escreva o sonho."; msg.hidden = false; return; }
+    const row = {
+      kind: "sonho", date: data.value || todayBR(), hour: hora.value || null, title: titulo.value.trim() || null,
+      body: texto.value.trim(), tags: etiquetas(tags.value), dream_type: form.querySelector("[name=s-tipo]:checked")?.value || null,
+      grade_level: me.grade_level,
+    };
+    const res = aberta
+      ? await sb.from("journal_entries").update(row).eq("id", aberta.id)
+      : await sb.from("journal_entries").insert({ ...row, profile_id: me.id });
+    if (res.error) { msg.textContent = authMessage(res.error); msg.hidden = false; return; }
+    toast("Sonho guardado.");
+    await refresh("#diario-sonhos");
+  } },
+  el("h3", {}, "Ao acordar"),
+  el("div", { class: "linha-campos" },
+    el("div", {}, el("label", { for: "s-data" }, "Data"), data),
+    el("div", {}, el("label", { for: "s-hora" }, "Hora"), hora)),
+  el("div", {}, el("label", { for: "s-titulo" }, "Título"), titulo),
+  el("div", {}, el("label", { for: "s-texto" }, "O sonho"), texto),
+  tipos,
+  el("div", {}, el("label", { for: "s-tags" }, "Etiquetas (separadas por vírgula)"), tags),
+  msg,
+  el("button", { type: "submit", class: "btn" }, "Guardar o sonho"));
+
+  return el("div", { class: "diario-sonhos" },
+    incubar, form,
+    el("div", { class: "ia-aviso" },
+      botaoIA({ label: "Analisar o último sonho", me, payload: sonhos[0] ? { kind: "registro", entry_id: sonhos[0].id } : null,
+        onResult: async () => refresh("#diario-sonhos") }),
+      el("p", { class: "ajuda" }, "Leitura simbólica pela IA, no fim de cada registro também. Exclusiva para assinantes; até 20 por mês.")),
+    el("h3", { class: "lista-titulo" }, `Sonhos (${sonhos.length})`),
+    sonhos.length ? el("div", { class: "diario-lista" }, sonhos.map((j) => cartaoRegistro(j, ctx, "#diario-sonhos")))
+      : vazio({ nivel: me.grade_level || 1, texto: "Nenhum sonho registrado ainda.", acao: { label: "Escrever o primeiro", onclick: () => texto.focus() } }));
+}
+
+function abrirIncubacao({ me, grade, refresh }) {
+  const intencao = el("textarea", { id: "inc-intencao", maxlength: "1000", rows: "3", placeholder: "Uma frase, no presente." });
+  const dlg = el("dialog", { "aria-labelledby": "t-incubar" },
+    el("form", { method: "dialog", class: "dialogo", onsubmit: async (e) => {
+      e.preventDefault();
+      if (!intencao.value.trim()) return;
+      const { error } = await sb.from("journal_entries").insert({
+        kind: "sonho", date: todayBR(), intention: intencao.value.trim(), body: "", grade_level: me.grade_level, profile_id: me.id,
+      });
+      if (error) return toast(authMessage(error), "erro");
+      dlg.close();
+      toast("Intenção guardada. Boa noite.");
+      await refresh("#diario-sonhos");
+    } },
+    el("h2", { id: "t-incubar" }, "Incubar o sonho"),
+    el("div", { class: "incubar-sigilo" }, sigilo(96)),
+    grade?.journal_question && el("p", { class: "incubar-pergunta" }, grade.journal_question),
+    el("p", { class: "secundario" }, "Leia a pergunta do grau, escreva a intenção da noite e durma com ela."),
+    el("label", { for: "inc-intencao" }, "Intenção desta noite"), intencao,
+    el("div", { class: "dialogo-acoes" },
+      el("button", { type: "button", class: "btn btn-linha", onclick: () => dlg.close() }, "Cancelar"),
+      el("button", { type: "submit", class: "btn" }, "Guardar a intenção"))));
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+  intencao.focus();
+}
+
+/** Um registro (sonho ou meditação), com as leituras da IA e o botão "Analisar". */
+function cartaoRegistro(j, { me, analyses, refresh }, aba) {
+  const minhas = analyses.filter((a) => a.entry_id === j.id);
+  const leituras = el("div", { class: "analises" }, minhas.map((a) => renderAnalise(a)));
+  return el("article", { class: "diario-item registro", id: `r-${j.id}` },
+    el("p", { class: "registro-cabeca" },
+      el("time", { datetime: j.date }, `${dataBR(j.date)}${j.hour ? ` · ${j.hour.slice(0, 5)}` : ""}`),
+      j.dream_type && el("span", { class: "tag" }, NOME_TIPO[j.dream_type]),
+      j.kind === "meditacao" && j.duration_min != null && el("span", { class: "tag" }, `${String(j.duration_min).replace(".", ",")} min`),
+      j.intensity && el("span", { class: "tag", title: "Intensidade" }, `intensidade ${j.intensity}`)),
+    j.title && el("h3", { class: "registro-titulo" }, j.title),
+    j.intention && el("p", { class: "ajuda" }, `Intenção: ${j.intention}`),
+    j.kind === "meditacao"
+      ? [j.body && el("p", {}, el("span", { class: "rotulo" }, "Viu "), j.body), j.felt && el("p", {}, el("span", { class: "rotulo" }, "Sentiu "), j.felt)]
+      : el("p", { class: "registro-texto" }, j.body),
+    j.tags?.length ? el("p", { class: "registro-tags" }, j.tags.map((t) => el("span", { class: "tag" }, t))) : null,
+    leituras,
+    el("div", { class: "item-acoes" },
+      botaoIA({ label: "Analisar", me, payload: { kind: "registro", entry_id: j.id },
+        onResult: (a) => { leituras.append(renderAnalise(a)); analyses.unshift(a); } }),
+      apagar(j, refresh, aba)));
+}
+
+// ---------- Meditação ----------
+
+function abaMeditacao(ctx) {
+  const { me, journal } = ctx;
+  const ms = journal.filter((j) => j.kind === "meditacao");
+  return el("div", {},
+    el("div", { class: "item-acoes acoes-topo" },
+      el("a", { class: "btn btn-pequeno", href: "meditacao.html" }, "Meditar agora"),
+      el("p", { class: "ajuda" }, "Os registros da meditação com o sigilo aparecem aqui.")),
+    ms.length ? el("div", { class: "diario-lista" }, ms.map((j) => cartaoRegistro(j, ctx, "#diario-meditacao")))
+      : vazio({ nivel: me.grade_level || 1, texto: me.grade_level >= 1 ? "Nenhuma meditação registrada ainda." : "A meditação com o sigilo começa no Grau I.",
+        acao: me.grade_level >= 1 ? { href: "meditacao.html", label: "Começar a prática" } : { href: "portal.html", label: "Voltar ao portal" } }));
+}
+
+// ---------- Visão geral ----------
+
+function abaVisao(ctx) {
+  const { me, journal, analyses } = ctx;
+  const hoje = todayBR();
+  let mes = hoje.slice(0, 7);
+  const box = el("div", { class: "visao-geral" });
+  const desenha = () => {
+    const doMes = journal.filter((j) => j.date.startsWith(mes) && (j.kind !== "sonho" || j.body));
+    const [y, m] = mes.split("-").map(Number);
+    const titulo = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 15)));
+    const dias = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const primeiro = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+    const porDia = new Map();
+    for (const j of doMes) {
+      const d = porDia.get(j.date) ?? { sonho: 0, meditacao: 0 };
+      if (j.kind === "sonho") d.sonho += 1;
+      if (j.kind === "meditacao") d.meditacao += 1;
+      porDia.set(j.date, d);
+    }
+    const contagem = new Map();
+    for (const j of journal) for (const t of j.tags ?? []) contagem.set(t, (contagem.get(t) ?? 0) + 1);
+    const top = [...contagem].sort((a, b) => b[1] - a[1]).slice(0, 10);
+    const maxTop = top[0]?.[1] ?? 1;
+    const minutos = journal.filter((j) => j.kind === "meditacao" && j.grade_level === me.grade_level).reduce((s, j) => s + Number(j.duration_min ?? 0), 0);
+    const sinteses = analyses.filter((a) => a.kind === "sintese" && a.month?.startsWith(mes));
+    const sinteseBox = el("div", { class: "analises" }, sinteses.map((a) => renderAnalise(a)));
+
+    box.replaceChildren(
+      el("div", { class: "visao-grade" },
+        el("div", { class: "calendario-presenca calendario-diario" },
+          el("div", { class: "cal-topo" },
+            el("button", { type: "button", class: "link", "aria-label": "Mês anterior", onclick: () => { const d = new Date(Date.UTC(y, m - 2, 1)); mes = d.toISOString().slice(0, 7); desenha(); } }, "‹"),
+            el("p", { class: "cal-titulo" }, titulo),
+            el("button", { type: "button", class: "link", "aria-label": "Próximo mês", disabled: mes >= hoje.slice(0, 7), onclick: () => { const d = new Date(Date.UTC(y, m, 1)); mes = d.toISOString().slice(0, 7); desenha(); } }, "›")),
+          el("div", { class: "cal-grade", role: "group", "aria-label": `Diário em ${titulo}` },
+            ["D", "S", "T", "Q", "Q", "S", "S"].map((d) => el("span", { class: "cal-semana", "aria-hidden": "true" }, d)),
+            Array.from({ length: primeiro }, () => el("span", { class: "cal-vazio", "aria-hidden": "true" })),
+            Array.from({ length: dias }, (_, i) => {
+              const iso = `${mes}-${String(i + 1).padStart(2, "0")}`;
+              const d = porDia.get(iso);
+              const partes = [d?.sonho && `${d.sonho} ${d.sonho === 1 ? "sonho" : "sonhos"}`, d?.meditacao && `${d.meditacao} ${d.meditacao === 1 ? "meditação" : "meditações"}`].filter(Boolean);
+              return el("span", { class: `cal-dia${iso === hoje ? " hoje" : ""}`, role: "img", "aria-label": `${i + 1}: ${partes.join(" e ") || "nada registrado"}` },
+                el("span", { class: "cal-num" }, String(i + 1)),
+                el("span", { class: "cal-icones", "aria-hidden": "true" },
+                  d?.sonho ? el("span", { class: "cal-lua" }, "☾") : null,
+                  d?.meditacao ? sigilo(12, { classe: "cal-sigilo" }) : null));
+            })),
+          el("ul", { class: "cal-legenda" }, el("li", {}, "☾ sonho"), el("li", {}, sigilo(12, { classe: "cal-sigilo" }), " meditação"))),
+        el("div", { class: "visao-numeros" },
+          el("div", { class: "fato" }, el("dt", {}, "Prática no grau"), el("dd", {}, `${Math.round(minutos)} min`)),
+          el("div", { class: "fato" }, el("dt", {}, `Registros em ${titulo.split(" ")[0]}`), el("dd", {}, String(doMes.length))),
+          el("div", {}, el("p", { class: "rotulo" }, "Símbolos mais frequentes"),
+            top.length ? el("ul", { class: "simbolos" }, top.map(([t, n]) => el("li", {},
+              el("span", {}, t), el("span", { class: "simbolo-barra", style: `width:${Math.max(8, (n / maxTop) * 100)}%`, "aria-hidden": "true" }), el("span", { class: "numero" }, String(n)))))
+              : el("p", { class: "ajuda" }, "As etiquetas dos sonhos e meditações aparecem aqui.")))),
+      el("div", { class: "sintese" },
+        el("h3", {}, `Síntese de ${titulo}`),
+        botaoIA({ label: "Síntese do mês", me, payload: { kind: "sintese", month: mes },
+          onResult: (a) => { sinteseBox.prepend(renderAnalise(a)); analyses.unshift(a); } }),
+        sinteseBox));
+  };
+  desenha();
+  return box;
+}

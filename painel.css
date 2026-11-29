@@ -82,3 +82,14 @@
 .painel-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--e-1) var(--e-3); padding-bottom: var(--e-2); border-bottom: 1px solid var(--filete); }
 .numero-card { background: rgba(20, 22, 38, .55); }
 .numero-valor { color: var(--ouro); }
+
+/* Assiduidade */
+.assid { display: inline-flex; align-items: center; gap: var(--e-1); background: none; border: 0; padding: 0; color: var(--marfim); font: inherit; cursor: pointer; min-height: 2.75rem; }
+span.assid { cursor: default; }
+.assid-num { font-size: var(--t-20); min-width: 1.75rem; text-align: right; }
+.assid-grande { font-size: var(--t-40); }
+.tag.assid-assíduo { border-color: var(--ok); color: var(--ok); }
+.tag.assid-regular { border-color: var(--ouro); color: var(--ouro); }
+.tag.assid-esfriando { border-color: #D7A86E; color: #E2B985; }
+.tag.assid-ausente { border-color: var(--erro); color: var(--erro); }
+.assid-grafico { width: 100%; max-width: 26rem; height: auto; }

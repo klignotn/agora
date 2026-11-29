@@ -6,7 +6,7 @@ import { dateParts, describeMeeting, HORA } from "./agenda.js";
 import {
   abrirComoFunciona, baixarIcs, descreveHorario, DIAS, horaCurta, linkGoogleAgenda, nomeSala, PERGUNTA_PADRAO, proximaConversa, quandoCurto, salaAberta, salaValida,
 } from "./dupla.js";
-import { esqueleto, filete, GRAUS, GRAVURAS, imagemGravura, revelar, selo, vazio } from "./ui.js";
+import { esqueleto, filete, GRAUS, GRAVURAS, imagemGravura, revelar, selo, sigilo, vazio } from "./ui.js";
 
 const app = document.getElementById("app");
 await requireSession();
@@ -14,7 +14,7 @@ document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOu
 
 const DISCORD = "https://discord.com/invite/agoraobscur";
 
-let me, grades, meetings, allMeetings = [], current, rel, reqs, reviews;
+let me, grades, meetings, allMeetings = [], current, rel, reqs, reviews, notas = new Map(), presenca = null, meditacaoHoje = null;
 
 // ---------- Utilidades ----------
 
@@ -96,6 +96,7 @@ function render() {
     el("div", { class: "painel-estudo" },
       renderStudyHead(grade),
       renderMonth(grade, sub),
+      renderPractice(grade),
       renderMonograph(grade, subs)),
     el("div", { class: "painel-pessoas" },
       renderPair(grade),
@@ -131,7 +132,8 @@ function renderTop(grade, subs, sub) {
   const nome = me.grade_level === 8 ? grade.name
     : me.grade_level === 0 ? `Grau 0 · ${grade.name}` : `${gradeLabel(me.grade_level)} · ${grade.name} · ${g.planeta}`;
   const box = el("section", { class: "portal-topo", "aria-labelledby": "t-aqui" },
-    selo(me.grade_level, 88),
+    el("div", { class: "topo-selo" }, selo(me.grade_level, 88),
+      el("span", { class: `tag ${me.grade_level >= 1 ? "tag-ouro" : ""} tag-sigilo` }, me.grade_level >= 1 ? "Sigilo ativo" : "Sigilo desativado")),
     el("div", { class: "portal-topo-texto" },
       el("p", { class: "rotulo" }, "Você está aqui"),
       el("h1", { id: "t-aqui" }, nome),
@@ -182,13 +184,107 @@ function renderNextAction(grade, sub) {
     el("p", { class: "rotulo", id: "t-proxima" }, acao.rotulo),
     el("p", { class: "proxima-texto" }, acao.texto),
     acao.det && el("p", { class: "secundario proxima-det" }, acao.det),
-    acao.link && el("div", { class: "proxima-acoes" },
-      el("a", { class: "btn", href: acao.link.href, target: acao.link.ext ? "_blank" : null, rel: acao.link.ext ? "noopener" : null },
+    (acao.link || acao.botao) && el("div", { class: "proxima-acoes" },
+      acao.botao && el("button", { type: "button", class: "btn", onclick: acao.botao.onclick }, acao.botao.label),
+      acao.link && el("a", { class: acao.botao ? "btn btn-linha" : "btn", href: acao.link.href, target: acao.link.ext ? "_blank" : null, rel: acao.link.ext ? "noopener" : null },
         acao.link.label, icon(acao.link.ext ? "seta-fora" : "seta", "16")),
       acao.link2 && el("a", { class: "btn btn-linha", href: acao.link2.href }, acao.link2.label)));
 }
 
+/** Minutos entre agora e o horário fixo (Brasília), pelo caminho mais curto no relógio. */
+function minutosDoHorario() {
+  const [h, m] = (me.horario_fixo ?? "21:00").split(":").map(Number);
+  const agora = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+  const [ah, am] = agora.split(":").map(Number);
+  const dif = Math.abs((ah * 60 + am) - (h * 60 + m));
+  return Math.min(dif, 1440 - dif);
+}
+
+/** Noite de encontro (a partir das 20h30): o encontro de hoje, se houver. */
+function encontroDeHoje() {
+  const agora = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+  if (agora < "20:30") return null;
+  return meetings.find((m) => m.date === todayBR()) ?? null;
+}
+
 function nextAction(grade, sub) {
+  // Perto do horário fixo: acender a vela (Grau I em diante).
+  if (me.grade_level >= 1 && !presenca?.no_horario && minutosDoHorario() <= 60) {
+    return { rotulo: "Seu horário", texto: `É a hora da sua vela (${(me.horario_fixo ?? "21:00").slice(0, 5)}).`,
+      det: "A constância é a primeira lição do Grau I: volte ao mesmo horário todos os dias.",
+      botao: { label: "Acender a vela", onclick: acenderVela }, link: { href: "perfil.html#cartao", label: "Ver a vela" } };
+  }
+  // Noite de encontro: marcar presença.
+  const enc = encontroDeHoje();
+  if (enc && !presencaEncontro) {
+    return { rotulo: "Hoje à noite", texto: `${enc.name}, ${HORA}.`, det: "Depois de participar, registre a sua presença.",
+      botao: { label: "Estive no encontro", onclick: marcarEncontro } };
+  }
+  return nextActionResto(grade, sub);
+}
+
+let presencaEncontro = false;
+async function acenderVela() {
+  const { data, error } = await sb.rpc("registrar_presenca", { p_vela: true });
+  if (error) return toast(authMessage(error), "erro");
+  presenca = data;
+  toast("Vela acesa. Até amanhã, no mesmo horário.");
+  render();
+}
+async function marcarEncontro() {
+  const { error } = await sb.rpc("marcar_presenca_encontro");
+  if (error) return toast(authMessage(error), "erro");
+  presencaEncontro = true;
+  toast("Presença no encontro registrada.");
+  render();
+}
+
+// ---------- Prática do dia: meditação com o sigilo ----------
+
+const MINUTOS_SUBGRAU = [5, 5, 10, 15, 20];
+
+function renderPractice(grade) {
+  if (me.grade_level < 1) return null;
+  const min = MINUTOS_SUBGRAU[current.subgrade ?? 1] ?? 10;
+  return el("section", { class: "bloco pratica-dia", id: "pratica-dia", "aria-labelledby": "t-pratica-dia" },
+    el("h2", { id: "t-pratica-dia", class: "titulo-secao" }, el("span", { class: "romano", "aria-hidden": "true" }, "☾"), "Prática do dia"),
+    el("div", { class: "pratica-dia-corpo" },
+      sigilo(72, { classe: "pratica-sigilo" }),
+      el("div", {},
+        el("p", { class: "pratica-titulo" }, "Meditação com o sigilo"),
+        el("p", { class: "secundario" }, `${min} minutos · vela acesa, olhar fixo, a palavra ${grade.word ?? "do grau"} como mantra.`),
+        meditacaoHoje
+          ? el("p", { class: "tag tag-ok" }, icon("check", "16"), `Feita hoje · ${String(meditacaoHoje.duration_min ?? min).replace(".", ",")} min`)
+          : null,
+        el("div", { class: "item-acoes" },
+          el("a", { class: meditacaoHoje ? "btn btn-linha btn-pequeno" : "btn btn-pequeno", href: "meditacao.html" }, meditacaoHoje ? "Meditar de novo" : "Começar a prática"),
+          el("a", { class: "link link-ouro", href: "perfil.html#diario" }, "Ver o diário")))));
+}
+
+// ---------- Minhas anotações em cada leitura ----------
+
+function renderNotes(r) {
+  const nota = notas.get(r.id);
+  const area = el("textarea", { id: `nota-${r.id}`, maxlength: "5000", rows: "4", placeholder: "O que esta leitura despertou? Trechos, perguntas, ligações com a prática." });
+  area.value = nota?.body ?? "";
+  const estado = el("span", { class: "ajuda nota-estado", "aria-live": "polite" }, nota?.updated_at ? "salvo" : "");
+  let timer;
+  area.addEventListener("input", () => {
+    estado.textContent = "não salvo";
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const { error } = await sb.from("reading_notes").upsert({ profile_id: me.id, reading_id: r.id, body: area.value, updated_at: new Date().toISOString() });
+      if (error) { estado.textContent = `não salvou: ${authMessage(error)}`; return; }
+      notas.set(r.id, { body: area.value, updated_at: new Date().toISOString() });
+      estado.textContent = "salvo agora";
+    }, 1500);
+  });
+  return el("details", { class: "notas-leitura", open: nota?.body ? false : null },
+    el("summary", {}, "Minhas anotações", nota?.body ? el("span", { class: "ajuda" }, ` · ${nota.body.trim().split(/\s+/).length} palavras`) : "", icon("abrir", "16")),
+    el("label", { for: `nota-${r.id}`, class: "sr-only" }, `Anotações sobre ${r.title}`), area, estado);
+}
+
+function nextActionResto(grade, sub) {
   const abertas = reviews.filter((r) => !r.verdict);
   if (abertas.length) {
     const prazo = abertas.map((r) => r.due_at).sort()[0];
@@ -677,6 +773,8 @@ function renderHowItWorks() {
     ["O que são os Cadernos?", "Os textos que a Ágora escreve para você ler: o Caderno de Instrução e três Cadernos por grau, um a cada subgrau. “Monografia” é só o que você escreve."],
     ["Como se sobe de grau?", "Do Grau I ao VII você escreve uma monografia por grau, sobre o tema do grau. Ela abre no subgrau 3 e vai até 14 dias antes do selo. Dois membros sorteados respondem quatro perguntas com sim ou não; quatro “sim” passam. Com “ainda não”, você revê e tenta de novo no selo seguinte, sem punição. O diário é privado e não é avaliado."],
     ["Padrinho e dupla", "O padrinho é quem te convidou e acompanha seus primeiros passos no Grau I. A dupla é alguém do seu grau, sorteado a cada novo grau, para uma conversa de 20 minutos por semana. Ninguém avalia ninguém, e a troca de dupla é livre."],
+    ["O que significa o sigilo estar ativo?", "Na noite do Primeiro Selo, o sigilo da Ágora foi consagrado e ligado a você. A partir do Grau I ele está ativo: você o recarrega na prática diária e ele acompanha sua subida pelos céus. No nível 0, antes do rito, o sigilo permanece desativado."],
+    ["Por que um horário fixo?", "A primeira lição do Grau I é a constância. Escolha um horário fixo e volte a ele todos os dias. A vela mostra os seus últimos 14 dias: derrete quando você se ausenta e se refaz quando você volta."],
     ["O que são as três camadas de leitura?", "A leitura central é para todos e é a base da roda. A complementar amplia o tema; o aprofundamento traz um texto mais difícil ou acadêmico. Essas duas são opcionais."],
   ];
   return el("div", { class: "como-funciona" },
@@ -845,6 +943,7 @@ function renderReading(r) {
       !r.locked && r.pdf_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "textos", r.pdf_path) }, icon("arquivo", "16"), "Abrir PDF"),
       !r.locked && r.url && el("a", { class: "btn btn-linha btn-pequeno", href: r.url, target: "_blank", rel: "noopener" }, icon("seta-fora", "16"), r.pdf_path ? "Link" : "Abrir PDF"),
       readToggle(r)),
+    !r.locked && renderNotes(r),
     !r.locked && r.file_locked && lockNote("assinatura"),
     lockNote(r.locked));
 }
@@ -874,6 +973,15 @@ try {
   rel = r.data ?? null;
   reqs = q.data ?? null;
   reviews = v.data ?? [];
+  // Anotações nas leituras, presença do dia (automática) e meditação de hoje.
+  const [n, pr, md] = await Promise.all([
+    sb.from("reading_notes").select("reading_id, body, updated_at"),
+    me.grade_level >= 1 ? sb.rpc("registrar_presenca", { p_vela: false }) : Promise.resolve({ data: null }),
+    me.grade_level >= 1 ? sb.from("journal_entries").select("id, duration_min, date").eq("kind", "meditacao").eq("date", todayBR()).limit(1) : Promise.resolve({ data: [] }),
+  ]);
+  notas = new Map((n.data ?? []).map((x) => [x.reading_id, x]));
+  presenca = pr.data ?? null;
+  meditacaoHoje = md.data?.[0] ?? null;
   // Datas sugeridas dos encontros de padrinho: calendário desde o início do vínculo mais antigo.
   const desde = [rel?.padrinho?.since, ...(rel?.afilhados ?? []).map((a) => a.since)].filter(Boolean).sort()[0];
   if (desde) {

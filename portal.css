@@ -408,3 +408,46 @@ dialog.largo { width: min(46rem, calc(100% - 2rem)); }
 .sessao .sessao-nota { margin: 0 auto; }
 .dupla-form-dia { grid-template-columns: 1fr; max-width: 22rem; }
 .dupla-form-dia fieldset { gap: var(--e-1); }
+
+/* Sigilo ao lado do selo do grau */
+.topo-selo { display: grid; justify-items: center; gap: var(--e-1); }
+.tag-sigilo { font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; }
+.tag-sigilo:not(.tag-ouro) { color: var(--marfim-3); }
+
+/* Prática do dia */
+.pratica-dia-corpo { display: grid; grid-template-columns: auto 1fr; gap: var(--e-3); align-items: start; }
+.pratica-sigilo { color: var(--ouro); }
+.pratica-titulo { font: 500 var(--t-20)/1.3 var(--serif); }
+.pratica-dia .tag { margin-top: var(--e-1); }
+.pratica-dia .item-acoes { align-items: center; }
+.painel .pratica-dia { order: 2; }
+.painel .dupla { order: 3; }
+.painel .monografia-grau { order: 4; }
+
+/* Minhas anotações em cada leitura */
+.notas-leitura { margin-top: var(--e-1); }
+.notas-leitura > summary { display: inline-flex; align-items: center; gap: var(--e-1); cursor: pointer; list-style: none; font-size: var(--t-14); color: var(--ouro); min-height: 2.75rem; }
+.notas-leitura > summary::-webkit-details-marker { display: none; }
+.notas-leitura[open] > summary .icon { transform: rotate(180deg); }
+.notas-leitura textarea { min-height: 7rem; font: 400 var(--t-16)/1.6 var(--serif); }
+.nota-estado { display: block; margin-top: .25rem; }
+
+/* =====================================================================
+   Meditação com o sigilo
+   ===================================================================== */
+.meditacao { max-width: 34rem; margin: 0 auto; display: grid; gap: var(--e-3); }
+.meditacao-sigilo { display: grid; place-items: center; color: var(--ouro); padding: var(--e-2) 0; }
+.meditacao-passos { padding-left: 1.25rem; display: grid; gap: var(--e-1); font: 400 var(--t-20)/1.4 var(--serif); }
+.meditacao-duracao input { max-width: 7rem; }
+.meditacao-duracao .linha-campos { display: flex; align-items: center; gap: var(--e-2); }
+.meditacao-tela {
+  position: fixed; inset: 0; z-index: 50; background: #050509; color: var(--ouro);
+  display: grid; place-content: center; justify-items: center; gap: var(--e-4); padding: var(--e-3);
+}
+.meditacao-tela-sigilo svg { width: min(70vw, 70vh, 22rem); height: auto; animation: respira 8s ease-in-out infinite; }
+@keyframes respira { 50% { opacity: .78; } }
+@media (prefers-reduced-motion: reduce) { .meditacao-tela-sigilo svg { animation: none; } }
+.meditacao-relogio { font: 400 var(--t-28)/1 var(--serif); color: rgba(201, 164, 90, .7); font-variant-numeric: tabular-nums lining-nums; }
+.meditacao-tela .link { color: rgba(237, 231, 217, .62); }
+body.em-pratica { overflow: hidden; }
+.intensidade-opcoes { display: flex; gap: var(--e-3); flex-wrap: wrap; }

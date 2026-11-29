@@ -4,6 +4,9 @@ import {
   authMessage, avatar, el, formatDate, GRADE_COLUMNS, gradeLabel, icon, milhar, openFile, requireSession, sb, setGradeAccent, signedUrl, textLabel, toast, TZ,
 } from "./sb.js";
 import { esqueleto, GRAUS, revelar, romano, selo, vazio } from "./ui.js";
+import { renderConstancia } from "./constancia.js";
+import { renderDiario } from "./diario.js";
+import { botaoIA, renderAnalise } from "./ia.js";
 
 // Estrutura fixa da monografia, em espelho com a dos Cadernos.
 const MODELO = [
@@ -18,21 +21,26 @@ const session = await requireSession();
 const uid = session.user.id;
 document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOut());
 
-let me, grades, reqs, monos, journal, rel, invites = [];
+let me, grades, reqs, monos, journal, rel, invites = [], analyses = [], presencas = [], eventos = [];
 
 async function load() {
-  const [p, g, r, m, j, rl, iv] = await Promise.all([
+  const umAno = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10);
+  const [p, g, r, m, j, rl, iv, an, pr, ev] = await Promise.all([
     sb.rpc("my_profile"),
     sb.from("grades").select(GRADE_COLUMNS).order("level"),
     sb.rpc("my_requirements"),
     sb.from("member_monographs").select("*").order("created_at", { ascending: false }),
-    sb.from("journal_entries").select("id, grade_level, body, created_at").order("created_at", { ascending: false }).limit(30),
+    sb.from("journal_entries").select("*").order("date", { ascending: false }).order("created_at", { ascending: false }).limit(400),
     sb.rpc("my_relationships"),
     sb.rpc("my_invites"),
+    sb.from("journal_analyses").select("id, entry_id, month, kind, body, model, created_at").order("created_at", { ascending: false }).limit(200),
+    sb.from("presencas").select("date, at, no_horario").gte("date", umAno).order("date"),
+    sb.from("meetings").select("date, name").gte("date", umAno).order("date").limit(60),
   ]);
   for (const x of [p, g, r, m, j, rl, iv]) if (x.error) throw x.error;
   if (!p.data) throw new Error("Não encontramos o seu perfil. Saia e entre de novo; se continuar, fale com a gente.");
   me = p.data; grades = g.data; reqs = r.data; monos = m.data; journal = j.data; rel = rl.data; invites = iv.data ?? [];
+  analyses = an.data ?? []; presencas = pr.data ?? []; eventos = ev.data ?? [];
   if (me.reviewer_volunteer) document.getElementById("nav-avaliar").hidden = false;
   setGradeAccent(me.grade_level);
 }
@@ -79,8 +87,11 @@ function render() {
     el("select", { id: "ir-secao", onchange: (e) => { document.getElementById(e.target.value)?.scrollIntoView(); history.replaceState(null, "", `#${e.target.value}`); } },
       SECOES.map(([id, label]) => el("option", { value: id }, label))));
   const conteudo = el("div", { class: "perfil-conteudo" },
-    el("section", { id: "cartao", class: "bloco", "aria-label": "Cartão de membro" }, renderCard(), renderRequirements()),
-    renderMonographs(), renderAgoraTexts(), renderJournal(), renderInvites(),
+    el("section", { id: "cartao", class: "bloco", "aria-label": "Cartão de membro" },
+      me.grade_level >= 1 && renderConstancia({ presencas, meetings: eventos, me }), renderCard(), renderRequirements()),
+    renderMonographs(), renderAgoraTexts(),
+    renderDiario({ me, grade: grade(me.grade_level), journal, analyses, refresh: async (hash) => { if (hash) history.replaceState(null, "", hash); await refresh(); document.querySelector("#diario")?.scrollIntoView(); } }),
+    renderInvites(),
     renderPersonal(), renderSubscription(), renderHistory(), renderSecurity(), renderMyData());
   app.replaceChildren(el("div", { class: "perfil-layout" }, el("aside", { class: "perfil-lado" }, nav), seletor, conteudo));
   for (const s of conteudo.children) s.classList.add("revela");
@@ -133,6 +144,8 @@ function renderCard() {
     el("dl", { class: "cartao-rodape" },
       el("div", {}, el("dt", {}, "Membro desde"), el("dd", {}, formatDate(me.created_at))),
       el("div", {}, el("dt", {}, "No grau desde"), el("dd", {}, formatDate(me.grade_since))),
+      el("div", { class: "cartao-sigilo" }, el("dt", {}, "Sigilo"), el("dd", {}, sigiloDesde()
+        ? `Sigilo ativo desde ${formatDate(sigiloDesde())}` : me.grade_level >= 1 ? "Sigilo ativo" : "Sigilo desativado")),
       me.founder && el("div", {}, el("dt", {}, "Título"), el("dd", {}, "Fundador do Primeiro Selo"))));
 
   return el("div", { class: "cartao-area" },
@@ -150,6 +163,12 @@ function renderCard() {
       g.office && fact("Ofício do grau", g.office),
       me.subscribed && fact("Assinatura", "ativa"),
       me.is_staff && fact("Equipe", me.staff_area || "sim")));
+}
+
+/** Data do rito de entrada no Grau I (primeira subida para o grau 1), se houver. */
+function sigiloDesde() {
+  if (me.grade_level < 1) return null;
+  return [...(me.history ?? [])].filter((h) => h.to >= 1).sort((a, b) => a.at.localeCompare(b.at))[0]?.at ?? null;
 }
 
 function fact(label, value) {
@@ -325,6 +344,30 @@ function openCurrentMonograph() {
   openEditor(monos.find((m) => m.grade_level === me.grade_level) ?? null);
 }
 
+/** Painel recolhível do editor: as anotações que a pessoa fez nas leituras do grau, por leitura. */
+function painelAnotacoes(level) {
+  const corpo = el("div", { class: "anotacoes-corpo" }, esqueleto("texto"));
+  const leituras = el("div", { class: "analises" });
+  Promise.all([sb.rpc("grade_content", { p_level: level }), sb.from("reading_notes").select("reading_id, body, updated_at")])
+    .then(([gc, ns]) => {
+      const notas = new Map((ns.data ?? []).filter((n) => n.body?.trim()).map((n) => [n.reading_id, n]));
+      const rs = (gc.data?.readings ?? []).filter((r) => notas.has(r.id));
+      corpo.replaceChildren(rs.length
+        ? el("ul", { class: "anotacoes-lista" }, rs.map((r) => el("li", {},
+          el("p", { class: "anotacao-leitura" }, el("strong", {}, r.author), ` · ${r.title}${r.excerpt ? ` (${r.excerpt})` : ""}`),
+          el("p", { class: "anotacao-texto" }, notas.get(r.id).body))))
+        : el("p", { class: "ajuda" }, "Você ainda não anotou nenhuma leitura deste grau. As anotações ficam em “Minhas anotações”, embaixo de cada leitura no portal."));
+      for (const a of analyses.filter((x) => x.kind === "anotacoes").slice(0, 1)) leituras.append(renderAnalise(a));
+    })
+    .catch(() => corpo.replaceChildren(el("p", { class: "erro" }, "Não foi possível carregar as anotações.")));
+  return el("details", { class: "anotacoes-grau" },
+    el("summary", {}, "Minhas anotações do grau", icon("abrir", "16")),
+    corpo,
+    el("div", { class: "item-acoes" },
+      botaoIA({ label: "Analisar as anotações", me, payload: { kind: "anotacoes" }, onResult: (a) => { leituras.prepend(renderAnalise(a)); analyses.unshift(a); } })),
+    leituras);
+}
+
 const PARTES = ["A pergunta do grau", "Diálogo com as leituras", "A prática", "Fonte e interpretação"];
 
 /** Palavras de cada uma das 4 partes (pelos títulos "## …" do modelo). */
@@ -496,7 +539,8 @@ function openEditor(m) {
         el("div", {}, el("p", { class: "rotulo" }, "As quatro partes"), guia,
           editable && el("p", { class: "ajuda" }, "Os títulos ficam no texto como guia e não contam como palavras.")),
         el("div", {}, el("p", { class: "rotulo" }, "Tamanho"), faixa, contador),
-        el("div", {}, el("label", { for: "m-arquivo" }, "Arquivo (opcional: PDF, DOCX ou ODT, até 10 MB)"), fileInfo, editable && el("div", { class: "campo-arquivo" }, fileInput))),
+        el("div", {}, el("label", { for: "m-arquivo" }, "Arquivo (opcional: PDF, DOCX ou ODT, até 10 MB)"), fileInfo, editable && el("div", { class: "campo-arquivo" }, fileInput)),
+        painelAnotacoes(Number(gradeSel.value))),
       el("div", { class: "editor-coluna" },
         m && m.status !== "rascunho" && el("p", {}, el("span", { class: `status ${m.status}` }, STATUS[m.status])),
         m?.feedback && el("div", { class: "devolutiva" }, m.feedback),
@@ -539,40 +583,6 @@ function renderAgoraTexts() {
     .catch((err) => box.replaceChildren(el("p", { class: "erro" }, authMessage(err))));
   return section("textos", "Cadernos",
     el("p", { class: "ajuda" }, "Os textos que a Ágora escreve para você: o Caderno de Instrução e os três Cadernos de cada grau que você já percorreu."), box);
-}
-
-// ---------- Diário ----------
-
-function renderJournal() {
-  const text = el("textarea", { id: "diario-novo", maxlength: "20000", placeholder: "O que a leitura ou o encontro de hoje despertou em você?" });
-  const msg = el("p", { hidden: true });
-  const form = el("form", { class: "form-grade", onsubmit: async (e) => {
-    e.preventDefault();
-    if (!text.value.trim()) return;
-    const { error } = await sb.from("journal_entries").insert({ body: text.value.trim(), grade_level: me.grade_level });
-    if (error) return feedback(msg, authMessage(error));
-    toast("Anotação guardada.");
-    await refresh();
-  } },
-  el("label", { for: "diario-novo", class: "sr-only" }, "Nova anotação"), text,
-  el("div", { class: "acoes-form" }, msg, el("button", { class: "btn btn-pequeno", type: "submit" }, "Guardar anotação")));
-
-  const list = journal.length
-    ? el("div", { class: "diario-lista" }, journal.map((j) => el("article", { class: "diario-item" },
-      el("time", { datetime: j.created_at }, `${dateTimeBR(j.created_at)}${j.grade_level != null ? ` · ${gradeLabel(j.grade_level)}` : ""}`),
-      el("p", {}, j.body),
-      el("button", { type: "button", class: "link", onclick: async () => {
-        if (!confirm("Apagar esta anotação?")) return;
-        const { error } = await sb.from("journal_entries").delete().eq("id", j.id);
-        if (error) return alert(authMessage(error));
-        await refresh();
-      } }, "apagar"))))
-    : el("div", { class: "diario-lista" }, vazio({ nivel: me.grade_level, texto: "Nenhuma anotação ainda. Comece pela pergunta do grau.", acao: { label: "Escrever agora", onclick: () => document.getElementById("diario-novo")?.focus() } }));
-
-  const q = grade(me.grade_level).journal_question;
-  return section("diario", "Diário de estudo",
-    q && el("p", { class: "nota" }, `Pergunta do grau: ${q}`),
-    el("p", { class: "ajuda intro-secao" }, "Só você lê o seu diário. Nem a equipe tem acesso."), form, list);
 }
 
 // ---------- Convites: padrinho, afilhados e código ----------
@@ -690,6 +700,7 @@ function renderPersonal() {
       country: v("country") ?? "Brasil", instagram: v("instagram")?.replace(/^@/, "") ?? null,
       discord: v("discord"), bio: v("bio"), nucleus: v("nucleus"),
       reviewer_volunteer: f.get("reviewer_volunteer") === "on",
+      horario_fixo: v("horario_fixo") ?? "21:00",
     };
     const { error } = await sb.from("profiles").update(row).eq("id", uid);
     if (error) return feedback(msg, authMessage(error));
@@ -698,6 +709,9 @@ function renderPersonal() {
   } },
   field("name", "Nome completo", { type: "text", autocomplete: "name", maxlength: "120", value: me.name ?? "" }),
   field("nickname", "Como prefere ser chamado(a)", { type: "text", maxlength: "60", value: me.nickname ?? "" }),
+  me.grade_level >= 1 && el("div", {}, el("label", { for: "horario_fixo" }, "Horário fixo diário (Brasília)"),
+    el("input", { id: "horario_fixo", name: "horario_fixo", type: "time", step: "300", value: (me.horario_fixo ?? "21:00").slice(0, 5) }),
+    el("p", { class: "ajuda" }, "A sua hora de voltar todo dia. Perto dela, o portal mostra “Acender a vela”.")),
   field("email", "E-mail da conta", { type: "email", value: me.email ?? "", disabled: true }),
   field("whatsapp", "WhatsApp com DDD", { type: "tel", inputmode: "tel", autocomplete: "tel-national", value: me.whatsapp ?? "" }),
   field("birth_date", "Data de nascimento", { type: "date", value: me.birth_date ?? "" }),
@@ -765,27 +779,93 @@ function renderHistory() {
 // ---------- Meus dados (LGPD) ----------
 
 function renderMyData() {
-  const baixar = () => {
-    const dados = {
-      exportado_em: new Date().toISOString(),
-      perfil: Object.fromEntries(Object.entries(me).filter(([k]) => !["history", "subscription"].includes(k))),
-      assinatura: me.subscription ?? null,
-      historico_de_graus: me.history,
-      monografias: monos.map(({ id, grade_level, title, body, status, feedback, submitted_at, created_at, updated_at }) =>
-        ({ id, grade_level, title, body, status, feedback, submitted_at, created_at, updated_at })),
-      diario: journal,
-      convites: invites,
-    };
-    const url = URL.createObjectURL(new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" }));
-    const a = el("a", { href: url, download: `meus-dados-agora-${new Date().toISOString().slice(0, 10)}.json`, hidden: true });
-    document.body.append(a); a.click();
-    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
-    toast("Arquivo com os seus dados baixado.");
+  const baixar = async (e) => {
+    const botao = e.currentTarget;
+    botao.disabled = true;
+    try {
+      const [notas, pres, enc, assid] = await Promise.all([
+        sb.from("reading_notes").select("reading_id, body, updated_at"),
+        sb.from("presencas").select("date, at, no_horario").order("date"),
+        sb.from("meeting_presence").select("event_date, kind, created_at").order("event_date"),
+        sb.rpc("my_assiduidade"),
+      ]);
+      const dados = {
+        exportado_em: new Date().toISOString(),
+        perfil: Object.fromEntries(Object.entries(me).filter(([k]) => !["history", "subscription"].includes(k))),
+        assinatura: me.subscription ?? null,
+        historico_de_graus: me.history,
+        monografias: monos.map(({ id, grade_level, title, body, status, feedback, submitted_at, created_at, updated_at }) =>
+          ({ id, grade_level, title, body, status, feedback, submitted_at, created_at, updated_at })),
+        diario: journal,
+        analises_por_ia: analyses,
+        anotacoes_nas_leituras: notas.data ?? [],
+        presencas_diarias: pres.data ?? [],
+        presencas_em_encontros: enc.data ?? [],
+        assiduidade: assid.data ?? null,
+        convites: invites,
+      };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" }));
+      const a = el("a", { href: url, download: `meus-dados-agora-${new Date().toISOString().slice(0, 10)}.json`, hidden: true });
+      document.body.append(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+      toast("Arquivo com os seus dados baixado.");
+    } catch (err) {
+      toast(authMessage(err), "erro");
+    } finally {
+      botao.disabled = false;
+    }
   };
+
+  const consent = el("label", { class: "check" },
+    el("input", { type: "checkbox", checked: Boolean(me.ai_consent_at), onchange: async (e) => {
+      const alvo = e.currentTarget;
+      const { data, error } = await sb.rpc("set_ai_consent", { p_on: alvo.checked });
+      if (error) { alvo.checked = !alvo.checked; return toast(authMessage(error), "erro"); }
+      me.ai_consent_at = data;
+      toast(alvo.checked ? "Consentimento para a análise por IA registrado." : "Consentimento retirado. Nada mais é enviado para a IA.");
+    } }),
+    "Aceito que registros que eu escolher sejam lidos pela IA (só o texto, o grau e o subgrau; nunca nome ou contato).");
+
   return section("meus-dados", "Meus dados",
-    el("p", { class: "secundario prosa intro-secao" }, "Baixe uma cópia do que a Ágora guarda sobre você: perfil, assinatura, histórico de graus, monografias, diário e convites, num arquivo JSON."),
+    el("p", { class: "secundario prosa intro-secao" }, "Baixe uma cópia do que a Ágora guarda sobre você: perfil, assinatura, histórico de graus, monografias, diário, leituras da IA, anotações nas leituras, presenças e a sua pontuação de assiduidade com a decomposição, num arquivo JSON."),
     el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: baixar }, icon("arquivo", "16"), "Baixar meus dados"),
-    el("p", { class: "ajuda nota-fim" }, "Para corrigir algo que não dá para mudar aqui, ou excluir a conta, fale com o staff (LGPD). O diário só você lê."));
+    el("div", { class: "consentimento" }, el("p", { class: "rotulo" }, "Análise por IA"), consent,
+      el("p", { class: "ajuda" }, me.ai_consent_at ? `Consentimento dado em ${formatDate(me.ai_consent_at)}.` : "Sem consentimento, a IA nunca lê nada seu.")),
+    el("div", { class: "excluir-conta" },
+      el("p", { class: "rotulo" }, "Excluir a conta"),
+      el("p", { class: "secundario" }, "Apaga a conta e tudo o que está ligado a ela: perfil, diário, leituras da IA, anotações, monografias, presenças e vínculos. Não dá para desfazer."),
+      el("button", { type: "button", class: "btn btn-linha btn-pequeno apagar", onclick: excluirConta }, "Excluir minha conta")));
+}
+
+function excluirConta() {
+  const campo = el("input", { id: "confirma-excluir", type: "text", autocomplete: "off", autocapitalize: "characters" });
+  const msg = el("p", { class: "erro", role: "alert", hidden: true });
+  const dlg = el("dialog", { "aria-labelledby": "t-excluir" },
+    el("form", { method: "dialog", class: "dialogo", onsubmit: async (e) => {
+      e.preventDefault();
+      msg.hidden = true;
+      if (campo.value.trim().toUpperCase() !== "EXCLUIR") { msg.textContent = "Digite EXCLUIR para confirmar."; msg.hidden = false; return; }
+      // Arquivos do Storage (foto e anexos das monografias) saem antes da conta.
+      const arquivos = monos.map((m) => m.file_path).filter(Boolean);
+      if (me.avatar_path) await sb.storage.from("avatars").remove([me.avatar_path]).catch(() => {});
+      if (arquivos.length) await sb.storage.from("monografias").remove(arquivos).catch(() => {});
+      const { error } = await sb.rpc("delete_my_account", { p_confirm: campo.value });
+      if (error) { msg.textContent = authMessage(error); msg.hidden = false; return; }
+      dlg.close();
+      await sb.auth.signOut({ scope: "local" }).catch(() => {});
+      location.replace("index.html");
+    } },
+    el("h2", { id: "t-excluir" }, "Excluir a conta"),
+    el("p", {}, "Tudo será apagado de vez: perfil, diário, leituras da IA, anotações, monografias, presenças e vínculos. Se tiver assinatura paga ativa, peça antes o cancelamento à equipe."),
+    el("p", { class: "secundario" }, "Se quiser guardar uma cópia, use “Baixar meus dados” antes."),
+    el("label", { for: "confirma-excluir" }, "Digite EXCLUIR para confirmar"), campo, msg,
+    el("div", { class: "dialogo-acoes" },
+      el("button", { type: "button", class: "btn btn-linha", onclick: () => dlg.close() }, "Cancelar"),
+      el("button", { type: "submit", class: "btn apagar-btn" }, "Excluir de vez"))));
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+  campo.focus();
 }
 
 // ---------- Segurança ----------

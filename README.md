@@ -67,6 +67,19 @@ Em `lessons.youtube_id` vai só o código do vídeo (os 11 caracteres depois de 
 
 **Permissões:** este projeto não concede acesso automático às tabelas novas. Toda tabela nova precisa de `grant` para `authenticated` (o `service_role` já recebe por padrão desde a Fase 1).
 
+**Diário, IA, presença e assiduidade (desde 29/11/2026):**
+
+| Peça | Onde | Observação |
+|---|---|---|
+| Diário | `journal_entries` (kind `grau`, `sonho`, `meditacao`), `perfil.html#diario` | Abas Grau, Sonhos (incubar + registro com os tipos de Macróbio), Meditação e Visão geral. Só do dono: nem a equipe lê. |
+| Meditação com o sigilo | `meditacao.html`, card "Prática do dia" no portal | 5/10/15/20 min por subgrau (editável), sino por Web Audio, registro no diário. O sigilo é provisório: troque o desenho em `sigilo()` (`js/ui.js`). |
+| Anotações por leitura | `reading_notes`, "Minhas anotações" no portal e no editor da monografia | Salvamento automático. Só do dono. |
+| Análise por IA | Edge Function `analisar-diario`, `journal_analyses` | Assinante + Grau I + consentimento (`profiles.ai_consent_at`), até 20 por mês. Modelo `claude-sonnet-5-5`, com fallback automático da API se o modelo recusar. Envia só texto, grau, subgrau e (na síntese) etiquetas; nunca nome ou contato. **Para ligar:** Supabase → Edge Functions → Secrets → `ANTHROPIC_API_KEY`. |
+| Vela e presença | `presencas`, `profiles.horario_fixo` (padrão 21:00), `registrar_presenca()` | Presença automática no primeiro acesso do dia; "Acender a vela" até 60 min do horário fixo. Vela dos últimos 14 dias + calendário no perfil. |
+| Presença nos encontros | `meeting_presence`, `marcar_presenca_encontro()` | "Estive no encontro" na noite do encontro (20h30 às 3h). |
+| Assiduidade | `assiduidade()`, `recalcular_assiduidade()` (no `daily_check_members`), `assiduidade_hist`, aba "Assiduidade" do painel | 0–100 nos últimos 90 dias; critérios que não se aplicam saem da conta (reescala). Não usa diário, anotações, análises nem pagamento; não muda a subida de grau. O membro só vê em "Baixar meus dados". |
+| Excluir conta | `delete_my_account('EXCLUIR')` | Apaga a conta e tudo o que depende dela, inclusive os rastros no histórico da equipe. Com assinatura paga ativa, pede o cancelamento antes. |
+
 **Variáveis da dupla:** nada novo é obrigatório. Opcional: `DAILY_API_KEY` (Supabase → Edge Functions → Secrets) para a função `criar-sala`, que cria a sala da dupla no Daily.co; para mostrar o botão, publique `criar-sala` e ponha `dailyRooms: true` em `config.js`. Sem isso, a dupla cria a sala no Google Meet e cola o link.
 
 ### Teste manual: convite, padrinho e dupla
