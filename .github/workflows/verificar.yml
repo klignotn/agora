@@ -1,0 +1,45 @@
+# Verifica as Edge Functions a cada push e pull request: lint, tipos e testes.
+# Também barra a volta, por engano, do texto integral dos Cadernos e de arquivos de contas.
+name: Verificar
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  funcoes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.5.6
+      - name: Lint
+        run: deno lint supabase/functions
+      - name: Tipos
+        run: deno check supabase/functions/*/index.ts
+      - name: Testes
+        run: deno test supabase/functions
+      - name: Pacotes para o painel
+        run: |
+          for f in supabase/functions/*/index.ts; do
+            nome=$(basename "$(dirname "$f")")
+            [ "$nome" = "_shared" ] || bash scripts/empacotar-funcao.sh "$nome"
+          done
+          deno check supabase/.dist/*.ts
+
+  arquivos-proibidos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nada de conteúdo pago nem de senhas no repositório
+        run: |
+          proibidos=$(git ls-files 'conteudo/*' '*.local.txt' '*.env' 'supabase/.dist/*' | grep -v '\.env\.example$' || true)
+          if [ -n "$proibidos" ]; then
+            echo "Estes arquivos não podem ir para o repositório público:"
+            echo "$proibidos"
+            exit 1
+          fi

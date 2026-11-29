@@ -4,14 +4,26 @@ Site e sistema de assinatura da Ágora.
 
 - `index.html`: landing page.
 - `assinar.html`: formulário de assinatura (nome, e-mail, WhatsApp, CPF, plano, forma de pagamento, cupom e as duas confirmações).
-- `admin.html`: painel com senha (membros, "remover do grupo", encontros, link do grupo, cupons).
-- `supabase/`: banco (migração) e Edge Functions:
-  - `checkout`: valida o formulário, aplica o cupom e abre o pagamento no Asaas.
+- `admin.html`: painel da equipe (login com a conta da pessoa e papéis em `staff_roles`).
+- `supabase/`: banco (migrações) e Edge Functions:
+  - `checkout`: valida o formulário, aplica o cupom e abre o pagamento no Asaas (cancela antes a assinatura anterior que ainda estiver aberta).
   - `asaas-webhook`: recebe os eventos do Asaas, ativa ou pausa membros e manda as mensagens.
-  - `daily-check`: roda todo dia e pausa quem passou 7 dias sem pagar.
-  - `admin`: API do painel.
+  - `analisar-diario`: leitura do diário pela IA (opcional).
+  - `criar-sala`: sala da dupla no Daily.co (opcional).
+  - A verificação diária e o painel rodam no próprio banco (`daily_check_members()` no pg_cron e funções com RLS).
 
-As páginas são estáticas (podem ficar no GitHub Pages). Todas as chaves ficam em variáveis de ambiente do Supabase, nunca no código. O único endereço no site é o das funções, em `config.js`, que é público.
+As páginas são estáticas (podem ficar no GitHub Pages). Todas as chaves ficam em variáveis de ambiente do Supabase, nunca no código. O único endereço no site é o das funções, em `config.js`, que é público. Cada página tem uma Content-Security-Policy (`<meta http-equiv>`): os scripts vêm só do próprio site e do jsDelivr, sem `<script>` embutido no HTML. Um endereço externo novo (outro CDN, outra API, outro vídeo) precisa entrar nessa linha em todas as páginas.
+
+## Pendências de segurança (fazer no Supabase e no Asaas)
+
+As correções de 29/11/2026 estão no código, mas algumas peças só mudam fora dele:
+
+1. **Contas de teste:** as senhas das contas `teste-*` ficaram públicas no histórico do git (commit `a1edc60`). Troque as senhas ou apague as contas em Authentication → Users. Tirar o arquivo do histórico (`git filter-repo` + push forçado) não desfaz o vazamento: o que importa é trocar.
+2. **Funções antigas:** apague as Edge Functions `admin` e `daily-check` em Supabase → Edge Functions (o código saiu do repositório; o painel e a verificação diária já rodam no banco). Depois apague os segredos `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` e `CRON_SECRET`.
+3. **Doutrina por grau:** ✅ aplicada em 29/11/2026 (`supabase/migrations/20261129160000_doutrina_por_grau.sql`). Também aplicada: `20261129180000_grupo_assinantes.sql` (link do grupo de WhatsApp dos assinantes em `settings.group_link`, entregue só a quem assina por `grupo_assinantes()`). A doutrina não quebra o site já publicado: quem não está logado deixa de ler a tabela `grades`, cada pessoa logada lê só as linhas até o próprio grau (a equipe lê todas), e a função `graus_visiveis()` fica pronta para o site novo, que mostra os graus acima trancados. Confira depois: `curl "$SUPABASE_URL/rest/v1/grades?select=level,word" -H "apikey: $ANON"` deve devolver `[]`.
+4. **Cadernos:** o texto integral saiu do repositório (`conteudo/` está no `.gitignore`), mas continua no histórico do git e em cópias já publicadas. Se o Netlify ou o GitHub Pages publicaram `conteudo/`, confira que o próximo deploy apagou os arquivos.
+5. **Webhook do Asaas:** acrescente os eventos `PAYMENT_REFUNDED` e `PAYMENT_CHARGEBACK_REQUESTED` (lista completa na seção 2 da Configuração) e republique `checkout` e `asaas-webhook`.
+6. **Fila de cadastro:** rode `supabase/migrations/20261129170000_fila_cadastro.sql`, republique `checkout` (que passa a aceitar o token da fila) e publique o site junto, porque o `entrar.js` novo é quem manda as pessoas para a fila. Em Authentication → Emails, o modelo **Confirm signup** é o que chega para quem sai da fila: vale dizer "Sua vaga na Ágora chegou" e que, ao abrir o link, a pessoa escolhe a senha. `https://novaagora.org/entrar.html` precisa estar em Authentication → URL Configuration → Redirect URLs.
 
 ## Plataforma de estudo (LMS)
 
@@ -45,7 +57,8 @@ Em `lessons.youtube_id` vai só o código do vídeo (os 11 caracteres depois de 
 
 | Peça | Onde | Observação |
 |---|---|---|
-| Assinatura | `assinar.html` → `checkout` → `pagamento.html` | Exige login. A assinatura fica em `members.profile_id`; o acesso de assinante depende desse vínculo. |
+| Assinatura | `assinar.html` → `checkout` → `pagamento.html` | Exige login. A assinatura fica em `members.profile_id`; o acesso de assinante depende desse vínculo. Exceção: quem está na fila de cadastro assina com `assinar.html?fila=TOKEN`, sem conta; a assinatura se liga à conta quando a pessoa confirma o e-mail. |
+| Fila de cadastro | `fila_cadastro`, `entrar.html#fila`, `enviar_fila_cadastro()` no pg_cron a cada 5 min | Quando já há gente esperando ou os e-mails estão perto do teto (Auth 30/h, Resend 100/dia, contados em `emails_disponiveis()`), o cadastro entra na fila: a tela mostra "Você é o número X", atualizada a cada 20 s, e oferece pular assinando. O cron manda o link de acesso (`/auth/v1/otp`, que cria a conta com `criar_senha`); ao abrir, a pessoa escolhe a senha. Pagamento confirmado põe a pessoa na frente. Teste: `entrar.html?mock=1&fila=1#cadastro` e `entrar.html?mock=1&criar=1`. |
 | Convites | `invites`, `perfil.html#convites` | Grau III+ (ou equipe): até 3 convites abertos, válidos por 30 dias. Quem assina com o código vira afilhado quando o pagamento é confirmado (gatilho em `members`); o padrinho recebe e-mail. |
 | Padrinho | `relationships` (kind `padrinho`), `seal_checkins` (kind `padrinho`, step 1–3) | Card "Seu padrinho" no portal enquanto o afilhado está no Grau 0 ou I: três encontros com data sugerida pelo calendário e "Feito". |
 | Dupla | `relationships` (kind `irmao_selo`: `weekday`, `time_local`, `call_url`), `seal_checkins`, `swap_requests`, `sessao.html` | Dia fixo (terça ou sábado, sempre às 21h; a dupla escolhe), sala fixa, agenda (Google e .ics), tela da conversa com cronômetro de 20 min. Uma conversa por semana ISO por dupla. Troca sem motivo. |
@@ -73,7 +86,7 @@ Em `lessons.youtube_id` vai só o código do vídeo (os 11 caracteres depois de 
 |---|---|---|
 | Diário | `journal_entries` (kind `grau`, `sonho`, `meditacao`), `perfil.html#diario` | Abas Grau, Sonhos (incubar + registro com os tipos de Macróbio), Meditação e Visão geral. Só do dono: nem a equipe lê. |
 | Meditação com o sigilo | `meditacao.html`, card "Prática do dia" no portal | 5/10/15/20 min por subgrau (editável), sino por Web Audio, registro no diário. O sigilo é `img/sigilo.png` (branco sobre transparente), usado como máscara: pega a cor do lugar (dourado, marfim, escuro). |
-| Cadernos no portal | `texts.body` (Markdown), `caderno(id)`, `caderno.html?id=…` | O texto só vai para quem pode abrir o subgrau; a lista do portal recebe apenas `has_body`. Fonte editável em `conteudo/*.md` (atenção: o Netlify publica essa pasta). Para atualizar, rode de novo o `update texts set body = …` com o arquivo novo. |
+| Cadernos no portal | `texts.body` (Markdown), `caderno(id)`, `caderno.html?id=…` | O texto só vai para quem pode abrir o subgrau; a lista do portal recebe apenas `has_body`. Fonte editável em `conteudo/*.md`, que fica **fora do git** (é conteúdo pago e o repositório é público): guarde a pasta na sua máquina ou num repositório privado. Para atualizar, rode de novo o `update texts set body = …` com o arquivo novo. |
 | Anotações por leitura | `reading_notes`, "Minhas anotações" no portal e no editor da monografia | Salvamento automático. Só do dono. |
 | Análise por IA | Edge Function `analisar-diario`, `journal_analyses` | Assinante + Grau I + consentimento (`profiles.ai_consent_at`), até 20 por mês. Modelo `claude-sonnet-5-5`, com fallback automático da API se o modelo recusar. Envia só texto, grau, subgrau e (na síntese) etiquetas; nunca nome ou contato. **Para ligar:** Supabase → Edge Functions → Secrets → `ANTHROPIC_API_KEY`. |
 | Vela e presença | `presencas`, `profiles.horario_fixo` (padrão 21:00), `registrar_presenca()` | Presença automática no primeiro acesso do dia; "Acender a vela" até 60 min do horário fixo. Vela dos últimos 14 dias + calendário no perfil. |
@@ -99,8 +112,10 @@ Em `lessons.youtube_id` vai só o código do vídeo (os 11 caracteres depois de 
 3. Repita com **cartão** (cartão de teste do Asaas) e confira se as próximas cobranças usam o cartão salvo.
 4. **Cupom de 100%**: a página vai direto para ativo. **Cupom de 50%**: a fatura sai pela metade.
 5. **Cancelamento**: cancele a assinatura no sandbox; o membro vira `cancelado` e entra em "remover do grupo".
-6. **Atraso de 7 dias**: no SQL Editor, ponha `paid_until` 8 dias no passado e rode `daily-check`; o membro vira `inadimplente`.
-7. Volte as duas variáveis para produção.
+6. **Atraso de 7 dias**: no SQL Editor, ponha `paid_until` 8 dias no passado e rode `select daily_check_members();`; o membro vira `inadimplente`.
+7. **Nova tentativa**: com uma assinatura pendente, assine de novo com outro plano. No Asaas, a assinatura anterior deve aparecer como removida e só a nova fica ativa. Repita com o mesmo cupom de 1 uso: ele não pode contar duas vezes.
+8. **Estorno**: estorne a fatura paga no sandbox; o membro vira `cancelado` e entra em "remover do grupo".
+9. Volte as duas variáveis para produção.
 
 ## Como funciona (assinatura)
 
@@ -115,14 +130,16 @@ Em `lessons.youtube_id` vai só o código do vídeo (os 11 caracteres depois de 
 | Assinatura cancelada no Asaas, ou autorização do Pix revogada pelo banco | O status vira `cancelado`, a pessoa entra em "remover do grupo" e recebe a mensagem de pausa. |
 | 7 dias além do período pago | O status vira `inadimplente`, a pessoa entra em "remover do grupo" e recebe a mensagem de pausa. |
 | Pessoa pausada volta a pagar | Ela volta a `ativo`, sai da lista de remoção e recebe a boas-vindas de novo. |
+| Nova tentativa de assinar (outro plano, outra forma de pagamento, ou volta depois de pausada) | O `checkout` cancela no Asaas a assinatura (e a autorização de Pix Automático) que ainda estiver aberta antes de criar a nova. Um cupom já reservado numa tentativa pendente não conta de novo. |
+| Estorno total ou chargeback da fatura que cobre o período atual | O status vira `cancelado` e a pessoa entra em "remover do grupo". Estorno de uma fatura antiga, já vencida, não muda nada. |
 
 Além dos três status pedidos, existe o `pendente`: quem preencheu o formulário mas ainda não pagou.
 
 Se a boas-vindas não puder sair (por exemplo, sem link do grupo, sem Porta de Prata futura na tabela ou com o WhatsApp não configurado), o painel mostra "boas-vindas pendente" e um botão para reenviar.
 
-## Estado atual (28/11/2026)
+## Estado atual (29/11/2026)
 
-- **Projeto Supabase:** `okjqibsdatyozuqwqpxg`. Tabelas criadas, as 4 funções publicadas (sem verificação de JWT) e a verificação diária agendada no pg_cron.
+- **Projeto Supabase:** `okjqibsdatyozuqwqpxg`. Funções no repositório: `checkout`, `asaas-webhook`, `analisar-diario` e `criar-sala`. A verificação diária, os lembretes, os e-mails e a subida de grau rodam no pg_cron.
 - **Asaas:** conta de **produção** (`ASAAS_BASE_URL=https://api.asaas.com`), ou seja, as cobranças são reais.
 - **Pix:** funciona como Pix comum. A pessoa paga a primeira fatura na página do Asaas e, a cada ciclo, o Asaas gera uma nova cobrança Pix e manda o link por e-mail.
 - **Pix Automático:** desligado até o Asaas liberar na conta. Para ligar, defina `PIX_AUTOMATIC_ENABLED=true` no Supabase e `pixAutomatic: true` em `config.js`.
@@ -155,7 +172,7 @@ Troque `SEU-PROJETO` em `config.js` pelo ID do projeto.
 3. Em Integrações > Webhooks, crie um webhook:
    - **URL:** `https://SEU-PROJETO.supabase.co/functions/v1/asaas-webhook`
    - **Token de autenticação:** o mesmo valor de `ASAAS_WEBHOOK_TOKEN`
-   - **Eventos:** `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED`, `SUBSCRIPTION_DELETED`, `SUBSCRIPTION_INACTIVATED`, `PIX_AUTOMATIC_RECURRING_AUTHORIZATION_ACTIVATED`, `PIX_AUTOMATIC_RECURRING_AUTHORIZATION_CANCELLED`
+   - **Eventos:** `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED`, `PAYMENT_REFUNDED`, `PAYMENT_CHARGEBACK_REQUESTED`, `SUBSCRIPTION_DELETED`, `SUBSCRIPTION_INACTIVATED`, `PIX_AUTOMATIC_RECURRING_AUTHORIZATION_ACTIVATED`, `PIX_AUTOMATIC_RECURRING_AUTHORIZATION_CANCELLED`
 
 ### 3. WhatsApp (opcional, modelos para aprovar na Meta)
 
@@ -183,32 +200,30 @@ Use um token de **usuário do sistema** (System User), que não expira. O token 
 
 ### 4. Verificação diária (pg_cron)
 
-No SQL Editor do Supabase, ative as extensões `pg_cron` e `pg_net` e guarde o segredo no Vault:
+Ative as extensões `pg_cron` e `pg_net` no Supabase. As migrações agendam os jobs (`agora-daily-check` chama `daily_check_members()` às 12h UTC, 9h em Brasília). Para conferir o que está agendado e se rodou:
 
 ```sql
-select vault.create_secret('VALOR-DO-CRON_SECRET', 'cron_secret');
-
-select cron.schedule('agora-daily-check', '0 12 * * *', $$
-  select net.http_post(
-    url     := 'https://SEU-PROJETO.supabase.co/functions/v1/daily-check',
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')
-    ),
-    body    := '{}'::jsonb
-  );
-$$);
+select jobname, schedule, command from cron.job order by jobname;
+select jobid, status, return_message, start_time from cron.job_run_details order by start_time desc limit 20;
 ```
-
-O horário `0 12 * * *` é 12h UTC, que corresponde a 9h em Brasília.
 
 ### 5. Painel
 
-Abra `admin.html` e entre com `ADMIN_PASSWORD`. Antes da primeira assinatura:
+Entre com a sua conta em `admin.html` (o primeiro fundador usa o código de uso único; os outros recebem papéis na aba Equipe). Antes da primeira assinatura:
 
 1. Cadastre o link do grupo.
 2. Confira a tabela de encontros. As quatro datas da landing page já vêm cadastradas.
 3. Crie os cupons de bolsa. Prefira um código por pessoa, com limite de 1 uso. Os códigos ficam só no banco, nunca no repositório.
+
+## Testes e CI
+
+O GitHub Actions (`.github/workflows/verificar.yml`) roda a cada push: `deno lint`, `deno check` e `deno test` nas Edge Functions, a checagem dos arquivos que `scripts/empacotar-funcao.sh` gera e um bloqueio que falha se `conteudo/`, `*.local.txt`, `.env` ou `supabase/.dist/` entrarem no git. Para rodar na sua máquina (com o [Deno](https://deno.com) instalado):
+
+```bash
+deno lint supabase/functions && deno check supabase/functions/*/index.ts && deno test supabase/functions
+```
+
+A validação do formulário de assinatura fica em `supabase/functions/_shared/validacao.ts`, separada do `checkout`, para poder ser testada.
 
 ## Antes de ir para produção, teste no sandbox
 

@@ -34,4 +34,8 @@
 <symbol id="texto" viewBox="0 0 24 24"><path vector-effect="non-scaling-stroke" d="M5.5 5.5h13M5.5 9.5h13M5.5 13.5h13M5.5 17.5h8"/></symbol>
 <symbol id="grupo" viewBox="0 0 24 24"><circle vector-effect="non-scaling-stroke" cx="9" cy="8.5" r="3"/><path vector-effect="non-scaling-stroke" d="M3.5 19c.4-3.2 2.6-5 5.5-5s5.1 1.8 5.5 5"/><path vector-effect="non-scaling-stroke" d="M15.5 6a3 3 0 0 1 0 5.6M17.5 14.4c1.7.6 2.8 2.2 3 4.6"/></symbol>
 <symbol id="aula" viewBox="0 0 24 24"><path vector-effect="non-scaling-stroke" d="M3 9l9-4.5L21 9l-9 4.5z M7 11v4.5c1.4 1.4 3 2 5 2s3.6-.6 5-2V11 M21 9v5"/></symbol>
+
+<!-- Navegação -->
+<symbol id="porta" viewBox="0 0 24 24"><path vector-effect="non-scaling-stroke" d="M5 21V10a7 7 0 0 1 14 0v11M3 21h18M14.5 14.5v1"/></symbol>
+<symbol id="pessoa" viewBox="0 0 24 24"><circle vector-effect="non-scaling-stroke" cx="12" cy="8" r="3.6"/><path vector-effect="non-scaling-stroke" d="M5 20c.6-4 3.4-6.2 7-6.2s6.4 2.2 7 6.2"/></symbol>
 </svg>

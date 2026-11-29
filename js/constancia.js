@@ -77,6 +77,22 @@ function velaSvg(c) {
   return svg;
 }
 
+/** Grau 0: a vela ainda apagada, dizendo quando ela acende e o que vai mostrar. */
+export function renderVelaApagada() {
+  const svg = velaSvg({ altura: 1, perdidos: 0, pontos: 0, hojeAceso: false });
+  svg.classList.add("vela-apagada");
+  svg.setAttribute("aria-label", "Vela apagada: ela acende no Grau I");
+  return el("div", { class: "constancia constancia-trancada" },
+    el("figure", { class: "vela" }, svg,
+      el("figcaption", {},
+        el("p", { class: "vela-numeros" }, "A vela acende no Grau I"),
+        el("p", { class: "vela-frase" }, "Depois do rito da Porta de Prata."),
+        el("a", { class: "link link-ouro", href: "portal.html#requisitos" }, "Ver o caminho até o Grau I", icon("seta", "16")))),
+    el("div", {},
+      el("p", {}, "A primeira lição do Grau I é a constância. Você escolhe um horário fixo e volta a ele todos os dias."),
+      el("p", { class: "secundario" }, "Perto desse horário, o portal mostra “Acender a vela”. Aqui ficam a vela dos últimos 14 dias, que derrete quando você se ausenta e se refaz quando você volta, e o calendário do mês.")));
+}
+
 const FRASE = (a) => (a >= .7 ? "A chama está firme." : a >= .4 ? "A vela pede constância." : "Volte ao seu horário: a vela se refaz a cada dia.");
 
 /** Bloco completo: vela + números + calendário do mês (com navegação). */

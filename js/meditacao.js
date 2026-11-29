@@ -1,6 +1,6 @@
 // Meditação com o sigilo: roteiro, duração por subgrau (editável), tela escura com o sigilo,
 // sino no início e no fim, e o registro logo depois (vai para o diário, aba Meditação).
-import { authMessage, el, GRADE_COLUMNS, icon, requireSession, sb, setGradeAccent, todayBR, toast } from "./sb.js";
+import { authMessage, el, icon, ajustarNavegacao, requireSession, sb, setGradeAccent, todayBR, toast } from "./sb.js";
 import { sigilo, sino, vazio } from "./ui.js";
 
 const app = document.getElementById("app");
@@ -112,11 +112,12 @@ try {
   if (error) throw error;
   me = data;
   setGradeAccent(me.grade_level);
+  ajustarNavegacao(me);
   if (me.grade_level < 1) {
     app.replaceChildren(vazio({ nivel: 1, texto: "A meditação com o sigilo começa no Grau I, depois do rito de entrada.", acao: { href: "portal.html", label: "Voltar ao portal" } }));
   } else {
-    const g = await sb.from("grades").select(GRADE_COLUMNS).eq("level", me.grade_level).maybeSingle();
-    grade = g.data ?? {};
+    const g = await sb.rpc("graus_visiveis");
+    grade = g.data?.find((x) => x.level === me.grade_level) ?? {};
     preparo();
   }
 } catch (err) {

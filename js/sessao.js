@@ -1,6 +1,6 @@
 // Tela da conversa da dupla: quem é, a pergunta do mês, um roteiro, cronômetro de 20 minutos
 // e o registro "Conversamos" (uma conversa por semana para a dupla toda).
-import { authMessage, avatar, el, GRADE_COLUMNS, icon, requireSession, sb, setGradeAccent, toast } from "./sb.js";
+import { authMessage, avatar, el, icon, ajustarNavegacao, requireSession, sb, setGradeAccent, toast } from "./sb.js";
 import { horaCurta, nomeSala, PERGUNTA_PADRAO, proximaConversa, quandoCurto, ROTEIRO, salaAberta, TEXTO_DUPLA } from "./dupla.js";
 import { filete } from "./ui.js";
 
@@ -127,8 +127,9 @@ try {
   d = r.data?.dupla;
   if (!d || (id && id !== d.group_id)) throw new Error("Esta dupla não é a sua atual. Volte ao portal para ver a sua dupla.");
   setGradeAccent(me.grade_level);
-  const g = await sb.from("grades").select(GRADE_COLUMNS).eq("level", d.grade_level ?? me.grade_level).maybeSingle();
-  grade = g.data;
+  ajustarNavegacao(me);
+  const g = await sb.rpc("graus_visiveis");
+  grade = g.data?.find((x) => x.level === (d.grade_level ?? me.grade_level)) ?? {};
   render();
 } catch (err) {
   app.replaceChildren(el("p", { class: "carregando erro" }, authMessage(err)),

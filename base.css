@@ -240,6 +240,18 @@ legend { font-size: var(--t-14); color: var(--marfim-2); margin-bottom: var(--e-
 .rodape-form { margin-top: var(--e-2); }
 .confira p { color: var(--marfim-2); margin-bottom: var(--e-3); }
 .confira strong { color: var(--marfim); }
+
+/* Fila de cadastro */
+.fila-titulo { font-family: var(--serif, "Cormorant Garamond", serif); font-size: 1.5rem; line-height: 1.25; color: var(--marfim) !important; margin-bottom: var(--e-2) !important; }
+.fila-numero { display: flex; flex-direction: column; align-items: center; gap: .25rem; padding: var(--e-3) var(--e-2); margin-bottom: var(--e-2); border: 1px solid var(--filete-forte); border-radius: var(--raio); text-align: center; color: var(--marfim-2); }
+.fila-numero strong { font-family: var(--serif, "Cormorant Garamond", serif); font-size: 4rem; font-weight: 500; line-height: 1; color: var(--ouro); font-variant-numeric: tabular-nums; }
+.fila-numero strong.mudou { animation: fila-pulso .8s ease; }
+@keyframes fila-pulso { 40% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .fila-numero strong.mudou { animation: none; } }
+.fila-barra { height: 4px; background: var(--filete); border-radius: 2px; overflow: hidden; margin-bottom: var(--e-3); }
+.fila-barra span { display: block; height: 100%; width: 0; background: var(--ouro); transition: width .8s ease; }
+.fila-pular { padding: var(--e-3) var(--e-2) var(--e-2); border-top: 1px solid var(--filete); }
+.fila-pular p { margin-bottom: var(--e-2); }
 .resultado p { color: var(--marfim-2); margin-bottom: var(--e-3); }
 .qr { background: #fff; padding: var(--e-2); border-radius: var(--raio); width: 15rem; max-width: 100%; margin-bottom: var(--e-3); }
 .copia { display: flex; gap: var(--e-1); margin-bottom: var(--e-3); }
@@ -457,3 +469,45 @@ agora-selo svg { overflow: visible; }
   display: inline-block; flex: none; vertical-align: middle; background-color: currentColor;
   -webkit-mask: url("img/sigilo.png") center / contain no-repeat; mask: url("img/sigilo.png") center / contain no-repeat;
 }
+
+/* ---------- Navegação do membro: ícone e rótulo; no celular, barra inferior ---------- */
+.nav-links { display: flex; align-items: center; gap: var(--e-3); }
+.navegacao .nav-links a { display: inline-flex; align-items: center; gap: .4rem; }
+.nav-links .icon { width: 1.1rem; height: 1.1rem; }
+.navegacao .nav-links a[aria-current="page"] { color: var(--marfim); box-shadow: inset 0 -2px 0 var(--acento, var(--ouro)); }
+@media (max-width: 639px) {
+  .nav-links {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0;
+    padding: .25rem .5rem calc(.25rem + env(safe-area-inset-bottom));
+    background: var(--noite-2); border-top: 1px solid var(--filete-forte);
+  }
+  .navegacao .nav-links a { flex-direction: column; justify-content: center; gap: .2rem; font-size: .75rem; min-height: 3.25rem; }
+  .navegacao .nav-links a[aria-current="page"] { box-shadow: inset 0 2px 0 var(--acento, var(--ouro)); }
+  .nav-links .icon { width: 1.35rem; height: 1.35rem; }
+  body:has(.nav-links) { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
+  body:has(.nav-links) .aviso-mock { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+}
+
+/* Vídeo do Primeiro Selo (página inicial): capa leve até o clique, depois o player do YouTube */
+.video-selo { margin: var(--e-5) 0; max-width: 46rem; }
+.video-capa, .video-player {
+  position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; overflow: hidden;
+  border: 1px solid var(--filete); border-radius: var(--raio); background: var(--noite-2);
+}
+.video-capa { cursor: pointer; }
+.video-capa img { width: 100%; height: 100%; object-fit: cover; filter: saturate(.85) brightness(.8); transition: filter .3s; }
+.video-capa:hover img, .video-capa:focus-visible img { filter: none; }
+.video-play {
+  position: absolute; inset: 0; margin: auto; width: 4rem; height: 4rem; display: grid; place-items: center;
+  border-radius: 50%; background: rgba(13, 14, 24, .75); border: 1px solid var(--ouro); color: var(--ouro);
+}
+.video-play svg { width: 1.75rem; height: 1.75rem; margin-left: .2rem; }
+.video-selo figcaption { margin-top: var(--e-1); font-size: var(--t-14); color: var(--marfim-2); }
+@media (prefers-reduced-motion: reduce) { .video-capa img { transition: none; } }
+
+/* O que a assinatura inclui (resumo do pedido) */
+.resumo-inclui { list-style: none; margin-top: var(--e-2); padding-top: var(--e-2); border-top: 1px solid var(--filete); display: grid; gap: var(--e-1); font-size: var(--t-14); color: var(--marfim-2); }
+.resumo-inclui li { padding-left: 1.25rem; position: relative; }
+.resumo-inclui li::before { content: "✓"; position: absolute; left: 0; color: var(--ouro); }
+.resumo-inclui strong { color: var(--marfim); font-weight: 500; }

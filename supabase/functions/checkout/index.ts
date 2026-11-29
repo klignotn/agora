@@ -1,65 +1,43 @@
 // POST /checkout — recebe o formulário de assinatura e abre o pagamento no Asaas.
-// Exige a pessoa logada: cabeçalho "Authorization: Bearer <token da sessão do Supabase>".
-// A assinatura fica ligada à conta (members.profile_id); nome e e-mail vêm da conta.
+// Exige a pessoa logada (cabeçalho "Authorization: Bearer <token da sessão do Supabase>") ou o
+// token da fila de cadastro no corpo ({ fila }). Com conta, a assinatura fica ligada a ela
+// (members.profile_id); pela fila, fica com o e-mail e se liga à conta quando ela for criada.
 // Respostas:
 //   { kind: "redirect", url }          fatura do Asaas (cartão ou Pix comum)
 //   { kind: "pendente" }               assinatura criada, mas a fatura ainda não saiu: o link vai por e-mail
 //   { kind: "pix", payload, image }    Pix Automático: QR Code para autorizar e pagar
 //   { kind: "bolsa" }                  cupom de 100%: membro ativado na hora
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 import { asaas, AsaasError } from "../_shared/asaas.ts";
 import { activate, type Member } from "../_shared/members.ts";
-import { addMonths, db, json, PLANS, type Plan, preflight, today } from "../_shared/util.ts";
+import { addMonths, db, json, PLANS, preflight, today } from "../_shared/util.ts";
+import { parse } from "../_shared/validacao.ts";
 
-type Input = {
-  name: string;
-  email: string;
-  whatsapp: string; // 55 + DDD + número
-  cpf: string;
-  plan: Plan;
-  method: "pix" | "cartao";
-  coupon: string | null;
-};
-
-function validCpf(cpf: string): boolean {
-  if (!/^\d{11}$/.test(cpf) || /^(\d)\1{10}$/.test(cpf)) return false;
-  const digit = (len: number) => {
-    let sum = 0;
-    for (let i = 0; i < len; i++) sum += Number(cpf[i]) * (len + 1 - i);
-    const r = (sum * 10) % 11;
-    return r === 10 ? 0 : r;
+/**
+ * Cancela no Asaas a assinatura (e a autorização de Pix Automático) que o membro ainda tiver,
+ * para que uma nova tentativa de assinar não deixe duas assinaturas cobrando a mesma pessoa.
+ * Os ids saem do banco antes, para o webhook ignorar o SUBSCRIPTION_DELETED que vem em seguida.
+ */
+async function cancelPrevious(sb: SupabaseClient, member: Member): Promise<void> {
+  const subId = member.asaas_subscription_id;
+  const authId = member.asaas_pix_authorization_id;
+  if (!subId && !authId) return;
+  const { error } = await sb.from("members")
+    .update({ asaas_subscription_id: null, asaas_pix_authorization_id: null }).eq("id", member.id);
+  if (error) throw error;
+  // 404/400: a assinatura já não existe ou já foi cancelada; pode seguir.
+  const ignoreGone = (err: unknown) => {
+    if (!(err instanceof AsaasError && (err.status === 404 || err.status === 400))) throw err;
   };
-  return digit(9) === Number(cpf[9]) && digit(10) === Number(cpf[10]);
-}
-
-/** Aceita "(11) 98765-4321", "11987654321", "+55 11 98765-4321"... Devolve 55+DDD+número ou null. */
-function normalizeWhatsapp(raw: string): string | null {
-  let d = raw.replace(/\D/g, "");
-  if ((d.length === 12 || d.length === 13) && d.startsWith("55")) d = d.slice(2);
-  if (d.length !== 10 && d.length !== 11) return null;
-  if (d[0] === "0" || d[1] === "0") return null; // DDD inválido
-  if (d.length === 11 && d[2] !== "9") return null; // celular com 9 dígitos começa com 9
-  return "55" + d;
-}
-
-// deno-lint-ignore no-explicit-any
-function parse(body: any): Input | { error: string } {
-  const name = String(body?.name ?? "").trim().replace(/\s+/g, " ");
-  const email = String(body?.email ?? "").trim().toLowerCase();
-  const whatsapp = normalizeWhatsapp(String(body?.whatsapp ?? ""));
-  const cpf = String(body?.cpf ?? "").replace(/\D/g, "");
-  const plan = body?.plan;
-  const method = body?.method;
-  const coupon = String(body?.coupon ?? "").trim().toUpperCase() || null;
-
-  if (name.length < 2 || name.length > 120) return { error: "Informe seu nome." };
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return { error: "Informe um e-mail válido." };
-  if (!whatsapp) return { error: "Informe um WhatsApp com DDD, por exemplo (11) 98765-4321." };
-  if (!validCpf(cpf)) return { error: "Informe um CPF válido." };
-  if (plan !== "mensal" && plan !== "anual") return { error: "Escolha o plano." };
-  if (method !== "pix" && method !== "cartao") return { error: "Escolha a forma de pagamento." };
-  if (body?.age18 !== true) return { error: "É preciso ter 18 anos ou mais para entrar." };
-  if (body?.whatsappOptin !== true) return { error: "É preciso aceitar receber mensagens da Ágora no WhatsApp." };
-  return { name, email, whatsapp, cpf, plan, method, coupon };
+  try {
+    if (authId) await asaas("DELETE", `/pix/automatic/authorizations/${authId}`).catch(ignoreGone);
+    if (subId) await asaas("DELETE", `/subscriptions/${subId}`).catch(ignoreGone);
+  } catch (err) {
+    // Sem cancelar a anterior, não abre outra: devolve os ids para não perder o vínculo.
+    await sb.from("members").update({ asaas_subscription_id: subId, asaas_pix_authorization_id: authId })
+      .eq("id", member.id);
+    throw err;
+  }
 }
 
 Deno.serve(async (req) => {
@@ -74,40 +52,67 @@ Deno.serve(async (req) => {
   }
   const sb = db();
 
-  // Só assina quem está logado: nome e e-mail vêm da conta, e a assinatura fica ligada a ela.
+  // Assina quem está logado (nome e e-mail vêm da conta, e a assinatura fica ligada a ela) ou quem
+  // está na fila de cadastro: aí o e-mail vem da fila, a assinatura fica sem conta e se liga a ela
+  // quando a pessoa confirmar o e-mail pelo link de acesso (gatilho em auth.users).
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   const { data: auth } = token ? await sb.auth.getUser(token) : { data: { user: null } };
-  const user = auth?.user;
-  if (!user?.email) return json(req, { error: "Entre na sua conta para assinar." }, 401);
-  if (!user.email_confirmed_at) return json(req, { error: "Confirme o e-mail da sua conta antes de assinar." }, 403);
+  const user = auth?.user ?? null;
   // deno-lint-ignore no-explicit-any
-  const input = parse({ ...(body as any), email: user.email });
+  const fila = String((body as any)?.fila ?? "");
+  let email: string;
+  if (user?.email) {
+    if (!user.email_confirmed_at) return json(req, { error: "Confirme o e-mail da sua conta antes de assinar." }, 403);
+    email = user.email;
+  } else if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(fila)) {
+    const { data: lugar } = await sb.from("fila_cadastro").select("email").eq("token", fila).maybeSingle();
+    if (!lugar) return json(req, { error: "Não achamos seu lugar na fila. Volte ao cadastro." }, 404);
+    email = lugar.email as string;
+  } else {
+    return json(req, { error: "Entre na sua conta para assinar." }, 401);
+  }
+  // deno-lint-ignore no-explicit-any
+  const input = parse({ ...(body as any), email });
   if ("error" in input) return json(req, input, 400);
 
   // A assinatura da conta (ou, para quem assinou antes de ter conta, a do mesmo e-mail).
-  const { data: byProfile } = await sb.from("members").select("*").eq("profile_id", user.id).maybeSingle();
+  const { data: byProfile } = user
+    ? await sb.from("members").select("*").eq("profile_id", user.id).maybeSingle()
+    : { data: null };
   const { data: byEmail } = byProfile ? { data: null } : await sb.from("members").select("*").eq("email", input.email).maybeSingle();
-  const existing = (byProfile ?? byEmail) as Member | null;
+  const existing = (byProfile ?? byEmail) as (Member & { coupon_code: string | null }) | null;
   if (existing?.status === "ativo") {
     return json(req, { error: "Sua conta já tem uma assinatura ativa." }, 409);
   }
 
-  // Cupom: reserva um uso agora e devolve se algo der errado adiante.
+  // Cupom: reserva um uso agora e devolve se algo der errado adiante. Uma tentativa anterior
+  // que ficou pendente com o mesmo cupom já reservou o uso: não conta de novo.
+  const pendingCoupon = existing?.status === "pendente" ? existing.coupon_code : null;
   let percentOff = 0;
   if (input.coupon) {
-    const { data, error } = await sb.rpc("redeem_coupon", { p_code: input.coupon });
-    if (error) throw error;
-    if (data == null) return json(req, { error: "Cupom inválido ou esgotado." }, 400);
-    percentOff = data as number;
+    if (input.coupon === pendingCoupon) {
+      const { data: c } = await sb.from("coupons").select("percent_off").eq("code", input.coupon).maybeSingle();
+      if (!c) return json(req, { error: "Cupom inválido ou esgotado." }, 400);
+      percentOff = c.percent_off as number;
+    } else {
+      const { data, error } = await sb.rpc("redeem_coupon", { p_code: input.coupon });
+      if (error) throw error;
+      if (data == null) return json(req, { error: "Cupom inválido ou esgotado." }, 400);
+      percentOff = data as number;
+    }
   }
+  // Trocou de cupom (ou tirou o cupom) numa tentativa pendente: devolve o uso reservado antes.
+  if (pendingCoupon && pendingCoupon !== input.coupon) await sb.rpc("release_coupon", { p_code: pendingCoupon });
 
+  let member: Member | null = null;
   try {
     const plan = PLANS[input.plan];
     const price = Math.round(plan.price * (100 - percentOff)) / 100;
     const now = new Date().toISOString();
 
     const row = {
-      profile_id: user.id,
+      // Pela fila (sem conta), mantém o vínculo que a assinatura já tiver.
+      ...(user ? { profile_id: user.id } : {}),
       name: input.name,
       email: input.email,
       whatsapp: input.whatsapp,
@@ -123,7 +128,12 @@ Deno.serve(async (req) => {
       ? await sb.from("members").update(row).eq("id", existing.id).select().single()
       : await sb.from("members").insert(row).select().single();
     if (error) throw error;
-    const member = saved as Member;
+    member = saved as Member;
+
+    // Uma tentativa anterior (outro plano, outra forma de pagamento, ou quem volta depois de
+    // pausado) pode ter deixado uma assinatura aberta no Asaas: cancela antes de abrir outra.
+    await cancelPrevious(sb, member);
+    member = { ...member, asaas_subscription_id: null, asaas_pix_authorization_id: null };
 
     // Bolsa integral: não passa pelo Asaas.
     if (price === 0) {
@@ -176,7 +186,7 @@ Deno.serve(async (req) => {
     }
 
     // Pix Automático: o QR Code paga o primeiro ciclo e autoriza os seguintes.
-    const auth = await asaas("POST", "/pix/automatic/authorizations", {
+    const pixAuth = await asaas("POST", "/pix/automatic/authorizations", {
       customerId,
       frequency: plan.pixFrequency,
       contractId: `${member.id.slice(0, 8)}-${Date.now().toString(36)}`,
@@ -188,12 +198,16 @@ Deno.serve(async (req) => {
       immediateQrCode: { expirationSeconds: 3600, originalValue: price },
     });
     await sb.from("members").update({
-      asaas_pix_authorization_id: auth.id,
-      asaas_subscription_id: auth.subscriptionId ?? null,
+      asaas_pix_authorization_id: pixAuth.id,
+      asaas_subscription_id: pixAuth.subscriptionId ?? null,
     }).eq("id", member.id);
-    return json(req, { kind: "pix", payload: auth.payload, image: auth.encodedImage });
+    return json(req, { kind: "pix", payload: pixAuth.payload, image: pixAuth.encodedImage });
   } catch (err) {
-    if (input.coupon) await sb.rpc("release_coupon", { p_code: input.coupon });
+    if (input.coupon) {
+      // O uso volta para o cupom e sai do membro, para a próxima tentativa reservar de novo.
+      await sb.rpc("release_coupon", { p_code: input.coupon });
+      if (member) await sb.from("members").update({ coupon_code: null }).eq("id", member.id);
+    }
     console.error("checkout falhou:", err);
     if (err instanceof AsaasError && err.status === 400) return json(req, { error: err.message }, 400);
     return json(req, { error: "Não foi possível abrir o pagamento agora. Tente de novo em alguns minutos." }, 502);

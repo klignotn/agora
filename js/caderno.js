@@ -1,6 +1,6 @@
 // Leitura de um Caderno no portal (caderno.html?id=…): o texto vem de caderno(id), que só
 // entrega a quem pode abrir o subgrau. Índice das seções, capitular, tabelas e as ações do fim.
-import { authMessage, el, gradeLabel, icon, openFile, requireSession, sb, setGradeAccent } from "./sb.js";
+import { authMessage, el, gradeLabel, icon, openFile, ajustarNavegacao, requireSession, sb, setGradeAccent } from "./sb.js";
 import { markdown } from "./markdown.js";
 import { revelar, romano, vazio } from "./ui.js";
 
@@ -55,7 +55,7 @@ function render(c) {
 try {
   if (!id) throw new Error("Caderno não informado.");
   const [{ data: me }, { data, error }] = await Promise.all([sb.rpc("my_profile"), sb.rpc("caderno", { p_id: id })]);
-  if (me) setGradeAccent(me.grade_level);
+  if (me) { setGradeAccent(me.grade_level); ajustarNavegacao(me); }
   if (error) throw error;
   if (!data?.body) {
     app.replaceChildren(vazio({ nivel: data?.grade_level ?? 0, texto: "Este Caderno ainda não está disponível para leitura no portal.", acao: { href: "portal.html", label: "Voltar ao portal" } }));

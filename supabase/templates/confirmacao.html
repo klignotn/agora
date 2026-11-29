@@ -13,7 +13,7 @@
 </style>
 </head>
 <body style="margin:0;padding:0;background:#0D0E18;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#0D0E18;">Falta um passo: confirme seu e-mail e a porta se abre.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#0D0E18;">{{ if .Data.criar_senha }}Sua vaga na Ágora chegou: abra o link e escolha sua senha.{{ else }}Falta um passo: confirme seu e-mail e a porta se abre.{{ end }}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0D0E18" style="background:#0D0E18;">
   <tr><td align="center" style="padding:40px 16px;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
@@ -25,9 +25,18 @@
       </td></tr>
       <tr><td class="cartao" bgcolor="#141626" style="background:#141626;border:1px solid #262838;border-top:2px solid #C9A45A;border-radius:3px;padding:48px 44px;font-family:'Inter',system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;">
         <p style="margin:0 0 14px;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:#C9A45A;">A porta</p>
-        <h1 class="titulo" style="margin:0 0 24px;font-family:'Cormorant Garamond',Garamond,Georgia,serif;font-weight:500;font-size:34px;line-height:1.15;color:#EDE7D9;">Falta um passo para entrar</h1>
+        <h1 class="titulo" style="margin:0 0 24px;font-family:'Cormorant Garamond',Garamond,Georgia,serif;font-weight:500;font-size:34px;line-height:1.15;color:#EDE7D9;">{{ if .Data.criar_senha }}Sua vaga chegou{{ else }}Falta um passo para entrar{{ end }}</h1>
         <div style="font-size:16px;line-height:1.65;color:#C2BDB2;">
           <p style="margin:0 0 14px;">Olá{{ if .Data.name }}, {{ .Data.name }}{{ end }}.</p>
+{{ if .Data.criar_senha }}
+          <p style="margin:0 0 14px;">Chegou a sua vez na fila da Ágora. Abra o link abaixo para entrar e escolher a senha da sua conta: as leituras, o diário e a escada dos graus esperam por você.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:32px 0 8px;">
+  <tr><td bgcolor="#C9A45A" style="border-radius:3px;">
+    <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:15px 30px;font-family:'Inter',system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;font-weight:600;line-height:1;color:#0D0E18;text-decoration:none;letter-spacing:.02em;border-radius:3px;">Entrar e criar minha senha</a>
+  </td></tr>
+</table>
+<p style="margin:16px 0 0;font-size:13px;line-height:1.6;color:#8F8B84;">Se o botão não abrir, copie este endereço no navegador:<br><a href="{{ .ConfirmationURL }}" style="color:#C9A45A;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
+{{ else }}
           <p style="margin:0 0 14px;">Recebemos seu cadastro na Ágora. Confirme que este endereço é seu e a porta se abre: as leituras, o diário e a escada dos graus esperam por você.</p>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:32px 0 8px;">
   <tr><td bgcolor="#C9A45A" style="border-radius:3px;">
@@ -35,8 +44,9 @@
   </td></tr>
 </table>
 <p style="margin:16px 0 0;font-size:13px;line-height:1.6;color:#8F8B84;">Se o botão não abrir, copie este endereço no navegador:<br><a href="{{ .ConfirmationURL }}" style="color:#C9A45A;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
+{{ end }}
         </div>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:36px 0 0;"><tr><td style="border-top:1px solid #262838;padding-top:20px;font-size:13px;line-height:1.6;color:#8F8B84;">Se você não se cadastrou na Ágora, ignore esta mensagem. Nada acontece sem a confirmação.</td></tr></table>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:36px 0 0;"><tr><td style="border-top:1px solid #262838;padding-top:20px;font-size:13px;line-height:1.6;color:#8F8B84;">{{ if .Data.criar_senha }}O link vale por pouco tempo. Se ele expirar, entre em novaagora.org/entrar.html e use “Esqueci minha senha” com este e-mail.{{ else }}Se você não se cadastrou na Ágora, ignore esta mensagem. Nada acontece sem a confirmação.{{ end }}</td></tr></table>
       </td></tr>
       <tr><td align="center" style="padding:28px 12px 0;font-family:'Inter',system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.7;color:#77746F;">
         <span style="font-family:'Cormorant Garamond',Garamond,Georgia,serif;font-size:16px;font-style:italic;color:#A8A397;">Muitos caminhos, uma mesma noite.</span><br>

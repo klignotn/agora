@@ -6,3 +6,5 @@ supabase/.branches/
 *.local.txt
 .claude/
 supabase/.dist/
+# Texto integral dos Cadernos (conteúdo pago): fica só na máquina de quem edita e no banco.
+conteudo/

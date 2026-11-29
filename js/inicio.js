@@ -1,0 +1,33 @@
+import { describeMeeting, fetchMeetings, dateParts } from "./agenda.js";
+import { revelar } from "./ui.js";
+revelar();
+document.getElementById("ano").textContent = new Date().getFullYear();
+
+// Vídeo do Primeiro Selo: só a capa até a pessoa clicar (o player do YouTube não carrega antes).
+for (const capa of document.querySelectorAll(".video-capa[data-video]")) {
+  capa.addEventListener("click", () => {
+    const iframe = document.createElement("iframe");
+    iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(capa.dataset.video)}?autoplay=1&rel=0`;
+    iframe.title = "Como aconteceu o primeiro ritual";
+    iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    iframe.allowFullscreen = true;
+    iframe.className = "video-player";
+    capa.replaceWith(iframe);
+    iframe.focus();
+  });
+}
+// As datas vêm da tabela pública de encontros; se falhar, fica a lista escrita acima.
+try {
+  const meetings = await fetchMeetings(4);
+  if (meetings.length) {
+    const lista = document.getElementById("lista-encontros");
+    lista.replaceChildren(...meetings.map((m) => {
+      const d = dateParts(m.date);
+      const li = document.createElement("li");
+      li.innerHTML = `<p class="data">${d.dia}<small>${d.mes}</small></p><div><p class="nome"></p><p class="desc"></p></div>`;
+      li.querySelector(".nome").textContent = m.name;
+      li.querySelector(".desc").textContent = `${d.semana[0].toUpperCase()}${d.semana.slice(1)}. ${describeMeeting(m.name)}`;
+      return li;
+    }));
+  }
+} catch {}

@@ -1,6 +1,6 @@
 // Portal do membro: onde estou, o que fazer este mês, próximo encontro e o estudo do grau.
 import {
-  authMessage, avatar, el, formatDate, formatDateTime, GRADE_COLUMNS, gradeLabel, icon, milhar, openFile, requireSession, sb, setGradeAccent, textLabel, toast, todayBR,
+  authMessage, avatar, el, formatDate, formatDateTime, gradeLabel, icon, milhar, openFile, ajustarNavegacao, requireSession, ROMAN, sb, setGradeAccent, textLabel, toast, todayBR,
 } from "./sb.js";
 import { dateParts, describeMeeting, HORA } from "./agenda.js";
 import {
@@ -14,6 +14,7 @@ document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOu
 
 const DISCORD = "https://discord.com/invite/agoraobscur";
 
+let grupo = null;  // link do grupo dos assinantes (só vem para quem assina)
 let me, grades, meetings, allMeetings = [], current, rel, reqs, reviews, notas = new Map(), presenca = null, meditacaoHoje = null;
 
 // ---------- Utilidades ----------
@@ -91,6 +92,7 @@ function render() {
   blocos.push(renderTop(grade, subs, sub));
   const acao = renderNextAction(grade, sub);
   if (acao) blocos.push(acao);
+  blocos.push(renderTrilha(subs));
 
   // Duas colunas no desktop (estudo | pessoas e agenda). No celular as colunas somem
   // (display: contents) e a ordem vem do CSS: ação, mês, dupla, monografia, encontro, requisitos, resto.
@@ -104,7 +106,7 @@ function render() {
       renderPair(grade),
       renderSponsor(),
       renderNextMeeting(),
-      renderRequirementsCard(),
+      renderGrupo(),
       renderToReview())));
 
   blocos.push(renderBottomTabs());
@@ -118,6 +120,14 @@ function render() {
  * user_metadata.trocar_senha = true. O aviso fica até a pessoa trocar a senha; "Depois" só o esconde nesta visita.
  */
 function renderSenhaAviso() {
+  // Conta criada pela fila de cadastro: entrou pelo link e ainda não tem senha.
+  if (session.user?.user_metadata?.criar_senha) {
+    return el("section", { class: "boas-vindas aviso-senha", role: "status", "aria-label": "Crie sua senha" },
+      el("div", {},
+        el("p", { class: "boas-vindas-titulo" }, "Sua conta foi criada pelo link da fila."),
+        el("p", {}, "Escolha uma senha para entrar das próximas vezes.")),
+      el("div", { class: "aviso-senha-acoes" }, el("a", { class: "btn btn-pequeno", href: "perfil.html#seguranca" }, "Criar senha")));
+  }
   if (!session.user?.user_metadata?.trocar_senha) return null;
   const key = `agora:senha-depois:${me.id}`;
   let adiado = false;
@@ -162,26 +172,130 @@ function renderTop(grade, subs, sub) {
     el("div", { class: "portal-topo-texto" },
       el("p", { class: "rotulo" }, "Você está aqui"),
       el("h1", { id: "t-aqui" }, nome),
-      sub && el("p", { class: "aqui-subgrau" }, `Subgrau ${me.grade_level}.${sub.position} · ${sub.name}, ${sub.meaning.toLowerCase()}`)));
+      sub && el("p", { class: "aqui-subgrau" }, `Subgrau ${me.grade_level}.${sub.position} · ${sub.name}, ${sub.meaning.toLowerCase()}`)),
+    renderEscada());
+  return box;
+}
 
+// ---------- Trilha: a escada, o caminho até o selo e o que falta ----------
+
+/** A escada inteira, de 0 à Oitava: os graus já feitos, o atual e os de cima, trancados. */
+function renderEscada() {
+  const nivel = me.grade_level;
+  return el("ol", { class: "escada", "aria-label": `A escada: você está no ${gradeLabel(nivel)}` },
+    GRAUS.map((g, l) => {
+      const estado = l < nivel ? "feito" : l === nivel ? "atual" : "trancado";
+      const nome = `${gradeLabel(l)} · ${g.nome}`;
+      const desc = estado === "feito" ? `${nome}: concluído` : estado === "atual" ? `${nome}: você está aqui` : `${nome}: abre quando você chegar`;
+      return el("li", { class: `escada-${estado}`, title: desc },
+        el("span", { class: "escada-marca", style: g.cor && estado !== "trancado" ? `--cor-grau:${g.cor}` : null },
+          icon(estado === "trancado" ? "cadeado" : g.icone, "16")),
+        el("span", { class: "escada-rotulo", "aria-hidden": "true" }, l === 8 ? "✶" : l === 0 ? "0" : ROMAN[l]),
+        el("span", { class: "sr-only" }, desc));
+    }));
+}
+
+/** Extrai "x de y" do detalhe de um requisito, para a barra de progresso. */
+function fracao(detail) {
+  const m = /(\d+)\s+de\s+(\d+)/.exec(detail ?? "");
+  return m ? { feito: Number(m[1]), total: Number(m[2]) } : null;
+}
+
+/**
+ * O caminho até o próximo selo, numa linha: as 4 luas do grau (com a data de cada uma que falta)
+ * e o selo no fim. No Grau 0, o caminho é a Porta de Prata que leva ao Grau I.
+ */
+function renderCaminho(subs) {
+  const proximas = futureMeetings();
+  const selo = reqs?.next_date ?? proximas.find((m) => /selo|oitava|porta/i.test(m.name))?.date ?? null;
+  const proximo = reqs?.next;
+  const passos = [];
   if (subs.length) {
     const cur = current.subgrade ?? 1;
-    const next = futureMeetings()[0];
-    const nextSeal = futureMeetings().find((m) => /selo|oitava/i.test(m.name));
-    const caption = cur < 4
-      ? (next ? `Lua ${cur} de 4 · a próxima abre em ${dateParts(next.date).curta}` : `Lua ${cur} de 4`)
-      : (nextSeal ? `Lua 4 de 4 · selo em ${dateParts(nextSeal.date).curta}` : "Lua 4 de 4");
-    box.append(el("div", { class: "luas" },
-      el("ol", { "aria-label": caption }, subs.map((s) => {
-        const estado = s.position < cur ? "feita" : s.position === cur ? "atual" : "por-vir";
-        return el("li", {
-          class: `lua-${estado}${s.position === justCompleted ? " recem-feita" : ""}`,
-          title: `${me.grade_level}.${s.position} · ${s.name}`,
-        }, luaSvg(estado), el("span", { class: "lua-nome" }, `${me.grade_level}.${s.position}`));
-      })),
-      el("p", { class: "luas-legenda" }, caption)));
+    for (const s of subs) {
+      const estado = s.position < cur ? "feita" : s.position === cur ? "atual" : "por-vir";
+      const abre = estado === "por-vir" ? proximas[s.position - cur - 1]?.date : null;
+      passos.push(el("li", { class: `passo passo-${estado}${s.position === justCompleted ? " recem-feita" : ""}` },
+        el("span", { class: "passo-marca" }, luaSvg(estado)),
+        el("span", { class: "passo-nome" }, `${me.grade_level}.${s.position}`, el("span", { class: "passo-titulo" }, ` · ${s.name}`)),
+        el("span", { class: "passo-quando" }, estado === "feita" ? "feita" : estado === "atual" ? "você está aqui" : abre ? `abre em ${dateParts(abre).curta}` : "numa próxima lua")));
+    }
+  } else if (me.grade_level === 0) {
+    passos.push(el("li", { class: "passo passo-atual" },
+      el("span", { class: "passo-marca" }, luaSvg("atual")),
+      el("span", { class: "passo-nome" }, "Grau 0", el("span", { class: "passo-titulo" }, " · Ágora aberta")),
+      el("span", { class: "passo-quando" }, "você está aqui")));
   }
-  return box;
+  if (proximo || selo) {
+    const nome = proximo ? (proximo.level === 8 ? proximo.name : `${gradeLabel(proximo.level)} · ${proximo.name}`) : "Próximo grau";
+    passos.push(el("li", { class: `passo passo-selo${reqs?.ready ? " passo-pronto" : ""}` },
+      el("span", { class: "passo-marca" }, icon(proximo ? GRAUS[proximo.level].icone : "oitava", "16")),
+      el("span", { class: "passo-nome" }, me.grade_level === 0 ? "Porta de Prata" : "Selo", el("span", { class: "passo-titulo" }, ` → ${nome}`)),
+      el("span", { class: "passo-quando" }, selo ? `${dateParts(selo).curta} · 21h` : "data a definir")));
+  }
+  if (!passos.length) return null;
+  return el("ol", { class: "caminho", "aria-label": "Caminho até o próximo selo" }, passos);
+}
+
+/** O que falta para o selo: cada requisito com barra de progresso e um atalho para fazer. */
+function renderMetas() {
+  const itens = reqs?.items ?? [];
+  if (!itens.length) return null;
+  const feitos = itens.filter((i) => i.done).length;
+  const atalho = {
+    leituras: { href: "#estudo", label: "Ver as leituras" },
+    monografia: { href: "#monografia", label: "Abrir a monografia" },
+    conversas: { href: "#dupla", label: "Ver a dupla" },
+    assinatura: { href: assinarHref(), label: "Assinar" },
+  };
+  return el("div", { class: "metas" },
+    el("p", { class: "metas-resumo" },
+      el("strong", {}, `${feitos} de ${itens.length}`), " requisitos cumpridos",
+      el("span", { class: "secundario" }, reqs.ready ? " · tudo pronto: você sobe na data do selo." : " · a subida é automática na data do selo.")),
+    el("ul", { class: "metas-lista" }, itens.map((i) => {
+      const f = fracao(i.detail);
+      const pct = i.done ? 100 : f ? Math.round((Math.min(f.feito, f.total) / Math.max(1, f.total)) * 100) : 0;
+      const ir = !i.done && atalho[i.key];
+      return el("li", { class: `meta${i.done ? " meta-feita" : ""}` },
+        el("span", { class: "meta-marca", "aria-hidden": "true" }, i.done ? icon("check", "16") : null),
+        el("div", { class: "meta-corpo" },
+          el("p", { class: "meta-nome" }, i.label, el("span", { class: "sr-only" }, i.done ? " (cumprido)" : " (pendente)")),
+          el("div", { class: "meta-barra", role: "progressbar", "aria-label": i.label, "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(pct) },
+            el("span", { style: `width:${pct}%` })),
+          el("p", { class: "meta-det" }, i.detail, ir && el("a", { class: "link link-ouro", href: ir.href }, ir.label, icon("seta", "16")))));
+    })));
+}
+
+/** Grau 0: o que a Porta de Prata abre (a vela, a meditação, a dupla...), para nada sumir sem explicação. */
+function renderAbreNoGrauI() {
+  const itens = [
+    ["lua", "Sigilo ativo e a vela", "Você escolhe um horário fixo; a vela mostra a sua constância nos últimos 14 dias."],
+    ["praticar", "Meditação com o sigilo", "De 5 a 20 minutos por dia, com sino e registro no diário."],
+    ["conversar", "Uma dupla", "Alguém do seu grau para 20 minutos de conversa por semana."],
+    ["grupo", "Um padrinho", "Três encontros para acompanhar os primeiros passos."],
+    ["escrever", "Diário de sonhos e de meditação", "Com incubação, os tipos de Macróbio e a leitura opcional pela IA."],
+    ["ler", "Cadernos, leituras e a monografia", "O estudo do céu da Lua, liberado lua a lua."],
+  ];
+  const porta = futureMeetings().find((m) => /porta/i.test(m.name));
+  return el("div", { class: "abre-grau" },
+    el("p", { class: "rotulo" }, "O que abre no Grau I"),
+    el("p", { class: "secundario" }, porta
+      ? `A entrada é na Porta de Prata de ${longDate(porta.date)}, às 21h (lua cheia).`
+      : "A entrada é numa Porta de Prata (lua cheia), às 21h."),
+    el("ul", { class: "abre-lista" }, itens.map(([ic, t, d]) => el("li", {},
+      el("span", { class: "abre-icone" }, icon(ic, "24")),
+      el("span", {}, el("strong", {}, t), el("span", { class: "secundario" }, d))))),
+    el("a", { class: "link link-ouro", href: "index.html#primeiro-selo-video" }, "Veja como foi o Primeiro Selo", icon("seta", "16")));
+}
+
+/** A trilha inteira, logo abaixo do topo. */
+function renderTrilha(subs) {
+  const caminho = renderCaminho(subs);
+  const resto = me.grade_level === 0 ? renderAbreNoGrauI() : renderMetas();
+  if (!caminho && !resto) return null;
+  return el("section", { class: "trilha", id: "requisitos", "aria-labelledby": "t-trilha" },
+    el("h2", { id: "t-trilha", class: "rotulo" }, me.grade_level === 0 ? "Seu caminho até o Grau I" : "Sua trilha até o selo"),
+    caminho, resto);
 }
 
 /** Desenho de uma lua: cheia (feita), crescente dourada (atual) ou contorno (por vir). */
@@ -365,22 +479,6 @@ function renderStudyHead(grade) {
       el("p", { class: "estudo-objetivo" }, grade.description || "O estudo do grau aparece aqui.")));
 }
 
-/** Requisitos para o próximo selo: checklist com ✓ dourado. */
-function renderRequirementsCard() {
-  if (!reqs?.next) return null;
-  const n = reqs.next;
-  const nome = n.level === 8 ? n.name : `${gradeLabel(n.level)} · ${n.name}`;
-  const quando = reqs.next_date ? `Selo em ${longDate(reqs.next_date)}` : "Data do selo a definir";
-  return el("section", { class: "bloco requisitos-card", id: "requisitos", "aria-labelledby": "t-req" },
-    el("h2", { id: "t-req" }, "Para o próximo selo"),
-    el("p", { class: "ajuda" }, `${nome} · ${quando}`),
-    el("ul", { class: "checklist" }, reqs.items.map((i) => el("li", { class: i.done ? "feito" : "" },
-      el("span", { class: "check-marca", "aria-hidden": "true" }, i.done ? icon("check", "16") : null),
-      el("span", {}, i.label, el("span", { class: "sr-only" }, i.done ? " (cumprido)" : " (pendente)"),
-        el("span", { class: "checklist-det" }, i.detail))))),
-    el("p", { class: "ajuda" }, reqs.ready ? "Tudo pronto: você sobe na data do selo." : "A subida é automática na data do selo para quem cumpriu tudo."));
-}
-
 /** Embaixo, em abas: o estudo completo do grau e "Como funciona". */
 function renderBottomTabs() {
   const paineis = { estudo: renderStudy(), como: renderHowItWorks() };
@@ -504,9 +602,7 @@ function renderMonograph(grade, subs) {
       prazoTxt ? `e vai até ${prazoTxt}, 14 dias antes do selo de ${formatDate(selo)}, quando os avaliadores são sorteados.` : "e vai até 14 dias antes do selo.",
     ].join(" ")],
   ];
-  return el("section", { class: "bloco monografia-grau", id: "monografia", "aria-labelledby": "t-mono" },
-    el("h2", { id: "t-mono", class: "titulo-secao" }, el("span", { class: "romano", "aria-hidden": "true" }, "II"), "Monografia do grau"),
-    prazo && barraPrazo(prazo, aberta, item),
+  const detalhes = [
     el("dl", { class: "mono-fatos" }, fatos.map(([k, v]) => el("div", {}, el("dt", { class: "rotulo" }, k), el("dd", {}, v)))),
     el("p", { class: "rotulo mono-estrutura-titulo" }, "Estrutura"),
     el("ol", { class: "mono-estrutura" }, ESTRUTURA.map(([t, x]) => el("li", {}, el("strong", {}, t), `: ${x}`))),
@@ -514,7 +610,18 @@ function renderMonograph(grade, subs) {
       el("a", { class: "btn btn-pequeno", href: "perfil.html?monografia=abrir#monografias" },
         item?.detail === "Ainda não começada" ? "Começar o rascunho" : "Abrir o rascunho"),
       item && el("span", { class: `tag${item.done ? " tag-ok" : ""}` }, item.detail)),
-    el("p", { class: "ajuda" }, "Dois leitores sorteados respondem quatro perguntas: respondeu à pergunta do grau? Usou as leituras, com referência? Contou a prática com honestidade? Separou fonte de opinião? Quatro “sim” passam; qualquer “não” volta como “ainda não”, com um comentário dizendo o que falta."));
+    el("p", { class: "ajuda" }, "Dois leitores sorteados respondem quatro perguntas: respondeu à pergunta do grau? Usou as leituras, com referência? Contou a prática com honestidade? Separou fonte de opinião? Quatro “sim” passam; qualquer “não” volta como “ainda não”, com um comentário dizendo o que falta."),
+  ];
+  // Antes de o envio abrir (e sem rascunho), o bloco fica recolhido: o tema e a estrutura estão a um toque.
+  const recolher = !aberta && (!item || item.detail === "Ainda não começada");
+  return el("section", { class: "bloco monografia-grau", id: "monografia", "aria-labelledby": "t-mono" },
+    el("h2", { id: "t-mono", class: "titulo-secao" }, el("span", { class: "romano", "aria-hidden": "true" }, "II"), "Monografia do grau"),
+    prazo && barraPrazo(prazo, aberta, item),
+    recolher
+      ? el("details", { class: "recolhivel" },
+        el("summary", {}, `Tema, tamanho e estrutura · abre no subgrau ${me.grade_level}.3`, icon("abrir", "16")),
+        ...detalhes)
+      : detalhes);
 }
 
 // ---------- Sua dupla (irmão de selo) ----------
@@ -790,6 +897,26 @@ function renderNextMeeting() {
         el("span", { class: "numero" }, formatDate(m.date)), el("span", {}, m.name))))));
 }
 
+/**
+ * Grupo de WhatsApp dos assinantes. Quem assina recebe o link (vem do banco, nunca do código do site);
+ * quem ainda não assina vê o convite: o grupo principal está lotado e o dos assinantes tem vagas.
+ */
+function renderGrupo() {
+  const titulo = el("h2", { id: "t-grupo" }, "Grupo dos assinantes");
+  if (grupo) {
+    return el("section", { class: "bloco grupo-whatsapp", "aria-labelledby": "t-grupo" },
+      titulo,
+      el("p", { class: "secundario prosa" }, "O grupo exclusivo de quem assina, no WhatsApp: avisos dos encontros, conversas entre os graus e o contato direto com a equipe."),
+      el("a", { class: "btn", href: grupo, target: "_blank", rel: "noopener" }, icon("pessoa", "16"), " Entrar no grupo"));
+  }
+  if (me.subscribed || me.is_staff) return null;
+  return el("section", { class: "bloco grupo-whatsapp grupo-trancado", "aria-labelledby": "t-grupo" },
+    titulo,
+    el("p", { class: "grupo-selo" }, icon("cadeado", "16"), " Exclusivo para assinantes"),
+    el("p", { class: "secundario prosa" }, "O grupo principal da Ágora está lotado. Quem assina entra no grupo exclusivo dos assinantes no WhatsApp, que ainda tem vagas."),
+    el("a", { class: "btn btn-linha", href: assinarHref() }, "Assinar e entrar no grupo"));
+}
+
 function renderHowItWorks() {
   const qa = [
     ["O que é um grau?", "Uma etapa do percurso, com cerca de três meses de leituras, uma prática e uma roda por mês. São sete graus, da Lua a Saturno, e a Oitava."],
@@ -979,7 +1106,7 @@ function renderReading(r) {
 try {
   const [p, g, m] = await Promise.all([
     sb.rpc("my_profile"),
-    sb.from("grades").select(GRADE_COLUMNS).order("level"),
+    sb.rpc("graus_visiveis"), // a doutrina só vem até o grau da pessoa
     sb.from("meetings").select("date, name").gte("date", todayBR()).order("date").limit(8),
   ]);
   for (const r of [p, g, m]) if (r.error) throw r.error;
@@ -1014,7 +1141,8 @@ try {
     const { data } = await sb.from("meetings").select("date, name").gte("date", desde.slice(0, 10)).order("date").limit(24);
     allMeetings = data ?? [];
   }
-  if (me.reviewer_volunteer || reviews.length) document.getElementById("nav-avaliar").hidden = false;
+  if (me.subscribed || me.is_staff) grupo = (await sb.rpc("grupo_assinantes")).data ?? null;
+  ajustarNavegacao(me, { avaliar: reviews.length > 0 });
   render();
   if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
   // "Entrar na sala" ganha destaque sozinho perto do horário.

@@ -401,3 +401,16 @@ button.cal-dia:hover { border-color: var(--filete-forte); }
 .anotacao-leitura { color: var(--marfim); }
 .anotacao-texto { color: var(--marfim-2); white-space: pre-line; margin-top: .25rem; }
 .anotacoes-grau .analise-ia { font-size: var(--t-16); }
+
+/* Navegação do perfil em grupos (Você · Prática e estudo · Comunidade · Conta) */
+.perfil-nav-grupo + .perfil-nav-grupo { margin-top: var(--e-3); }
+.perfil-nav-titulo {
+  margin: 0 0 .25rem; padding-left: var(--e-2);
+  font: 500 .75rem/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--marfim-3);
+}
+
+/* Vela e presença em seção própria; no Grau 0, a vela aparece apagada */
+#constancia .constancia { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+.vela-apagada { opacity: .5; }
+.vela-apagada .chama-grupo { display: none; }
+.constancia-trancada p + p { margin-top: var(--e-2); }

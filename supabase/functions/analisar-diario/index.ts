@@ -8,7 +8,7 @@
 // Só vão para a API: o texto do registro (ou do mês, ou das anotações), o grau, o subgrau, a
 // palavra e a pergunta do grau e, na síntese, as etiquetas do mês. Nunca nome, e-mail ou contato.
 // ANTHROPIC_API_KEY fica só nas variáveis da Edge Function no Supabase.
-import Anthropic from "npm:@anthropic-ai/sdk";
+import Anthropic from "npm:@anthropic-ai/sdk@1.8.0";
 import { db, json, preflight } from "../_shared/util.ts";
 
 const MODEL = "claude-sonnet-5-5";

@@ -47,7 +47,11 @@ export function todayBR() {
 
 export const ROMAN = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
 
-/** Colunas públicas da tabela de graus (a senha do grau nunca é lida). */
+/**
+ * Formato de cada grau devolvido por graus_visiveis() (a senha do grau nunca sai do banco).
+ * A tabela grades só libera a escada pública; palavra, prática, fios, pergunta, prova e tema da
+ * monografia vêm nulos nos graus acima do da pessoa.
+ */
 export const GRADE_COLUMNS = "level, name, meaning, sphere, symbol, description, is_free, metal, color, vice, word, word_meaning, office, magic_square, dante, agrippa, practice, journal_question, seal_proof, min_moons, requires_monograph, min_checkins, monograph_theme, monograph_min_words, monograph_max_words";
 
 /**
@@ -188,5 +192,25 @@ export async function requireSession() {
     return new Promise(() => {}); // a página está saindo; nada mais roda
   }
   sb.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") location.replace("entrar.html"); });
+  marcarNavegacao();
   return session;
+}
+
+/** No perfil, "Diário" e "Perfil" levam à mesma página: marca o que corresponde ao trecho aberto. */
+function marcarNavegacao() {
+  if (!/perfil\.html$/.test(location.pathname)) return;
+  const marcar = () => {
+    const atual = location.hash === "#diario" ? "diario" : "perfil";
+    for (const a of document.querySelectorAll(".nav-links a[data-nav]")) {
+      if (a.dataset.nav === atual) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    }
+  };
+  marcar();
+  addEventListener("hashchange", marcar);
+}
+
+/** Mostra "Avaliar" na navegação para quem lê provas (voluntário ou equipe). */
+export function ajustarNavegacao(me, { avaliar = false } = {}) {
+  const link = document.getElementById("nav-avaliar");
+  if (link && (avaliar || me?.reviewer_volunteer || me?.is_staff)) link.hidden = false;
 }

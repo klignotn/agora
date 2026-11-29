@@ -135,6 +135,11 @@ function gradeContent(level) {
 function requirements() {
   const mono = state.monos.find((m) => m.grade_level === state.profile.grade_level);
   const det = { rascunho: "Rascunho, ainda não enviada", enviada: "Enviada, aguardando avaliadores", passa: "Passa" }[mono?.status] ?? "Ainda não começada";
+  // Grau 0: a próxima Porta de Prata leva ao Grau I, sem outros requisitos.
+  if (state.profile.grade_level === 0) {
+    return { next: { level: 1, name: "Mystes", sphere: "Lua", symbol: "☾" }, ready: true, items: [],
+      next_date: MEETINGS.find((m) => /porta/i.test(m.name) && m.date > hojeISO())?.date ?? null };
+  }
   return {
     next: { level: 2, name: "Hermeneus", sphere: "Mercúrio", symbol: "☿" },
     next_date: MEETINGS.find((m) => /selo/i.test(m.name)).date,
@@ -163,6 +168,8 @@ const ASSID = {
 
 const RPC = {
   my_profile: () => state.profile,
+  graus_visiveis: () => GRADES,
+  grupo_assinantes: () => (state.profile.subscribed ? "https://chat.whatsapp.com/exemplo" : null),
   my_relationships: () => state.rel,
   my_requirements: requirements,
   my_reviews: () => state.reviews,
@@ -189,7 +196,10 @@ const RPC = {
     if (!t) throw new Error("Caderno não encontrado.");
     if (t.locked) throw new Error(`Este Caderno abre com o subgrau 1.${t.subgrade_position}.`);
     const arquivo = { "t-1": "instrucao-1", "t-2": "caderno-1-1" }[t.id];
-    const body = t.has_body && arquivo ? await (await fetch(`conteudo/${arquivo}.md`)).text() : null;
+    // O texto integral não vai para o site publicado: sem o arquivo local, o exemplo mostra um aviso.
+    const res = t.has_body && arquivo ? await fetch(`conteudo/${arquivo}.md`).catch(() => null) : null;
+    const aviso = "## Texto de exemplo\n\nO texto integral dos Cadernos fica só no banco (e em `conteudo/`, fora do git).";
+    const body = res?.ok ? await res.text() : t.has_body ? aviso : null;
     return { ...t, grade_level: 1, body, body_updated_at: instante(0) };
   },
   registrar_presenca: ({ p_vela }) => {
@@ -301,6 +311,8 @@ export function mockClient() {
     const url = new URL(a.getAttribute("href"), location.href);
     if (url.origin === location.origin && /\.html$/.test(url.pathname) && !url.searchParams.has("mock")) {
       url.searchParams.set("mock", "1");
+      const grau = new URLSearchParams(location.search).get("grau");
+      if (grau !== null) url.searchParams.set("grau", grau);
       a.href = url.pathname.split("/").pop() + url.search + url.hash;
     }
   }, true);
@@ -310,6 +322,10 @@ export function mockClient() {
   // Páginas de assinatura: quem ainda não assina; o pagamento "cai" aos poucos.
   const pagina = location.pathname.split("/").pop();
   if (pagina === "assinar.html") Object.assign(state.profile, { grade_level: 0, subscribed: false, subscription: null });
+  // ?mock=1&grau=0 mostra a conta de quem ainda não passou pela Porta de Prata.
+  if (new URLSearchParams(location.search).get("grau") === "0") Object.assign(state.profile, { grade_level: 0, subgrade: null });
+  // ?mock=1&assina=0 mostra a conta de quem ainda não assina (convite para o grupo dos assinantes).
+  if (new URLSearchParams(location.search).get("assina") === "0") Object.assign(state.profile, { subscribed: false, subscription: null });
   if (pagina === "pagamento.html") {
     let n = 0;
     const final = state.profile.subscription;
@@ -320,10 +336,20 @@ export function mockClient() {
     };
   }
 
-  const session = { user: { id: ME, email: state.profile.email, user_metadata: { trocar_senha: new URLSearchParams(location.search).has("senha") } }, access_token: "mock" };
+  const q = new URLSearchParams(location.search);
+  // entrar.html?mock=1&fila=1: o teto de e-mails foi atingido e o cadastro vai para a fila (a posição cai a cada consulta).
+  if (q.has("fila")) {
+    let pos = 37;
+    const lugar = () => ({ posicao: pos, total: 52, minutos: Math.ceil(pos / 2) * 5, enviado: pos === 0, assinou: false, email: "voce@exemplo.com" });
+    RPC.fila_cadastro_status = () => ({ aguardando: 51, livre: false });
+    RPC.entrar_na_fila = () => ({ ...lugar(), token: "00000000-0000-4000-8000-000000000000" });
+    RPC.posicao_na_fila = () => { pos = Math.max(0, pos - 1 - (pos % 3 === 0 ? 1 : 0)); return lugar(); };
+  }
+  // entrar.html?mock=1&criar=1: a pessoa abriu o link da fila e precisa escolher a senha.
+  const session = { user: { id: ME, email: state.profile.email, user_metadata: { trocar_senha: q.has("senha"), criar_senha: q.has("criar") } }, access_token: "mock" };
   return {
     auth: {
-      getSession: async () => ({ data: { session: pagina === "entrar.html" ? null : session } }),
+      getSession: async () => ({ data: { session: (pagina === "entrar.html" && !q.has("criar")) || (pagina === "assinar.html" && q.has("fila")) ? null : session } }),
       getUser: async () => ({ data: { user: session.user } }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
       signOut: async () => { location.href = "index.html"; return { error: null }; },

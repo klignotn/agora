@@ -83,9 +83,17 @@ $modelos = [ordered]@{
   "confirmacao" = @{
     assunto = "Confirme seu e-mail · Ágora"
     painel  = "Confirm signup"
-    html    = Layout "Falta um passo: confirme seu e-mail e a porta se abre." "A porta" "Falta um passo para entrar" (
-      (P $saudacao) + "`n" + (P "Recebemos seu cadastro na Ágora. Confirme que este endereço é seu e a porta se abre: as leituras, o diário e a escada dos graus esperam por você.") + "`n" + (Botao "Confirmar meu e-mail")
-    ) "Se você não se cadastrou na Ágora, ignore esta mensagem. Nada acontece sem a confirmação."
+    # Quem sai da fila de cadastro (user_metadata.criar_senha) recebe este mesmo modelo: "sua vaga chegou".
+    html    = Layout '{{ if .Data.criar_senha }}Sua vaga na Ágora chegou: abra o link e escolha sua senha.{{ else }}Falta um passo: confirme seu e-mail e a porta se abre.{{ end }}' "A porta" '{{ if .Data.criar_senha }}Sua vaga chegou{{ else }}Falta um passo para entrar{{ end }}' (
+      (P $saudacao) + "`n" +
+      '{{ if .Data.criar_senha }}' + "`n" +
+      (P "Chegou a sua vez na fila da Ágora. Abra o link abaixo para entrar e escolher a senha da sua conta: as leituras, o diário e a escada dos graus esperam por você.") + "`n" +
+      (Botao "Entrar e criar minha senha") + "`n" +
+      '{{ else }}' + "`n" +
+      (P "Recebemos seu cadastro na Ágora. Confirme que este endereço é seu e a porta se abre: as leituras, o diário e a escada dos graus esperam por você.") + "`n" +
+      (Botao "Confirmar meu e-mail") + "`n" +
+      '{{ end }}'
+    ) '{{ if .Data.criar_senha }}O link vale por pouco tempo. Se ele expirar, entre em novaagora.org/entrar.html e use “Esqueci minha senha” com este e-mail.{{ else }}Se você não se cadastrou na Ágora, ignore esta mensagem. Nada acontece sem a confirmação.{{ end }}'
   }
   "convite" = @{
     assunto = "Um convite para a Ágora"

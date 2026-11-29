@@ -25,6 +25,21 @@ async function onPaymentPaid(sb: SupabaseClient, payment: any) {
   });
 }
 
+/**
+ * Estorno total ou chargeback: pausa o membro se o pagamento estornado é o que cobre o período
+ * atual (o estorno de uma mensalidade antiga, já vencida, não muda nada).
+ */
+// deno-lint-ignore no-explicit-any
+async function onPaymentReversed(sb: SupabaseClient, payment: any) {
+  const member = await memberByCustomer(sb, payment.customer);
+  if (!member || member.status !== "ativo") return;
+  // Pagamento de uma assinatura que já não é a do membro: ignora.
+  if (payment.subscription && member.asaas_subscription_id && payment.subscription !== member.asaas_subscription_id) return;
+  const coveredUntil = payment.dueDate ? addMonths(payment.dueDate, PLANS[member.plan].months) : null;
+  if (coveredUntil && member.paid_until && coveredUntil < member.paid_until) return;
+  await pause(sb, member, "cancelado");
+}
+
 // deno-lint-ignore no-explicit-any
 async function onSubscriptionEnded(sb: SupabaseClient, subscription: any) {
   const member = await memberByCustomer(sb, subscription.customer);
@@ -68,6 +83,10 @@ Deno.serve(async (req) => {
       case "PAYMENT_CONFIRMED":
       case "PAYMENT_RECEIVED":
         await onPaymentPaid(sb, evt.payment);
+        break;
+      case "PAYMENT_REFUNDED":
+      case "PAYMENT_CHARGEBACK_REQUESTED":
+        await onPaymentReversed(sb, evt.payment);
         break;
       case "SUBSCRIPTION_DELETED":
       case "SUBSCRIPTION_INACTIVATED":

@@ -1,10 +1,10 @@
 // Perfil do membro: cartão, requisitos do próximo grau, monografias (uma por grau, do I ao VII),
 // Cadernos da Ágora, diário, convites, dados pessoais, assinatura, histórico e segurança.
 import {
-  authMessage, avatar, el, formatDate, GRADE_COLUMNS, gradeLabel, icon, milhar, openFile, requireSession, sb, setGradeAccent, signedUrl, textLabel, toast, TZ,
+  authMessage, avatar, el, formatDate, gradeLabel, icon, milhar, openFile, ajustarNavegacao, requireSession, sb, setGradeAccent, signedUrl, textLabel, toast, TZ,
 } from "./sb.js";
 import { esqueleto, GRAUS, revelar, romano, selo, vazio } from "./ui.js";
-import { renderConstancia } from "./constancia.js";
+import { renderConstancia, renderVelaApagada } from "./constancia.js";
 import { renderDiario } from "./diario.js";
 import { botaoIA, renderAnalise } from "./ia.js";
 
@@ -27,7 +27,7 @@ async function load() {
   const umAno = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10);
   const [p, g, r, m, j, rl, iv, an, pr, ev] = await Promise.all([
     sb.rpc("my_profile"),
-    sb.from("grades").select(GRADE_COLUMNS).order("level"),
+    sb.rpc("graus_visiveis"), // a doutrina só vem até o grau da pessoa
     sb.rpc("my_requirements"),
     sb.from("member_monographs").select("*").order("created_at", { ascending: false }),
     sb.from("journal_entries").select("*").order("date", { ascending: false }).order("created_at", { ascending: false }).limit(400),
@@ -41,7 +41,7 @@ async function load() {
   if (!p.data) throw new Error("Não encontramos o seu perfil. Saia e entre de novo; se continuar, fale com a gente.");
   me = p.data; grades = g.data; reqs = r.data; monos = m.data; journal = j.data; rel = rl.data; invites = iv.data ?? [];
   analyses = an.data ?? []; presencas = pr.data ?? []; eventos = ev.data ?? [];
-  if (me.reviewer_volunteer) document.getElementById("nav-avaliar").hidden = false;
+  ajustarNavegacao(me);
   setGradeAccent(me.grade_level);
 }
 
@@ -72,25 +72,41 @@ function feedback(box, message, ok = false) {
 
 // ---------- Tela ----------
 
-const SECOES = [
-  ["cartao", "Cartão"], ["monografias", "Monografias"], ["textos", "Cadernos"], ["diario", "Diário"], ["convites", "Convites"],
-  ["dados", "Dados pessoais"], ["assinatura", "Assinatura"], ["historico", "Histórico"], ["seguranca", "Segurança"], ["meus-dados", "Meus dados"],
+// As seções em grupos: primeiro quem você é e o que pratica todo dia; a conta fica no fim.
+const GRUPOS = [
+  ["Você", [["cartao", "Cartão e próximo selo"], ["constancia", "Vela e presença"]]],
+  ["Prática e estudo", [["diario", "Diário"], ["monografias", "Monografias"], ["textos", "Cadernos"]]],
+  ["Comunidade", [["convites", "Convites"]]],
+  ["Conta", [["dados", "Dados pessoais"], ["assinatura", "Assinatura"], ["historico", "Histórico"], ["seguranca", "Segurança"], ["meus-dados", "Meus dados"]]],
 ];
+const SECOES = GRUPOS.flatMap(([, s]) => s);
+
+/** Vela e calendário de presença; no Grau 0, a vela apagada explica quando ela acende. */
+function renderVela() {
+  return el("section", { id: "constancia", class: "bloco", "aria-labelledby": "t-constancia" },
+    el("h2", { id: "t-constancia" }, "Vela e presença"),
+    me.grade_level >= 1 ? renderConstancia({ presencas, meetings: eventos, me }) : renderVelaApagada());
+}
 
 function render() {
-  // Navegação lateral fixa no desktop; seletor no topo no celular.
+  // Navegação lateral fixa no desktop (com os grupos); seletor no topo no celular.
+  let n = 0;
   const nav = el("nav", { class: "perfil-nav", "aria-label": "Seções do perfil" },
-    el("ol", {}, SECOES.map(([id, label], i) => el("li", {},
-      el("a", { href: `#${id}`, "data-secao": id }, el("span", { class: "romano", "aria-hidden": "true" }, romano(i + 1)), label)))));
+    GRUPOS.map(([grupo, secoes]) => el("div", { class: "perfil-nav-grupo" },
+      el("p", { class: "perfil-nav-titulo" }, grupo),
+      el("ol", { start: String(n + 1) }, secoes.map(([id, label]) => {
+        n += 1;
+        return el("li", {}, el("a", { href: `#${id}`, "data-secao": id }, el("span", { class: "romano", "aria-hidden": "true" }, romano(n)), label));
+      })))));
   const seletor = el("div", { class: "perfil-seletor" },
     el("label", { for: "ir-secao" }, "Ir para"),
     el("select", { id: "ir-secao", onchange: (e) => { document.getElementById(e.target.value)?.scrollIntoView(); history.replaceState(null, "", `#${e.target.value}`); } },
-      SECOES.map(([id, label]) => el("option", { value: id }, label))));
+      GRUPOS.map(([grupo, secoes]) => el("optgroup", { label: grupo }, secoes.map(([id, label]) => el("option", { value: id }, label))))));
   const conteudo = el("div", { class: "perfil-conteudo" },
-    el("section", { id: "cartao", class: "bloco", "aria-label": "Cartão de membro" },
-      me.grade_level >= 1 && renderConstancia({ presencas, meetings: eventos, me }), renderCard(), renderRequirements()),
-    renderMonographs(), renderAgoraTexts(),
+    el("section", { id: "cartao", class: "bloco", "aria-label": "Cartão de membro" }, renderCard(), renderRequirements()),
+    renderVela(),
     renderDiario({ me, grade: grade(me.grade_level), journal, analyses, refresh: async (hash) => { if (hash) history.replaceState(null, "", hash); await refresh(); document.querySelector("#diario")?.scrollIntoView(); } }),
+    renderMonographs(), renderAgoraTexts(),
     renderInvites(),
     renderPersonal(), renderSubscription(), renderHistory(), renderSecurity(), renderMyData());
   app.replaceChildren(el("div", { class: "perfil-layout" }, el("aside", { class: "perfil-lado" }, nav), seletor, conteudo));
@@ -883,7 +899,7 @@ function renderSecurity() {
     const a = f.get("nova"), b = f.get("confirma");
     if (String(a).length < 8) return feedback(msg, "A senha precisa ter pelo menos 8 caracteres.");
     if (a !== b) return feedback(msg, "As duas senhas não são iguais.");
-    const { error } = await sb.auth.updateUser({ password: String(a), data: { trocar_senha: false, primeiro_acesso: false } });
+    const { error } = await sb.auth.updateUser({ password: String(a), data: { trocar_senha: false, primeiro_acesso: false, criar_senha: false } });
     if (error) return feedback(msg, authMessage(error));
     form.reset();
     aviso?.remove();

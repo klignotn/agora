@@ -15,7 +15,7 @@ saida="supabase/.dist/$nome.ts"
   echo 'import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";'
   # Outros pacotes externos que a função usa (ex.: npm:@anthropic-ai/sdk).
   grep -hE '^import .* from "(npm|jsr|https):' "$fonte" | grep -v 'supabase-js' || true
-  for parte in supabase/functions/_shared/util.ts supabase/functions/_shared/asaas.ts supabase/functions/_shared/members.ts "$fonte"; do
+  for parte in supabase/functions/_shared/util.ts supabase/functions/_shared/validacao.ts supabase/functions/_shared/asaas.ts supabase/functions/_shared/members.ts "$fonte"; do
     echo
     echo "// ===== ${parte#supabase/functions/} ====="
     grep -v '^import ' "$parte"

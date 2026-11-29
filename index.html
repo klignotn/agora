@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://okjqibsdatyozuqwqpxg.supabase.co https://i.ytimg.com; media-src 'self' blob: https://okjqibsdatyozuqwqpxg.supabase.co; connect-src 'self' https://okjqibsdatyozuqwqpxg.supabase.co wss://okjqibsdatyozuqwqpxg.supabase.co https://cdn.jsdelivr.net; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ágora · Escola livre de filosofia, religiões e esoterismo</title>
 <meta name="description" content="Escola livre de filosofia, religiões e esoterismo: estudo com fontes, discussão em grupo e acesso aberto ao conhecimento.">
@@ -199,6 +200,14 @@
         <p>Na abertura do Primeiro Selo, cada pessoa montou o seu altar em casa, com o que tinha e com a tradição que já trazia: búzios e alguidares, cristais, uma imagem de Anúbis, caldeirão, conchas, um anel de pentagrama, dados de RPG. No centro de todos, o mesmo sigilo, desenhado à mão, pirografado na madeira, riscado na ardósia. Muitos caminhos, uma mesma noite.</p>
       </div>
 
+      <figure class="video-selo" id="primeiro-selo-video">
+        <button type="button" class="video-capa" data-video="uWoyawOVRWA" aria-label="Assistir ao vídeo: como aconteceu o primeiro ritual (abre o player do YouTube aqui)">
+          <img src="https://i.ytimg.com/vi/uWoyawOVRWA/hqdefault.jpg" width="480" height="360" loading="lazy" decoding="async" alt="">
+          <span class="video-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span>
+        </button>
+        <figcaption>Como aconteceu o primeiro ritual: o relato em vídeo. <a href="https://youtu.be/uWoyawOVRWA" target="_blank" rel="noopener">Abrir no YouTube</a></figcaption>
+      </figure>
+
       <ul class="altares" tabindex="0" aria-label="Altares dos membros na noite do Primeiro Selo">
         <li><img src="img/altares/altar-13.webp" width="506" height="900" loading="lazy" decoding="async" alt="Sigilo desenhado sobre uma pedra de ardósia, com búzios, contas, um prato de grãos, uma sineta, uma taça de água e uma vela."></li>
         <li><img src="img/altares/altar-06.webp" width="506" height="900" loading="lazy" decoding="async" alt="Vela branca num ramequim, cercada de pedras e cristais, com o sigilo desenhado em grafite prateado."></li>
@@ -258,7 +267,7 @@
       <div class="acesso">
         <div class="prosa">
           <p class="preco">R$ 29,90 <small>por mês, ou R$ 299 por ano</small></p>
-          <p class="secundario">A mensalidade dá acesso ao percurso completo, às aulas e aos textos de apoio. Há bolsas integrais e parciais para quem não pode pagar: basta pedir. O cancelamento é livre.</p>
+          <p class="secundario">A mensalidade dá acesso ao percurso completo, às aulas, aos textos de apoio e ao <strong>grupo exclusivo dos assinantes no WhatsApp</strong>: o grupo principal está lotado, e o dos assinantes ainda tem vagas. Há bolsas integrais e parciais para quem não pode pagar: basta pedir. O cancelamento é livre.</p>
         </div>
         <div class="acoes">
           <a class="btn" href="assinar.html">Assinar</a>
@@ -316,26 +325,6 @@
   </div>
 </footer>
 
-<script type="module">
-  import { describeMeeting, fetchMeetings, dateParts } from "./js/agenda.js";
-  import { revelar } from "./js/ui.js";
-  revelar();
-  document.getElementById("ano").textContent = new Date().getFullYear();
-  // As datas vêm da tabela pública de encontros; se falhar, fica a lista escrita acima.
-  try {
-    const meetings = await fetchMeetings(4);
-    if (meetings.length) {
-      const lista = document.getElementById("lista-encontros");
-      lista.replaceChildren(...meetings.map((m) => {
-        const d = dateParts(m.date);
-        const li = document.createElement("li");
-        li.innerHTML = `<p class="data">${d.dia}<small>${d.mes}</small></p><div><p class="nome"></p><p class="desc"></p></div>`;
-        li.querySelector(".nome").textContent = m.name;
-        li.querySelector(".desc").textContent = `${d.semana[0].toUpperCase()}${d.semana.slice(1)}. ${describeMeeting(m.name)}`;
-        return li;
-      }));
-    }
-  } catch {}
-</script>
+<script type="module" src="js/inicio.js"></script>
 </body>
 </html>
