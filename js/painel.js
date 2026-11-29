@@ -103,6 +103,7 @@ const TABS = [
   ["membros", "Membros", ["membros", "acolhimento"], renderMembers],
   ["provas", "Provas", ["escada"], renderReviews],
   ["conteudo", "Conteúdo", ["escada", "ritos"], renderContent],
+  ["oficio", "Ofício", ["escada", "ritos"], (area) => import("./painel-oficio.js").then((m) => m.renderOficioAdmin(area))],
   ["assiduidade", "Assiduidade", ["membros", "acolhimento"], renderAssiduidade],
   ["turmas", "Turmas", ["acolhimento", "ritos"], renderCohorts],
   ["assinaturas", "Assinaturas", ["membros"], renderSubscriptions],

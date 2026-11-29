@@ -7,6 +7,7 @@ import {
   abrirComoFunciona, baixarIcs, descreveHorario, DIAS, horaCurta, linkGoogleAgenda, nomeSala, PERGUNTA_PADRAO, proximaConversa, quandoCurto, salaAberta, salaValida,
 } from "./dupla.js";
 import { esqueleto, filete, GRAUS, GRAVURAS, imagemGravura, revelar, selo, sigilo, vazio } from "./ui.js";
+import { renderOficio } from "./oficio.js";
 
 const app = document.getElementById("app");
 const session = await requireSession();
@@ -14,7 +15,8 @@ document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOu
 
 const DISCORD = "https://discord.com/invite/agoraobscur";
 
-let grupo = null;  // link do grupo dos assinantes (só vem para quem assina)
+let grupo = null;
+let oficio = null; // ofício de hoje (Grau I em diante): today_office()  // link do grupo dos assinantes (só vem para quem assina)
 let me, grades, meetings, allMeetings = [], current, rel, reqs, reviews, notas = new Map(), presenca = null, meditacaoHoje = null;
 
 // ---------- Utilidades ----------
@@ -88,6 +90,10 @@ function render() {
   if (welcome) blocos.push(welcome);
   const news = renderProgressNews(grade, sub);
   if (news) blocos.push(news);
+
+  // Ofício de hoje: no topo, acima do destaque.
+  const of = renderOficio(oficio, { onUpdate: (novo) => { oficio = novo; render(); document.getElementById("oficio")?.scrollIntoView({ block: "nearest" }); } });
+  if (of) blocos.push(of);
 
   blocos.push(renderTop(grade, subs, sub));
   const acao = renderNextAction(grade, sub);
@@ -347,8 +353,12 @@ function encontroDeHoje() {
 }
 
 function nextAction(grade, sub) {
-  // Perto do horário fixo: acender a vela (Grau I em diante).
-  if (me.grade_level >= 1 && !presenca?.no_horario && minutosDoHorario() <= 60) {
+  // Perto do horário fixo: o ofício do dia (a chama da vela fica alta quando ele é feito no horário).
+  if (oficio && !oficio.completed_at && minutosDoHorario() <= 60) {
+    return { rotulo: "Seu horário", texto: `É a hora do seu ofício (${oficio.horario_fixo}).`,
+      det: "Feito no horário fixo, a chama da vela fica alta.", link: { href: "#oficio", label: "Ir ao ofício" } };
+  }
+  if (me.grade_level >= 1 && !oficio && !presenca?.no_horario && minutosDoHorario() <= 60) {
     return { rotulo: "Seu horário", texto: `É a hora da sua vela (${(me.horario_fixo ?? "21:00").slice(0, 5)}).`,
       det: "A constância é a primeira lição do Grau I: volte ao mesmo horário todos os dias.",
       botao: { label: "Acender a vela", onclick: acenderVela }, link: { href: "perfil.html#cartao", label: "Ver a vela" } };
@@ -383,7 +393,7 @@ async function marcarEncontro() {
 const MINUTOS_SUBGRAU = [5, 5, 10, 15, 20];
 
 function renderPractice(grade) {
-  if (me.grade_level < 1) return null;
+  if (me.grade_level < 1 || oficio?.stage) return null; // com o ofício, a prática do dia está no cartão do topo
   const min = MINUTOS_SUBGRAU[current.subgrade ?? 1] ?? 10;
   return el("section", { class: "bloco pratica-dia", id: "pratica-dia", "aria-labelledby": "t-pratica-dia" },
     el("h2", { id: "t-pratica-dia", class: "titulo-secao" }, el("span", { class: "romano", "aria-hidden": "true" }, "☾"), "Prática do dia"),
@@ -1127,11 +1137,13 @@ try {
   reqs = q.data ?? null;
   reviews = v.data ?? [];
   // Anotações nas leituras, presença do dia (automática) e meditação de hoje.
-  const [n, pr, md] = await Promise.all([
+  const [n, pr, md, of] = await Promise.all([
     sb.from("reading_notes").select("reading_id, body, updated_at"),
     me.grade_level >= 1 ? sb.rpc("registrar_presenca", { p_vela: false }) : Promise.resolve({ data: null }),
     me.grade_level >= 1 ? sb.from("journal_entries").select("id, duration_min, date").eq("kind", "meditacao").eq("date", todayBR()).limit(1) : Promise.resolve({ data: [] }),
+    me.grade_level >= 1 ? sb.rpc("today_office") : Promise.resolve({ data: null }),
   ]);
+  oficio = of.data ?? null;
   notas = new Map((n.data ?? []).map((x) => [x.reading_id, x]));
   presenca = pr.data ?? null;
   meditacaoHoje = md.data?.[0] ?? null;

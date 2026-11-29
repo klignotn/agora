@@ -1,0 +1,202 @@
+/* Ofício diário: cartão do portal, tela de leitura, céu do grau, insígnias, Florilégio e sessão guiada. */
+
+/* ---------- Cartão "Ofício de hoje" ---------- */
+.oficio {
+  margin-bottom: var(--e-5); padding: var(--e-3); border: 1px solid var(--filete-forte); border-radius: var(--raio);
+  background: linear-gradient(160deg, rgba(201, 164, 90, .08), rgba(20, 22, 38, .6) 55%);
+}
+.oficio-cabeca { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--e-2); margin-bottom: var(--e-2); }
+.oficio-data { font-family: var(--serif); font-size: var(--t-28); line-height: 1.15; margin-top: .25rem; }
+.oficio-planeta { color: var(--marfim-2); display: flex; align-items: center; gap: .4em; }
+.oficio-simbolo { font-family: var(--serif); font-size: var(--t-20); color: var(--ouro); line-height: 1; }
+.oficio-medidor { display: grid; justify-items: center; gap: .15rem; flex-shrink: 0; }
+.oficio-anel { width: 52px; height: 52px; color: var(--marfim); }
+.oficio-medidor .secundario { font-size: var(--t-14); }
+
+.oficio-tarefas { list-style: none; display: grid; gap: 0; }
+.oficio-tarefa { display: grid; grid-template-columns: auto 1fr auto; gap: var(--e-2); align-items: center; padding: var(--e-2) 0; border-top: 1px solid var(--filete); }
+.oficio-tarefa-diario { align-items: start; }
+.oficio-check {
+  width: 24px; height: 24px; border: 1.5px solid var(--filete-forte); border-radius: 50%;
+  display: inline-grid; place-items: center; color: var(--noite);
+}
+.oficio-tarefa.feita .oficio-check { background: var(--ouro); border-color: var(--ouro); }
+.oficio-tarefa.feita .oficio-tarefa-titulo { color: var(--marfim-2); }
+.oficio-tarefa-titulo { font-weight: 500; }
+.oficio-tarefa-texto { min-width: 0; }
+.oficio-tarefa-texto p { margin: 0; }
+.oficio-tarefa-texto .secundario { margin-top: .15rem; line-height: 1.4; }
+.oficio-tarefa-texto .secundario { font-size: var(--t-14); }
+.oficio-linha { display: flex; gap: var(--e-1); margin-top: var(--e-1); }
+.oficio-linha input { flex: 1; min-width: 0; }
+.oficio-completo { display: flex; align-items: center; gap: var(--e-2); padding-top: var(--e-1); flex-wrap: wrap; }
+.oficio-completo-texto { font-family: var(--serif); font-size: var(--t-20); line-height: 1.3; flex: 1 1 14rem; }
+.oficio-completo .link { flex-basis: 100%; }
+.estrela-ouro { fill: var(--ouro); }
+.estrela-prata { fill: #C9CED8; }
+@media (prefers-reduced-motion: no-preference) {
+  .oficio-completo.anima .estrela { animation: estrela-sobe 1.6s cubic-bezier(.2, .7, .2, 1) both; filter: drop-shadow(0 0 10px rgba(216, 181, 108, .7)); }
+  .oficio-completo.anima .oficio-completo-texto { animation: aparece .8s .9s both; }
+}
+@keyframes estrela-sobe { 0% { transform: translateY(24px) scale(.2) rotate(-45deg); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes aparece { from { opacity: 0; } to { opacity: 1; } }
+
+@media (max-width: 40rem) {
+  .oficio { padding: var(--e-2); }
+  .oficio-data { font-size: var(--t-20); }
+  .oficio-tarefa { gap: var(--e-1) var(--e-2); }
+}
+
+/* ---------- Tela de leitura ---------- */
+body.lendo { overflow: hidden; }
+.leitura-dia {
+  position: fixed; inset: 0; z-index: 60; overflow-y: auto; background: var(--noite);
+  padding: var(--e-2) var(--e-2) var(--e-6);
+}
+.leitura-dia-barra { max-width: 60ch; margin: 0 auto var(--e-4); display: flex; justify-content: space-between; align-items: center; gap: var(--e-2); }
+.leitura-dia-texto { max-width: 60ch; margin: 0 auto; font-family: var(--serif); font-size: 1.3rem; line-height: 1.6; }
+.leitura-dia-texto h2 { font-size: var(--t-40); margin-bottom: var(--e-3); outline: none; }
+.leitura-dia-texto p + p { margin-top: 1em; }
+.leitura-dia-contexto { font-family: var(--sans); font-size: var(--t-16); color: var(--marfim-2); margin-bottom: var(--e-3); }
+.leitura-dia-fonte { font-family: var(--sans); font-size: var(--t-14); color: var(--marfim-3); margin-top: var(--e-4) !important; padding-top: var(--e-2); border-top: 1px solid var(--filete); }
+.leitura-dia-acoes { display: flex; flex-wrap: wrap; gap: var(--e-2); margin-top: var(--e-4); font-family: var(--sans); font-size: var(--t-16); }
+@media (max-width: 40rem) { .leitura-dia-texto { font-size: 1.15rem; } .leitura-dia-texto h2 { font-size: var(--t-28); } }
+
+/* ---------- Céu do grau ---------- */
+.ceu { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); justify-items: center; }
+.ceu-svg { width: min(100%, 22rem); height: auto; overflow: visible; }
+.ceu-orbita { fill: none; stroke: var(--filete); stroke-dasharray: 1 4; }
+.ceu-mansao { cursor: pointer; outline: none; }
+.ceu-mansao path, .ceu-mansao circle:not(.ceu-halo):not([fill]) { transition: transform .2s; }
+.ceu-ouro path { fill: var(--ouro); }
+.ceu-ouro .ceu-halo { fill: rgba(216, 181, 108, .18); }
+.ceu-prata path { fill: #C9CED8; }
+.ceu-prata .ceu-halo { fill: rgba(201, 206, 216, .16); }
+.ceu-apagado circle:last-child { fill: var(--marfim-3); }
+.ceu-futuro circle:last-child { fill: var(--filete-forte); }
+.ceu-hoje circle:first-child { stroke: var(--ouro); stroke-width: 1; fill: transparent; }
+.ceu-hoje.ceu-ouro circle:first-child { fill: rgba(216, 181, 108, .18); }
+.ceu-sel path, .ceu-sel circle:last-child { transform: scale(1.5); }
+.ceu-mansao:focus-visible circle:first-child { stroke: var(--marfim); stroke-width: 1.2; }
+.ceu-detalhe { min-height: 3em; text-align: center; color: var(--marfim-2); }
+.ceu-detalhe strong { color: var(--marfim); font-family: var(--serif); font-size: var(--t-20); font-weight: 500; }
+.ceu-legenda { display: flex; flex-wrap: wrap; gap: var(--e-2); justify-content: center; font-size: var(--t-14); color: var(--marfim-2); }
+.ceu-legenda span { display: inline-flex; align-items: center; gap: .35em; }
+.ceu-e-vela { display: grid; gap: var(--e-4); }
+@media (min-width: 56rem) {
+  .ceu-e-vela { grid-template-columns: 1.3fr 1fr; align-items: center; }
+  .ceu-e-vela > #constancia, .ceu-e-vela .constancia { display: contents; }
+  .ceu-e-vela .calendario-presenca { grid-column: 1 / -1; }
+}
+
+/* ---------- Insígnias e selos de etapa ---------- */
+.insignias, .selos-etapa { display: flex; flex-wrap: wrap; gap: var(--e-2); list-style: none; }
+.insignia { display: flex; align-items: center; gap: var(--e-1); padding: .45rem .8rem .45rem .5rem; border: 1px solid var(--filete-forte); border-radius: 999px; font-size: var(--t-14); }
+.insignia .estrela { flex-shrink: 0; }
+.insignia-dourada { border-color: var(--ouro); background: rgba(201, 164, 90, .1); }
+.insignia.bloqueada { opacity: .45; border-style: dashed; }
+.selo-etapa { display: grid; justify-items: center; gap: .3rem; width: 5.5rem; text-align: center; font-size: .78rem; line-height: 1.25; color: var(--marfim-2); }
+.selo-etapa-disco {
+  width: 3rem; height: 3rem; border-radius: 50%; display: grid; place-items: center; font-family: var(--serif); font-size: var(--t-20);
+  border: 1.5px dashed var(--filete-forte); color: var(--marfim-3);
+}
+.selo-etapa.feito .selo-etapa-disco { border: 1.5px solid var(--ouro); color: var(--noite); background: radial-gradient(circle at 35% 30%, var(--ouro-forte), #9C7A3A); }
+.selo-etapa.atual .selo-etapa-disco { border-style: solid; border-color: var(--ouro); color: var(--ouro); }
+.selo-etapa.feito { color: var(--marfim); }
+
+/* ---------- Florilégio ---------- */
+.florilegio-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--e-2); }
+.cartao-flor {
+  position: relative; display: grid; align-content: start; gap: .35rem; min-height: 9.5rem; padding: var(--e-2);
+  border: 1px solid var(--filete-forte); border-radius: var(--raio); background: rgba(237, 231, 217, .04); text-align: left; color: inherit; font: inherit;
+}
+button.cartao-flor { cursor: pointer; }
+button.cartao-flor:hover { border-color: var(--ouro); }
+.cartao-flor-data { font-size: var(--t-14); color: var(--marfim-2); display: flex; justify-content: space-between; gap: var(--e-1); }
+.cartao-flor-titulo { font-family: var(--serif); font-size: var(--t-20); line-height: 1.2; }
+.cartao-flor-fonte { font-size: .78rem; color: var(--marfim-3); }
+.cartao-flor.prata { border-color: rgba(201, 206, 216, .5); }
+.cartao-flor.raro { border-color: var(--ouro); background: rgba(201, 164, 90, .1); }
+.cartao-flor.selado { background: repeating-linear-gradient(135deg, rgba(237, 231, 217, .03) 0 6px, transparent 6px 12px); justify-items: center; text-align: center; align-content: center; }
+.selo-cera {
+  width: 3.25rem; height: 3.25rem; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 30%, #A8433A, #6E211C 70%); color: #E9C9A8; font-family: var(--serif); font-size: var(--t-20);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .35), inset 0 0 0 3px rgba(0, 0, 0, .15);
+}
+.florilegio-topo { display: flex; flex-wrap: wrap; gap: var(--e-2); align-items: center; justify-content: space-between; margin-bottom: var(--e-3); }
+
+/* ---------- Sessão guiada (meditacao.html?oficio=1) ---------- */
+.guiada { max-width: 40rem; margin: 0 auto; display: grid; gap: var(--e-3); }
+.guiada-passos { list-style: none; display: grid; gap: .25rem; counter-reset: passo; }
+.guiada-passos li { display: flex; justify-content: space-between; gap: var(--e-2); padding: .5rem 0; border-bottom: 1px solid var(--filete); }
+.guiada-passos li span:last-child { color: var(--marfim-2); font-variant-numeric: tabular-nums; }
+.guiada-tela { position: fixed; inset: 0; z-index: 70; background: var(--noite-2); display: grid; grid-template-rows: auto 1fr auto; padding: var(--e-3) var(--e-2); transition: background .8s; }
+.guiada-tela.escura { background: #000; }
+.guiada-topo { max-width: 40rem; width: 100%; margin: 0 auto; display: grid; gap: var(--e-1); }
+.guiada-barra { height: 4px; background: var(--filete); border-radius: 2px; overflow: hidden; }
+.guiada-barra span { display: block; height: 100%; background: var(--ouro); width: 0; transition: width 1s linear; }
+.guiada-conta { display: flex; justify-content: space-between; font-size: var(--t-14); color: var(--marfim-3); }
+.guiada-meio { display: grid; place-items: center; align-content: center; gap: var(--e-3); text-align: center; max-width: 40rem; margin: 0 auto; }
+.guiada-titulo { font-family: var(--serif); font-size: var(--t-40); }
+.guiada-texto { font-family: var(--serif); font-size: 1.3rem; line-height: 1.55; color: var(--marfim); }
+.guiada-relogio { font-family: var(--serif); font-size: var(--t-56); font-variant-numeric: tabular-nums; color: var(--ouro); line-height: 1; }
+.guiada-tela.escura .guiada-texto { color: var(--marfim-3); font-size: var(--t-16); font-family: var(--sans); }
+.guiada-tela.escura .guiada-relogio { color: rgba(201, 164, 90, .5); font-size: var(--t-28); }
+.guiada-tela.escura .guiada-titulo { font-size: var(--t-20); color: var(--marfim-3); }
+.guiada-acoes { display: flex; justify-content: center; gap: var(--e-2); flex-wrap: wrap; }
+.guiada-tela.escura .guiada-acoes .btn { opacity: .5; }
+@media (max-width: 40rem) { .guiada-titulo { font-size: var(--t-28); } .guiada-texto { font-size: 1.1rem; } .guiada-relogio { font-size: var(--t-40); } }
+@media (prefers-reduced-motion: reduce) { .guiada-tela, .guiada-barra span { transition: none; } }
+
+/* ---------- Painel: calendário editorial ---------- */
+.ed-mes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.ed-mes .ed-sem { font-size: .75rem; color: var(--marfim-3); text-align: center; padding-bottom: 4px; }
+.ed-dia {
+  min-height: 4.2rem; padding: .3rem .4rem; border: 1px solid var(--filete); border-radius: var(--raio); background: transparent; color: inherit;
+  text-align: left; font: inherit; font-size: .75rem; cursor: pointer; display: grid; align-content: start; gap: 2px; overflow: hidden;
+}
+.ed-dia:hover, .ed-dia.sel { border-color: var(--ouro); }
+.ed-dia-num { display: flex; justify-content: space-between; font-size: .8rem; color: var(--marfim-2); }
+.ed-dia-tit { line-height: 1.2; color: var(--marfim); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ed-dia.vazio { border-style: dashed; }
+.ed-dia.vazio.proximo { border-color: var(--erro); }
+.ed-dia.rito { background: rgba(201, 164, 90, .08); }
+.ed-dia.fora { opacity: .35; }
+.ed-editor { display: grid; gap: var(--e-3); }
+@media (min-width: 64rem) { .ed-editor { grid-template-columns: 1fr 1fr; align-items: start; } }
+.ed-previa { border: 1px solid var(--filete); border-radius: var(--raio); padding: var(--e-3); font-family: var(--serif); font-size: 1.15rem; line-height: 1.6; max-height: 36rem; overflow: auto; }
+.ed-previa h3 { font-size: var(--t-28); margin-bottom: var(--e-2); }
+.ed-previa p + p { margin-top: .8em; }
+.etapa-passo { display: grid; grid-template-columns: 1fr 6rem auto auto; gap: var(--e-1); align-items: start; margin-bottom: var(--e-1); }
+.etapa-passo textarea { grid-column: 1 / -1; }
+
+/* ---------- Página de impressão do Florilégio ---------- */
+.flor-impressao { max-width: 60ch; margin: 0 auto; }
+.flor-capa { min-height: 80vh; display: grid; place-items: center; align-content: center; gap: var(--e-3); text-align: center; }
+.flor-capa h1 { font-size: var(--t-56); }
+.flor-capa .nome { font-family: var(--serif); font-size: var(--t-28); color: var(--ouro); }
+.flor-pagina { padding: var(--e-5) 0; border-top: 1px solid var(--filete); font-family: var(--serif); font-size: 1.2rem; line-height: 1.6; }
+.flor-pagina h2 { font-size: var(--t-28); margin: var(--e-1) 0 var(--e-2); }
+.flor-pagina p + p { margin-top: .8em; }
+.flor-pagina .meta { font-family: var(--sans); font-size: var(--t-14); color: var(--marfim-2); }
+.flor-pagina .fonte { font-family: var(--sans); font-size: var(--t-14); color: var(--marfim-3); margin-top: var(--e-3); }
+.flor-barra { display: flex; gap: var(--e-2); justify-content: center; padding: var(--e-3) 0; }
+@media print {
+  @page { margin: 22mm 20mm; }
+  body { background: #fff !important; color: #1a1a1a !important; }
+  .flor-barra, .cabecalho, .rodape { display: none !important; }
+  .flor-capa { min-height: 240mm; page-break-after: always; }
+  .flor-capa .nome { color: #7a5c22; }
+  .flor-pagina { border: 0; page-break-after: always; break-after: page; color: #1a1a1a; }
+  .flor-pagina .meta, .flor-pagina .fonte { color: #555; }
+  .flor-pagina:last-child { page-break-after: auto; }
+}
+.oficio-avisos { display: grid; gap: var(--e-1); margin-bottom: var(--e-4); }
+.oficio-avisos .aviso { display: flex; gap: var(--e-1); align-items: flex-start; padding: var(--e-2); border: 1px solid var(--filete-forte); border-left: 3px solid var(--ouro); border-radius: var(--raio); }
+.oficio-avisos .aviso-erro { border-left-color: var(--erro); }
+.oficio-avisos .aviso .icon { flex-shrink: 0; margin-top: .2rem; }
+.lista-simples { list-style: none; display: grid; gap: .25rem; margin: var(--e-2) 0; }
+.ed-topo { align-items: center; margin-bottom: var(--e-2); }
+.ed-topo .ed-titulo { flex: 1; text-align: center; }
+.ceu-ponto { color: var(--marfim-3); font-weight: 700; }
+.insignias-area, .selos-area { margin-top: var(--e-4); display: grid; gap: var(--e-1); }

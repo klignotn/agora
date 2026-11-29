@@ -1,5 +1,6 @@
 // Meditação com o sigilo: roteiro, duração por subgrau (editável), tela escura com o sigilo,
 // sino no início e no fim, e o registro logo depois (vai para o diário, aba Meditação).
+// Com ?oficio=1: a sessão guiada da etapa do ofício diário, um passo de cada vez (js/guiada.js).
 import { authMessage, el, icon, ajustarNavegacao, requireSession, sb, setGradeAccent, todayBR, toast } from "./sb.js";
 import { sigilo, sino, vazio } from "./ui.js";
 
@@ -118,7 +119,9 @@ try {
   } else {
     const g = await sb.rpc("graus_visiveis");
     grade = g.data?.find((x) => x.level === me.grade_level) ?? {};
-    preparo();
+    const oficio = new URLSearchParams(location.search).has("oficio") ? (await sb.rpc("today_office")).data : null;
+    if (oficio?.stage) (await import("./guiada.js")).iniciarGuiada({ app, me, oficio });
+    else preparo();
   }
 } catch (err) {
   app.replaceChildren(el("p", { class: "carregando erro" }, authMessage(err)));

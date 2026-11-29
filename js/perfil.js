@@ -4,7 +4,7 @@ import {
   authMessage, avatar, el, formatDate, gradeLabel, icon, milhar, openFile, ajustarNavegacao, requireSession, sb, setGradeAccent, signedUrl, textLabel, toast, TZ,
 } from "./sb.js";
 import { esqueleto, GRAUS, revelar, romano, selo, vazio } from "./ui.js";
-import { renderConstancia, renderVelaApagada } from "./constancia.js";
+import { renderCeuSection, renderFlorilegioSection } from "./perfil-oficio.js";
 import { renderDiario } from "./diario.js";
 import { botaoIA, renderAnalise } from "./ia.js";
 
@@ -22,10 +22,11 @@ const uid = session.user.id;
 document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOut());
 
 let me, grades, reqs, monos, journal, rel, invites = [], analyses = [], presencas = [], eventos = [];
+let offices = [], sky = null, badges = [], flor = null, stage = null; // ofício diário
 
 async function load() {
   const umAno = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10);
-  const [p, g, r, m, j, rl, iv, an, pr, ev] = await Promise.all([
+  const [p, g, r, m, j, rl, iv, an, pr, ev, of, sk, bd, fl, st] = await Promise.all([
     sb.rpc("my_profile"),
     sb.rpc("graus_visiveis"), // a doutrina só vem até o grau da pessoa
     sb.rpc("my_requirements"),
@@ -36,11 +37,17 @@ async function load() {
     sb.from("journal_analyses").select("id, entry_id, month, kind, body, model, created_at").order("created_at", { ascending: false }).limit(200),
     sb.from("presencas").select("date, at, no_horario").gte("date", umAno).order("date"),
     sb.from("meetings").select("date, name").gte("date", umAno).order("date").limit(60),
+    sb.from("daily_offices").select("date, completed_at, on_time, recovered").gte("date", umAno).order("date"),
+    sb.rpc("my_sky"),
+    sb.rpc("insignias_de", { p_profile: uid }),
+    sb.rpc("my_florilegio"),
+    sb.rpc("current_stage"),
   ]);
   for (const x of [p, g, r, m, j, rl, iv]) if (x.error) throw x.error;
   if (!p.data) throw new Error("Não encontramos o seu perfil. Saia e entre de novo; se continuar, fale com a gente.");
   me = p.data; grades = g.data; reqs = r.data; monos = m.data; journal = j.data; rel = rl.data; invites = iv.data ?? [];
   analyses = an.data ?? []; presencas = pr.data ?? []; eventos = ev.data ?? [];
+  offices = of.data ?? []; sky = sk.data ?? null; badges = bd.data ?? []; flor = fl.data ?? null; stage = st.data ?? null;
   ajustarNavegacao(me);
   setGradeAccent(me.grade_level);
 }
@@ -74,18 +81,16 @@ function feedback(box, message, ok = false) {
 
 // As seções em grupos: primeiro quem você é e o que pratica todo dia; a conta fica no fim.
 const GRUPOS = [
-  ["Você", [["cartao", "Cartão e próximo selo"], ["constancia", "Vela e presença"]]],
-  ["Prática e estudo", [["diario", "Diário"], ["monografias", "Monografias"], ["textos", "Cadernos"]]],
+  ["Você", [["cartao", "Cartão e próximo selo"], ["ceu", "Céu e vela"]]],
+  ["Prática e estudo", [["diario", "Diário"], ["florilegio", "Florilégio"], ["monografias", "Monografias"], ["textos", "Cadernos"]]],
   ["Comunidade", [["convites", "Convites"]]],
   ["Conta", [["dados", "Dados pessoais"], ["assinatura", "Assinatura"], ["historico", "Histórico"], ["seguranca", "Segurança"], ["meus-dados", "Meus dados"]]],
 ];
 const SECOES = GRUPOS.flatMap(([, s]) => s);
 
-/** Vela e calendário de presença; no Grau 0, a vela apagada explica quando ela acende. */
+/** Céu do grau ao lado da vela (que agora vem do ofício diário), insígnias e selos de etapa. */
 function renderVela() {
-  return el("section", { id: "constancia", class: "bloco", "aria-labelledby": "t-constancia" },
-    el("h2", { id: "t-constancia" }, "Vela e presença"),
-    me.grade_level >= 1 ? renderConstancia({ presencas, meetings: eventos, me }) : renderVelaApagada());
+  return renderCeuSection({ me, sky, badges, offices, eventos, stage });
 }
 
 function render() {
@@ -106,6 +111,7 @@ function render() {
     el("section", { id: "cartao", class: "bloco", "aria-label": "Cartão de membro" }, renderCard(), renderRequirements()),
     renderVela(),
     renderDiario({ me, grade: grade(me.grade_level), journal, analyses, refresh: async (hash) => { if (hash) history.replaceState(null, "", hash); await refresh(); document.querySelector("#diario")?.scrollIntoView(); } }),
+    renderFlorilegioSection({ flor, refresh: async () => { await refresh(); document.querySelector("#florilegio")?.scrollIntoView(); } }),
     renderMonographs(), renderAgoraTexts(),
     renderInvites(),
     renderPersonal(), renderSubscription(), renderHistory(), renderSecurity(), renderMyData());
@@ -162,7 +168,8 @@ function renderCard() {
       el("div", {}, el("dt", {}, "No grau desde"), el("dd", {}, formatDate(me.grade_since))),
       el("div", { class: "cartao-sigilo" }, el("dt", {}, "Sigilo"), el("dd", {}, sigiloDesde()
         ? `Sigilo ativo desde ${formatDate(sigiloDesde())}` : me.grade_level >= 1 ? "Sigilo ativo" : "Sigilo desativado")),
-      me.founder && el("div", {}, el("dt", {}, "Título"), el("dd", {}, "Fundador do Primeiro Selo"))));
+      me.founder && el("div", {}, el("dt", {}, "Título"), el("dd", {}, "Fundador do Primeiro Selo")),
+      badges.some((b) => b.code === "tres_luas") && el("div", { class: "cartao-insignia" }, el("dt", {}, "Insígnia"), el("dd", {}, "✶ Três luas"))));
 
   return el("div", { class: "cartao-area" },
     cartao,
@@ -800,11 +807,15 @@ function renderMyData() {
     const botao = e.currentTarget;
     botao.disabled = true;
     try {
-      const [notas, pres, enc, assid] = await Promise.all([
+      const [notas, pres, enc, assid, ofi, flo, ses, ins] = await Promise.all([
         sb.from("reading_notes").select("reading_id, body, updated_at"),
         sb.from("presencas").select("date, at, no_horario").order("date"),
         sb.from("meeting_presence").select("event_date, kind, created_at").order("event_date"),
         sb.rpc("my_assiduidade"),
+        sb.from("daily_offices").select("*").order("date"),
+        sb.from("florilegio").select("*").order("reading_date"),
+        sb.from("practice_sessions").select("*").order("date"),
+        sb.from("badges").select("*").order("earned_at"),
       ]);
       const dados = {
         exportado_em: new Date().toISOString(),
@@ -819,6 +830,10 @@ function renderMyData() {
         presencas_diarias: pres.data ?? [],
         presencas_em_encontros: enc.data ?? [],
         assiduidade: assid.data ?? null,
+        oficios_diarios: ofi.data ?? [],
+        florilegio: flo.data ?? [],
+        sessoes_de_pratica: ses.data ?? [],
+        insignias: ins.data ?? [],
         convites: invites,
       };
       const url = URL.createObjectURL(new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" }));
@@ -843,9 +858,20 @@ function renderMyData() {
     } }),
     "Aceito que registros que eu escolher sejam lidos pela IA (só o texto, o grau e o subgrau; nunca nome ou contato).");
 
+  const lembrete = el("label", { class: "check" },
+    el("input", { type: "checkbox", checked: Boolean(me.lembrete_oficio), onchange: async (e) => {
+      const alvo = e.currentTarget;
+      const { error } = await sb.from("profiles").update({ lembrete_oficio: alvo.checked }).eq("id", uid);
+      if (error) { alvo.checked = !alvo.checked; return toast(authMessage(error), "erro"); }
+      me.lembrete_oficio = alvo.checked;
+      toast(alvo.checked ? "Lembrete ligado: um e-mail no seu horário fixo, só nos dias em que o ofício não estiver feito." : "Lembrete desligado.");
+    } }),
+    `Lembrete do ofício por e-mail no meu horário fixo (${(me.horario_fixo ?? "21:00").slice(0, 5)}), só se o dia ainda não estiver completo.`);
+
   return section("meus-dados", "Meus dados",
-    el("p", { class: "secundario prosa intro-secao" }, "Baixe uma cópia do que a Ágora guarda sobre você: perfil, assinatura, histórico de graus, monografias, diário, leituras da IA, anotações nas leituras, presenças e a sua pontuação de assiduidade com a decomposição, num arquivo JSON."),
+    el("p", { class: "secundario prosa intro-secao" }, "Baixe uma cópia do que a Ágora guarda sobre você: perfil, assinatura, histórico de graus, monografias, diário, leituras da IA, anotações nas leituras, presenças, ofícios diários, Florilégio, sessões de prática, insígnias e a sua pontuação de assiduidade com a decomposição, num arquivo JSON."),
     el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: baixar }, icon("arquivo", "16"), "Baixar meus dados"),
+    me.grade_level >= 1 && el("div", { class: "consentimento" }, el("p", { class: "rotulo" }, "Lembrete do ofício diário"), lembrete),
     el("div", { class: "consentimento" }, el("p", { class: "rotulo" }, "Análise por IA"), consent,
       el("p", { class: "ajuda" }, me.ai_consent_at ? `Consentimento dado em ${formatDate(me.ai_consent_at)}.` : "Sem consentimento, a IA nunca lê nada seu.")),
     el("div", { class: "excluir-conta" },

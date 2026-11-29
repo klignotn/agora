@@ -2,6 +2,8 @@
 // Membro no Grau I, subgrau 2, com dupla, padrinho e monografia em rascunho; duas provas para ler.
 // Nada aqui sai do navegador: as ações só mudam os dados na memória.
 
+import { instalarOficio } from "./mock-oficio.js";
+
 const dia = 86400000;
 const hojeISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 const daqui = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(Date.now() + n * dia));
@@ -161,7 +163,7 @@ const ASSID = {
     { key: "dupla", label: "Conversas da dupla", max: 15, aplica: true, pontos: 10.8, detalhe: "4 de 6 semanas" },
     { key: "monografia", label: "Monografia do grau no prazo", max: 15, aplica: false, pontos: null, detalhe: "prazo ainda não chegou" },
     { key: "avaliacoes", label: "Monografias avaliadas como leitor", max: 10, aplica: true, pontos: 3.3, detalhe: "1 de 3" },
-    { key: "acesso", label: "Presença diária (vela)", max: 5, aplica: true, pontos: 1.8, detalhe: "21,5 pontos em 90 dias" },
+    { key: "acesso", label: "Ofício diário (vela)", max: 5, aplica: true, pontos: 1.4, detalhe: "16,5 pontos em 90 dias" },
     { key: "padrinho", label: "Encontros com afilhados", max: 5, aplica: false, pontos: null, detalhe: "0 de 0" },
   ],
 };
@@ -267,10 +269,14 @@ function query(table) {
     maybeSingle() { single = true; return b; },
     single() { single = true; return b; },
     insert(row) { op = "insert"; payload = row; return b; },
-    upsert(row) {
+    upsert(row, opts = {}) {
       const list = TABLES[table]?.();
-      const i = list?.findIndex((x) => x.reading_id === row.reading_id && (!row.profile_id || !x.profile_id || x.profile_id === row.profile_id)) ?? -1;
-      if (list && i >= 0) list.splice(i, 1);
+      const chaves = opts.onConflict ? opts.onConflict.split(",") : null;
+      for (const r of [].concat(row)) {
+        const i = list?.findIndex((x) => (chaves ? chaves.every((k) => x[k] === r[k])
+          : x.reading_id === r.reading_id && (!r.profile_id || !x.profile_id || x.profile_id === r.profile_id))) ?? -1;
+        if (list && i >= 0) list.splice(i, 1);
+      }
       op = "insert"; payload = row; return b;
     },
     neq(col, v) { filters.push((r) => r[col] !== v); return b; },
@@ -279,6 +285,10 @@ function query(table) {
     then(resolve, reject) {
       try {
         const list = TABLES[table] ? TABLES[table]() : null;
+        if (op === "insert" && list && Array.isArray(payload)) {
+          for (const p of payload) list.unshift({ ...p });
+          return Promise.resolve({ data: payload, error: null }).then(resolve, reject);
+        }
         if (op === "insert" && list) {
           const r = { id: `n-${Date.now()}`, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...payload };
           if (table === "member_monographs" && r.status === "enviada") r.submitted_at = r.updated_at;
@@ -337,6 +347,7 @@ export function mockClient() {
   }
 
   const q = new URLSearchParams(location.search);
+  instalarOficio({ RPC, TABLES, state, hojeISO, q });
   // entrar.html?mock=1&fila=1: o teto de e-mails foi atingido e o cadastro vai para a fila (a posição cai a cada consulta).
   if (q.has("fila")) {
     let pos = 37;
