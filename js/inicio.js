@@ -3,6 +3,26 @@ import { revelar } from "./ui.js";
 revelar();
 document.getElementById("ano").textContent = new Date().getFullYear();
 
+// Altares do Primeiro Selo: setas que andam a faixa (no computador) e somem nas pontas.
+const trilho = document.querySelector(".altares");
+const setas = [...document.querySelectorAll(".altares-seta")];
+if (trilho && setas.length) {
+  const atualizar = () => {
+    const fim = trilho.scrollWidth - trilho.clientWidth - 2;
+    for (const b of setas) b.disabled = b.dataset.dir === "prev" ? trilho.scrollLeft <= 2 : trilho.scrollLeft >= fim;
+  };
+  for (const b of setas) {
+    b.addEventListener("click", () => trilho.scrollBy({
+      left: (b.dataset.dir === "next" ? 1 : -1) * trilho.clientWidth * 0.8,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    }));
+  }
+  trilho.addEventListener("scroll", atualizar, { passive: true });
+  addEventListener("resize", atualizar);
+  addEventListener("load", atualizar);
+  atualizar();
+}
+
 // Vídeo do Primeiro Selo: só a capa até a pessoa clicar (o player do YouTube não carrega antes).
 for (const capa of document.querySelectorAll(".video-capa[data-video]")) {
   capa.addEventListener("click", () => {

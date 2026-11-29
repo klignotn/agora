@@ -183,23 +183,39 @@
   .numeral-secao { font-size: var(--t-28); line-height: 1; margin-bottom: var(--e-2); }
   .topo .filete-ouro { max-width: 18rem; margin: var(--e-4) auto 0; }
   /* A noite do Primeiro Selo: altares e relatos */
-  #primeiro-selo .secao-cabeca { max-width: 46rem; }
-  .altares { list-style: none; columns: 2; column-gap: var(--e-2); margin: var(--e-5) 0 var(--e-6); }
-  @media (min-width: 640px) { .altares { columns: 3; } }
-  @media (min-width: 1000px) { .altares { columns: 4; column-gap: var(--e-3); } }
-  .altares li { break-inside: avoid; margin-bottom: var(--e-2); }
-  @media (min-width: 1000px) { .altares li { margin-bottom: var(--e-3); } }
-  .altares img { width: 100%; height: auto; display: block; border-radius: var(--raio); border: 1px solid var(--filete); filter: saturate(.82) brightness(.95); transition: filter .4s; }
+  /* Mesma grade das outras seções: título à esquerda; os altares ocupam a largura toda */
+  .selo-intro > p { color: var(--marfim-2); margin-bottom: var(--e-4); max-width: var(--medida); }
+  .selo-intro .video-selo { margin: 0; }
+  @media (min-width: 960px) {
+    .selo-grade { row-gap: var(--e-5); }
+    .selo-grade > .altares-carrossel, .selo-grade > .altares-dica { grid-column: 1 / -1; }
+    .selo-grade > .altares-carrossel { margin: var(--e-2) 0 0; }
+    .selo-grade > .altares-dica { margin: calc(-1 * var(--e-4)) 0 var(--e-3); }
+    .selo-grade > .relatos-cabeca { margin-bottom: 0; }
+  }
+  .altares-carrossel { position: relative; margin: var(--e-5) 0 var(--e-6); }
+  /* Uma faixa só, todas as fotos na mesma altura, que desliza para o lado (setas no computador) */
+  .altares { list-style: none; display: flex; gap: var(--e-2); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: var(--e-2); scrollbar-width: thin; scrollbar-color: var(--filete-forte) transparent; }
+  .altares li { flex: 0 0 auto; scroll-snap-align: start; }
+  .altares img { height: 420px; width: auto; max-width: none; display: block; border-radius: var(--raio); border: 1px solid var(--filete); filter: saturate(.82) brightness(.95); transition: filter .4s; }
   .altares li:hover img { filter: none; }
   @media (prefers-reduced-motion: reduce) { .altares img { transition: none; } }
-  /* Celular: uma faixa que desliza para o lado, em vez de uma coluna longa */
-  @media (max-width: 639px) {
-    .altares { columns: auto; display: flex; gap: var(--e-1); overflow-x: auto; scroll-snap-type: x mandatory; margin-left: calc(-1 * var(--e-2)); margin-right: calc(-1 * var(--e-2)); padding: 0 var(--e-2) var(--e-1); scrollbar-width: thin; }
-    .altares li { flex: 0 0 auto; margin: 0; scroll-snap-align: start; }
-    .altares img { height: 320px; width: auto; max-width: none; }
-    #primeiro-selo .altares-dica { display: block; }
+  .altares-seta {
+    position: absolute; top: calc(50% - 1.5rem - var(--e-1)); z-index: 2; display: none; place-items: center;
+    width: 3rem; height: 3rem; border-radius: 50%; border: 1px solid var(--filete-forte);
+    background: rgba(13, 14, 24, .88); color: var(--marfim); cursor: pointer; font: 400 1.5rem/1 var(--serif);
   }
-  .altares-dica { display: none; font-size: var(--t-14); color: var(--marfim-3); margin-top: calc(-1 * var(--e-4)); margin-bottom: var(--e-5); }
+  .altares-seta:hover { border-color: var(--ouro); color: var(--ouro); }
+  .altares-seta:disabled { opacity: 0; pointer-events: none; }
+  .altares-seta[data-dir="prev"] { left: calc(-1 * var(--e-2)); }
+  .altares-seta[data-dir="next"] { right: calc(-1 * var(--e-2)); }
+  @media (min-width: 640px) and (hover: hover) { .altares-seta { display: grid; } }
+  /* Celular: a faixa vai de borda a borda e as fotos ficam um pouco menores */
+  @media (max-width: 639px) {
+    .altares { gap: var(--e-1); margin-left: calc(-1 * var(--e-2)); margin-right: calc(-1 * var(--e-2)); padding: 0 var(--e-2) var(--e-1); scroll-padding-left: var(--e-2); }
+    .altares img { height: 320px; }
+  }
+  .altares-dica { font-size: var(--t-14); color: var(--marfim-3); margin-top: calc(-1 * var(--e-5)); margin-bottom: var(--e-5); }
   .relatos-cabeca { max-width: 46rem; margin-bottom: var(--e-4); }
   .relatos-cabeca h3 { font-size: var(--t-28); margin-bottom: var(--e-1); }
   .relatos { display: grid; gap: var(--e-5) var(--e-6); }
@@ -309,13 +325,14 @@
   </section>
 
   <section class="secao revela" id="primeiro-selo" aria-labelledby="t-selo">
-    <div class="wrap">
+    <div class="wrap grade-editorial selo-grade">
       <div class="secao-cabeca">
         <p class="romano numeral-secao" aria-hidden="true">III</p>
         <h2 id="t-selo">A noite do Primeiro Selo</h2>
-        <p>Na abertura do Primeiro Selo, cada pessoa montou o seu altar em casa, com o que tinha e com a tradição que já trazia: búzios e alguidares, cristais, uma imagem de Anúbis, caldeirão, conchas, um anel de pentagrama, dados de RPG. No centro de todos, o mesmo sigilo, desenhado à mão, pirografado na madeira, riscado na ardósia. Muitos caminhos, uma mesma noite.</p>
       </div>
 
+      <div class="selo-intro">
+        <p>Na abertura do Primeiro Selo, cada pessoa montou o seu altar em casa, com o que tinha e com a tradição que já trazia: búzios e alguidares, cristais, uma imagem de Anúbis, caldeirão, conchas, um anel de pentagrama, dados de RPG. No centro de todos, o mesmo sigilo, desenhado à mão, pirografado na madeira, riscado na ardósia. Muitos caminhos, uma mesma noite.</p>
       <figure class="video-selo" id="primeiro-selo-video">
         <button type="button" class="video-capa" data-video="uWoyawOVRWA" aria-label="Assistir ao vídeo: como aconteceu o primeiro ritual (abre o player do YouTube aqui)">
           <img src="https://i.ytimg.com/vi/uWoyawOVRWA/hqdefault.jpg" width="480" height="360" loading="lazy" decoding="async" alt="">
@@ -323,7 +340,11 @@
         </button>
         <figcaption>Como aconteceu o primeiro ritual: o relato em vídeo. <a href="https://youtu.be/uWoyawOVRWA" target="_blank" rel="noopener">Abrir no YouTube</a></figcaption>
       </figure>
+      </div>
 
+      <div class="altares-carrossel">
+      <button type="button" class="altares-seta" data-dir="prev" aria-label="Altares anteriores">‹</button>
+      <button type="button" class="altares-seta" data-dir="next" aria-label="Próximos altares">›</button>
       <ul class="altares" tabindex="0" aria-label="Altares dos membros na noite do Primeiro Selo">
         <li><img src="img/altares/altar-13.webp" width="506" height="900" loading="lazy" decoding="async" alt="Sigilo desenhado sobre uma pedra de ardósia, com búzios, contas, um prato de grãos, uma sineta, uma taça de água e uma vela."></li>
         <li><img src="img/altares/altar-06.webp" width="506" height="900" loading="lazy" decoding="async" alt="Vela branca num ramequim, cercada de pedras e cristais, com o sigilo desenhado em grafite prateado."></li>
@@ -339,8 +360,9 @@
         <li><img src="img/altares/altar-10.webp" width="506" height="900" loading="lazy" decoding="async" alt="Vela, cristal e pirâmide sobre uma cadeira coberta com um pano estampado, com dois sigilos impressos."></li>
         <li><img src="img/altares/altar-03.webp" width="506" height="900" loading="lazy" decoding="async" alt="Vela branca num pires amarelo e o sigilo impresso sobre um tecido estampado em dourado."></li>
       </ul>
+      </div>
 
-      <p class="altares-dica" aria-hidden="true">Deslize para ver os 13 altares →</p>
+      <p class="altares-dica" aria-hidden="true">Deslize para o lado para ver os 13 altares →</p>
 
       <div class="relatos-cabeca">
         <h3>O que contaram no dia seguinte</h3>

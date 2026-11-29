@@ -14,7 +14,7 @@ export const PLANETAS = {
 
 export const INSIGNIAS = {
   semana_planetaria: { nome: "Semana planetária", desc: "Sete dias seguidos, um de cada planeta." },
-  coroa_lua: { nome: "Coroa da Lua", desc: "As 28 mansões acesas numa mesma lunação." },
+  coroa_lua: { nome: "Coroa da Lua", desc: "As 28 mansões acesas numa mesma lunação. Abre um fragmento raro no Florilégio e a gravura do planeta em alta resolução." },
   tres_luas: { nome: "Três luas", desc: "Três Coroas da Lua no mesmo grau." },
 };
 export const nomeInsignia = (code) => INSIGNIAS[code]?.nome ?? (code.startsWith("etapa_") ? `Etapa ${code.slice(6)}` : code);

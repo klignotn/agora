@@ -655,3 +655,34 @@ a.msg-anexo:hover { background: var(--noite-3); }
 /* Na lista do Estudo, a Instrução vem primeiro e com filete dourado */
 .itens .item-instrucao { border-left: 2px solid var(--ouro); padding-left: var(--e-2); }
 .itens .item-instrucao .item-titulo { font-family: var(--serif); font-size: var(--t-20); }
+
+/* =====================================================================
+   Portal em capítulos: cada parte com número, título grande e filete
+   ===================================================================== */
+.capitulo { margin-top: var(--e-6); padding-top: var(--e-4); border-top: 1px solid var(--filete-forte); scroll-margin-top: var(--e-3); }
+.capitulo:first-of-type { margin-top: var(--e-4); }
+.capitulo-cabeca { display: flex; align-items: baseline; gap: var(--e-2); margin-bottom: var(--e-4); }
+.capitulo-num { flex: none; min-width: 2.5rem; font-family: var(--serif); font-size: var(--t-28); color: var(--ouro); line-height: 1; }
+.capitulo-titulo { font-size: var(--t-40); line-height: 1.05; }
+.capitulo-cabeca .secundario { margin-top: .35rem; max-width: 40rem; }
+.capitulo > * + * { margin-top: var(--e-4); }
+.capitulo > .capitulo-cabeca + * { margin-top: 0; }
+.capitulo .bloco { margin-bottom: 0; }
+.subtitulo-cap { font-size: var(--t-28); margin-bottom: var(--e-2); }
+
+/* Estudo do grau: o conteúdo completo, sem abas, com um subtítulo próprio */
+.estudo-completo { padding-top: var(--e-4); border-top: 1px solid var(--filete); }
+.estudo-completo-titulo { font-size: var(--t-28); margin-bottom: var(--e-3); }
+.estudo-completo .estudo { padding-top: 0; border-top: 0; }
+
+/* Pessoas e encontros: cartões lado a lado */
+.pessoas-grade { display: grid; gap: var(--e-3); align-items: start; }
+.pessoas-grade > .bloco { padding: var(--e-3); border: 1px solid var(--filete); border-radius: var(--raio); background: rgba(20, 22, 38, .55); }
+.pessoas-grade > .bloco > h2, .pessoas-grade .bloco-topo h2 { font-size: var(--t-28); }
+@media (min-width: 720px) { .pessoas-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.como-recolhivel .como-funciona { margin-top: var(--e-3); }
+@media (max-width: 599px) {
+  .capitulo-titulo { font-size: var(--t-28); }
+  .capitulo-num { min-width: 2rem; font-size: var(--t-20); }
+}

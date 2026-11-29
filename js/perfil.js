@@ -83,7 +83,7 @@ function feedback(box, message, ok = false) {
 // quem você é e o próximo passo; o que você pratica e escreve; a conta, por último.
 const VISTAS = [
   { id: "voce", titulo: "Você", desc: "O seu cartão, o que falta para o próximo grau e o céu que você acende com a prática.",
-    secoes: [["cartao", "Cartão e próximo grau"], ["ceu", "Céu e vela"], ["convites", "Convites"]] },
+    secoes: [["cartao", "Cartão e próximo grau"], ["ceu", "Céu, vela e insígnias"], ["convites", "Convites"]] },
   { id: "estudo", titulo: "Prática e estudo", desc: "O diário de cada dia, os textos que você guardou e o que você escreve para o grau.",
     secoes: [["diario", "Diário"], ["florilegio", "Florilégio"], ["monografias", "Monografias"], ["textos", "Cadernos"]] },
   { id: "conta", titulo: "Conta", desc: "Assinatura, dados pessoais, senha e o que a Ágora guarda sobre você.",

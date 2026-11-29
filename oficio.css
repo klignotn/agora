@@ -200,3 +200,19 @@ button.cartao-flor:hover { border-color: var(--ouro); }
 .ed-topo .ed-titulo { flex: 1; text-align: center; }
 .ceu-ponto { color: var(--marfim-3); font-weight: 700; }
 .insignias-area, .selos-area { margin-top: var(--e-4); display: grid; gap: var(--e-1); }
+
+/* Insígnias e selos de etapa no perfil: cada uma com o que é e quanto falta */
+.insignias-area h3, .selos-area h3 { font-size: var(--t-28); }
+.insignias-area .prosa, .selos-area .prosa { max-width: 40rem; }
+.insignias-lista { list-style: none; display: grid; gap: var(--e-2); margin: var(--e-1) 0; }
+@media (min-width: 720px) { .insignias-lista { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.insignia-item { display: flex; align-items: flex-start; gap: var(--e-2); padding: var(--e-2); border: 1px solid var(--filete-forte); border-radius: 6px; }
+.insignia-item .estrela { flex-shrink: 0; margin-top: .2rem; }
+.insignia-item.bloqueada { border-style: dashed; }
+.insignia-item.bloqueada .estrela { opacity: .5; }
+.insignia-item.insignia-dourada { border-color: var(--ouro); background: rgba(201, 164, 90, .08); }
+.insignia-nome { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem var(--e-1); color: var(--marfim); font-weight: 500; }
+.insignia-item .secundario, .insignia-item .ajuda { font-size: var(--t-14); margin-top: .25rem; }
+.selo-etapa-estado { font-size: .72rem; color: var(--marfim-3); }
+.selo-etapa.atual .selo-etapa-estado { color: var(--ouro); }
+#insignias, #selos-etapa { scroll-margin-top: 4.5rem; }

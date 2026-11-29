@@ -6,7 +6,7 @@ import { dateParts, describeMeeting, HORA } from "./agenda.js";
 import {
   abrirComoFunciona, baixarIcs, descreveHorario, DIAS, horaCurta, linkGoogleAgenda, nomeSala, PERGUNTA_PADRAO, proximaConversa, quandoCurto, salaAberta, salaValida,
 } from "./dupla.js";
-import { esqueleto, filete, GRAUS, GRAVURAS, imagemGravura, revelar, selo, sigilo, vazio } from "./ui.js";
+import { esqueleto, filete, GRAUS, GRAVURAS, imagemGravura, revelar, romano, selo, sigilo, vazio } from "./ui.js";
 import { renderOficio } from "./oficio.js";
 import { cartaoOniromante } from "./oniromante.js";
 
@@ -92,37 +92,42 @@ function render() {
   const news = renderProgressNews(grade, sub);
   if (news) blocos.push(news);
 
-  // Ofício de hoje: no topo, acima do destaque.
+  // A página em capítulos, em ordem de importância: o que fazer hoje, onde você está,
+  // o estudo do grau, a monografia, as pessoas e, por último, como funciona.
   const of = renderOficio(oficio, { onUpdate: (novo) => { oficio = novo; render(); document.getElementById("oficio")?.scrollIntoView({ block: "nearest" }); } });
   if (of && oficio?.completed_at && !me.subscribed) { const convite = conviteMagia(); if (convite) of.append(convite); }
-  if (of) blocos.push(of);
+  const mono = renderMonograph(grade, subs);
+  const caps = [
+    ["hoje", "Hoje", null, [of, renderNextAction(grade, sub), renderPractice(grade),
+      cartaoOniromante(me, { assinarHref: assinarHref(), dispensavel: true })]],
+    ["grau", "Seu grau", null, [renderTop(grade, subs, sub), renderTrilha(subs)]],
+    ["estudo", "Estudo do grau", null, [renderStudyHead(grade), renderInstrucao(grade), renderMonth(grade, sub),
+      el("div", { class: "estudo-completo" },
+        el("h3", { class: "estudo-completo-titulo" }, "Cadernos e leituras, subgrau a subgrau"),
+        renderStudy())]],
+    ["monografia", "Monografia do grau", "O que você escreve para subir de grau: tema, prazo e como é lida.", [mono]],
+    ["pessoas", "Pessoas e encontros", "Sua dupla, quem te acompanha e quando a Ágora se reúne.",
+      [el("div", { class: "pessoas-grade" }, [renderPair(grade), renderSponsor(), renderNextMeeting(), renderGrupo(), renderToReview()].filter(Boolean))]],
+    ["como", "Como funciona", null, [el("details", { class: "recolhivel como-recolhivel" },
+      el("summary", {}, "Graus, subgraus, selos, monografia, dupla e padrinho", icon("abrir", "16")),
+      renderHowItWorks())]],
+  ].filter(([, , , filhos]) => filhos.some((f) => f && !(f.classList?.contains("pessoas-grade") && !f.childElementCount)));
+  caps.forEach(([id, titulo, sub, filhos], i) => blocos.push(capitulo(id, romano(i + 1), titulo, sub, filhos)));
 
-  blocos.push(renderTop(grade, subs, sub));
-  blocos.push(renderInstrucao(grade));
-  const acao = renderNextAction(grade, sub);
-  if (acao) blocos.push(acao);
-  blocos.push(cartaoOniromante(me, { assinarHref: assinarHref(), dispensavel: true }));
-  blocos.push(renderTrilha(subs));
-
-  // Duas colunas no desktop (estudo | pessoas e agenda). No celular as colunas somem
-  // (display: contents) e a ordem vem do CSS: ação, mês, dupla, monografia, encontro, requisitos, resto.
-  blocos.push(el("div", { class: "painel" },
-    el("div", { class: "painel-estudo" },
-      renderStudyHead(grade),
-      renderMonth(grade, sub),
-      renderPractice(grade),
-      renderMonograph(grade, subs)),
-    el("div", { class: "painel-pessoas" },
-      renderPair(grade),
-      renderSponsor(),
-      renderNextMeeting(),
-      renderGrupo(),
-      renderToReview())));
-
-  blocos.push(renderBottomTabs());
   app.replaceChildren(...blocos.filter(Boolean));
-  for (const s of app.querySelectorAll(".painel .bloco, .abas-portal-bloco")) s.classList.add("revela");
+  for (const s of app.querySelectorAll(".capitulo > :not(.capitulo-cabeca, .pessoas-grade), .pessoas-grade > *")) s.classList.add("revela");
   revelar(app);
+}
+
+/** Um capítulo do portal: número, título grande e, se houver, uma linha dizendo o que ele reúne. */
+function capitulo(id, num, titulo, sub, filhos) {
+  return el("section", { class: "capitulo", id: `cap-${id}`, "aria-labelledby": `t-cap-${id}` },
+    el("header", { class: "capitulo-cabeca" },
+      el("span", { class: "capitulo-num", "aria-hidden": "true" }, num),
+      el("div", {},
+        el("h2", { id: `t-cap-${id}`, class: "capitulo-titulo" }, titulo),
+        sub && el("p", { class: "secundario" }, sub))),
+    ...filhos.filter(Boolean));
 }
 
 /** Depois do ofício completo, um convite discreto para quem não assina (some com "Hoje não" até amanhã). */
@@ -601,7 +606,7 @@ function renderMonth(grade, sub) {
   ].filter(Boolean).slice(0, 4);
 
   return el("section", { class: "bloco", "aria-labelledby": "t-mes" },
-    el("h2", { id: "t-mes", class: "titulo-secao" }, el("span", { class: "romano", "aria-hidden": "true" }, "I"), "Este mês"),
+    el("h3", { id: "t-mes", class: "subtitulo-cap" }, "Este mês"),
     el("ul", { class: "tarefas" }, items.map((i) => el("li", {},
       icon(i.icon, "24"),
       el("div", {},
@@ -671,7 +676,7 @@ function renderMonograph(grade, subs) {
   // Antes de o envio abrir (e sem rascunho), o bloco fica recolhido: o tema e a estrutura estão a um toque.
   const recolher = !aberta && (!item || item.detail === "Ainda não começada");
   return el("section", { class: "bloco monografia-grau", id: "monografia", "aria-labelledby": "t-mono" },
-    el("h2", { id: "t-mono", class: "titulo-secao" }, el("span", { class: "romano", "aria-hidden": "true" }, "II"), "Monografia do grau"),
+    el("h3", { id: "t-mono", class: "sr-only" }, "Monografia do grau"),
     prazo && barraPrazo(prazo, aberta, item),
     recolher
       ? el("details", { class: "recolhivel" },

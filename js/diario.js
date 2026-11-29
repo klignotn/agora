@@ -46,13 +46,28 @@ export function renderDiario(ctx) {
         const i = abas.findIndex(([x]) => x === k);
         abrir(abas[(i + (e.key === "ArrowRight" ? 1 : abas.length - 1)) % abas.length][0], true);
       },
-    }, label, el("span", { class: "aba-n" }, ` ${journal.filter((j) => (k === "grau" ? j.kind === "grau" : k === "sonhos" ? j.kind === "sonho" && j.body : k === "meditacao" ? j.kind === "meditacao" : false)).length || ""}`)));
+    }, label, el("span", { class: "aba-n" }, `${journal.filter((j) => (k === "grau" ? j.kind === "grau" : k === "sonhos" ? j.kind === "sonho" && j.body : k === "meditacao" ? j.kind === "meditacao" : false)).length || ""}`)));
   }
   abrir(inicial);
   return el("section", { class: "bloco", id: "diario", "aria-labelledby": "t-diario" },
     el("h2", { id: "t-diario" }, "Diário"),
     el("p", { class: "ajuda intro-secao" }, "Só você lê o seu diário. Nem a equipe tem acesso, e nada dele entra em nenhuma pontuação."),
     tabs, area);
+}
+
+
+// ---------- Peças comuns: o que é a aba, e as partes dentro dela ----------
+
+/** Abertura de cada aba: para que ela serve, em uma ou duas frases. */
+function cabecaAba(titulo, texto) {
+  return el("header", { class: "diario-cabeca" }, el("h3", {}, titulo), el("p", { class: "secundario" }, texto));
+}
+
+/** Separador de uma parte da aba, com número e título (e um subtítulo curto, se houver). */
+function parte(num, titulo, sub) {
+  return el("div", { class: "diario-parte" },
+    el("span", { class: "diario-parte-num", "aria-hidden": "true" }, num),
+    el("div", {}, el("h4", {}, titulo), sub && el("p", { class: "ajuda" }, sub)));
 }
 
 // ---------- Grau ----------
@@ -71,8 +86,11 @@ function abaGrau({ me, grade, journal, refresh }) {
   el("div", { class: "acoes-form" }, el("button", { class: "btn btn-pequeno", type: "submit" }, "Guardar anotação")));
   const itens = journal.filter((j) => j.kind === "grau");
   return el("div", {},
-    grade?.journal_question && el("p", { class: "nota" }, `Pergunta do grau: ${grade.journal_question}`),
+    cabecaAba("Anotações do grau", "O que as leituras, a roda do mês e a pergunta do grau despertam em você. Uma frase por dia basta. Estas anotações são a matéria-prima da monografia."),
+    parte("1", "Escrever hoje", grade?.journal_question ? null : "A anotação fica com a data de hoje."),
+    grade?.journal_question && el("p", { class: "nota" }, el("span", { class: "rotulo" }, "Pergunta do grau"), el("br"), grade.journal_question),
     form,
+    parte("2", `Suas anotações${itens.length ? ` (${itens.length})` : ""}`, "Da mais recente para a mais antiga."),
     itens.length
       ? el("div", { class: "diario-lista" }, itens.map((j) => el("article", { class: "diario-item" },
         el("time", { datetime: j.date }, `${dataBR(j.date)}${j.grade_level != null ? ` · Grau ${["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"][j.grade_level]}` : ""}`),
@@ -99,7 +117,6 @@ function abaSonhos(ctx) {
   const sonhos = journal.filter((j) => j.kind === "sonho" && j.body);
 
   const incubar = el("div", { class: "incubar folha" },
-    el("p", { class: "rotulo" }, "À noite"),
     aberta
       ? [el("p", { class: "incubar-texto" }, `Intenção desta noite: “${aberta.intention}”`),
         el("p", { class: "secundario" }, "Ao acordar, escreva o sonho logo abaixo: ele fica ligado a esta intenção.")]
@@ -134,7 +151,6 @@ function abaSonhos(ctx) {
     toast("Sonho guardado.");
     await refresh("#diario-sonhos");
   } },
-  el("h3", {}, "Ao acordar"),
   el("div", { class: "linha-campos" },
     el("div", {}, el("label", { for: "s-data" }, "Data"), data),
     el("div", {}, el("label", { for: "s-hora" }, "Hora"), hora)),
@@ -146,12 +162,17 @@ function abaSonhos(ctx) {
   el("button", { type: "submit", class: "btn" }, "Guardar o sonho"));
 
   return el("div", { class: "diario-sonhos" },
-    incubar, form,
+    cabecaAba("Diário de sonhos", "Registre os sonhos ao acordar, antes que se apaguem. Se quiser, à noite leve uma pergunta para o sono (é a incubação). Cada sonho pode receber uma leitura simbólica."),
+    parte("1", "À noite: incubar (opcional)", "Escreva uma intenção antes de dormir. O sonho da manhã fica ligado a ela."),
+    incubar,
+    parte("2", "Ao acordar: registrar o sonho", "Conte como veio, sem corrigir. O tipo e as etiquetas ajudam a ver padrões depois."),
+    form,
+    parte("3", "Leitura do sonho", "O oniromante da Ágora lê o sonho pela tradição do grau e devolve uma pergunta para o diário."),
     el("div", { class: "ia-aviso" },
       botaoIA({ label: "Analisar o último sonho", me, payload: sonhos[0] ? { kind: "registro", entry_id: sonhos[0].id } : null,
         onResult: async () => refresh("#diario-sonhos") }),
-      el("p", { class: "ajuda" }, "Leitura simbólica pela IA, no fim de cada registro também. Exclusiva para assinantes; até 20 por mês.")),
-    el("h3", { class: "lista-titulo" }, `Sonhos (${sonhos.length})`),
+      el("p", { class: "ajuda" }, "Também dá para pedir a leitura em cada sonho da lista. Exclusiva para assinantes; até 20 por mês.")),
+    parte("4", `Seus sonhos${sonhos.length ? ` (${sonhos.length})` : ""}`, "Da mais recente para o mais antigo."),
     sonhos.length ? el("div", { class: "diario-lista" }, sonhos.map((j) => cartaoRegistro(j, ctx, "#diario-sonhos")))
       : vazio({ nivel: me.grade_level || 1, texto: "Nenhum sonho registrado ainda.", acao: { label: "Escrever o primeiro", onclick: () => texto.focus() } }));
 }
@@ -213,9 +234,10 @@ function abaMeditacao(ctx) {
   const { me, journal } = ctx;
   const ms = journal.filter((j) => j.kind === "meditacao");
   return el("div", {},
+    cabecaAba("Registros de meditação", "Cada prática com o sigilo termina com duas perguntas: o que você viu e o que sentiu. As respostas ficam guardadas aqui, com a duração. Você não escreve nesta aba: os registros nascem na tela da meditação."),
     el("div", { class: "item-acoes acoes-topo" },
-      el("a", { class: "btn btn-pequeno", href: "meditacao.html" }, "Meditar agora"),
-      el("p", { class: "ajuda" }, "Os registros da meditação com o sigilo aparecem aqui.")),
+      el("a", { class: "btn btn-pequeno", href: "meditacao.html" }, "Meditar agora")),
+    parte("", `Suas meditações${ms.length ? ` (${ms.length})` : ""}`, "Da mais recente para a mais antiga."),
     ms.length ? el("div", { class: "diario-lista" }, ms.map((j) => cartaoRegistro(j, ctx, "#diario-meditacao")))
       : vazio({ nivel: me.grade_level || 1, texto: praticaLiberada(me) ? "Nenhuma meditação registrada ainda." : "A meditação com o sigilo começa no Grau I.",
         acao: praticaLiberada(me) ? { href: "meditacao.html", label: "Começar a prática" } : { href: "portal.html", label: "Voltar ao portal" } }));
@@ -250,6 +272,7 @@ function abaVisao(ctx) {
     const sinteseBox = el("div", { class: "analises" }, sinteses.map((a) => renderAnalise(a)));
 
     box.replaceChildren(
+      cabecaAba("Visão geral do mês", "O mês num calendário: em que dias você sonhou e meditou, quanto praticou no grau e os símbolos que mais voltam nas etiquetas. No fim, uma síntese do mês feita pela IA."),
       el("div", { class: "visao-grade" },
         el("div", { class: "calendario-presenca calendario-diario" },
           el("div", { class: "cal-topo" },
