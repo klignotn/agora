@@ -1,0 +1,14 @@
+﻿Conta de teste do portal (não vai para o git)
+E-mail: teste-portal@novaagora.org
+Senha: QY6Q3CtJL9SWumdz6X
+
+E-mail: teste-2@novaagora.org
+Senha: pF93stgHTUkySKkkdr
+
+E-mail: teste-3@novaagora.org
+Senha: AWgRkN92JFZRcYHjBU
+
+E-mail: teste-4@novaagora.org
+Senha: i8H3STEEb5VR3PyDqQ
+
+Código para assumir como fundador no painel (uso único): FUNDADOR-FLBLWPS7DD
