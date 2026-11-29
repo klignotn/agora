@@ -59,7 +59,19 @@ export function todayBR() {
 export const ROMAN = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
 
 /** Colunas públicas da tabela de graus (a senha do grau nunca é lida). */
-export const GRADE_COLUMNS = "level, name, meaning, sphere, symbol, description, is_free, metal, color, vice, word, word_meaning, office, magic_square, dante, agrippa, practice, journal_question, seal_proof, min_moons, requires_monograph, min_checkins";
+export const GRADE_COLUMNS = "level, name, meaning, sphere, symbol, description, is_free, metal, color, vice, word, word_meaning, office, magic_square, dante, agrippa, practice, journal_question, seal_proof, min_moons, requires_monograph, min_checkins, monograph_theme, monograph_min_words, monograph_max_words";
+
+/**
+ * Os textos que a Ágora escreve se chamam Cadernos: "Instrução I" → "Caderno de Instrução I",
+ * "I.1" → "Caderno I.1". "Monografia" fica só para o que o aluno escreve.
+ */
+export function textLabel(t) {
+  const code = t.kind === "instrucao" ? `Caderno de ${t.code || "Instrução"}` : t.code ? `Caderno ${t.code}` : "Caderno";
+  return [code, t.title].filter(Boolean).join(" · ");
+}
+
+/** "1000" → "1.000" */
+export const milhar = (n) => new Intl.NumberFormat("pt-BR").format(n);
 
 const NS = "http://www.w3.org/2000/svg";
 

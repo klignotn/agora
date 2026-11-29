@@ -209,3 +209,71 @@ dialog.largo { width: min(46rem, calc(100% - 2rem)); }
 @media (prefers-reduced-motion: reduce) {
   .concluido, .concluido .icon, .progresso li.recem-feito { animation: none; }
 }
+
+/* Título de bloco com ação à direita ("Como funciona") */
+.bloco-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--e-1) var(--e-3); margin-bottom: var(--e-3); }
+.bloco-topo h2 { margin: 0; }
+.bloco-topo .link { padding: 0; }
+
+/* ---------- Dupla: próxima conversa, horário, sala, agenda ---------- */
+.dupla-intro { margin: calc(-1 * var(--e-2)) 0 var(--e-3); }
+.dupla-proxima {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-2);
+  padding: var(--e-2) 0; margin-bottom: var(--e-2); border-top: 1px solid var(--filete); border-bottom: 1px solid var(--filete);
+}
+.dupla-proxima > .icon { color: var(--marfim-3); }
+.dupla-proxima p { flex: 1 1 12rem; }
+.dupla-proxima strong { font-weight: 500; color: var(--marfim); }
+.dupla-proxima.agora { border-color: var(--ouro); }
+.dupla-proxima.agora > .icon { color: var(--ouro); }
+.dupla-linha { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--e-1) var(--e-3); padding: var(--e-1) 0 var(--e-2); border-bottom: 1px solid var(--filete); max-width: 40rem; }
+.dupla-linha > p { flex: 1 1 14rem; color: var(--marfim-2); }
+.dupla-linha .rotulo { margin-right: var(--e-1); }
+.dupla-linha .link { padding: 0; }
+.dupla-linha .item-acoes { margin-top: 0; }
+.dupla-form { display: grid; grid-template-columns: auto 1fr; gap: var(--e-1) var(--e-2); align-items: center; width: 100%; max-width: 28rem; padding: var(--e-1) 0; }
+.dupla-form-sala { grid-template-columns: 1fr; max-width: 34rem; }
+.dupla-form-sala .item-acoes { margin-top: 0; }
+.dupla-form-acoes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
+.dupla-acoes { margin-top: var(--e-3); }
+
+/* ---------- Padrinho: três encontros ---------- */
+.vinculo-linha { display: flex; align-items: center; gap: var(--e-2); margin-bottom: var(--e-2); }
+.vinculo-linha .ajuda { margin-top: .125rem; }
+.encontros-padrinho { list-style: none; counter-reset: enc; border-top: 1px solid var(--filete); max-width: 40rem; }
+.encontros-padrinho li {
+  counter-increment: enc; display: grid; grid-template-columns: 1.75rem 1fr auto; gap: var(--e-2); align-items: center;
+  padding: var(--e-1) 0; border-bottom: 1px solid var(--filete);
+}
+.encontros-padrinho li::before { content: counter(enc); font-family: var(--serif); font-size: var(--t-20); color: var(--marfim-3); }
+.encontros-padrinho li.feito::before { color: var(--ok); }
+.encontros-padrinho li.feito p:first-child { color: var(--marfim-2); }
+.encontros-padrinho .check { min-height: 2.75rem; display: flex; align-items: center; gap: var(--e-1); font-size: var(--t-14); }
+.afilhados-titulo { margin: var(--e-4) 0 var(--e-2); }
+.afilhado + .afilhado { margin-top: var(--e-4); }
+
+/* ---------- Sua monografia do grau ---------- */
+.mono-fatos { display: grid; gap: var(--e-2); max-width: 44rem; margin-bottom: var(--e-3); }
+.mono-fatos > div { border-top: 1px solid var(--filete); padding-top: var(--e-1); }
+.mono-fatos dd { margin-top: .25rem; }
+.mono-estrutura-titulo { margin-bottom: var(--e-1); }
+.mono-estrutura { padding-left: 1.25rem; display: grid; gap: .375rem; max-width: 44rem; margin-bottom: var(--e-3); color: var(--marfim-2); }
+.mono-estrutura strong { color: var(--marfim); font-weight: 500; }
+.mono-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); margin-bottom: var(--e-2); }
+
+/* Painel "Como funciona" (padrinho e dupla) */
+.como-vinculos .rotulo { margin-bottom: .25rem; }
+.regras { padding-left: 1.25rem; display: grid; gap: .375rem; }
+.regras strong { font-weight: 500; }
+
+/* ---------- Tela da conversa ---------- */
+.sessao-titulo { margin: var(--e-1) 0 var(--e-3); }
+.sessao-membros { margin-bottom: var(--e-3); }
+.sessao-pergunta { margin: var(--e-4) 0; padding: var(--e-3) 0; border-top: 1px solid var(--filete); border-bottom: 1px solid var(--filete); }
+.sessao-pergunta-texto { font-family: var(--serif); font-size: var(--t-28); line-height: 1.25; margin-top: var(--e-1); }
+.sessao-roteiro { padding-left: 1.25rem; display: grid; gap: .375rem; margin-top: var(--e-1); font-size: var(--t-20); font-family: var(--serif); }
+.sessao-cronometro { display: grid; justify-items: center; gap: var(--e-2); margin: var(--e-5) 0; }
+.cronometro { font-size: var(--t-56); line-height: 1; letter-spacing: .02em; font-variant-numeric: tabular-nums lining-nums; }
+.cronometro.fim { color: var(--ouro); }
+.sessao-fim { display: grid; gap: var(--e-1); margin-bottom: var(--e-4); }
+.sessao-nota { margin-bottom: var(--e-3); max-width: var(--medida); }

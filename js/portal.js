@@ -1,8 +1,11 @@
 // Portal do membro: onde estou, o que fazer este mês, próximo encontro e o estudo do grau.
 import {
-  authMessage, avatar, el, formatDate, formatDateTime, GRADE_COLUMNS, gradeLabel, gravura, icon, openFile, requireSession, sb, sealCard, setGradeAccent, toast, todayBR,
+  authMessage, avatar, el, formatDate, formatDateTime, GRADE_COLUMNS, gradeLabel, gravura, icon, milhar, openFile, requireSession, sb, sealCard, setGradeAccent, textLabel, toast, todayBR,
 } from "./sb.js";
 import { dateParts, describeMeeting, HORA } from "./agenda.js";
+import {
+  abrirComoFunciona, baixarIcs, descreveHorario, DIAS, horaCurta, linkGoogleAgenda, nomeSala, PERGUNTA_PADRAO, proximaConversa, quandoCurto, salaAberta, salaValida,
+} from "./dupla.js";
 
 const app = document.getElementById("app");
 await requireSession();
@@ -10,7 +13,7 @@ document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOu
 
 const DISCORD = "https://discord.com/invite/agoraobscur";
 
-let me, grades, meetings, current, rel, reqs, reviews;
+let me, grades, meetings, allMeetings = [], current, rel, reqs, reviews;
 
 // ---------- Utilidades ----------
 
@@ -87,7 +90,9 @@ function render() {
       renderHere(grade, subs, sub),
       renderToReview(),
       renderMonth(grade, sub),
+      renderMonograph(grade, subs),
       renderPair(grade),
+      renderSponsor(),
       renderNextMeeting(),
       renderHowItWorks()),
     el("aside", { class: "inicio-lado", "aria-label": "Gravura do grau e cartão de selos" }, gravura(me.grade_level), sealCard(grades, me.grade_level, 128))));
@@ -172,7 +177,7 @@ function renderMonth(grade, sub) {
   const central = centrals.find((r) => !r.read) ?? centrals[0];
   const anchor = sub ? `#sub-${me.grade_level}-${sub.position}` : "#estudo";
 
-  const ler = [text && [text.code, text.title].filter(Boolean).join(" · "),
+  const ler = [text && textLabel(text),
     central && `Leitura central: ${[central.author, central.title, central.excerpt].filter(Boolean).join(", ")}`].filter(Boolean);
   const practice = sub?.practice_step || grade.practice;
   const debate = current.debates.find((d) => !d.locked);
@@ -200,85 +205,204 @@ function renderMonth(grade, sub) {
         }, i.link.label, icon(i.link.ext ? "seta-fora" : "seta", "16")))))));
 }
 
-// ---------- Sua dupla (irmão de selo) e padrinho ----------
+// ---------- Sua monografia do grau ----------
+
+const ESTRUTURA = [
+  ["A pergunta do grau", "e a sua resposta."],
+  ["Diálogo com as leituras", "pelo menos duas leituras do grau, com a referência."],
+  ["A prática", "contada a partir do seu diário."],
+  ["Fonte e interpretação", "o que é da fonte e o que é seu."],
+];
+
+function renderMonograph(grade, subs) {
+  if (!grade.requires_monograph || !grade.monograph_theme) return null;
+  const item = reqs?.items?.find((i) => i.key === "monografia");
+  const visao = subs.find((s) => s.position === 3);
+  const selo = reqs?.next_date;
+  const prazo = selo ? new Date(`${selo}T12:00:00-03:00`).getTime() - 14 * 86400000 : null;
+  const prazoTxt = prazo ? formatDate(new Date(prazo).toISOString()) : null;
+  const cur = current.subgrade ?? 4;
+  const aberta = cur >= 3;
+  const tamanho = `${milhar(grade.monograph_min_words)} a ${milhar(grade.monograph_max_words)} palavras`;
+  const fatos = [
+    ["Tema", grade.monograph_theme],
+    ["Tamanho", tamanho],
+    ["Prazo", [
+      aberta ? "O envio está aberto" : `Abre no subgrau ${me.grade_level}.3${visao ? ` (${visao.name})` : ""}`,
+      prazoTxt ? `e vai até ${prazoTxt}, 14 dias antes do selo de ${formatDate(selo)}, quando os avaliadores são sorteados.` : "e vai até 14 dias antes do selo.",
+    ].join(" ")],
+  ];
+  return el("section", { class: "bloco monografia-grau", id: "monografia", "aria-labelledby": "t-mono" },
+    el("h2", { id: "t-mono" }, "Sua monografia do grau"),
+    el("dl", { class: "mono-fatos" }, fatos.map(([k, v]) => el("div", {}, el("dt", { class: "rotulo" }, k), el("dd", {}, v)))),
+    el("p", { class: "rotulo mono-estrutura-titulo" }, "Estrutura"),
+    el("ol", { class: "mono-estrutura" }, ESTRUTURA.map(([t, x]) => el("li", {}, el("strong", {}, t), `: ${x}`))),
+    el("div", { class: "mono-acoes" },
+      el("a", { class: "btn btn-pequeno", href: "perfil.html?monografia=abrir#monografias" },
+        item?.detail === "Ainda não começada" ? "Começar o rascunho" : "Abrir o rascunho"),
+      item && el("span", { class: `tag${item.done ? " tag-ok" : ""}` }, item.detail)),
+    el("p", { class: "ajuda" }, "Dois leitores sorteados respondem quatro perguntas: respondeu à pergunta do grau? Usou as leituras, com referência? Contou a prática com honestidade? Separou fonte de opinião? Quatro “sim” passam; qualquer “não” volta como “ainda não”, com um comentário dizendo o que falta."));
+}
+
+// ---------- Sua dupla (irmão de selo) ----------
 
 function renderPair(grade) {
   const section = el("section", { class: "bloco dupla", id: "dupla", "aria-labelledby": "t-dupla" },
-    el("h2", { id: "t-dupla" }, "Sua dupla"));
+    el("div", { class: "bloco-topo" },
+      el("h2", { id: "t-dupla" }, "Sua dupla"),
+      el("button", { type: "button", class: "link link-ouro", onclick: abrirComoFunciona }, "Como funciona")));
   const d = rel?.dupla;
+  const redraw = () => section.replaceWith(renderPair(grade));
 
   if (!d) {
     section.append(el("p", { class: "vazio-proximo" },
       me.grade_level === 0
         ? "A dupla de estudo começa no Grau I: na entrada, a Ágora sorteia um irmão ou irmã de selo entre quem entrou com você."
         : "Sua dupla é sorteada entre quem entrou no grau com você. Assim que o sorteio sair, ela aparece aqui."));
-  } else {
-    section.append(
-      el("ul", { class: "dupla-membros" }, (d.membros ?? []).map((m) => el("li", {},
-        avatar(m, "m"),
-        el("div", {},
-          el("p", { class: "dupla-nome" }, m.nickname ? `${m.nickname} · ${m.name}` : m.name),
-          el("p", { class: "dupla-estado" }, m.checked_this_week ? [icon("check", "16"), "marcou a conversa desta semana"] : "ainda não marcou a conversa desta semana"))))),
-      renderPairDay(d),
-      el("div", { class: "dupla-acoes" },
-        d.checked_this_week
-          ? el("p", { class: "tag tag-ok" }, icon("check", "16"), "Conversa desta semana registrada")
-          : el("button", {
-            type: "button", class: "btn", onclick: async (e) => {
-              e.currentTarget.disabled = true;
-              const { error } = await sb.rpc("seal_checkin", { p_group: d.group_id });
-              if (error) { e.currentTarget.disabled = false; return toast(authMessage(error), "erro"); }
-              d.checked_this_week = true; d.my_checkins += 1;
-              toast("Conversa desta semana registrada.");
-              section.replaceWith(renderPair(grade));
-            },
-          }, "Conversamos esta semana"),
-        d.open_swap
-          ? el("p", { class: "ajuda" }, "Pedido de troca enviado à equipe.")
-          : el("button", { type: "button", class: "link", onclick: () => openSwap(d, () => section.replaceWith(renderPair(grade))) }, "Pedir troca")),
-      grade.min_checkins > 0 ? el("p", { class: "ajuda" },
-        `Neste grau, as conversas semanais contam como prática: ${Math.min(d.my_checkins, grade.min_checkins)} de ${grade.min_checkins}.`) : "");
+    return section;
   }
 
-  // Padrinho ou madrinha
-  const p = rel?.padrinho;
-  section.append(el("div", { class: "padrinho" },
-    p ? [avatar(p, "s"), el("p", {}, "Padrinho ou madrinha: ", el("strong", {}, p.nickname || p.name))]
-      : el("p", { class: "ajuda" }, "Você ainda não tem padrinho ou madrinha. A equipe indica alguém, ou ",
-        el("a", { href: "perfil.html#convites" }, "use um código de convite"), ".")));
+  section.append(
+    el("p", { class: "ajuda dupla-intro" }, "Vinte minutos por semana, entre iguais, sobre a leitura e a prática do mês."),
+    el("ul", { class: "dupla-membros" }, (d.membros ?? []).map((m) => el("li", {},
+      avatar(m, "m"),
+      el("p", { class: "dupla-nome" }, m.nickname ? `${m.nickname} · ${m.name}` : m.name)))),
+    renderNextTalk(d),
+    renderSchedule(d, redraw),
+    renderRoom(d, redraw),
+    renderCalendar(d));
+
+  const min = grade.min_checkins;
+  section.append(el("div", { class: "dupla-acoes" },
+    d.checked_this_week
+      ? el("p", { class: "tag tag-ok" }, icon("check", "16"), `Conversa desta semana registrada${d.checked_by_name ? ` por ${d.checked_by_name}` : ""}`)
+      : el("a", { class: "btn btn-linha btn-pequeno", href: `sessao.html?dupla=${d.group_id}` }, "Abrir a conversa"),
+    d.open_swap
+      ? el("p", { class: "ajuda" }, "Pedido de troca enviado à equipe.")
+      : el("button", { type: "button", class: "link", onclick: () => openSwap(d, redraw) }, "Pedir troca")),
+  el("p", { class: "ajuda" }, min > 0
+    ? `${Math.min(d.my_checkins, min)} de ${min} conversas para o próximo selo.`
+    : `${d.my_checkins} ${d.my_checkins === 1 ? "conversa registrada" : "conversas registradas"} neste grau.`));
   return section;
 }
 
-function renderPairDay(d) {
-  const box = el("div", { class: "dupla-dia" });
-  const view = () => box.replaceChildren(
+/** "Próxima conversa: quarta, 20h · Entrar na sala" (em destaque de 10 min antes a 30 min depois). */
+function renderNextTalk(d) {
+  const prox = proximaConversa(d);
+  if (!prox) return el("p", { class: "dupla-proxima secundario" }, "Combinem o dia e a hora da conversa semanal.");
+  const aberta = salaAberta(prox);
+  return el("div", { class: `dupla-proxima${aberta ? " agora" : ""}` },
     icon("calendario", "16"),
-    el("span", {}, d.meeting_day ? `Conversa semanal: ${d.meeting_day}` : "Combinem um dia para a conversa semanal."),
-    el("button", { type: "button", class: "link link-ouro", onclick: edit }, d.meeting_day ? "mudar" : "combinar dia"));
+    el("p", {}, "Próxima conversa: ", el("strong", {}, `${quandoCurto(prox)}, ${horaCurta(d.time_local)}`)),
+    d.call_url
+      ? el("a", { class: `btn btn-pequeno${aberta ? "" : " btn-linha"}`, href: d.call_url, target: "_blank", rel: "noopener" },
+        aberta ? "Entrar na sala agora" : "Entrar na sala", icon("seta-fora", "16"))
+      : el("span", { class: "ajuda" }, "falta combinar a sala"));
+}
+
+function renderSchedule(d, redraw) {
+  const box = el("div", { class: "dupla-linha" });
+  const recente = d.schedule_at && Date.now() - new Date(d.schedule_at).getTime() < 14 * 86400000;
+  const view = () => box.replaceChildren(
+    el("p", {}, el("span", { class: "rotulo" }, "Horário"), " ",
+      descreveHorario(d) ? `toda ${descreveHorario(d)}` : "não combinado",
+      !d.schedule_by_me && recente && d.schedule_by_name
+        ? el("span", { class: "ajuda" }, ` · alterado por ${d.schedule_by_name} em ${formatDate(d.schedule_at)}`) : null),
+    el("button", { type: "button", class: "link link-ouro", onclick: edit }, descreveHorario(d) ? "Mudar horário" : "Combinar horário"));
   const edit = () => {
-    const input = el("input", { type: "text", maxlength: "60", value: d.meeting_day ?? "", placeholder: "ex.: quarta, 20h", "aria-label": "Dia da conversa semanal" });
-    const form = el("form", { class: "dupla-dia-form", onsubmit: async (e) => {
+    const dia = el("select", { id: "dupla-dia", "aria-label": "Dia da semana" },
+      DIAS.map((n, i) => el("option", { value: i, selected: (d.weekday ?? 3) === i }, n)));
+    const hora = el("input", { id: "dupla-hora", type: "time", step: "900", value: d.time_local ?? "20:00", "aria-label": "Hora (Brasília)", required: true });
+    box.replaceChildren(el("form", { class: "dupla-form", onsubmit: async (e) => {
       e.preventDefault();
-      const { error } = await sb.rpc("set_seal_day", { p_group: d.group_id, p_day: input.value });
+      if (!hora.value) return toast("Escolha a hora.", "erro");
+      const { error } = await sb.rpc("set_seal_schedule", { p_group: d.group_id, p_weekday: Number(dia.value), p_time: hora.value });
       if (error) return toast(authMessage(error), "erro");
-      d.meeting_day = input.value.trim() || null;
-      toast("Dia da conversa salvo.");
-      view();
-    } }, input, el("button", { type: "submit", class: "btn btn-pequeno" }, "Salvar"),
-    el("button", { type: "button", class: "link", onclick: view }, "cancelar"));
-    box.replaceChildren(form);
+      Object.assign(d, { weekday: Number(dia.value), time_local: hora.value.slice(0, 5), schedule_by_me: true, schedule_at: new Date().toISOString() });
+      toast("Horário salvo. A dupla vê a mudança no portal.");
+      redraw();
+    } },
+    el("label", { for: "dupla-dia" }, "Dia"), dia,
+    el("label", { for: "dupla-hora" }, "Hora (Brasília)"), hora,
+    el("div", { class: "dupla-form-acoes" },
+      el("button", { type: "submit", class: "btn btn-pequeno" }, "Salvar"),
+      el("button", { type: "button", class: "link", onclick: view }, "Cancelar"))));
+    dia.focus();
+  };
+  view();
+  return box;
+}
+
+function renderRoom(d, redraw) {
+  const box = el("div", { class: "dupla-linha" });
+  const view = () => box.replaceChildren(
+    el("p", {}, el("span", { class: "rotulo" }, "Sala"), " ",
+      d.call_url ? `${nomeSala(d.call_url)}, o mesmo link toda semana` : "ainda sem link"),
+    el("button", { type: "button", class: "link link-ouro", onclick: edit }, d.call_url ? "Trocar sala" : "Combinar sala"));
+  const edit = () => {
+    const input = el("input", { id: "dupla-sala", type: "url", inputmode: "url", placeholder: "https://meet.google.com/abc-defg-hij", value: d.call_url ?? "" });
+    const msg = el("p", { class: "erro", role: "alert", hidden: true });
+    const auto = window.AGORA_CONFIG?.dailyRooms
+      ? el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async (e) => {
+        e.currentTarget.disabled = true;
+        try {
+          const { data: { session } } = await sb.auth.getSession();
+          const res = await fetch(`${window.AGORA_CONFIG.functionsUrl}/criar-sala`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+            body: JSON.stringify({ group_id: d.group_id }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || "Não foi possível criar a sala.");
+          d.call_url = data.url;
+          toast("Sala criada.");
+          redraw();
+        } catch (err) { msg.textContent = err.message; msg.hidden = false; e.currentTarget.disabled = false; }
+      } }, "Criar sala automaticamente")
+      : null;
+    box.replaceChildren(el("form", { class: "dupla-form dupla-form-sala", onsubmit: async (e) => {
+      e.preventDefault();
+      const url = input.value.trim();
+      if (url && !salaValida(url)) {
+        msg.textContent = "Use um link do Google Meet, Zoom, Whereby ou Daily, começando com https://.";
+        msg.hidden = false;
+        return;
+      }
+      const { error } = await sb.rpc("set_seal_room", { p_group: d.group_id, p_url: url });
+      if (error) { msg.textContent = authMessage(error); msg.hidden = false; return; }
+      d.call_url = url || null;
+      toast(url ? "Sala salva. O link vale para todas as semanas." : "Link da sala apagado.");
+      redraw();
+    } },
+    el("p", { class: "ajuda" }, "Um de vocês cria a sala uma vez e cola o link aqui. Ele vale para todas as semanas."),
+    el("div", { class: "item-acoes" },
+      el("a", { class: "btn btn-linha btn-pequeno", href: "https://meet.google.com/new", target: "_blank", rel: "noopener" }, "Criar sala no Google Meet", icon("seta-fora", "16")),
+      auto),
+    el("label", { for: "dupla-sala" }, "Cole aqui o link da sala"), input, msg,
+    el("div", { class: "dupla-form-acoes" },
+      el("button", { type: "submit", class: "btn btn-pequeno" }, "Salvar"),
+      el("button", { type: "button", class: "link", onclick: view }, "Cancelar"))));
     input.focus();
   };
   view();
   return box;
 }
 
+function renderCalendar(d) {
+  if (!descreveHorario(d)) return null;
+  const pergunta = current.grade.journal_question || PERGUNTA_PADRAO;
+  return el("div", { class: "dupla-linha" },
+    el("p", {}, el("span", { class: "rotulo" }, "Agenda")),
+    el("div", { class: "item-acoes" },
+      el("a", { class: "btn btn-linha btn-pequeno", href: linkGoogleAgenda(d, pergunta), target: "_blank", rel: "noopener" }, "Google Agenda", icon("seta-fora", "16")),
+      el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: () => baixarIcs(d, pergunta) }, "Baixar .ics (outras agendas)")));
+}
+
 function openSwap(d, done) {
-  const reason = el("textarea", { id: "troca-motivo", maxlength: "2000", placeholder: "Opcional. Só a equipe lê." });
   const dlg = el("dialog", {},
     el("form", { method: "dialog", class: "dialogo", onsubmit: async (e) => {
       e.preventDefault();
-      const { error } = await sb.rpc("request_seal_swap", { p_group: d.group_id, p_reason: reason.value });
+      const { error } = await sb.rpc("request_seal_swap", { p_group: d.group_id, p_reason: "" });
       if (error) return toast(authMessage(error), "erro");
       d.open_swap = true;
       dlg.close();
@@ -286,14 +410,85 @@ function openSwap(d, done) {
       done();
     } },
     el("h2", {}, "Pedir troca de dupla"),
-    el("p", { class: "secundario" }, "A equipe recebe o pedido e sorteia ou indica outra dupla. A outra pessoa não vê o motivo."),
-    el("div", {}, el("label", { for: "troca-motivo" }, "Motivo"), reason),
+    el("p", { class: "secundario" }, "A equipe sorteia ou indica outra dupla. Não precisa explicar o motivo, e a outra pessoa não é avaliada por isso."),
     el("div", { class: "dialogo-acoes" },
       el("button", { type: "button", class: "btn btn-linha", onclick: () => dlg.close() }, "Cancelar"),
-      el("button", { type: "submit", class: "btn" }, "Enviar pedido"))));
+      el("button", { type: "submit", class: "btn" }, "Pedir troca"))));
   dlg.addEventListener("close", () => dlg.remove());
   document.body.append(dlg);
   dlg.showModal();
+}
+
+// ---------- Padrinho (e afilhados) no Grau I ----------
+
+/** Datas sugeridas dos três encontros, a partir do início do vínculo e do calendário. */
+function sponsorPlan(since) {
+  const desde = since.slice(0, 10);
+  const porta = allMeetings.find((m) => m.date >= desde && /porta de prata/i.test(m.name))?.date;
+  const selo = allMeetings.find((m) => m.date > (porta ?? desde) && /selo|oitava/i.test(m.name))?.date;
+  const mais = (iso, dias) => iso && new Date(new Date(`${iso}T12:00:00-03:00`).getTime() + dias * 86400000).toISOString().slice(0, 10);
+  return [
+    { step: 1, label: "Antes da primeira Porta de Prata", date: mais(porta, -3) },
+    { step: 2, label: "Depois da primeira roda", date: mais(porta, 10) },
+    { step: 3, label: "Antes do 2º selo", date: mais(selo, -7) },
+  ];
+}
+
+function sponsorChecklist(link, redraw) {
+  return el("ol", { class: "encontros-padrinho" }, sponsorPlan(link.since).map((s) => {
+    const done = (link.steps ?? []).includes(s.step);
+    const id = `pad-${link.rel_id}-${s.step}`;
+    return el("li", { class: done ? "feito" : "" },
+      el("div", {},
+        el("p", {}, s.label),
+        el("p", { class: "ajuda" }, s.date ? `sugerido: ${longDate(s.date)}` : "data a combinar")),
+      el("label", { class: "check", for: id },
+        el("input", { id, type: "checkbox", checked: done, onchange: async (e) => {
+          const box = e.currentTarget;
+          box.disabled = true;
+          const { error } = await sb.rpc("set_sponsor_step", { p_rel: link.rel_id, p_step: s.step, p_done: box.checked });
+          box.disabled = false;
+          if (error) { box.checked = !box.checked; return toast(authMessage(error), "erro"); }
+          link.steps = box.checked ? [...(link.steps ?? []), s.step] : (link.steps ?? []).filter((x) => x !== s.step);
+          redraw();
+        } }), "Feito"));
+  }));
+}
+
+function renderSponsor() {
+  const p = rel?.padrinho;
+  const afilhados = (rel?.afilhados ?? []).filter((a) => a.grade_level <= 1);
+  const showOwn = me.grade_level <= 1;
+  if (!showOwn && !afilhados.length) return null;
+
+  const section = el("section", { class: "bloco padrinho-bloco", id: "padrinho", "aria-labelledby": "t-padrinho" });
+  const redraw = () => section.replaceWith(renderSponsor());
+  section.append(el("div", { class: "bloco-topo" },
+    el("h2", { id: "t-padrinho" }, showOwn ? "Seu padrinho" : "Seus afilhados"),
+    el("button", { type: "button", class: "link link-ouro", onclick: abrirComoFunciona }, "Como funciona")));
+
+  if (showOwn) {
+    if (p) {
+      section.append(
+        el("div", { class: "vinculo-linha" }, avatar(p, "m"),
+          el("div", {}, el("p", { class: "dupla-nome" }, p.nickname || p.name),
+            el("p", { class: "ajuda" }, "Acompanha seus primeiros passos no Grau I. Não manda em você nem avalia seu trabalho."))),
+        sponsorChecklist(p, redraw));
+    } else {
+      section.append(el("p", { class: "vazio-proximo" }, "Você ainda não tem padrinho ou madrinha. Se alguém te convidou, ",
+        el("a", { href: "perfil.html#convites" }, "use o código de convite"), "; se não, a equipe indica alguém."));
+    }
+  }
+  if (afilhados.length) {
+    if (showOwn) section.append(el("h3", { class: "rotulo afilhados-titulo" }, "Seus afilhados"));
+    for (const a of afilhados) {
+      section.append(el("div", { class: "afilhado" },
+        el("div", { class: "vinculo-linha" }, avatar(a, "s"),
+          el("p", { class: "dupla-nome" }, a.nickname || a.name, el("span", { class: "ajuda" }, ` · ${gradeLabel(a.grade_level)}`))),
+        sponsorChecklist(a, redraw)));
+    }
+  }
+  return section;
 }
 
 function renderNextMeeting() {
@@ -318,8 +513,10 @@ function renderHowItWorks() {
   const qa = [
     ["O que é um grau?", "Uma etapa do percurso, com cerca de três meses de leituras, uma prática e uma roda por mês. São sete graus, da Lua a Saturno, e a Oitava."],
     ["O que é um subgrau?", "Cada grau tem quatro subgraus, um por lua cheia. A cada lua cheia abre o subgrau seguinte, com um novo texto e uma nova leitura central."],
-    ["O que é um selo?", "O encontro que marca a passagem de um grau para o seguinte, nos solstícios e equinócios. Nele, quem cumpriu os requisitos recebe a senha do novo grau."],
-    ["Como se sobe de grau?", "Você entrega a prova do grau, uma monografia curta. Dois membros sorteados leem e respondem “passa” ou “ainda não”, com perguntas. Com “passa”, você sobe no selo seguinte; com “ainda não”, tenta de novo no próximo, sem punição."],
+    ["O que é um selo?", "O encontro que marca a passagem de um grau para o seguinte, nos solstícios e equinócios. Quem cumpriu os requisitos sobe automaticamente na data do selo."],
+    ["O que são os Cadernos?", "Os textos que a Ágora escreve para você ler: o Caderno de Instrução e três Cadernos por grau, um a cada subgrau. “Monografia” é só o que você escreve."],
+    ["Como se sobe de grau?", "Do Grau I ao VII você escreve uma monografia por grau, sobre o tema do grau. Ela abre no subgrau 3 e vai até 14 dias antes do selo. Dois membros sorteados respondem quatro perguntas com sim ou não; quatro “sim” passam. Com “ainda não”, você revê e tenta de novo no selo seguinte, sem punição. O diário é privado e não é avaliado."],
+    ["Padrinho e dupla", "O padrinho é quem te convidou e acompanha seus primeiros passos no Grau I. A dupla é alguém do seu grau, sorteado a cada novo grau, para uma conversa de 20 minutos por semana. Ninguém avalia ninguém, e a troca de dupla é livre."],
     ["O que são as três camadas de leitura?", "A leitura central é para todos e é a base da roda. A complementar amplia o tema; o aprofundamento traz um texto mais difícil ou acadêmico. Essas duas são opcionais."],
   ];
   return el("section", { class: "bloco", "aria-label": "Como funciona" },
@@ -418,7 +615,7 @@ function renderGrade(data, isCurrent) {
 
 function renderGroupBody(g) {
   const parts = [];
-  if (g.texts.length) parts.push(el("div", {}, el("h3", { class: "rotulo" }, "Textos da Ágora"), el("ul", { class: "itens" }, g.texts.map(renderText))));
+  if (g.texts.length) parts.push(el("div", {}, el("h3", { class: "rotulo" }, "Cadernos"), el("ul", { class: "itens" }, g.texts.map(renderText))));
   if (g.lessons.length) parts.push(el("div", {}, el("h3", { class: "rotulo" }, "Aulas"), el("ul", { class: "itens" }, g.lessons.map(renderLesson))));
   if (g.readings.length) {
     const layers = [["central", "Leitura central"], ["complementar", "Complementar, opcional"], ["aprofundamento", "Aprofundamento, opcional"]];
@@ -435,7 +632,7 @@ function renderGroupBody(g) {
 
 function renderText(t) {
   return el("li", { class: `item${t.locked ? " bloqueado" : ""}` },
-    el("p", { class: "item-titulo" }, [t.code, t.title].filter(Boolean).join(" · ")),
+    el("p", { class: "item-titulo" }, textLabel(t)),
     t.summary && el("p", { class: "item-det" }, t.summary),
     !t.locked && (t.pdf_path || t.audio_path) && el("div", { class: "item-acoes" },
       t.pdf_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => { openFile(e, "textos", t.pdf_path); logOpen(t.id, "pdf"); } }, icon("arquivo", "16"), "Ler PDF"),
@@ -520,9 +717,20 @@ try {
   rel = r.data ?? null;
   reqs = q.data ?? null;
   reviews = v.data ?? [];
+  // Datas sugeridas dos encontros de padrinho: calendário desde o início do vínculo mais antigo.
+  const desde = [rel?.padrinho?.since, ...(rel?.afilhados ?? []).map((a) => a.since)].filter(Boolean).sort()[0];
+  if (desde) {
+    const { data } = await sb.from("meetings").select("date, name").gte("date", desde.slice(0, 10)).order("date").limit(24);
+    allMeetings = data ?? [];
+  }
   if (me.reviewer_volunteer || reviews.length) document.getElementById("nav-avaliar").hidden = false;
   render();
   if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  // "Entrar na sala" ganha destaque sozinho perto do horário.
+  setInterval(() => {
+    const n = document.querySelector(".dupla-proxima");
+    if (n && rel?.dupla) n.replaceWith(renderNextTalk(rel.dupla));
+  }, 60000);
 } catch (err) {
   app.replaceChildren(el("p", { class: "carregando erro" }, authMessage(err)));
 } finally {

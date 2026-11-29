@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversa da dupla · Ágora</title>
+<meta name="theme-color" content="#0D0E18">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="portal.css">
+<script src="config.js"></script>
+</head>
+<body>
+<header class="cabecalho">
+  <div class="wrap">
+    <a class="marca" href="index.html">Ágora</a>
+    <nav class="navegacao" aria-label="Portal">
+      <a href="portal.html">Início</a>
+      <a href="perfil.html">Meu perfil</a>
+      <button class="link" type="button" id="b-sair">Sair</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap area pagina-estreita" id="app" aria-busy="true">
+  <p class="carregando">Carregando…</p>
+</main>
+
+<script type="module" src="js/sessao.js"></script>
+</body>
+</html>

@@ -250,10 +250,10 @@ async function renderReviews(area) {
 const SUB = [["", "Grau todo"], [1, "1"], [2, "2"], [3, "3"], [4, "4"]];
 const CONTENT = {
   texts: {
-    label: "Textos da Ágora", role: "escada", order: ["grade_level", "subgrade_position", "position"],
+    label: "Cadernos", role: "escada", order: ["grade_level", "subgrade_position", "position"],
     cols: [["Grau", (r) => gradeLabel(r.grade_level)], ["Sub", (r) => r.subgrade_position ?? "—"], ["Texto", (r) => [r.code, r.title].filter(Boolean).join(" · ")],
       ["Arquivos", (r) => [r.pdf_path && "PDF", r.audio_path && "áudio"].filter(Boolean).join(", ") || "—"]],
-    fields: [["grade_level", "Grau", "grade"], ["subgrade_position", "Subgrau", "sub"], ["kind", "Tipo", [["instrucao", "Instrução"], ["monografia", "Monografia"]]],
+    fields: [["grade_level", "Grau", "grade"], ["subgrade_position", "Subgrau", "sub"], ["kind", "Tipo", [["instrucao", "Caderno de Instrução"], ["monografia", "Caderno do subgrau"]]],
       ["code", "Código (ex.: I.1)", "text"], ["title", "Título", "text"], ["summary", "Resumo", "textarea"],
       ["pdf_path", "PDF", "file"], ["audio_path", "Áudio", "file"], ["position", "Ordem", "number"]],
   },

@@ -17,7 +17,8 @@ As páginas são estáticas (podem ficar no GitHub Pages). Todas as chaves ficam
 
 - `entrar.html`: entrar, criar conta (e-mail e senha), esqueci a senha.
 - `portal.html` + `js/portal.js`: cartão de selos, grau e subgrau, "Neste mês" (passo, prática, pergunta, prova), encontros, e o estudo de cada grau (palavra do selo, fios fixos de Dante e Agrippa, textos da Ágora, aulas e leituras com "marcar como lida").
-- `perfil.html` + `js/perfil.js`: cartão de membro (foto, nº, grau, padrinho, irmão de selo, núcleo, ofício), requisitos para o próximo grau, monografias (prova do grau: rascunho, envio, devolutiva), textos da Ágora, diário privado, dados pessoais, assinatura, histórico e segurança.
+- `perfil.html` + `js/perfil.js`: cartão de membro (foto, nº, grau, padrinho, irmão de selo, núcleo, ofício), requisitos para o próximo grau, monografias (uma por grau, com estrutura em quatro partes), Cadernos, diário privado, convites, dados pessoais, assinatura, histórico e segurança.
+- `sessao.html` + `js/sessao.js`: a conversa semanal da dupla. `js/dupla.js`: horário, sala, agenda e os textos de padrinho e dupla.
 - Migrações (em `supabase/migrations/`, aplicadas em 28/11/2026 pelo SQL Editor, não pela CLI):
   - `…100000_lms.sql`: graus (com a doutrina dos selos), subgraus, perfis, conteúdo e regras de acesso.
   - `…100100_conteudo.sql`: as 28 monografias da Ágora e as leituras de cada grau.
@@ -43,8 +44,12 @@ Em `lessons.youtube_id` vai só o código do vídeo (os 11 caracteres depois de 
 | Peça | Onde | Observação |
 |---|---|---|
 | Assinatura | `assinar.html` → `checkout` → `pagamento.html` | Exige login. A assinatura fica em `members.profile_id`; o acesso de assinante depende desse vínculo. |
-| Padrinho e dupla | `relationships`, `seal_checkins`, `swap_requests` | Código de convite (Grau III+), sorteio de duplas por turma, "Sua dupla" no portal. |
-| Provas | `member_monographs`, `monograph_reviews`, `avaliar.html` | Dois avaliadores sorteados; empate chama um terceiro. |
+| Convites | `invites`, `perfil.html#convites` | Grau III+ (ou equipe): até 3 convites abertos, válidos por 30 dias. Quem assina com o código vira afilhado quando o pagamento é confirmado (gatilho em `members`); o padrinho recebe e-mail. |
+| Padrinho | `relationships` (kind `padrinho`), `seal_checkins` (kind `padrinho`, step 1–3) | Card "Seu padrinho" no portal enquanto o afilhado está no Grau 0 ou I: três encontros com data sugerida pelo calendário e "Feito". |
+| Dupla | `relationships` (kind `irmao_selo`: `weekday`, `time_local`, `call_url`), `seal_checkins`, `swap_requests`, `sessao.html` | Horário e sala fixos, agenda (Google e .ics), tela da conversa com cronômetro de 20 min. Uma conversa por semana ISO por dupla. Troca sem motivo. |
+| Lembretes da dupla | `pair_reminders()` no pg_cron a cada 10 min | E-mail 1 h antes do horário (um por pessoa por semana) e, depois de 2 semanas sem conversa, um convite gentil para pedir troca. |
+| Monografias | `member_monographs`, `monograph_reviews`, `avaliar.html` | Uma por grau, do I ao VII (tema e tamanho em `grades`). Abre no subgrau 3 e fecha 14 dias antes do selo. Quatro critérios de sim ou não; empate chama um terceiro avaliador. |
+| Cadernos | `texts` | Os textos que a Ágora escreve: "Caderno de Instrução" (`kind = instrucao`) e "Caderno I.1"… (`kind = monografia`, nome interno). |
 | Inadimplência | `daily_check_members()` no pg_cron às 9h | Pausa quem passou 7 dias do período pago (substitui a função daily-check). |
 | Subida de grau | `promote_due()` no pg_cron às 21h30 de Brasília | Promove quem cumpriu `requirements_for()` na data do selo (Grau 0: qualquer Porta de Prata). |
 | E-mails | `email_outbox` → `send_pending_emails()` a cada 10 min; `send_reminders()` às 9h | Só saem com a chave da Resend no Vault (abaixo). |
@@ -59,6 +64,17 @@ Em `lessons.youtube_id` vai só o código do vídeo (os 11 caracteres depois de 
 **Publicar uma Edge Function sem a CLI:** `scripts/empacotar-funcao.sh checkout` gera `supabase/.dist/checkout.ts`; cole no painel do Supabase (Edge Functions → checkout → Code) e clique em Deploy updates.
 
 **Permissões:** este projeto não concede acesso automático às tabelas novas. Toda tabela nova precisa de `grant` para `authenticated` (o `service_role` já recebe por padrão desde a Fase 1).
+
+**Variáveis da dupla:** nada novo é obrigatório. Opcional: `DAILY_API_KEY` (Supabase → Edge Functions → Secrets) para a função `criar-sala`, que cria a sala da dupla no Daily.co; para mostrar o botão, publique `criar-sala` e ponha `dailyRooms: true` em `config.js`. Sem isso, a dupla cria a sala no Google Meet e cola o link.
+
+### Teste manual: convite, padrinho e dupla
+
+1. Com uma conta de Grau III, abra `perfil.html#convites` e clique em **Gerar convite**. Confira o código `AGORA-XXXXXX`, "Copiar link" e "Enviar no WhatsApp" (o link é `assinar.html?convite=CODIGO`).
+2. Em outra conta (Grau 0 ou I, sem padrinho), abra o link: o campo "Código de convite" já vem preenchido. Assine. Um código errado mostra o erro antes de ir ao Asaas.
+3. Quando o pagamento for confirmado, o convite aparece como "usado por Fulano" e o padrinho recebe o e-mail "Fulano entrou com seu convite".
+4. No portal do afilhado, o card **Seu padrinho** mostra os três encontros com datas sugeridas; marque "Feito" num deles e veja o mesmo no portal do padrinho.
+5. Na **Sua dupla**, clique em **Combinar horário** (dia e hora) e **Combinar sala** (cole um link do Meet; um link de outro site é recusado). Teste "Google Agenda" e "Baixar .ics".
+6. Clique em **Abrir a conversa** (`sessao.html?dupla=…`): pergunta do mês, roteiro, cronômetro de 20:00 e **Conversamos**. Marcar de novo na mesma semana não conta duas vezes.
 
 ### Roteiro de teste no sandbox do Asaas
 

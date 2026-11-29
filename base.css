@@ -299,3 +299,10 @@ body[data-grau] .cabecalho { border-top: 3px solid var(--acento); }
 .gravura { margin: 0; }
 .gravura img { width: 100%; height: auto; border-radius: var(--raio); border: 1px solid var(--filete); background: var(--noite-2); }
 .gravura figcaption { margin-top: var(--e-1); font-size: .75rem; line-height: 1.4; color: var(--marfim-3); }
+
+/* Toque: no celular, botões e links de ação com pelo menos 44px de altura. */
+@media (max-width: 640px), (pointer: coarse) {
+  .btn-pequeno { min-height: 2.75rem; }
+  .link { min-height: 2.75rem; }
+  input:not([type=checkbox]):not([type=radio]), select { min-height: 2.75rem; }
+}

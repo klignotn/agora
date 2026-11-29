@@ -21,7 +21,7 @@
   <section id="etapa-form">
     <h1>Assinatura</h1>
     <p class="introducao">R$ 29,90 por mês ou R$ 299 por ano, com acesso ao percurso completo, às aulas e aos textos de apoio. Cancelamento livre; há bolsas para quem não pode pagar.</p>
-    <form id="form" class="formulario" novalidate>
+    <form id="form" class="formulario" method="post" action="javascript:void 0" novalidate>
       <div>
         <label for="name">Nome</label>
         <input id="name" name="name" type="text" autocomplete="name" required maxlength="120">
@@ -39,6 +39,11 @@
         <input id="cpf" name="cpf" type="text" inputmode="numeric" placeholder="000.000.000-00" required>
         <p class="ajuda">Exigido pelo Asaas, que processa o pagamento.</p>
       </div>
+      <div>
+        <label for="convite">Código de convite (opcional)</label>
+        <input id="convite" name="convite" type="text" autocomplete="off" autocapitalize="characters" placeholder="AGORA-XXXXXX" maxlength="20">
+        <p class="ajuda">Se alguém te convidou, essa pessoa vira seu padrinho ou madrinha quando o pagamento for confirmado.</p>
+      </div>
 
       <fieldset>
         <legend>Plano</legend>
@@ -48,7 +53,7 @@
 
       <fieldset>
         <legend>Pagamento</legend>
-        <label class="opcao" id="opcao-pix"><input type="radio" name="method" value="pix" checked> Pix Automático</label>
+        <label class="opcao" id="opcao-pix"><input type="radio" name="method" value="pix" checked> Pix <span class="dica">link de pagamento a cada ciclo</span></label>
         <label class="opcao"><input type="radio" name="method" value="cartao"> Cartão de crédito</label>
       </fieldset>
 
@@ -61,7 +66,7 @@
       <label class="check"><input type="checkbox" name="whatsappOptin" required> Aceito receber mensagens da Ágora no WhatsApp</label>
 
       <p class="erro" id="erro" role="alert" hidden></p>
-      <button class="btn btn-largo" type="submit">Continuar para o pagamento</button>
+      <button class="btn btn-largo" type="submit" id="enviar" disabled>Carregando…</button>
     </form>
   </section>
 
@@ -80,29 +85,58 @@
 </main>
 
 <script src="config.js"></script>
+<script>
+  // Antes de qualquer espera: o formulário nunca é enviado pelo navegador (CPF e WhatsApp
+  // não podem ir para a URL). O envio de verdade é ligado pelo módulo abaixo.
+  (function () {
+    var form = document.getElementById("form");
+    form.addEventListener("submit", function (e) { if (!window.agoraPronto) e.preventDefault(); });
+    var convite = new URLSearchParams(location.search).get("convite");
+    if (convite) document.getElementById("convite").value = convite.toUpperCase().slice(0, 20);
+    if (window.AGORA_CONFIG && window.AGORA_CONFIG.pixAutomatic) {
+      document.getElementById("opcao-pix").lastElementChild.textContent = "Pix Automático: autoriza uma vez, cobra todo mês";
+    }
+    // Se o servidor não responder em 20 s, explica em vez de deixar o botão carregando.
+    setTimeout(function () {
+      if (window.agoraPronto) return;
+      var erro = document.getElementById("erro");
+      erro.textContent = "Não conseguimos falar com o servidor. Confira a conexão e recarregue a página.";
+      erro.hidden = false;
+    }, 20000);
+  })();
+</script>
 <script type="module">
-  import { sb } from "./js/sb.js";
-
-  // Assinar exige estar logado: a assinatura fica ligada à conta.
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) location.replace(`entrar.html?volta=${encodeURIComponent("assinar.html" + location.search)}#cadastro`);
+  import { authMessage, sb } from "./js/sb.js";
 
   const form = document.getElementById("form");
   const erro = document.getElementById("erro");
-  const { data: perfil } = await sb.rpc("my_profile");
-  document.getElementById("email").value = session?.user?.email ?? "";
-  document.getElementById("name").value = perfil?.name ?? "";
-  if (perfil?.whatsapp) {
-    const w = perfil.whatsapp.replace(/^55/, "");
-    document.getElementById("whatsapp").value = `(${w.slice(0, 2)}) ${w.slice(2, -4)}-${w.slice(-4)}`;
-  }
-  if (perfil?.subscribed) location.replace("pagamento.html");
+  const button = document.getElementById("enviar");
+  const ready = () => { button.disabled = false; button.textContent = "Continuar para o pagamento"; };
+  const fail = (msg) => { erro.textContent = msg; erro.hidden = false; };
 
-  // Sem Pix Automático, o Pix é comum: um link de pagamento a cada ciclo.
-  if (!window.AGORA_CONFIG.pixAutomatic) {
-    const pix = document.getElementById("opcao-pix");
-    pix.lastChild.textContent = " Pix";
-    pix.insertAdjacentHTML("beforeend", '<span class="dica">link de pagamento a cada ciclo</span>');
+  let session, perfil;
+  try {
+    // Assinar exige estar logado: a assinatura fica ligada à conta.
+    ({ data: { session } } = await sb.auth.getSession());
+    if (!session) {
+      location.replace(`entrar.html?volta=${encodeURIComponent("assinar.html" + location.search)}#cadastro`);
+      throw null;
+    }
+    const res = await sb.rpc("my_profile");
+    if (res.error) throw res.error;
+    perfil = res.data;
+    document.getElementById("email").value = session.user.email ?? "";
+    document.getElementById("name").value = perfil?.name ?? "";
+    if (perfil?.whatsapp) {
+      const w = perfil.whatsapp.replace(/^55/, "");
+      document.getElementById("whatsapp").value = `(${w.slice(0, 2)}) ${w.slice(2, -4)}-${w.slice(-4)}`;
+    }
+    if (perfil?.subscribed) { location.replace("pagamento.html"); throw null; }
+    window.agoraPronto = true;
+    erro.hidden = true;
+    ready();
+  } catch (err) {
+    if (err) fail(`Não foi possível carregar seus dados: ${authMessage(err)} Recarregue a página para tentar de novo.`);
   }
 
   function mask(el, fn) { el.addEventListener("input", () => { el.value = fn(el.value.replace(/\D/g, "")); }); }
@@ -125,6 +159,7 @@
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (!window.agoraPronto) return;
     erro.hidden = true;
     const f = new FormData(form);
     const missing = [...form.querySelectorAll("[required]")].find((el) => el.type === "checkbox" ? !el.checked : !el.value.trim());
@@ -135,12 +170,14 @@
       return;
     }
 
-    const button = form.querySelector("button[type=submit]");
     button.disabled = true;
     button.textContent = "Abrindo o pagamento…";
     try {
       const { data: { session: atual } } = await sb.auth.getSession();
       if (!atual) throw new Error("Sua sessão expirou. Entre de novo para assinar.");
+      // O convite fica guardado e vira padrinho quando o pagamento for confirmado.
+      const inv = await sb.rpc("set_pending_invite", { p_code: f.get("convite") ?? "" });
+      if (inv.error) throw new Error(authMessage(inv.error));
       const res = await fetch(`${window.AGORA_CONFIG.functionsUrl}/checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${atual.access_token}` },
@@ -165,8 +202,7 @@
       erro.textContent = err.message === "Failed to fetch" ? "Sem conexão com o servidor. Tente de novo." : err.message;
       erro.hidden = false;
     } finally {
-      button.disabled = false;
-      button.textContent = "Continuar para o pagamento";
+      ready();
     }
   });
 

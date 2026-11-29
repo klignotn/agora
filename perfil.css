@@ -123,3 +123,22 @@
 }
 .avaliacao-form { display: grid; gap: var(--e-1); max-width: 44rem; padding: var(--e-3) 0 var(--e-4); }
 .avaliacao-form .acoes-form { margin-top: var(--e-1); }
+
+/* Convites */
+.convites-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-2); margin-bottom: var(--e-1); }
+.lista-convites { list-style: none; border-top: 1px solid var(--filete); margin-top: var(--e-2); }
+.convite-item { padding: var(--e-2) 0; border-bottom: 1px solid var(--filete); }
+.convite-item .convite-codigo { font-size: var(--t-20); margin: 0 0 .25rem; }
+.convite-item .item-acoes { margin-top: var(--e-1); }
+.convite-usado .convite-codigo, .convite-vencido .convite-codigo { color: var(--marfim-3); }
+
+/* Monografia: tema e contador de palavras */
+.mono-tema .nota { margin: 0; }
+.contador.fora { color: var(--ouro); }
+
+/* Avaliação: quatro perguntas de sim ou não */
+.criterios { display: grid; gap: var(--e-1); }
+.criterio { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-3); padding: var(--e-1) 0; border: 0; border-bottom: 1px solid var(--filete); }
+.criterio legend { float: left; flex: 1 1 16rem; padding: 0; }
+.opcao-curta { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.75rem; cursor: pointer; }
+.veredito { margin: var(--e-1) 0; }

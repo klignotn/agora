@@ -1,28 +1,37 @@
-// Perfil do membro: cartão, requisitos do próximo grau, monografias, textos da Ágora, diário,
-// dados pessoais, assinatura, histórico e segurança.
+// Perfil do membro: cartão, requisitos do próximo grau, monografias (uma por grau, do I ao VII),
+// Cadernos da Ágora, diário, convites, dados pessoais, assinatura, histórico e segurança.
 import {
-  authMessage, avatar, el, formatDate, GRADE_COLUMNS, gradeLabel, icon, openFile, requireSession, sb, sealCard, setGradeAccent, signedUrl, toast, TZ,
+  authMessage, avatar, el, formatDate, GRADE_COLUMNS, gradeLabel, icon, milhar, openFile, requireSession, sb, sealCard, setGradeAccent, signedUrl, textLabel, toast, TZ,
 } from "./sb.js";
+
+// Estrutura fixa da monografia, em espelho com a dos Cadernos.
+const MODELO = [
+  "## A pergunta do grau, e a minha resposta",
+  "## Diálogo com as leituras (pelo menos duas, com a referência)",
+  "## A prática, a partir do diário",
+  "## O que é fonte e o que é interpretação minha",
+].join("\n\n\n") + "\n";
 
 const app = document.getElementById("app");
 const session = await requireSession();
 const uid = session.user.id;
 document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOut());
 
-let me, grades, reqs, monos, journal, rel;
+let me, grades, reqs, monos, journal, rel, invites = [];
 
 async function load() {
-  const [p, g, r, m, j, rl] = await Promise.all([
+  const [p, g, r, m, j, rl, iv] = await Promise.all([
     sb.rpc("my_profile"),
     sb.from("grades").select(GRADE_COLUMNS).order("level"),
     sb.rpc("my_requirements"),
     sb.from("member_monographs").select("*").order("created_at", { ascending: false }),
     sb.from("journal_entries").select("id, grade_level, body, created_at").order("created_at", { ascending: false }).limit(30),
     sb.rpc("my_relationships"),
+    sb.rpc("my_invites"),
   ]);
-  for (const x of [p, g, r, m, j, rl]) if (x.error) throw x.error;
+  for (const x of [p, g, r, m, j, rl, iv]) if (x.error) throw x.error;
   if (!p.data) throw new Error("Não encontramos o seu perfil. Saia e entre de novo; se continuar, fale com a gente.");
-  me = p.data; grades = g.data; reqs = r.data; monos = m.data; journal = j.data; rel = rl.data;
+  me = p.data; grades = g.data; reqs = r.data; monos = m.data; journal = j.data; rel = rl.data; invites = iv.data ?? [];
   if (me.reviewer_volunteer) document.getElementById("nav-avaliar").hidden = false;
   setGradeAccent(me.grade_level);
 }
@@ -34,7 +43,9 @@ const fullGrade = (level) => level === 8 ? grade(8).name : `${gradeLabel(level)}
 const dateTimeBR = (iso) => new Intl.DateTimeFormat("pt-BR", { timeZone: TZ, dateStyle: "short", timeStyle: "short" }).format(new Date(iso));
 const STATUS = { rascunho: "Rascunho", enviada: "Enviada", em_leitura: "Em leitura", passa: "Passa", ainda_nao: "Ainda não" };
 const SUB_STATUS = { ativo: "Ativa", pendente: "Aguardando pagamento", cancelado: "Cancelada", inadimplente: "Pausada (pagamento atrasado)" };
-const words = (s) => (s.trim().match(/\S+/g) ?? []).length;
+/** Palavras do texto, sem contar as linhas de título da estrutura ("## …"), como no servidor. */
+const words = (s) => ((s ?? "").replace(/^[ \t]*#.*$/gm, "").trim().match(/\S+/g) ?? []).length;
+const hasMono = (level) => grades.find((g) => g.level === level)?.requires_monograph;
 
 function section(id, title, ...children) {
   return el("section", { class: "bloco", id, "aria-labelledby": `t-${id}` }, el("h2", { id: `t-${id}` }, title), ...children);
@@ -54,7 +65,7 @@ function feedback(box, message, ok = false) {
 
 function render() {
   const nav = el("nav", { class: "indice", "aria-label": "Seções do perfil" },
-    [["requisitos", "Próximo grau"], ["monografias", "Monografias"], ["textos", "Textos da Ágora"], ["diario", "Diário"], ["convites", "Convites"],
+    [["requisitos", "Próximo grau"], ["monografias", "Monografias"], ["textos", "Cadernos"], ["diario", "Diário"], ["convites", "Convites"],
       ["dados", "Dados pessoais"], ["assinatura", "Assinatura"], ["historico", "Histórico"], ["seguranca", "Segurança"]]
       .map(([id, label]) => el("a", { href: `#${id}` }, label)));
 
@@ -173,15 +184,25 @@ function renderMonographs() {
         el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: () => openEditor(m) },
           ["rascunho", "ainda_nao"].includes(m.status) ? "Continuar" : "Ver"),
         m.file_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "monografias", m.file_path) }, "Arquivo")))))
-    : el("p", { class: "vazio-proximo" }, "Você ainda não escreveu nenhuma monografia. Comece por um rascunho: ele fica só com você até ser enviado.");
+    : el("p", { class: "vazio-proximo" }, me.grade_level === 0
+      ? "A monografia começa no Grau I: uma por grau, até o VII."
+      : "Você ainda não começou a monografia do grau. O rascunho fica só com você até ser enviado.");
 
-  const proof = grade(me.grade_level).seal_proof;
+  const g = grade(me.grade_level);
+  const falta = hasMono(me.grade_level) && !monos.some((m) => m.grade_level === me.grade_level);
   return section("monografias", "Minhas monografias",
-    el("p", { class: "ajuda" }, "A monografia é a prova do grau, entregue antes do próximo selo. Dois membros sorteados leem e respondem \"passa\" ou \"ainda não\", com perguntas. Quem recebe \"ainda não\" tenta de novo no selo seguinte, sem punição."),
-    proof && el("p", { class: "nota" }, `Prova do ${gradeLabel(me.grade_level)}: ${proof}`),
+    el("p", { class: "ajuda" }, "Uma monografia por grau, do I ao VII: é a prova do selo. Ela abre no subgrau 3 e vai até 14 dias antes do selo. Dois leitores sorteados respondem quatro perguntas com sim ou não; quatro “sim” passam, e qualquer “não” volta como “ainda não”, com um comentário dizendo o que falta. O diário é privado e não é avaliado."),
+    hasMono(me.grade_level) && g.monograph_theme && el("p", { class: "nota" },
+      `Tema do ${gradeLabel(me.grade_level)}: ${g.monograph_theme} ${milhar(g.monograph_min_words)} a ${milhar(g.monograph_max_words)} palavras.`),
     list,
-    el("div", { class: "acoes-form acoes-fim" },
-      el("button", { type: "button", class: "btn btn-pequeno", onclick: () => openEditor(null) }, "Nova monografia")));
+    falta && el("div", { class: "acoes-form acoes-fim" },
+      el("button", { type: "button", class: "btn btn-pequeno", onclick: () => openEditor(null) }, `Começar a monografia do ${gradeLabel(me.grade_level)}`)));
+}
+
+/** Abre a monografia do grau atual (ou começa uma) — usado pelo botão do portal. */
+function openCurrentMonograph() {
+  if (!hasMono(me.grade_level)) return;
+  openEditor(monos.find((m) => m.grade_level === me.grade_level) ?? null);
 }
 
 function openEditor(m) {
@@ -190,14 +211,29 @@ function openEditor(m) {
   const erro = el("p", { role: "alert", hidden: true });
   let filePath = m?.file_path ?? null;
 
+  // Graus com monografia ainda não começada (o atual primeiro); uma já existente fica no seu grau.
+  const livres = Array.from({ length: me.grade_level + 1 }, (_, l) => me.grade_level - l)
+    .filter((l) => hasMono(l) && !monos.some((x) => x.grade_level === l));
   const gradeSel = el("select", { id: "m-grau", disabled: !!m || !editable },
-    Array.from({ length: me.grade_level + 1 }, (_, l) => me.grade_level - l)
-      .map((l) => el("option", { value: l, selected: (m?.grade_level ?? me.grade_level) === l }, fullGrade(l))));
+    (m ? [m.grade_level] : livres).map((l) => el("option", { value: l, selected: (m?.grade_level ?? me.grade_level) === l }, fullGrade(l))));
   const title = el("input", { id: "m-titulo", type: "text", maxlength: "200", value: m?.title ?? "", disabled: !editable });
   const body = el("textarea", { id: "m-texto", maxlength: "100000", disabled: !editable });
-  body.value = m?.body ?? "";
-  const counter = el("p", { class: "contador" }, `${words(body.value)} palavras`);
-  body.addEventListener("input", () => { counter.textContent = `${words(body.value)} palavras`; });
+  body.value = m?.body || (editable ? MODELO : "");
+  const tema = el("div", { class: "mono-tema" });
+  const counter = el("p", { class: "contador" });
+  const update = () => {
+    const g = grade(Number(gradeSel.value));
+    const n = words(body.value);
+    const [min, max] = [g.monograph_min_words, g.monograph_max_words];
+    tema.replaceChildren(g.monograph_theme
+      ? el("p", { class: "nota" }, el("strong", {}, "Tema: "), g.monograph_theme, ` ${min ? `${milhar(min)} a ${milhar(max)} palavras.` : ""}`)
+      : "");
+    counter.textContent = `${milhar(n)} palavras${min ? (n < min ? ` · faltam ${milhar(min - n)} para o mínimo` : n > max ? ` · passou ${milhar(n - max)} do máximo` : " · dentro do tamanho") : ""}`;
+    counter.className = `contador${min && (n < min || n > max) ? " fora" : ""}`;
+  };
+  body.addEventListener("input", update);
+  gradeSel.addEventListener("change", update);
+  update();
 
   const fileInfo = el("span", { class: "ajuda" });
   const showFile = () => fileInfo.replaceChildren(filePath
@@ -224,7 +260,7 @@ function openEditor(m) {
         : await sb.from("member_monographs").insert({ ...row, profile_id: uid, grade_level: Number(gradeSel.value) });
       if (res.error) throw res.error;
       dlg.close();
-      toast(status === "enviada" ? "Prova enviada. Dois leitores serão sorteados." : "Rascunho salvo.");
+      toast(status === "enviada" ? "Monografia enviada. Dois leitores serão sorteados." : "Rascunho salvo.");
       await refresh();
     } catch (err) {
       feedback(erro, authMessage(err));
@@ -256,12 +292,15 @@ function openEditor(m) {
   }
 
   dlg.append(el("form", { method: "dialog", class: "editor form-grade", onsubmit: (e) => e.preventDefault() },
-    el("h2", {}, m ? (m.title || "Monografia") : "Nova monografia"),
+    el("h2", {}, m ? (m.title || "Monografia") : "Monografia do grau"),
     m && el("p", {}, el("span", { class: `status ${m.status}` }, STATUS[m.status])),
     m?.feedback && el("div", { class: "devolutiva" }, m.feedback),
     el("div", {}, el("label", { for: "m-grau" }, "Grau"), gradeSel),
+    tema,
     el("div", {}, el("label", { for: "m-titulo" }, "Título"), title),
-    el("div", {}, el("label", { for: "m-texto" }, "Texto"), body, counter),
+    el("div", {}, el("label", { for: "m-texto" }, "Texto"),
+      editable && el("p", { class: "ajuda" }, "Os quatro títulos são a estrutura: escreva embaixo de cada um. Eles não contam como palavras."),
+      body, counter),
     el("div", {}, el("label", {}, "Arquivo (opcional: PDF, DOCX ou ODT, até 10 MB)"), fileInfo, editable && el("div", { class: "campo-arquivo" }, fileInput)),
     buttons));
   dlg.addEventListener("close", () => dlg.remove());
@@ -276,18 +315,18 @@ async function refresh() {
   window.scrollTo(0, y);
 }
 
-// ---------- Textos da Ágora (monografias da casa) ----------
+// ---------- Cadernos da Ágora (os textos que a Ágora escreve) ----------
 
 function renderAgoraTexts() {
   const box = el("div", {}, el("p", { class: "secundario" }, "Carregando…"));
   Promise.all(Array.from({ length: (me.is_staff ? 8 : me.grade_level) + 1 }, (_, l) => sb.rpc("grade_content", { p_level: l })))
     .then((results) => {
       const groups = results.map((r, l) => ({ level: l, texts: r.data?.texts ?? [] })).filter((g) => g.texts.length).reverse();
-      if (!groups.length) return box.replaceChildren(el("p", { class: "secundario" }, "Os textos da Ágora aparecem aqui à medida que forem publicados."));
+      if (!groups.length) return box.replaceChildren(el("p", { class: "secundario" }, "Os Cadernos aparecem aqui à medida que forem publicados."));
       box.replaceChildren(...groups.map((g) => el("div", { class: "grupo-grau" },
         el("h3", { class: "rotulo" }, fullGrade(g.level)),
         el("ul", { class: "itens" }, g.texts.map((t) => el("li", { class: `item${t.locked ? " bloqueado" : ""}` },
-          el("p", { class: "item-titulo" }, [t.code, t.title].filter(Boolean).join(" · ")),
+          el("p", { class: "item-titulo" }, textLabel(t)),
           t.summary && el("p", { class: "item-det" }, t.summary),
           t.locked === "subgrau" && el("p", { class: "cadeado" }, icon("cadeado", "16"), `abre no subgrau ${g.level}.${t.subgrade_position}`),
           t.locked === "assinatura" && el("p", { class: "cadeado" }, icon("cadeado", "16"), el("a", { href: assinarHref() }, "disponível com a assinatura")),
@@ -296,8 +335,8 @@ function renderAgoraTexts() {
             t.audio_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => { openFile(e, "textos", t.audio_path); sb.rpc("log_text_open", { p_text: t.id, p_kind: "audio" }).then(() => {}, () => {}); } }, "Ouvir áudio"))))))));
     })
     .catch((err) => box.replaceChildren(el("p", { class: "erro" }, authMessage(err))));
-  return section("textos", "Textos da Ágora",
-    el("p", { class: "ajuda" }, "A Instrução e as monografias de cada grau que você já percorreu."), box);
+  return section("textos", "Cadernos",
+    el("p", { class: "ajuda" }, "Os textos que a Ágora escreve para você: o Caderno de Instrução e os três Cadernos de cada grau que você já percorreu."), box);
 }
 
 // ---------- Diário ----------
@@ -361,17 +400,27 @@ function renderInvites() {
     el("div", { class: "acoes-form" }, msg, el("button", { type: "submit", class: "btn btn-linha" }, "Usar código"))));
   }
 
-  // Do Grau III em diante: código próprio, afilhados e a vontade de apadrinhar.
-  if (me.grade_level >= 3 && me.invite_code) {
-    const link = new URL(`entrar.html?convite=${me.invite_code}#cadastro`, location.href).href;
-    parts.push(el("div", { class: "convite" },
-      el("p", { class: "rotulo" }, "Seu código de convite"),
-      el("p", { class: "convite-codigo numero" }, me.invite_code),
-      el("div", { class: "item-acoes" },
-        el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async () => {
-          try { await navigator.clipboard.writeText(link); toast("Link de convite copiado."); } catch { prompt("Copie o link:", link); }
-        } }, "Copiar link de convite")),
-      el("p", { class: "ajuda" }, "Quem criar a conta com este código fica ligado a você como afilhado.")));
+  // Do Grau III em diante (ou equipe): convites, afilhados e a vontade de apadrinhar.
+  if (me.grade_level >= 3 || me.is_staff) {
+    const abertos = invites.filter((i) => i.status === "aberto").length;
+    const msg = el("p", { hidden: true });
+    parts.push(el("div", { class: "convites" },
+      el("div", { class: "convites-topo" },
+        el("p", { class: "rotulo" }, "Seus convites"),
+        el("button", {
+          type: "button", class: "btn btn-pequeno", disabled: abertos >= 3, onclick: async (e) => {
+            e.currentTarget.disabled = true;
+            const { error } = await sb.rpc("create_invite");
+            if (error) { e.currentTarget.disabled = false; return feedback(msg, authMessage(error)); }
+            toast("Convite gerado. Ele vale por 30 dias.");
+            await refresh();
+          },
+        }, "Gerar convite")),
+      el("p", { class: "ajuda" }, abertos >= 3
+        ? "Você tem 3 convites abertos, o máximo. Quando um for usado ou vencer, dá para gerar outro."
+        : "Cada convite vale para uma pessoa, por 30 dias. Quem assinar com ele vira seu afilhado ou afilhada."),
+      msg,
+      invites.length ? el("ul", { class: "lista-convites" }, invites.map(renderInvite)) : null));
 
     const vol = el("input", { type: "checkbox", checked: me.sponsor_volunteer, onchange: async (e) => {
       const { error } = await sb.from("profiles").update({ sponsor_volunteer: e.target.checked }).eq("id", uid);
@@ -389,7 +438,29 @@ function renderInvites() {
         : el("p", { class: "ajuda" }, "Ninguém ainda. Compartilhe o link de convite.")));
   }
 
-  return section("convites", "Convites", el("div", { class: "pilha" }, parts));
+  return section("convites", "Convites",
+    el("p", { class: "ajuda intro-secao" }, "O padrinho é quem te convidou. Acompanha seus primeiros passos no Grau I, em três conversas. Não manda em você nem avalia seu trabalho."),
+    el("div", { class: "pilha" }, parts));
+}
+
+const INVITE_STATUS = { aberto: "aberto", usado: "usado", vencido: "vencido" };
+
+function renderInvite(i) {
+  const link = new URL(`assinar.html?convite=${i.code}`, location.href).href;
+  const texto = `Quero te convidar para a Ágora, uma escola livre de filosofia, religiões e esoterismo. Ao assinar, use o meu código de convite ${i.code}: ${link}`;
+  const status = i.status === "usado"
+    ? `usado por ${i.used_by_name ?? "alguém"}${i.used_at ? ` em ${formatDate(i.used_at)}` : ""}`
+    : i.status === "vencido" ? `vencido em ${formatDate(i.expires_at)}` : `aberto até ${formatDate(i.expires_at)}`;
+  return el("li", { class: `convite-item convite-${i.status}` },
+    el("div", {},
+      el("p", { class: "convite-codigo numero" }, i.code),
+      el("p", { class: "ajuda" }, el("span", { class: `tag${i.status === "aberto" ? " tag-ouro" : ""}` }, INVITE_STATUS[i.status]), " ", status)),
+    i.status === "aberto" && el("div", { class: "item-acoes" },
+      el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async () => {
+        try { await navigator.clipboard.writeText(link); toast("Link do convite copiado."); } catch { prompt("Copie o link:", link); }
+      } }, "Copiar link"),
+      el("a", { class: "btn btn-linha btn-pequeno", href: `https://wa.me/?text=${encodeURIComponent(texto)}`, target: "_blank", rel: "noopener" },
+        icon("seta-fora", "16"), "Enviar no WhatsApp")));
 }
 
 // ---------- Dados pessoais ----------
@@ -510,6 +581,11 @@ try {
   await load();
   render();
   if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  // Botão "Abrir o rascunho" do portal: perfil.html?monografia=abrir#monografias
+  if (new URLSearchParams(location.search).get("monografia") === "abrir") {
+    history.replaceState(null, "", `perfil.html${location.hash}`);
+    openCurrentMonograph();
+  }
 } catch (err) {
   app.replaceChildren(el("p", { class: "carregando erro" }, authMessage(err)));
 } finally {
