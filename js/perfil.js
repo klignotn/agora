@@ -79,14 +79,19 @@ function feedback(box, message, ok = false) {
 
 // ---------- Tela ----------
 
-// As seções em grupos: primeiro quem você é e o que pratica todo dia; a conta fica no fim.
-const GRUPOS = [
-  ["Você", [["cartao", "Cartão e próximo selo"], ["ceu", "Céu e vela"]]],
-  ["Prática e estudo", [["diario", "Diário"], ["florilegio", "Florilégio"], ["monografias", "Monografias"], ["textos", "Cadernos"]]],
-  ["Comunidade", [["convites", "Convites"]]],
-  ["Conta", [["dados", "Dados pessoais"], ["assinatura", "Assinatura"], ["historico", "Histórico"], ["seguranca", "Segurança"], ["meus-dados", "Meus dados"]]],
+// O perfil em três vistas, uma de cada vez, em ordem de importância:
+// quem você é e o próximo passo; o que você pratica e escreve; a conta, por último.
+const VISTAS = [
+  { id: "voce", titulo: "Você", desc: "O seu cartão, o que falta para o próximo grau e o céu que você acende com a prática.",
+    secoes: [["cartao", "Cartão e próximo grau"], ["ceu", "Céu e vela"], ["convites", "Convites"]] },
+  { id: "estudo", titulo: "Prática e estudo", desc: "O diário de cada dia, os textos que você guardou e o que você escreve para o grau.",
+    secoes: [["diario", "Diário"], ["florilegio", "Florilégio"], ["monografias", "Monografias"], ["textos", "Cadernos"]] },
+  { id: "conta", titulo: "Conta", desc: "Assinatura, dados pessoais, senha e o que a Ágora guarda sobre você.",
+    secoes: [["assinatura", "Assinatura"], ["dados", "Dados pessoais"], ["seguranca", "Segurança"], ["historico", "Histórico"], ["meus-dados", "Meus dados"]] },
 ];
-const SECOES = GRUPOS.flatMap(([, s]) => s);
+const SECOES = VISTAS.flatMap((v) => v.secoes);
+const vistaDe = (id) => VISTAS.find((v) => v.secoes.some(([s]) => s === id)) ?? null;
+let vistaAtual = "voce";
 
 /** Céu do grau ao lado da vela (que agora vem do ofício diário), insígnias e selos de etapa. */
 function renderVela() {
@@ -94,36 +99,78 @@ function renderVela() {
 }
 
 function render() {
-  // Navegação lateral fixa no desktop (com os grupos); seletor no topo no celular.
-  let n = 0;
+  const blocos = {
+    cartao: el("section", { id: "cartao", class: "bloco", "aria-label": "Cartão de membro" }, renderCard(), renderRequirements()),
+    ceu: renderVela(),
+    convites: renderInvites(),
+    diario: renderDiario({ me, grade: grade(me.grade_level), journal, analyses, refresh: async (hash) => { if (hash) history.replaceState(null, "", hash); await refresh(); document.querySelector("#diario")?.scrollIntoView(); } }),
+    florilegio: renderFlorilegioSection({ flor, refresh: async () => { await refresh(); document.querySelector("#florilegio")?.scrollIntoView(); } }),
+    monografias: renderMonographs(),
+    textos: renderAgoraTexts(),
+    assinatura: renderSubscription(),
+    dados: renderPersonal(),
+    seguranca: renderSecurity(),
+    historico: renderHistory(),
+    "meus-dados": renderMyData(),
+  };
+
+  // Abas das três vistas: na lateral (desktop), com as seções da vista aberta; no topo (celular).
   const nav = el("nav", { class: "perfil-nav", "aria-label": "Seções do perfil" },
-    GRUPOS.map(([grupo, secoes]) => el("div", { class: "perfil-nav-grupo" },
-      el("p", { class: "perfil-nav-titulo" }, grupo),
-      el("ol", { start: String(n + 1) }, secoes.map(([id, label]) => {
-        n += 1;
-        return el("li", {}, el("a", { href: `#${id}`, "data-secao": id }, el("span", { class: "romano", "aria-hidden": "true" }, romano(n)), label));
-      })))));
-  const seletor = el("div", { class: "perfil-seletor" },
-    el("label", { for: "ir-secao" }, "Ir para"),
-    el("select", { id: "ir-secao", onchange: (e) => { document.getElementById(e.target.value)?.scrollIntoView(); history.replaceState(null, "", `#${e.target.value}`); } },
-      GRUPOS.map(([grupo, secoes]) => el("optgroup", { label: grupo }, secoes.map(([id, label]) => el("option", { value: id }, label))))));
+    VISTAS.map((v) => el("div", { class: "perfil-nav-grupo", "data-vista": v.id },
+      el("button", { type: "button", class: "perfil-nav-titulo", "data-vista": v.id, onclick: () => abrirVista(v.id, { topo: true }) }, v.titulo),
+      el("ol", {}, v.secoes.map(([id, label], i) => el("li", {},
+        el("a", { href: `#${id}`, "data-secao": id, onclick: (e) => { e.preventDefault(); irPara(id); } },
+          el("span", { class: "romano", "aria-hidden": "true" }, romano(i + 1)), label)))))));
+  const abas = el("div", { class: "perfil-abas", role: "tablist", "aria-label": "Partes do perfil" },
+    VISTAS.map((v) => el("button", { type: "button", role: "tab", id: `aba-${v.id}`, "aria-controls": `vista-${v.id}`, "data-vista": v.id,
+      onclick: () => abrirVista(v.id, { topo: true }) }, v.titulo)));
   const conteudo = el("div", { class: "perfil-conteudo" },
-    el("section", { id: "cartao", class: "bloco", "aria-label": "Cartão de membro" }, renderCard(), renderRequirements()),
-    renderVela(),
-    renderDiario({ me, grade: grade(me.grade_level), journal, analyses, refresh: async (hash) => { if (hash) history.replaceState(null, "", hash); await refresh(); document.querySelector("#diario")?.scrollIntoView(); } }),
-    renderFlorilegioSection({ flor, refresh: async () => { await refresh(); document.querySelector("#florilegio")?.scrollIntoView(); } }),
-    renderMonographs(), renderAgoraTexts(),
-    renderInvites(),
-    renderPersonal(), renderSubscription(), renderHistory(), renderSecurity(), renderMyData());
-  app.replaceChildren(el("div", { class: "perfil-layout" }, el("aside", { class: "perfil-lado" }, nav), seletor, conteudo));
-  for (const s of conteudo.children) s.classList.add("revela");
+    VISTAS.map((v) => {
+      const vista = el("div", { class: "perfil-vista", id: `vista-${v.id}`, role: "tabpanel", "aria-labelledby": `aba-${v.id}` },
+        el("header", { class: "perfil-vista-cabeca" },
+          el("h1", {}, v.titulo),
+          el("p", { class: "secundario" }, v.desc),
+          v.secoes.length > 2 && el("p", { class: "perfil-vista-indice" }, v.secoes.map(([id, label]) =>
+            el("a", { href: `#${id}`, onclick: (e) => { e.preventDefault(); irPara(id); } }, label)))),
+        v.secoes.map(([id]) => blocos[id]));
+      return vista;
+    }));
+  app.replaceChildren(el("div", { class: "perfil-layout" }, el("aside", { class: "perfil-lado" }, nav), abas, conteudo));
+  for (const s of conteudo.querySelectorAll(".perfil-vista > .bloco")) s.classList.add("revela");
   revelar(conteudo);
-  acompanharSecoes(nav, seletor.querySelector("select"));
+  abrirVista(vistaAtual);
+  acompanharSecoes(nav);
 }
+
+/** Mostra só a vista pedida e marca a aba. topo: volta ao começo da página. */
+function abrirVista(id, { topo = false } = {}) {
+  vistaAtual = id;
+  for (const v of document.querySelectorAll(".perfil-vista")) v.hidden = v.id !== `vista-${id}`;
+  for (const b of document.querySelectorAll(".perfil-abas [role=tab]")) b.setAttribute("aria-selected", String(b.dataset.vista === id));
+  for (const g of document.querySelectorAll(".perfil-nav-grupo")) g.classList.toggle("aberto", g.dataset.vista === id);
+  for (const b of document.querySelectorAll(".perfil-nav-titulo")) b.setAttribute("aria-current", b.dataset.vista === id ? "page" : "false");
+  if (topo) {
+    history.replaceState(null, "", `#${VISTAS.find((v) => v.id === id).secoes[0][0]}`);
+    window.scrollTo({ top: 0 });
+  }
+}
+
+/** Abre a vista da seção (ou da sub-âncora, como #diario-sonhos) e rola até ela. */
+function irPara(hash) {
+  const alvo = document.getElementById(hash) ?? (hash.startsWith("diario-") ? document.getElementById("diario") : null);
+  if (!alvo) return false;
+  const vista = alvo.closest(".perfil-vista");
+  if (vista) abrirVista(vista.id.replace(/^vista-/, ""));
+  history.replaceState(null, "", `#${hash}`);
+  // A primeira seção da vista abre no topo da página, com o cabeçalho da vista à vista.
+  if (vista && vista.querySelector(":scope > .bloco") === alvo) window.scrollTo({ top: 0 }); else alvo.scrollIntoView();
+  return true;
+}
+addEventListener("hashchange", () => irPara(location.hash.slice(1)));
 
 /** Marca na navegação a seção que está na tela. */
 let spy;
-function acompanharSecoes(nav, select) {
+function acompanharSecoes(nav) {
   spy?.disconnect();
   if (!("IntersectionObserver" in window)) return;
   spy = new IntersectionObserver((entries) => {
@@ -132,7 +179,6 @@ function acompanharSecoes(nav, select) {
       for (const a of nav.querySelectorAll("a")) {
         if (a.dataset.secao === e.target.id) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
       }
-      select.value = e.target.id;
     }
   }, { rootMargin: "-30% 0px -60% 0px" });
   for (const [id] of SECOES) { const s = document.getElementById(id); if (s) spy.observe(s); }
@@ -160,7 +206,7 @@ function renderCard() {
     el("div", { class: "cartao-miolo" },
       selo(me.grade_level, 112),
       el("div", {},
-        el("h1", { class: "cartao-nome" }, me.name || "Sem nome"),
+        el("p", { class: "cartao-nome serif" }, me.name || "Sem nome"),
         el("p", { class: "cartao-grau" }, me.grade_level === 8 ? g.name : `${gradeLabel(me.grade_level)} · ${g.name}${me.grade_level ? ` · ${planeta}` : ""}`),
         me.subgrade && me.grade_level >= 1 && me.grade_level <= 7 && el("p", { class: "cartao-sub" }, `Subgrau ${me.grade_level}.${me.subgrade}`))),
     el("dl", { class: "cartao-rodape" },
@@ -949,7 +995,7 @@ function renderSecurity() {
 try {
   await load();
   render();
-  if (location.hash) (document.querySelector(location.hash) ?? document.querySelector(location.hash.replace(/^#diario-.*/, "#diario")))?.scrollIntoView();
+  if (location.hash) irPara(decodeURIComponent(location.hash.slice(1)));
   // Botão "Abrir o rascunho" do portal: perfil.html?monografia=abrir#monografias
   if (new URLSearchParams(location.search).get("monografia") === "abrir") {
     history.replaceState(null, "", `perfil.html${location.hash}`);

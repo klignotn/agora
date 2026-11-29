@@ -38,17 +38,42 @@ export async function renderOficioAdmin(area) {
       el("p", { class: "secundario" }, "Ofício diário, vela e presença, meditação com o sigilo, horário fixo, lembrete por e-mail e análise por IA (só assinantes). O grau continua 0 no cartão; leituras, monografia, dupla e a trilha até a Porta de Prata não mudam."));
   }
 
+  /** Primeira leitura do dia a partir de hoje e última data publicada: mostram o período coberto. */
+  async function carregarAlcance() {
+    const hoje = todayBR();
+    const [p, u] = await Promise.all([
+      sb.from("daily_readings").select("date, title").eq("kind", "dia").gte("date", hoje).order("date").limit(1),
+      sb.from("daily_readings").select("date").order("date", { ascending: false }).limit(1),
+    ]);
+    return { proxima: p.data?.[0] ?? null, ultima: u.data?.[0]?.date ?? null };
+  }
+
+  const irPara = (iso) => { mes = iso.slice(0, 7); carregarMes(); };
+
   async function carregarAvisos() {
-    const { data, error } = await sb.rpc("staff_oficio_pendencias");
+    const [{ data, error }, { proxima, ultima }] = await Promise.all([sb.rpc("staff_oficio_pendencias"), carregarAlcance()]);
     if (error) return avisos.replaceChildren(el("p", { class: "erro" }, authMessage(error)));
-    const sem = data?.sem_leitura ?? [];
+    const hoje = todayBR();
+    const todas = data?.sem_leitura ?? [];
+    // Dias antes da primeira leitura publicada não são lacuna do calendário: o ciclo ainda não começou.
+    const inicio = proxima && proxima.date > hoje ? proxima.date : null;
+    const sem = inicio ? todas.filter((d) => d.date > inicio) : todas;
     const ritos = data?.ritos_vazios ?? [];
     avisos.replaceChildren(
+      proxima
+        ? el("div", { class: "aviso", role: "status" }, icon("calendario", "16"),
+            el("p", {},
+              inicio
+                ? [el("strong", {}, `As leituras do dia começam em ${dataCurta(inicio)}`), ` (${proxima.title}) e estão publicadas até ${dataCurta(ultima)}. Até lá, o ofício dos membros mostra “Hoje não há leitura”. `]
+                : [el("strong", {}, `Leituras publicadas até ${dataCurta(ultima)}.`), " "],
+              el("button", { type: "button", class: "link", onclick: () => irPara(proxima.date) }, inicio ? `Abrir ${dataCurta(inicio)} no calendário` : "Abrir no calendário")))
+        : el("div", { class: "aviso aviso-erro", role: "alert" }, icon("pendente", "16"),
+            el("p", {}, el("strong", {}, "Não há leitura do dia publicada de hoje em diante."))),
       sem.length
         ? el("div", { class: "aviso aviso-erro", role: "alert" }, icon("pendente", "16"),
-            el("p", {}, el("strong", {}, `Faltam leituras em ${sem.length} ${sem.length === 1 ? "dia" : "dias"} dos próximos 30: `),
+            el("p", {}, el("strong", {}, `Faltam leituras em ${sem.length} ${sem.length === 1 ? "dia" : "dias"} ${inicio ? "depois do começo, nos próximos 30" : "dos próximos 30"}: `),
               sem.slice(0, 14).map((d) => dataCurta(d.date)).join(", "), sem.length > 14 ? "…" : ""))
-        : el("p", { class: "tag tag-ok" }, icon("check", "16"), "Os próximos 30 dias têm leitura."),
+        : !inicio && el("p", { class: "tag tag-ok" }, icon("check", "16"), "Os próximos 30 dias têm leitura."),
       ritos.length > 0 && el("div", { class: "aviso", role: "status" }, icon("calendario", "16"),
         el("p", {}, el("strong", {}, "Dias de rito vazios: "), ritos.map((r) => `${dataCurta(r.date)} (${r.title})`).join(", "),
           ". Eles ficam sem leitura; escreva um texto do rito se quiser que apareça no ofício.")));
@@ -75,6 +100,7 @@ export async function renderOficioAdmin(area) {
         el("button", { type: "button", class: "btn btn-linha btn-pequeno", "aria-label": "Mês anterior", onclick: () => { mes = somaDias(`${mes}-01`, -1).slice(0, 7); carregarMes(); } }, "‹"),
         el("h3", { class: "ed-titulo" }, titulo.replace(/^./, (c) => c.toUpperCase())),
         el("button", { type: "button", class: "btn btn-linha btn-pequeno", "aria-label": "Próximo mês", onclick: () => { mes = somaDias(`${mes}-28`, 7).slice(0, 7); carregarMes(); } }, "›")),
+      !leituras.some((r) => r.date.startsWith(mes)) && el("p", { class: "ajuda" }, "Nenhuma leitura cadastrada neste mês. Use as setas ou o link do aviso acima para ir ao período publicado."),
       el("div", { class: "ed-mes", role: "grid", "aria-label": `Leituras de ${titulo}` },
         ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"].map((d) => el("span", { class: "ed-sem" }, d)),
         Array.from({ length: primeiro }, () => el("span")),

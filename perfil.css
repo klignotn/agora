@@ -150,17 +150,37 @@
 
 .perfil-layout { display: grid; gap: var(--e-3); }
 .perfil-lado { display: none; }
-.perfil-seletor { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: var(--e-2); padding: var(--e-1) 0; background: var(--noite); border-bottom: 1px solid var(--filete); }
-.perfil-seletor label { margin: 0; flex: none; }
-.perfil-seletor select { flex: 1; }
 .perfil-conteudo { min-width: 0; }
-.perfil-conteudo > .bloco { scroll-margin-top: 5rem; }
+.perfil-vista > .bloco { scroll-margin-top: 4.5rem; }
+
+/* Abas das três vistas no celular */
+.perfil-abas {
+  position: sticky; top: 0; z-index: 5; display: flex; gap: var(--e-1);
+  padding: 0; background: var(--noite); border-bottom: 1px solid var(--filete);
+  box-shadow: 0 0 0 100vmax var(--noite); clip-path: inset(0 -100vmax);
+}
+.perfil-abas [role=tab] {
+  flex: 1; min-height: 3rem; padding: .5rem .25rem; white-space: nowrap; border: 0; border-bottom: 2px solid transparent; background: none;
+  color: var(--marfim-2); font: 500 var(--t-14)/1.2 var(--sans); cursor: pointer;
+}
+.perfil-abas [role=tab][aria-selected="true"] { color: var(--marfim); border-bottom-color: var(--ouro); }
+
+/* Cabeçalho de cada vista: o que ela reúne, e um índice curto */
+.perfil-vista-cabeca { margin-bottom: var(--e-4); padding-bottom: var(--e-3); border-bottom: 1px solid var(--filete); }
+.perfil-vista-cabeca h1 { font-size: var(--t-40); margin-bottom: .25rem; }
+.perfil-vista-cabeca .secundario { max-width: 38rem; }
+.perfil-vista-indice { display: flex; flex-wrap: wrap; gap: .25rem var(--e-3); margin-top: var(--e-2); font-size: var(--t-14); }
+.perfil-vista-indice a { color: var(--marfim-2); }
+.perfil-vista-indice a:hover { color: var(--ouro); }
+
 @media (min-width: 960px) {
   .perfil-layout { grid-template-columns: 13rem minmax(0, 1fr); gap: var(--e-6); align-items: start; }
-  .perfil-seletor { display: none; }
+  .perfil-abas { display: none; }
   .perfil-lado { display: block; position: sticky; top: var(--e-4); }
-  .perfil-conteudo > .bloco { scroll-margin-top: var(--e-4); }
+  .perfil-vista > .bloco { scroll-margin-top: var(--e-4); }
 }
+/* Na lateral, só a vista aberta mostra as suas seções */
+.perfil-nav-grupo:not(.aberto) ol { display: none; }
 .perfil-nav ol { list-style: none; border-left: 1px solid var(--filete); }
 .perfil-nav a {
   display: flex; align-items: baseline; gap: var(--e-1); min-height: 2.5rem; padding: .5rem var(--e-2);
@@ -405,9 +425,13 @@ button.cal-dia:hover { border-color: var(--filete-forte); }
 /* Navegação do perfil em grupos (Você · Prática e estudo · Comunidade · Conta) */
 .perfil-nav-grupo + .perfil-nav-grupo { margin-top: var(--e-3); }
 .perfil-nav-titulo {
-  margin: 0 0 .25rem; padding-left: var(--e-2);
-  font: 500 .75rem/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--marfim-3);
+  display: block; width: 100%; min-height: 2.5rem; margin: 0 0 .25rem; padding: .5rem var(--e-2); text-align: left;
+  border: 0; border-left: 2px solid transparent; background: none; cursor: pointer;
+  font: 500 var(--t-20)/1.2 var(--serif); color: var(--marfim-2);
 }
+.perfil-nav-titulo:hover { color: var(--marfim); }
+.perfil-nav-titulo[aria-current="page"] { color: var(--marfim); border-left-color: var(--ouro); }
+.perfil-nav-grupo.aberto ol { margin-left: var(--e-2); margin-bottom: var(--e-2); }
 
 /* Vela e presença em seção própria; no Grau 0, a vela aparece apagada */
 #constancia .constancia { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
