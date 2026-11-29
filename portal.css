@@ -625,3 +625,33 @@ body.em-pratica { overflow: hidden; }
 a.msg-anexo:hover { background: var(--noite-3); }
 .msg-anexo span { display: flex; flex-direction: column; }
 .insignia-compartilhar { font-size: var(--t-14); margin-left: auto; }
+
+/* Leitura de sonhos (oniromante): portal e Magia na Prática */
+.oniromante { padding: var(--e-4); border: 1px solid var(--filete-forte); border-radius: var(--raio); background: linear-gradient(160deg, rgba(201, 164, 90, .07), rgba(20, 22, 38, .6) 55%); }
+.oniromante h2 { margin: var(--e-1) 0 var(--e-2); }
+.oniromante > .secundario { max-width: 46rem; }
+.oniromante .item-acoes { margin-top: var(--e-3); align-items: center; }
+.oniromante-conta { margin-top: var(--e-2); }
+.oniromante-exemplo { margin: var(--e-3) 0 0; padding: var(--e-3); border-left: 2px solid var(--ouro); background: rgba(13, 14, 24, .5); max-width: 46rem; }
+.oniromante-exemplo p { color: var(--marfim-2); margin-top: var(--e-1); }
+.oniromante-sonho { font-family: var(--serif); font-style: italic; font-size: var(--t-20); line-height: 1.35; color: var(--marfim); margin: var(--e-1) 0 var(--e-2); }
+.oniromante-pergunta { font-family: var(--serif); font-size: var(--t-20); color: var(--ouro) !important; }
+.oniromante > .rotulo > span { display: inline-flex; align-items: center; gap: .4rem; }
+
+/* Caderno de Instrução do grau: destaque logo abaixo do "Você está aqui" */
+.instrucao-destaque { display: grid; gap: var(--e-3); align-items: center; margin: 0 0 var(--e-5); padding: var(--e-4);
+  border: 1px solid var(--ouro); border-radius: var(--raio);
+  background: linear-gradient(120deg, rgba(201, 164, 90, .10), rgba(20, 22, 38, .7) 60%); }
+@media (min-width: 720px) { .instrucao-destaque { grid-template-columns: 9rem 1fr; gap: var(--e-4); } }
+.instrucao-gravura { margin: 0; }
+.instrucao-gravura img { width: 100%; max-width: 9rem; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--raio); border: 1px solid var(--filete-forte); display: block; }
+@media (max-width: 719px) { .instrucao-gravura img { max-width: 100%; aspect-ratio: 16 / 7; } }
+.instrucao-destaque h2 { font-size: var(--t-36, 2.25rem); font-weight: 400; line-height: 1.1; margin: var(--e-1) 0 var(--e-2); }
+.instrucao-tipo { display: block; font-family: var(--sans); font-size: var(--t-14); letter-spacing: .08em; text-transform: uppercase; color: var(--ouro); margin-bottom: .35rem; }
+.instrucao-resumo { font-family: var(--serif); font-size: var(--t-20); line-height: 1.4; color: var(--marfim); max-width: 44rem; }
+.instrucao-destaque .ajuda { margin-top: var(--e-2); max-width: 44rem; }
+.instrucao-destaque .item-acoes { margin-top: var(--e-3); }
+.instrucao-destaque.bloqueado .instrucao-gravura img { filter: grayscale(.6) brightness(.8); }
+/* Na lista do Estudo, a Instrução vem primeiro e com filete dourado */
+.itens .item-instrucao { border-left: 2px solid var(--ouro); padding-left: var(--e-2); }
+.itens .item-instrucao .item-titulo { font-family: var(--serif); font-size: var(--t-20); }

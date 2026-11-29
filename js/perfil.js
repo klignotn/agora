@@ -949,7 +949,7 @@ function renderSecurity() {
 try {
   await load();
   render();
-  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  if (location.hash) (document.querySelector(location.hash) ?? document.querySelector(location.hash.replace(/^#diario-.*/, "#diario")))?.scrollIntoView();
   // Botão "Abrir o rascunho" do portal: perfil.html?monografia=abrir#monografias
   if (new URLSearchParams(location.search).get("monografia") === "abrir") {
     history.replaceState(null, "", `perfil.html${location.hash}`);

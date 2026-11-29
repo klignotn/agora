@@ -8,6 +8,7 @@ import {
 } from "./dupla.js";
 import { esqueleto, filete, GRAUS, GRAVURAS, imagemGravura, revelar, selo, sigilo, vazio } from "./ui.js";
 import { renderOficio } from "./oficio.js";
+import { cartaoOniromante } from "./oniromante.js";
 
 const app = document.getElementById("app");
 const session = await requireSession();
@@ -97,8 +98,10 @@ function render() {
   if (of) blocos.push(of);
 
   blocos.push(renderTop(grade, subs, sub));
+  blocos.push(renderInstrucao(grade));
   const acao = renderNextAction(grade, sub);
   if (acao) blocos.push(acao);
+  blocos.push(cartaoOniromante(me, { assinarHref: assinarHref(), dispensavel: true }));
   blocos.push(renderTrilha(subs));
 
   // Duas colunas no desktop (estudo | pessoas e agenda). No celular as colunas somem
@@ -198,6 +201,32 @@ function renderTop(grade, subs, sub) {
       sub && el("p", { class: "aqui-subgrau" }, `Subgrau ${me.grade_level}.${sub.position} · ${sub.name}, ${sub.meaning.toLowerCase()}`)),
     renderEscada());
   return box;
+}
+
+/**
+ * O Caderno de Instrução do grau, em destaque logo abaixo do "Você está aqui": é o texto que
+ * funda o grau, então vem antes da trilha e das tarefas. Trancado para quem não assina, com o convite.
+ */
+function renderInstrucao(grade) {
+  const t = (current.texts ?? []).find((x) => x.kind === "instrucao");
+  if (!t) return null;
+  const trancado = t.locked === "assinatura";
+  if (t.locked && !trancado) return null; // abre num subgrau futuro: fica só na lista do Estudo
+  const acoes = trancado
+    ? [el("a", { class: "btn", href: assinarHref() }, icon("cadeado", "16"), "Assinar para ler")]
+    : [t.has_body && el("a", { class: "btn", href: `caderno.html?id=${t.id}` }, icon("ler", "16"), "Ler o Caderno de Instrução"),
+      t.pdf_path && el("button", { type: "button", class: "btn btn-linha", onclick: (e) => { openFile(e, "textos", t.pdf_path); logOpen(t.id, "pdf"); } }, icon("arquivo", "16"), "PDF"),
+      t.audio_path && el("button", { type: "button", class: "btn btn-linha", onclick: (e) => { openFile(e, "textos", t.audio_path); logOpen(t.id, "audio"); } }, icon("audio", "16"), "Ouvir")];
+  return el("section", { class: `instrucao-destaque${trancado ? " bloqueado" : ""}`, "aria-labelledby": "t-instrucao" },
+    el("figure", { class: "instrucao-gravura" }, imagemGravura(me.grade_level, { decorativa: true })),
+    el("div", { class: "instrucao-texto" },
+      el("p", { class: "rotulo" }, `O texto do ${gradeLabel(me.grade_level)}`),
+      el("h2", { id: "t-instrucao" }, el("span", { class: "instrucao-tipo" }, `Caderno de ${t.code || "Instrução"}`), t.title),
+      t.summary && el("p", { class: "instrucao-resumo" }, t.summary),
+      el("p", { class: "ajuda" }, trancado
+        ? "O Caderno de Instrução abre o grau: o que ele pede, o céu que ele rege e por onde começar. É para assinantes."
+        : `É a base do ${grade?.name ? `grau de ${grade.name}` : "grau"}: leia antes das leituras do mês e volte a ele ao longo do grau.`),
+      el("div", { class: "item-acoes" }, ...acoes.filter(Boolean))));
 }
 
 // ---------- Trilha: a escada, o caminho até o selo e o que falta ----------
@@ -1050,7 +1079,8 @@ function renderGrade(data, isCurrent) {
 
 function renderGroupBody(g) {
   const parts = [];
-  if (g.texts.length) parts.push(el("div", {}, el("h3", { class: "rotulo" }, "Cadernos"), el("ul", { class: "itens" }, g.texts.map(renderText))));
+  const textos = [...g.texts].sort((a, b) => (b.kind === "instrucao") - (a.kind === "instrucao"));
+  if (textos.length) parts.push(el("div", {}, el("h3", { class: "rotulo" }, "Cadernos"), el("ul", { class: "itens" }, textos.map(renderText))));
   if (g.lessons.length) parts.push(el("div", {}, el("h3", { class: "rotulo" }, "Aulas"), el("ul", { class: "itens" }, g.lessons.map(renderLesson))));
   if (g.readings.length) {
     const layers = [["central", "Leitura central"], ["complementar", "Complementar, opcional"], ["aprofundamento", "Aprofundamento, opcional"]];
@@ -1066,7 +1096,7 @@ function renderGroupBody(g) {
 }
 
 function renderText(t) {
-  return el("li", { class: `item${t.locked ? " bloqueado" : ""}` },
+  return el("li", { class: `item${t.kind === "instrucao" ? " item-instrucao" : ""}${t.locked ? " bloqueado" : ""}` },
     el("p", { class: "item-titulo" }, textLabel(t)),
     t.summary && el("p", { class: "item-det" }, t.summary),
     !t.locked && (t.has_body || t.pdf_path || t.audio_path) && el("div", { class: "item-acoes" },

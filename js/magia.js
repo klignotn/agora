@@ -5,6 +5,7 @@ import { authMessage, el, icon, ajustarNavegacao, formatDateTime, gradeLabel, op
 import { markdown } from "./markdown.js";
 import { PLANETAS } from "./oficio.js";
 import { vazio } from "./ui.js";
+import { cartaoOniromante } from "./oniromante.js";
 
 const app = document.getElementById("app");
 await requireSession();
@@ -209,6 +210,7 @@ function render() {
         el("li", {}, el("strong", {}, "Análise do diário por IA"), " e o ", el("strong", {}, "grupo dos assinantes"), " no WhatsApp")),
       el("a", { class: "btn", href: assinarHref() }, "Assinar por R$ 29,90 por mês")));
   }
+  blocos.push(cartaoOniromante(me, { assinarHref: assinarHref() }));
   blocos.push(renderHoras());
   for (const [kind, titulo, texto] of SECOES) {
     const doTipo = itens.filter((i) => i.kind === kind);
