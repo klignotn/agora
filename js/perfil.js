@@ -280,7 +280,7 @@ async function refresh() {
 
 function renderAgoraTexts() {
   const box = el("div", {}, el("p", { class: "secundario" }, "Carregando…"));
-  Promise.all(Array.from({ length: me.grade_level + 1 }, (_, l) => sb.rpc("grade_content", { p_level: l })))
+  Promise.all(Array.from({ length: (me.is_staff ? 8 : me.grade_level) + 1 }, (_, l) => sb.rpc("grade_content", { p_level: l })))
     .then((results) => {
       const groups = results.map((r, l) => ({ level: l, texts: r.data?.texts ?? [] })).filter((g) => g.texts.length).reverse();
       if (!groups.length) return box.replaceChildren(el("p", { class: "secundario" }, "Os textos da Ágora aparecem aqui à medida que forem publicados."));
@@ -448,6 +448,10 @@ function renderPersonal() {
 
 function renderSubscription() {
   const s = me.subscription;
+  if (!s && me.is_staff) {
+    return section("assinatura", "Assinatura",
+      el("p", { class: "secundario prosa" }, "Você faz parte da equipe: tem acesso de assinante e vê o conteúdo de todos os graus, sem precisar assinar."));
+  }
   if (!s) {
     return section("assinatura", "Assinatura",
       el("p", { class: "secundario prosa intro-secao" }, "Você ainda não assina. A assinatura dá acesso ao percurso completo, às aulas e aos PDFs das leituras."),

@@ -334,9 +334,10 @@ function renderStudy() {
   const section = el("section", { class: "bloco estudo", id: "estudo", "aria-labelledby": "t-estudo" },
     el("h2", { id: "t-estudo" }, "Estudo do grau"));
   const area = el("div", {});
-  if (me.grade_level > 0) {
+  const ultimo = me.is_staff ? 8 : me.grade_level; // a equipe vê todos os graus
+  if (ultimo > 0) {
     const tabs = el("div", { class: "abas", role: "group", "aria-label": "Escolha o grau" });
-    for (let l = 0; l <= me.grade_level; l++) {
+    for (let l = 0; l <= ultimo; l++) {
       tabs.append(el("button", {
         type: "button", "data-level": l, "aria-pressed": String(l === me.grade_level),
         onclick: () => openGrade(l, tabs, area),

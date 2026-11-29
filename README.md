@@ -45,9 +45,10 @@ Em `lessons.youtube_id` vai só o código do vídeo (os 11 caracteres depois de 
 | Assinatura | `assinar.html` → `checkout` → `pagamento.html` | Exige login. A assinatura fica em `members.profile_id`; o acesso de assinante depende desse vínculo. |
 | Padrinho e dupla | `relationships`, `seal_checkins`, `swap_requests` | Código de convite (Grau III+), sorteio de duplas por turma, "Sua dupla" no portal. |
 | Provas | `member_monographs`, `monograph_reviews`, `avaliar.html` | Dois avaliadores sorteados; empate chama um terceiro. |
+| Inadimplência | `daily_check_members()` no pg_cron às 9h | Pausa quem passou 7 dias do período pago (substitui a função daily-check). |
 | Subida de grau | `promote_due()` no pg_cron às 21h30 de Brasília | Promove quem cumpriu `requirements_for()` na data do selo (Grau 0: qualquer Porta de Prata). |
 | E-mails | `email_outbox` → `send_pending_emails()` a cada 10 min; `send_reminders()` às 9h | Só saem com a chave da Resend no Vault (abaixo). |
-| Painel | `admin.html` | Login da equipe com papéis em `staff_roles`; histórico em `audit_log`. |
+| Painel | `admin.html` | Login da equipe com papéis em `staff_roles`; histórico em `audit_log`. A equipe tem acesso de assinante e vê todos os graus. |
 
 **Primeiro acesso ao painel:** entre com a sua conta em `admin.html` e use o código de uso único de fundador (guardado fora do git, em `supabase/conta-teste.local.txt`). Depois, dê os papéis da equipe na aba Equipe.
 
