@@ -5,10 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pagamento · Ágora</title>
 <meta name="theme-color" content="#0D0E18">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="base.css">
+<style>
+  .espera { text-align: center; }
+  .espera agora-selo { margin: 0 auto var(--e-4); }
+  .espera h1 { margin-bottom: var(--e-1); }
+  .espera .introducao { margin-left: auto; margin-right: auto; }
+  /* Três passos que acendem sozinhos */
+  .passos-pagamento { list-style: none; display: grid; gap: 0; margin: var(--e-4) 0; text-align: left; border-top: 1px solid var(--filete); }
+  .passos-pagamento li { display: grid; grid-template-columns: 2rem 1fr; gap: var(--e-2); align-items: center; padding: var(--e-2) 0; border-bottom: 1px solid var(--filete); color: var(--marfim-3); transition: color .6s; }
+  .passos-pagamento .marca-passo { width: 2rem; height: 2rem; border-radius: 50%; border: 1px solid var(--filete-forte); display: grid; place-items: center; transition: background-color .6s, border-color .6s; }
+  .passos-pagamento .marca-passo .icon { opacity: 0; transition: opacity .6s; }
+  .passos-pagamento li.aceso { color: var(--marfim); }
+  .passos-pagamento li.aceso .marca-passo { border-color: var(--ouro); background: var(--ouro); color: var(--noite); }
+  .passos-pagamento li.aceso .marca-passo .icon { opacity: 1; }
+  .passos-pagamento li.agora .marca-passo { border-color: var(--ouro); }
+  .passos-pagamento li.agora .marca-passo::after { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--ouro); animation: pulso 1.6s ease-in-out infinite; }
+  .passos-pagamento li.aceso.agora .marca-passo::after { display: none; }
+  .passo-nome { font-weight: 500; }
+  .passo-det { display: block; font-size: var(--t-14); color: var(--marfim-3); font-weight: 400; }
+  @media (prefers-reduced-motion: reduce) { .passos-pagamento li, .passos-pagamento .marca-passo, .passos-pagamento .marca-passo .icon { transition: none; } .passos-pagamento li.agora .marca-passo::after { animation: none; } }
+  .acoes-pagamento { justify-content: center; }
+  .boas-vindas-final { font-family: var(--serif); font-size: var(--t-28); line-height: 1.25; margin: var(--e-2) 0 var(--e-4); }
+</style>
 <script src="config.js"></script>
 </head>
 <body>
@@ -18,77 +41,143 @@
     <nav class="navegacao" aria-label="Portal"><a href="portal.html">Portal</a></nav>
   </div>
 </header>
-<main class="wrap pagina-estreita" aria-live="polite">
-  <!-- Aguardando a confirmação do pagamento -->
-  <section id="analise">
-    <p class="rotulo status-linha"><span class="pulso" aria-hidden="true"></span> Pagamento em análise</p>
-    <h1>Quase lá</h1>
-    <p class="introducao" id="analise-texto">Assim que o pagamento for confirmado, o acesso de assinante é liberado na sua conta. Esta página se atualiza sozinha.</p>
+<main class="entrada">
+  <figure class="entrada-gravura">
+    <picture>
+      <source srcset="img/gravuras/lua.webp" type="image/webp">
+      <img src="img/gravuras/lua.jpg" alt="Miniatura colorida: a Lua num carro puxado por duas mulheres, sobre pescadores e barqueiros." decoding="async">
+    </picture>
+    <figcaption>
+      <strong>Grau I · a Lua</strong>
+      <span class="so-largo">A primeira Porta de Prata abre o percurso.</span>
+      Luna, De Sphaera, c. 1470, Biblioteca Estense, Módena · domínio público
+    </figcaption>
+  </figure>
+
+  <div class="entrada-corpo">
+  <div class="entrada-form espera" aria-live="polite">
+    <agora-selo nivel="1" tamanho="112" desenho></agora-selo>
+
+    <!-- Aguardando -->
+    <section id="analise">
+      <h1>Seu lugar está sendo preparado</h1>
+      <p class="introducao" id="analise-texto">Assim que o pagamento for confirmado, o acesso de assinante é liberado na sua conta. Esta página se atualiza sozinha.</p>
+    </section>
+
+    <!-- Confirmado -->
+    <section id="ativo" hidden>
+      <p class="rotulo">Assinatura ativa</p>
+      <p class="boas-vindas-final" id="boas-vindas-final">Boas-vindas à Ágora.</p>
+    </section>
+
+    <!-- Parou de consultar -->
+    <section id="pausado" hidden>
+      <h1>Ainda não recebemos a confirmação</h1>
+      <p class="introducao">Pagamentos por Pix costumam ser confirmados em poucos minutos; por cartão, podem levar até um dia. Você pode fechar esta página: o acesso é liberado na conta assim que o pagamento cair.</p>
+    </section>
+
+    <ol class="passos-pagamento" aria-label="Andamento">
+      <li id="p-recebido" class="agora"><span class="marca-passo"><svg class="icon icon-16" aria-hidden="true"><use href="icons.svg#check"/></svg></span>
+        <span class="passo-nome">Pagamento recebido <span class="passo-det" id="p-recebido-det">esperando a confirmação do Asaas</span></span></li>
+      <li id="p-acesso"><span class="marca-passo"><svg class="icon icon-16" aria-hidden="true"><use href="icons.svg#check"/></svg></span>
+        <span class="passo-nome">Acesso liberado <span class="passo-det">o percurso completo, as aulas e os PDFs</span></span></li>
+      <li id="p-whatsapp"><span class="marca-passo"><svg class="icon icon-16" aria-hidden="true"><use href="icons.svg#check"/></svg></span>
+        <span class="passo-nome">Mensagem no WhatsApp <span class="passo-det">boas-vindas com o link do grupo</span></span></li>
+    </ol>
+
     <div class="acoes-pagamento">
       <a class="btn" id="abrir-fatura" href="#" target="_blank" rel="noopener" hidden>Abrir a fatura</a>
-      <a class="btn btn-linha" href="portal.html">Ir para o portal</a>
+      <a class="btn" id="ir-portal" href="portal.html" hidden>Entrar no portal</a>
+      <button class="btn btn-linha" type="button" id="verificar" hidden>Verificar de novo</button>
+      <a class="btn btn-linha" id="portal-linha" href="portal.html">Ir para o portal</a>
     </div>
     <p class="ajuda" id="ultima-verificacao"></p>
-  </section>
-
-  <!-- Confirmado -->
-  <section id="ativo" hidden>
-    <p class="rotulo status-linha"><svg class="icon icon-16" aria-hidden="true"><use href="icons.svg#check"/></svg> Assinatura ativa</p>
-    <h1>Pagamento confirmado</h1>
-    <p class="introducao">Seu acesso de assinante está liberado: o percurso completo, as aulas e os PDFs das leituras.</p>
-    <a class="btn" href="portal.html">Ir para o portal</a>
-  </section>
-
-  <!-- Parou de consultar -->
-  <section id="pausado" hidden>
-    <h1>Ainda não recebemos a confirmação</h1>
-    <p class="introducao">Pagamentos por Pix costumam ser confirmados em poucos minutos; por cartão, podem levar até um dia. Você pode fechar esta página: o acesso é liberado na conta assim que o pagamento cair.</p>
-    <button class="btn btn-linha" type="button" id="verificar">Verificar de novo</button>
-  </section>
+  </div>
+  </div>
 </main>
 
 <script type="module">
   import { requireSession, sb } from "./js/sb.js";
+  import "./js/ui.js";
 
   await requireSession();
   const params = new URLSearchParams(location.search);
   const fatura = params.get("fatura");
   const texto = document.getElementById("analise-texto");
+  const $ = (id) => document.getElementById(id);
 
   // Só abre faturas do Asaas.
   if (fatura && /^https:\/\/([a-z0-9-]+\.)*asaas\.com\//i.test(fatura)) {
-    const link = document.getElementById("abrir-fatura");
-    link.href = fatura;
-    link.hidden = false;
-    texto.textContent = "Abra a fatura para pagar. Quando o pagamento for confirmado, o acesso de assinante é liberado na sua conta; esta página se atualiza sozinha.";
+    $("abrir-fatura").href = fatura;
+    $("abrir-fatura").hidden = false;
+    texto.textContent = "Abra a fatura para pagar. Quando o pagamento for confirmado, o acesso é liberado na sua conta; esta página acompanha tudo sozinha.";
   } else if (params.has("pendente")) {
-    texto.textContent = "Sua assinatura foi criada. O link da primeira fatura vai chegar no seu e-mail em alguns minutos; quando o pagamento for confirmado, esta página se atualiza sozinha.";
+    texto.textContent = "Sua assinatura foi criada. O link da primeira fatura chega no seu e-mail em alguns minutos; esta página acompanha o pagamento sozinha.";
   } else if (params.has("bolsa")) {
     texto.textContent = "Sua bolsa foi aplicada. Estamos liberando o acesso na sua conta.";
   }
 
-  const show = (id) => { for (const s of document.querySelectorAll("main > section")) s.hidden = s.id !== id; };
+  const show = (id) => { for (const s of ["analise", "ativo", "pausado"]) $(s).hidden = s !== id; };
   const INTERVALO = 5000;            // consulta a cada 5 segundos
   const LIMITE = 30 * 60 * 1000;     // por até 30 minutos
   let inicio = Date.now();
   let timer = null;
+  let boasVindas = false;
+
+  /** Acende os passos conforme o status: pago → acesso → WhatsApp. */
+  function acender(perfil) {
+    const s = perfil?.subscription;
+    const pago = s?.status === "ativo" || Boolean(s?.last_charge_at) || perfil?.subscribed;
+    const acesso = Boolean(perfil?.subscribed);
+    const whats = Boolean(s?.welcome_sent_at) && acesso;
+    const passos = [["p-recebido", pago], ["p-acesso", acesso], ["p-whatsapp", whats]];
+    const atual = passos.find(([, ok]) => !ok)?.[0];
+    for (const [id, ok] of passos) {
+      $(id).classList.toggle("aceso", ok);
+      $(id).classList.toggle("agora", id === atual);
+    }
+    if (pago) $("p-recebido-det").textContent = s?.payment_method === "bolsa" ? "bolsa aplicada" : "confirmado pelo Asaas";
+    return { acesso, whats };
+  }
+
+  async function primeiraPorta() {
+    const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+    const { data } = await sb.from("meetings").select("date, name").gte("date", hoje).order("date").limit(6);
+    const porta = (data ?? []).find((m) => /porta de prata/i.test(m.name)) ?? (data ?? [])[0];
+    if (!porta) return null;
+    const d = new Date(`${porta.date}T12:00:00-03:00`);
+    return new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", timeZone: "America/Sao_Paulo" }).format(d).replace(".", "").replace(" de ", " ");
+  }
 
   async function verificar() {
     const { data } = await sb.rpc("my_profile");
-    document.getElementById("ultima-verificacao").textContent =
+    $("ultima-verificacao").textContent =
       `Última verificação: ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
-    if (data?.subscribed) { clearInterval(timer); show("ativo"); return; }
-    if (Date.now() - inicio > LIMITE) { clearInterval(timer); show("pausado"); }
+    const { acesso, whats } = acender(data);
+    if (acesso && !boasVindas) {
+      boasVindas = true;
+      const nome = (data?.nickname || data?.name || "").trim().split(/\s+/)[0];
+      const porta = await primeiraPorta();
+      $("boas-vindas-final").textContent = `Boas-vindas${nome ? `, ${nome}` : ""}.${porta ? ` Sua primeira Porta de Prata é em ${porta}, 21h.` : ""}`;
+      show("ativo");
+      $("abrir-fatura").hidden = true;
+      $("portal-linha").hidden = true;
+      $("ir-portal").hidden = false;
+      $("ir-portal").focus();
+    }
+    if (acesso && whats) { clearInterval(timer); $("ultima-verificacao").textContent = ""; return; }
+    if (!acesso && Date.now() - inicio > LIMITE) { clearInterval(timer); show("pausado"); $("verificar").hidden = false; }
   }
 
   function comecar() {
     inicio = Date.now();
-    show("analise");
+    if (!boasVindas) show("analise");
+    $("verificar").hidden = true;
     verificar();
     clearInterval(timer);
     timer = setInterval(() => { if (!document.hidden) verificar(); }, INTERVALO);
   }
-  document.getElementById("verificar").addEventListener("click", comecar);
+  $("verificar").addEventListener("click", comecar);
   comecar();
 </script>
 </body>

@@ -70,3 +70,15 @@
 .numero-valor { font-family: var(--serif); font-size: var(--t-40); line-height: 1.1; margin: var(--e-1) 0 .25rem; }
 
 .busca-equipe { margin-top: var(--e-3); max-width: 36rem; display: grid; gap: var(--e-1); }
+
+/* Identidade: tabelas com zebra discreta e cabeçalho fixo; filtros alinhados */
+.rolagem { overflow: auto; max-height: 70vh; border: 1px solid var(--filete); border-radius: var(--raio); }
+.tabela thead th { position: sticky; top: 0; z-index: 1; background: var(--noite-2); }
+.tabela tbody tr:nth-child(even) { background: rgba(237, 231, 217, .025); }
+.tabela tbody tr:hover { background: rgba(201, 164, 90, .06); }
+.tabela td:first-child, .tabela th:first-child { padding-left: var(--e-2); }
+.filtros { align-items: stretch; }
+.filtros input, .filtros select, .filtros .btn { min-height: 2.75rem; }
+.painel-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--e-1) var(--e-3); padding-bottom: var(--e-2); border-bottom: 1px solid var(--filete); }
+.numero-card { background: rgba(20, 22, 38, .55); }
+.numero-valor { color: var(--ouro); }

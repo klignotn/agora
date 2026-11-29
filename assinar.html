@@ -5,10 +5,46 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Assinatura · Ágora</title>
 <meta name="theme-color" content="#0D0E18">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="base.css">
+<style>
+  /* Formulário (420 px) e resumo do pedido, fixo à direita no desktop */
+  .assinar-grade { width: 100%; display: grid; gap: var(--e-4); justify-content: center; }
+  .assinar-grade > .entrada-form { justify-self: center; }
+  @media (min-width: 1200px) {
+    .assinar-grade { grid-template-columns: minmax(0, 420px) 17rem; align-items: start; gap: var(--e-5); }
+    .resumo { position: sticky; top: var(--e-4); }
+  }
+  /* Passos: "1 Seus dados · 2 Plano e pagamento" com barra de progresso */
+  .passos { margin-bottom: var(--e-4); }
+  .passos ol { list-style: none; display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-3); font-size: var(--t-14); color: var(--marfim-3); }
+  .passos li { display: inline-flex; align-items: center; gap: var(--e-1); }
+  .passos .num { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 1px solid var(--filete-forte); border-radius: 50%; font: 500 var(--t-14)/1 var(--serif); }
+  .passos li[aria-current="step"] { color: var(--marfim); }
+  .passos li[aria-current="step"] .num { border-color: var(--ouro); color: var(--ouro); }
+  .passos li.feito { color: var(--marfim-2); }
+  .passos li.feito .num { background: var(--ouro); border-color: var(--ouro); color: var(--noite); }
+  .barra { height: 2px; background: var(--filete); margin-top: var(--e-2); overflow: hidden; }
+  .barra span { display: block; height: 100%; width: 50%; background: var(--ouro); transition: width .4s ease-out; }
+  @media (prefers-reduced-motion: reduce) { .barra span { transition: none; } }
+  .passo { display: grid; gap: var(--e-3); }
+  .passo-titulo { font: 500 var(--t-20)/1.3 var(--serif); }
+  .dados-resumo { display: flex; justify-content: space-between; gap: var(--e-2); align-items: baseline; padding: var(--e-2) 0; border-top: 1px solid var(--filete); border-bottom: 1px solid var(--filete); font-size: var(--t-14); color: var(--marfim-2); }
+  .dados-resumo .link { padding: 0; }
+  .garantias { margin-top: var(--e-2); font-size: var(--t-14); color: var(--marfim-2); text-align: center; }
+  /* Resumo do pedido */
+  .resumo { border: 1px solid var(--filete-forte); border-radius: var(--raio); padding: var(--e-3); width: 100%; max-width: 420px; justify-self: center; }
+  .resumo h2 { font-size: var(--t-20); margin-bottom: var(--e-2); }
+  .resumo dl { display: grid; gap: var(--e-1); font-size: var(--t-14); }
+  .resumo dl > div { display: flex; justify-content: space-between; gap: var(--e-2); }
+  .resumo dt { color: var(--marfim-2); }
+  .resumo .total { border-top: 1px solid var(--filete); padding-top: var(--e-2); margin-top: var(--e-1); align-items: baseline; }
+  .resumo .total dd { font: 500 var(--t-28)/1 var(--serif); }
+  .resumo .desconto dd { color: var(--ok); }
+</style>
 </head>
 <body>
 <header class="cabecalho">
@@ -17,60 +53,101 @@
     <nav class="navegacao" aria-label="Site"><a href="index.html">Voltar ao site</a></nav>
   </div>
 </header>
-<main class="wrap pagina-estreita">
-  <section id="etapa-form">
+<main class="entrada">
+  <figure class="entrada-gravura" id="gravura-entrada">
+    <picture>
+      <source srcset="img/gravuras/mercurio.webp" type="image/webp">
+      <img src="img/gravuras/mercurio.jpg" alt="Miniatura colorida: Mercúrio a cavalo, sobre artesãos, escribas e músicos." decoding="async">
+    </picture>
+    <figcaption>
+      <strong>Grau II · Mercúrio</strong>
+      <span class="so-largo">A assinatura abre o percurso completo, do Grau II em diante.</span>
+      Mercurius, De Sphaera, c. 1470, Biblioteca Estense, Módena · domínio público
+    </figcaption>
+  </figure>
+
+  <div class="entrada-corpo">
+  <div class="assinar-grade">
+  <section id="etapa-form" class="entrada-form">
     <h1>Assinatura</h1>
-    <p class="introducao">R$ 29,90 por mês ou R$ 299 por ano, com acesso ao percurso completo, às aulas e aos textos de apoio. Cancelamento livre; há bolsas para quem não pode pagar.</p>
+    <p class="introducao">Acesso ao percurso completo, às aulas e aos textos de apoio. Cancelamento livre; há bolsas para quem não pode pagar.</p>
+
+    <div class="passos" aria-label="Passos da assinatura">
+      <ol>
+        <li id="passo-1-rotulo" aria-current="step"><span class="num">1</span> Seus dados</li>
+        <li aria-hidden="true">·</li>
+        <li id="passo-2-rotulo"><span class="num">2</span> Plano e pagamento</li>
+      </ol>
+      <div class="barra" role="progressbar" aria-label="Progresso da assinatura" aria-valuemin="0" aria-valuemax="2" aria-valuenow="1"><span id="barra"></span></div>
+    </div>
+
     <form id="form" class="formulario" method="post" action="javascript:void 0" novalidate>
-      <div>
-        <label for="name">Nome</label>
-        <input id="name" name="name" type="text" autocomplete="name" required maxlength="120">
-      </div>
-      <div>
-        <label for="email">E-mail da conta</label>
-        <input id="email" name="email" type="email" autocomplete="email" readonly>
-      </div>
-      <div>
-        <label for="whatsapp">WhatsApp com DDD</label>
-        <input id="whatsapp" name="whatsapp" type="tel" autocomplete="tel-national" inputmode="tel" placeholder="(11) 98765-4321" required>
-      </div>
-      <div>
-        <label for="cpf">CPF</label>
-        <input id="cpf" name="cpf" type="text" inputmode="numeric" placeholder="000.000.000-00" required>
-        <p class="ajuda">Exigido pelo Asaas, que processa o pagamento.</p>
-      </div>
-      <div>
-        <label for="convite">Código de convite (opcional)</label>
-        <input id="convite" name="convite" type="text" autocomplete="off" autocapitalize="characters" placeholder="AGORA-XXXXXX" maxlength="20">
-        <p class="ajuda">Se alguém te convidou, essa pessoa vira seu padrinho ou madrinha quando o pagamento for confirmado.</p>
+      <div class="passo" id="passo-1">
+        <div>
+          <label for="name">Nome</label>
+          <input id="name" name="name" type="text" autocomplete="name" required maxlength="120">
+        </div>
+        <div>
+          <label for="email">E-mail da conta</label>
+          <input id="email" name="email" type="email" autocomplete="email" readonly>
+        </div>
+        <div>
+          <label for="whatsapp">WhatsApp com DDD</label>
+          <input id="whatsapp" name="whatsapp" type="tel" autocomplete="tel-national" inputmode="tel" placeholder="(11) 98765-4321" required>
+        </div>
+        <div>
+          <label for="cpf">CPF</label>
+          <input id="cpf" name="cpf" type="text" inputmode="numeric" placeholder="000.000.000-00" required>
+          <p class="ajuda">Exigido pelo Asaas, que processa o pagamento.</p>
+        </div>
+        <div>
+          <label for="convite">Código de convite (opcional)</label>
+          <input id="convite" name="convite" type="text" autocomplete="off" autocapitalize="characters" placeholder="AGORA-XXXXXX" maxlength="20">
+          <p class="ajuda">Se alguém te convidou, essa pessoa vira seu padrinho ou madrinha quando o pagamento for confirmado.</p>
+        </div>
+        <p class="erro" id="erro-1" role="alert" hidden></p>
+        <button class="btn btn-largo" type="button" id="continuar">Continuar</button>
       </div>
 
-      <fieldset>
-        <legend>Plano</legend>
-        <label class="opcao"><input type="radio" name="plan" value="mensal" checked> Mensal <span class="valor">R$ 29,90</span></label>
-        <label class="opcao"><input type="radio" name="plan" value="anual"> Anual <span class="valor">R$ 299</span></label>
-      </fieldset>
-
-      <fieldset>
-        <legend>Pagamento</legend>
-        <label class="opcao" id="opcao-pix"><input type="radio" name="method" value="pix" checked> Pix <span class="dica">link de pagamento a cada ciclo</span></label>
-        <label class="opcao"><input type="radio" name="method" value="cartao"> Cartão de crédito</label>
-      </fieldset>
-
-      <details class="recolhivel">
-        <summary>Tenho um cupom de bolsa <svg class="icon icon-16" aria-hidden="true"><use href="icons.svg#abrir"/></svg></summary>
-        <input id="coupon" name="coupon" type="text" autocomplete="off" aria-label="Cupom de bolsa">
-      </details>
-
-      <label class="check"><input type="checkbox" name="age18" required> Tenho 18 anos ou mais</label>
-      <label class="check"><input type="checkbox" name="whatsappOptin" required> Aceito receber mensagens da Ágora no WhatsApp</label>
-
-      <p class="erro" id="erro" role="alert" hidden></p>
-      <button class="btn btn-largo" type="submit" id="enviar" disabled>Carregando…</button>
+      <div class="passo" id="passo-2" hidden>
+        <div class="dados-resumo"><span id="dados-texto"></span> <button class="link link-ouro" type="button" id="editar">Editar dados</button></div>
+        <fieldset>
+          <legend>Plano</legend>
+          <label class="opcao"><input type="radio" name="plan" value="mensal" checked> Mensal <span class="valor">R$ 29,90</span></label>
+          <label class="opcao"><input type="radio" name="plan" value="anual"> Anual <span class="valor">R$ 299</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>Pagamento</legend>
+          <label class="opcao" id="opcao-pix"><input type="radio" name="method" value="pix" checked> Pix <span class="dica">link de pagamento a cada ciclo</span></label>
+          <label class="opcao"><input type="radio" name="method" value="cartao"> Cartão de crédito</label>
+        </fieldset>
+        <details class="recolhivel">
+          <summary>Tenho um cupom de bolsa <svg class="icon icon-16" aria-hidden="true"><use href="icons.svg#abrir"/></svg></summary>
+          <input id="coupon" name="coupon" type="text" autocomplete="off" aria-label="Cupom de bolsa">
+        </details>
+        <label class="check"><input type="checkbox" name="age18" required> Tenho 18 anos ou mais</label>
+        <label class="check"><input type="checkbox" name="whatsappOptin" required> Aceito receber mensagens da Ágora no WhatsApp</label>
+        <p class="erro" id="erro" role="alert" hidden></p>
+        <div>
+          <button class="btn btn-largo" type="submit" id="enviar" disabled>Carregando…</button>
+          <p class="garantias">Garantia de 7 dias · Sem fidelidade · Pagamento pelo Asaas</p>
+        </div>
+      </div>
     </form>
   </section>
 
-  <section id="etapa-pix" class="resultado" hidden>
+  <aside class="resumo" aria-labelledby="t-resumo" id="resumo">
+    <h2 id="t-resumo">Seu pedido</h2>
+    <dl>
+      <div><dt>Plano</dt><dd id="r-plano">Mensal</dd></div>
+      <div><dt>Valor</dt><dd id="r-valor">R$ 29,90</dd></div>
+      <div class="desconto" id="r-desconto-linha" hidden><dt>Cupom de bolsa</dt><dd id="r-desconto"></dd></div>
+      <div class="total"><dt>Total</dt><dd id="r-total">R$ 29,90</dd></div>
+    </dl>
+    <p class="ajuda" id="r-ciclo" style="margin-top: var(--e-2)">por mês, no Pix ou no cartão.</p>
+  </aside>
+
+  <section id="etapa-pix" class="entrada-form resultado" hidden>
     <h1>Pague com Pix Automático</h1>
     <p>Abra o app do seu banco, leia o QR Code e autorize a cobrança recorrente.</p>
     <img id="pix-qr" class="qr" alt="QR Code do Pix">
@@ -81,7 +158,8 @@
     <p>Assim que o pagamento for confirmado, o acesso é liberado na sua conta.</p>
     <a class="btn btn-linha" href="pagamento.html">Já paguei</a>
   </section>
-
+  </div>
+  </div>
 </main>
 
 <script src="config.js"></script>
@@ -99,7 +177,7 @@
     // Se o servidor não responder em 20 s, explica em vez de deixar o botão carregando.
     setTimeout(function () {
       if (window.agoraPronto) return;
-      var erro = document.getElementById("erro");
+      var erro = document.getElementById("erro-1");
       erro.textContent = "Não conseguimos falar com o servidor. Confira a conexão e recarregue a página.";
       erro.hidden = false;
     }, 20000);
@@ -107,13 +185,71 @@
 </script>
 <script type="module">
   import { authMessage, sb } from "./js/sb.js";
+  import { GRAUS, GRAVURAS } from "./js/ui.js";
 
   const form = document.getElementById("form");
   const erro = document.getElementById("erro");
+  const erro1 = document.getElementById("erro-1");
   const button = document.getElementById("enviar");
   const ready = () => { button.disabled = false; button.textContent = "Continuar para o pagamento"; };
-  const fail = (msg) => { erro.textContent = msg; erro.hidden = false; };
+  const fail = (msg) => { erro1.textContent = msg; erro1.hidden = false; };
 
+  // ---------- Passos ----------
+  function passo(n) {
+    document.getElementById("passo-1").hidden = n !== 1;
+    document.getElementById("passo-2").hidden = n !== 2;
+    document.getElementById("passo-1-rotulo").toggleAttribute("aria-current", n === 1);
+    if (n === 1) document.getElementById("passo-1-rotulo").setAttribute("aria-current", "step");
+    document.getElementById("passo-1-rotulo").classList.toggle("feito", n === 2);
+    const r2 = document.getElementById("passo-2-rotulo");
+    if (n === 2) r2.setAttribute("aria-current", "step"); else r2.removeAttribute("aria-current");
+    document.getElementById("barra").style.width = n === 1 ? "50%" : "100%";
+    document.querySelector(".barra").setAttribute("aria-valuenow", String(n));
+    (n === 1 ? document.getElementById("name") : document.querySelector("[name=plan]:checked")).focus({ preventScroll: true });
+  }
+  document.getElementById("continuar").addEventListener("click", () => {
+    erro1.hidden = true;
+    const campos = ["name", "whatsapp", "cpf"].map((id) => document.getElementById(id));
+    const vazio = campos.find((c) => !c.value.trim());
+    if (vazio) { fail("Preencha nome, WhatsApp e CPF para continuar."); vazio.focus(); return; }
+    if (document.getElementById("cpf").value.replace(/\D/g, "").length !== 11) { fail("O CPF precisa ter 11 números."); document.getElementById("cpf").focus(); return; }
+    document.getElementById("dados-texto").textContent = `${document.getElementById("name").value.trim()} · ${document.getElementById("whatsapp").value}`;
+    passo(2);
+  });
+  document.getElementById("editar").addEventListener("click", () => passo(1));
+
+  // ---------- Resumo do pedido ----------
+  const PRECO = { mensal: 29.9, anual: 299 };
+  const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: v % 1 ? 2 : 0 });
+  let desconto = 0;
+  function resumo() {
+    const plano = form.querySelector("[name=plan]:checked").value;
+    const preco = PRECO[plano];
+    document.getElementById("r-plano").textContent = plano === "anual" ? "Anual" : "Mensal";
+    document.getElementById("r-valor").textContent = brl(preco);
+    document.getElementById("r-desconto-linha").hidden = !desconto;
+    document.getElementById("r-desconto").textContent = desconto ? `− ${desconto}%` : "";
+    document.getElementById("r-total").textContent = desconto === 100 ? "Bolsa integral" : brl(Math.round(preco * (100 - desconto)) / 100);
+    document.getElementById("r-ciclo").textContent = desconto === 100 ? "Sem cobrança enquanto durar a bolsa."
+      : plano === "anual" ? "por ano, no Pix ou no cartão." : "por mês, no Pix ou no cartão.";
+  }
+  form.addEventListener("change", (e) => { if (e.target.name === "plan") resumo(); });
+  let cupomTimer;
+  document.getElementById("coupon").addEventListener("input", (e) => {
+    clearTimeout(cupomTimer);
+    cupomTimer = setTimeout(async () => {
+      const code = e.target.value.trim();
+      desconto = 0;
+      if (code.length >= 4) {
+        const { data } = await sb.rpc("check_coupon", { p_code: code });
+        desconto = data ?? 0;
+      }
+      resumo();
+    }, 400);
+  });
+  resumo();
+
+  // ---------- Dados da conta ----------
   let session, perfil;
   try {
     // Assinar exige estar logado: a assinatura fica ligada à conta.
@@ -132,8 +268,18 @@
       document.getElementById("whatsapp").value = `(${w.slice(0, 2)}) ${w.slice(2, -4)}-${w.slice(-4)}`;
     }
     if (perfil?.subscribed) { location.replace("pagamento.html"); throw null; }
+    // Gravura da próxima etapa da pessoa.
+    const prox = Math.min(8, Math.max(1, (perfil?.grade_level ?? 0) + 1));
+    const g = GRAVURAS[prox], gr = GRAUS[prox];
+    const fig = document.getElementById("gravura-entrada");
+    fig.querySelector("source").srcset = g.src;
+    fig.querySelector("img").src = g.jpg;
+    fig.querySelector("img").alt = g.alt;
+    fig.querySelector("strong").textContent = prox === 8 ? "A Oitava" : `Grau ${["", "I", "II", "III", "IV", "V", "VI", "VII"][prox]} · ${gr.planeta}`;
+    fig.querySelector(".so-largo").textContent = "A próxima etapa do seu percurso.";
+    fig.lastElementChild.lastChild.textContent = ` ${g.credito}`;
     window.agoraPronto = true;
-    erro.hidden = true;
+    erro1.hidden = true;
     ready();
   } catch (err) {
     if (err) fail(`Não foi possível carregar seus dados: ${authMessage(err)} Recarregue a página para tentar de novo.`);
@@ -152,8 +298,9 @@
     return `(${d.slice(0, 2)}) ${rest.slice(0, split)}${rest.length > split ? "-" + rest.slice(split) : ""}`;
   });
 
-  function show(id) {
-    for (const s of document.querySelectorAll("main > section")) s.hidden = s.id !== id;
+  function showPix() {
+    for (const s of [document.getElementById("etapa-form"), document.getElementById("resumo")]) s.hidden = true;
+    document.getElementById("etapa-pix").hidden = false;
     window.scrollTo(0, 0);
   }
 
@@ -164,6 +311,7 @@
     const f = new FormData(form);
     const missing = [...form.querySelectorAll("[required]")].find((el) => el.type === "checkbox" ? !el.checked : !el.value.trim());
     if (missing) {
+      if (missing.closest("#passo-1")) { passo(1); fail("Preencha todos os seus dados."); missing.focus(); return; }
       erro.textContent = missing.type === "checkbox" ? "Marque as duas caixas de confirmação para continuar." : "Preencha todos os campos.";
       erro.hidden = false;
       missing.focus();
@@ -196,7 +344,7 @@
       if (data.kind === "pix") {
         document.getElementById("pix-qr").src = "data:image/png;base64," + data.image;
         document.getElementById("pix-code").value = data.payload;
-        show("etapa-pix");
+        showPix();
       }
     } catch (err) {
       erro.textContent = err.message === "Failed to fetch" ? "Sem conexão com o servidor. Tente de novo." : err.message;

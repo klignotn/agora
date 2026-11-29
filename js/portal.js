@@ -1,11 +1,12 @@
 // Portal do membro: onde estou, o que fazer este mês, próximo encontro e o estudo do grau.
 import {
-  authMessage, avatar, el, formatDate, formatDateTime, GRADE_COLUMNS, gradeLabel, gravura, icon, milhar, openFile, requireSession, sb, sealCard, setGradeAccent, textLabel, toast, todayBR,
+  authMessage, avatar, el, formatDate, formatDateTime, GRADE_COLUMNS, gradeLabel, icon, milhar, openFile, requireSession, sb, setGradeAccent, textLabel, toast, todayBR,
 } from "./sb.js";
 import { dateParts, describeMeeting, HORA } from "./agenda.js";
 import {
   abrirComoFunciona, baixarIcs, descreveHorario, DIAS, horaCurta, linkGoogleAgenda, nomeSala, PERGUNTA_PADRAO, proximaConversa, quandoCurto, salaAberta, salaValida,
 } from "./dupla.js";
+import { esqueleto, filete, GRAUS, GRAVURAS, imagemGravura, revelar, selo, vazio } from "./ui.js";
 
 const app = document.getElementById("app");
 await requireSession();
@@ -85,20 +86,28 @@ function render() {
   const news = renderProgressNews(grade, sub);
   if (news) blocos.push(news);
 
-  blocos.push(el("div", { class: "inicio" },
-    el("div", { class: "inicio-principal" },
-      renderHere(grade, subs, sub),
-      renderToReview(),
+  blocos.push(renderTop(grade, subs, sub));
+  const acao = renderNextAction(grade, sub);
+  if (acao) blocos.push(acao);
+
+  // Duas colunas no desktop (estudo | pessoas e agenda). No celular as colunas somem
+  // (display: contents) e a ordem vem do CSS: ação, mês, dupla, monografia, encontro, requisitos, resto.
+  blocos.push(el("div", { class: "painel" },
+    el("div", { class: "painel-estudo" },
+      renderStudyHead(grade),
       renderMonth(grade, sub),
-      renderMonograph(grade, subs),
+      renderMonograph(grade, subs)),
+    el("div", { class: "painel-pessoas" },
       renderPair(grade),
       renderSponsor(),
       renderNextMeeting(),
-      renderHowItWorks()),
-    el("aside", { class: "inicio-lado", "aria-label": "Gravura do grau e cartão de selos" }, gravura(me.grade_level), sealCard(grades, me.grade_level, 128))));
+      renderRequirementsCard(),
+      renderToReview())));
 
-  blocos.push(renderStudy());
-  app.replaceChildren(...blocos);
+  blocos.push(renderBottomTabs());
+  app.replaceChildren(...blocos.filter(Boolean));
+  for (const s of app.querySelectorAll(".painel .bloco, .abas-portal-bloco")) s.classList.add("revela");
+  revelar(app);
 }
 
 function renderWelcome() {
@@ -116,45 +125,170 @@ function renderWelcome() {
   return box;
 }
 
-function renderHere(grade, subs, sub) {
-  const name = me.grade_level === 8 ? grade.name : `${gradeLabel(me.grade_level)} · ${grade.name}`;
-  const box = el("section", { class: "aqui", "aria-labelledby": "t-aqui" },
-    el("p", { class: "rotulo" }, "Você está aqui"),
-    el("h1", { id: "t-aqui" }, name),
-    sub && el("p", { class: "aqui-subgrau" }, `Subgrau ${me.grade_level}.${sub.position} · ${sub.name}, ${sub.meaning.toLowerCase()}`),
-    grade.description && el("p", { class: "aqui-objetivo prosa" }, grade.description));
+/** Topo: selo do grau, "Grau I · Mystes · Lua", subgrau e a barra das 4 luas. */
+function renderTop(grade, subs, sub) {
+  const g = GRAUS[me.grade_level];
+  const nome = me.grade_level === 8 ? grade.name
+    : me.grade_level === 0 ? `Grau 0 · ${grade.name}` : `${gradeLabel(me.grade_level)} · ${grade.name} · ${g.planeta}`;
+  const box = el("section", { class: "portal-topo", "aria-labelledby": "t-aqui" },
+    selo(me.grade_level, 88),
+    el("div", { class: "portal-topo-texto" },
+      el("p", { class: "rotulo" }, "Você está aqui"),
+      el("h1", { id: "t-aqui" }, nome),
+      sub && el("p", { class: "aqui-subgrau" }, `Subgrau ${me.grade_level}.${sub.position} · ${sub.name}, ${sub.meaning.toLowerCase()}`)));
 
   if (subs.length) {
     const cur = current.subgrade ?? 1;
     const next = futureMeetings()[0];
     const nextSeal = futureMeetings().find((m) => /selo|oitava/i.test(m.name));
     const caption = cur < 4
-      ? (next ? `Etapa ${cur} de 4 · próxima etapa em ${dateParts(next.date).curta}` : `Etapa ${cur} de 4`)
-      : (nextSeal ? `Etapa 4 de 4 · próximo selo em ${dateParts(nextSeal.date).curta}` : "Etapa 4 de 4");
-    box.append(el("div", { class: "progresso" },
-      el("ol", { "aria-label": caption }, subs.map((s) => el("li", {
-        class: s.position < cur ? `feito${s.position === justCompleted ? " recem-feito" : ""}` : s.position === cur ? "atual" : "",
-        title: `${me.grade_level}.${s.position} · ${s.name}`,
-      }))),
-      el("p", { class: "progresso-legenda" }, caption)));
+      ? (next ? `Lua ${cur} de 4 · a próxima abre em ${dateParts(next.date).curta}` : `Lua ${cur} de 4`)
+      : (nextSeal ? `Lua 4 de 4 · selo em ${dateParts(nextSeal.date).curta}` : "Lua 4 de 4");
+    box.append(el("div", { class: "luas" },
+      el("ol", { "aria-label": caption }, subs.map((s) => {
+        const estado = s.position < cur ? "feita" : s.position === cur ? "atual" : "por-vir";
+        return el("li", {
+          class: `lua-${estado}${s.position === justCompleted ? " recem-feita" : ""}`,
+          title: `${me.grade_level}.${s.position} · ${s.name}`,
+        }, luaSvg(estado), el("span", { class: "lua-nome" }, `${me.grade_level}.${s.position}`));
+      })),
+      el("p", { class: "luas-legenda" }, caption)));
   }
-  if (reqs?.next) box.append(renderRequirements());
   return box;
 }
 
-/** O que falta para o próximo grau (subida automática na data do selo). */
-function renderRequirements() {
+/** Desenho de uma lua: cheia (feita), crescente dourada (atual) ou contorno (por vir). */
+function luaSvg(estado) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = estado === "feita"
+    ? '<circle cx="12" cy="12" r="9" fill="currentColor"/>'
+    : estado === "atual"
+      ? '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.25"/><path d="M12 3a9 9 0 0 1 0 18a6 9 0 0 0 0-18z" fill="currentColor"/>'
+      : '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.25" stroke-dasharray="2 2.5"/>';
+  return svg;
+}
+
+/**
+ * UMA próxima ação, na folha clara. Ordem de prioridade (a mesma dos avisos):
+ * provas para ler → conversa da dupla em até 2 dias → prazo da monografia → encontro de padrinho
+ * → leitura central do subgrau → próximo encontro.
+ */
+function renderNextAction(grade, sub) {
+  const acao = nextAction(grade, sub);
+  if (!acao) return null;
+  return el("section", { class: "folha proxima-acao", "aria-labelledby": "t-proxima" },
+    el("p", { class: "rotulo", id: "t-proxima" }, acao.rotulo),
+    el("p", { class: "proxima-texto" }, acao.texto),
+    acao.det && el("p", { class: "secundario proxima-det" }, acao.det),
+    acao.link && el("div", { class: "proxima-acoes" },
+      el("a", { class: "btn", href: acao.link.href, target: acao.link.ext ? "_blank" : null, rel: acao.link.ext ? "noopener" : null },
+        acao.link.label, icon(acao.link.ext ? "seta-fora" : "seta", "16")),
+      acao.link2 && el("a", { class: "btn btn-linha", href: acao.link2.href }, acao.link2.label)));
+}
+
+function nextAction(grade, sub) {
+  const abertas = reviews.filter((r) => !r.verdict);
+  if (abertas.length) {
+    const prazo = abertas.map((r) => r.due_at).sort()[0];
+    return { rotulo: "Agora", texto: `${abertas.length} ${abertas.length === 1 ? "monografia espera" : "monografias esperam"} a sua leitura.`,
+      det: `Prazo mais próximo: ${formatDate(prazo)}.`, link: { href: "avaliar.html", label: "Ler e avaliar" } };
+  }
+  const d = rel?.dupla;
+  const prox = d && proximaConversa(d);
+  if (d && prox && !d.checked_this_week && prox.inicio - Date.now() < 2 * 86400000) {
+    const nomes = (d.membros ?? []).map((m) => m.nickname || m.name.split(" ")[0]).join(" e ");
+    return { rotulo: "Esta semana", texto: `Conversa com ${nomes}, ${quandoCurto(prox)} às ${horaCurta(d.time_local)}.`,
+      det: "Vinte minutos sobre a leitura e a prática do mês.",
+      link: d.call_url ? { href: d.call_url, label: "Entrar na sala", ext: true } : { href: `sessao.html?dupla=${d.group_id}`, label: "Abrir a conversa" },
+      link2: d.call_url ? { href: `sessao.html?dupla=${d.group_id}`, label: "Abrir a conversa" } : null };
+  }
+  const mono = reqs?.items?.find((i) => i.key === "monografia");
+  const prazoMono = reqs?.next_date ? new Date(`${reqs.next_date}T12:00:00-03:00`).getTime() - 14 * 86400000 : null;
+  if (mono && !mono.done && (current.subgrade ?? 4) >= 3 && prazoMono && !/Enviada|leitura/.test(mono.detail)
+      && prazoMono - Date.now() < 21 * 86400000) {
+    const dias = Math.max(0, Math.ceil((prazoMono - Date.now()) / 86400000));
+    return { rotulo: "Prazo chegando", texto: `A monografia do grau vence em ${dias} ${dias === 1 ? "dia" : "dias"}.`,
+      det: grade.monograph_theme, link: { href: "perfil.html?monografia=abrir#monografias", label: "Abrir o rascunho" } };
+  }
+  const p = rel?.padrinho;
+  if (p && me.grade_level <= 1) {
+    const passo = sponsorPlan(p.since).find((s) => !(p.steps ?? []).includes(s.step) && s.date);
+    if (passo && new Date(`${passo.date}T12:00:00-03:00`) - Date.now() < 7 * 86400000) {
+      return { rotulo: "Esta semana", texto: `Conversa com ${p.nickname || p.name}: ${passo.label.toLowerCase()}.`,
+        det: `Data sugerida: ${longDate(passo.date)}.`, link: { href: "#padrinho", label: "Ver os encontros" } };
+    }
+  }
+  const inSub = (x) => (sub ? x.subgrade_position === sub.position : true);
+  const leitura = current.readings.find((r) => inSub(r) && r.layer === "central" && !r.read && !r.locked);
+  if (leitura) {
+    return { rotulo: "Leia esta semana", texto: `${leitura.author}, ${leitura.title}${leitura.excerpt ? ` (${leitura.excerpt})` : ""}.`,
+      det: "A leitura central do subgrau é a base da roda do mês.",
+      link: { href: sub ? `#sub-${me.grade_level}-${sub.position}` : "#estudo", label: "Ver as leituras" } };
+  }
+  const next = meetings[0];
+  if (next) {
+    return { rotulo: "Próximo encontro", texto: `${next.name}, ${longDate(next.date)}, ${HORA}.`, det: describeMeeting(next.name) };
+  }
+  return null;
+}
+
+/** Topo da área de estudo: miniatura da gravura do grau e o objetivo. */
+function renderStudyHead(grade) {
+  return el("section", { class: "bloco estudo-topo", "aria-label": "Gravura e objetivo do grau" },
+    el("figure", { class: "estudo-gravura" }, imagemGravura(me.grade_level, { mini: true }),
+      el("figcaption", { class: "sr-only" }, GRAVURAS[me.grade_level].credito)),
+    el("div", {},
+      el("p", { class: "rotulo" }, "Objetivo do grau"),
+      el("p", { class: "estudo-objetivo" }, grade.description || "O estudo do grau aparece aqui.")));
+}
+
+/** Requisitos para o próximo selo: checklist com ✓ dourado. */
+function renderRequirementsCard() {
+  if (!reqs?.next) return null;
   const n = reqs.next;
   const nome = n.level === 8 ? n.name : `${gradeLabel(n.level)} · ${n.name}`;
-  const quando = reqs.next_date ? ` em ${dateParts(reqs.next_date).curta}` : "";
-  return el("div", { class: "falta" },
-    el("p", { class: "falta-titulo" }, reqs.ready
-      ? `Tudo pronto para subir ao ${nome}${quando}.`
-      : `Para subir ao ${nome}${quando}:`),
-    el("ul", { class: "falta-lista" }, reqs.items.map((i) => el("li", { class: i.done ? "feito" : "" },
-      icon(i.done ? "check" : "pendente", "16"),
-      el("span", {}, i.label, el("span", { class: "falta-det" }, ` · ${i.detail}`))))),
-    el("p", { class: "ajuda" }, "A subida é automática na data do selo para quem cumpriu tudo."));
+  const quando = reqs.next_date ? `Selo em ${longDate(reqs.next_date)}` : "Data do selo a definir";
+  return el("section", { class: "bloco requisitos-card", id: "requisitos", "aria-labelledby": "t-req" },
+    el("h2", { id: "t-req" }, "Para o próximo selo"),
+    el("p", { class: "ajuda" }, `${nome} · ${quando}`),
+    el("ul", { class: "checklist" }, reqs.items.map((i) => el("li", { class: i.done ? "feito" : "" },
+      el("span", { class: "check-marca", "aria-hidden": "true" }, i.done ? icon("check", "16") : null),
+      el("span", {}, i.label, el("span", { class: "sr-only" }, i.done ? " (cumprido)" : " (pendente)"),
+        el("span", { class: "checklist-det" }, i.detail))))),
+    el("p", { class: "ajuda" }, reqs.ready ? "Tudo pronto: você sobe na data do selo." : "A subida é automática na data do selo para quem cumpriu tudo."));
+}
+
+/** Embaixo, em abas: o estudo completo do grau e "Como funciona". */
+function renderBottomTabs() {
+  const paineis = { estudo: renderStudy(), como: renderHowItWorks() };
+  const area = el("div", { class: "abas-portal-area" });
+  const tabs = el("div", { class: "abas abas-portal", role: "tablist", "aria-label": "Mais do grau" });
+  const abrir = (k) => {
+    for (const b of tabs.children) {
+      const on = b.dataset.k === k;
+      b.setAttribute("aria-selected", String(on));
+      b.tabIndex = on ? 0 : -1;
+    }
+    area.replaceChildren(paineis[k]);
+    area.setAttribute("aria-labelledby", `aba-${k}`);
+  };
+  for (const [k, label] of [["estudo", "Estudo do grau"], ["como", "Como funciona"]]) {
+    tabs.append(el("button", {
+      type: "button", role: "tab", id: `aba-${k}`, "data-k": k, "aria-controls": "abas-portal-area",
+      onclick: () => abrir(k),
+      onkeydown: (e) => {
+        if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+        const outro = e.currentTarget[e.key === "ArrowRight" ? "nextElementSibling" : "previousElementSibling"] ?? e.currentTarget.parentElement[e.key === "ArrowRight" ? "firstElementChild" : "lastElementChild"];
+        abrir(outro.dataset.k); outro.focus();
+      },
+    }, label));
+  }
+  area.id = "abas-portal-area";
+  area.setAttribute("role", "tabpanel");
+  abrir("estudo");
+  return el("section", { class: "abas-portal-bloco", "aria-label": "Estudo do grau e como funciona" }, filete(), tabs, area);
 }
 
 /** Provas atribuídas para ler (avaliadores). */
@@ -162,11 +296,11 @@ function renderToReview() {
   const abertas = reviews.filter((r) => !r.verdict);
   if (!abertas.length) return null;
   const prazo = abertas.map((r) => r.due_at).sort()[0];
-  return el("section", { class: "bloco aviso-avaliar", "aria-label": "Provas para ler" },
+  return el("section", { class: "bloco aviso-avaliar", "aria-label": "Monografias para ler" },
     icon("ler", "24"),
     el("div", {},
       el("p", { class: "tarefa-verbo" }, "Avaliar"),
-      el("p", {}, `${abertas.length} ${abertas.length === 1 ? "prova espera" : "provas esperam"} a sua leitura. Prazo mais próximo: ${formatDate(prazo)}.`),
+      el("p", {}, `${abertas.length} ${abertas.length === 1 ? "monografia espera" : "monografias esperam"} a sua leitura. Prazo mais próximo: ${formatDate(prazo)}.`),
       el("a", { class: "link link-ouro", href: "avaliar.html" }, "Ler e avaliar", icon("seta", "16"))));
 }
 
@@ -192,7 +326,7 @@ function renderMonth(grade, sub) {
   ].filter(Boolean).slice(0, 4);
 
   return el("section", { class: "bloco", "aria-labelledby": "t-mes" },
-    el("h2", { id: "t-mes" }, "Este mês"),
+    el("h2", { id: "t-mes", class: "titulo-secao" }, el("span", { class: "romano", "aria-hidden": "true" }, "I"), "Este mês"),
     el("ul", { class: "tarefas" }, items.map((i) => el("li", {},
       icon(i.icon, "24"),
       el("div", {},
@@ -214,6 +348,23 @@ const ESTRUTURA = [
   ["Fonte e interpretação", "o que é da fonte e o que é seu."],
 ];
 
+/** Barra de prazo: do começo do grau até o fim do envio (14 dias antes do selo). */
+function barraPrazo(prazo, aberta, item) {
+  const inicio = new Date(me.grade_since).getTime();
+  const total = Math.max(1, prazo - inicio);
+  const pct = Math.min(100, Math.max(0, ((Date.now() - inicio) / total) * 100));
+  const dias = Math.ceil((prazo - Date.now()) / 86400000);
+  const enviada = item && /Enviada|leitura|Passa/.test(item.detail);
+  const texto = enviada ? "Monografia entregue."
+    : dias < 0 ? "O prazo deste selo passou; o envio reabre depois do selo."
+      : `${aberta ? "Envio aberto" : "Envio fecha"} · faltam ${dias} ${dias === 1 ? "dia" : "dias"} até ${formatDate(new Date(prazo).toISOString())}`;
+  return el("div", { class: `prazo${dias < 14 && !enviada ? " prazo-perto" : ""}${enviada ? " prazo-feito" : ""}` },
+    el("div", { class: "prazo-trilho", role: "progressbar", "aria-label": "Tempo até o prazo da monografia",
+      "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(enviada ? 100 : pct)) },
+    el("span", { style: `width:${enviada ? 100 : pct}%` })),
+    el("p", { class: "prazo-texto" }, texto));
+}
+
 function renderMonograph(grade, subs) {
   if (!grade.requires_monograph || !grade.monograph_theme) return null;
   const item = reqs?.items?.find((i) => i.key === "monografia");
@@ -233,7 +384,8 @@ function renderMonograph(grade, subs) {
     ].join(" ")],
   ];
   return el("section", { class: "bloco monografia-grau", id: "monografia", "aria-labelledby": "t-mono" },
-    el("h2", { id: "t-mono" }, "Sua monografia do grau"),
+    el("h2", { id: "t-mono", class: "titulo-secao" }, el("span", { class: "romano", "aria-hidden": "true" }, "II"), "Monografia do grau"),
+    prazo && barraPrazo(prazo, aberta, item),
     el("dl", { class: "mono-fatos" }, fatos.map(([k, v]) => el("div", {}, el("dt", { class: "rotulo" }, k), el("dd", {}, v)))),
     el("p", { class: "rotulo mono-estrutura-titulo" }, "Estrutura"),
     el("ol", { class: "mono-estrutura" }, ESTRUTURA.map(([t, x]) => el("li", {}, el("strong", {}, t), `: ${x}`))),
@@ -255,10 +407,13 @@ function renderPair(grade) {
   const redraw = () => section.replaceWith(renderPair(grade));
 
   if (!d) {
-    section.append(el("p", { class: "vazio-proximo" },
-      me.grade_level === 0
-        ? "A dupla de estudo começa no Grau I: na entrada, a Ágora sorteia um irmão ou irmã de selo entre quem entrou com você."
-        : "Sua dupla é sorteada entre quem entrou no grau com você. Assim que o sorteio sair, ela aparece aqui."));
+    section.append(vazio({
+      nivel: Math.max(1, me.grade_level),
+      texto: me.grade_level === 0
+        ? "A dupla começa no Grau I, sorteada entre quem entra com você."
+        : "Sua dupla sai no sorteio da turma e aparece aqui.",
+      acao: { label: "Como funciona", onclick: abrirComoFunciona },
+    }));
     return section;
   }
 
@@ -344,7 +499,8 @@ function renderRoom(d, redraw) {
     const msg = el("p", { class: "erro", role: "alert", hidden: true });
     const auto = window.AGORA_CONFIG?.dailyRooms
       ? el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async (e) => {
-        e.currentTarget.disabled = true;
+        const botao = e.currentTarget;
+        botao.disabled = true;
         try {
           const { data: { session } } = await sb.auth.getSession();
           const res = await fetch(`${window.AGORA_CONFIG.functionsUrl}/criar-sala`, {
@@ -357,7 +513,7 @@ function renderRoom(d, redraw) {
           d.call_url = data.url;
           toast("Sala criada.");
           redraw();
-        } catch (err) { msg.textContent = err.message; msg.hidden = false; e.currentTarget.disabled = false; }
+        } catch (err) { msg.textContent = err.message; msg.hidden = false; botao.disabled = false; }
       } }, "Criar sala automaticamente")
       : null;
     box.replaceChildren(el("form", { class: "dupla-form dupla-form-sala", onsubmit: async (e) => {
@@ -475,8 +631,11 @@ function renderSponsor() {
             el("p", { class: "ajuda" }, "Acompanha seus primeiros passos no Grau I. Não manda em você nem avalia seu trabalho."))),
         sponsorChecklist(p, redraw));
     } else {
-      section.append(el("p", { class: "vazio-proximo" }, "Você ainda não tem padrinho ou madrinha. Se alguém te convidou, ",
-        el("a", { href: "perfil.html#convites" }, "use o código de convite"), "; se não, a equipe indica alguém."));
+      section.append(vazio({
+        nivel: 1,
+        texto: "Ainda sem padrinho ou madrinha. Se alguém te convidou, use o código.",
+        acao: { href: "perfil.html#convites", label: "Usar código de convite" },
+      }));
     }
   }
   if (afilhados.length) {
@@ -496,7 +655,7 @@ function renderNextMeeting() {
   if (!next) {
     return el("section", { class: "bloco", "aria-labelledby": "t-encontro" },
       el("h2", { id: "t-encontro" }, "Próximo encontro"),
-      el("p", { class: "secundario" }, "As próximas datas ainda não foram marcadas."));
+      vazio({ nivel: 0, texto: "As próximas datas ainda não foram marcadas.", acao: { href: DISCORD, label: "Ver no Discord" } }));
   }
   return el("section", { class: "bloco encontro", "aria-labelledby": "t-encontro" },
     el("h2", { id: "t-encontro" }, "Próximo encontro"),
@@ -519,17 +678,14 @@ function renderHowItWorks() {
     ["Padrinho e dupla", "O padrinho é quem te convidou e acompanha seus primeiros passos no Grau I. A dupla é alguém do seu grau, sorteado a cada novo grau, para uma conversa de 20 minutos por semana. Ninguém avalia ninguém, e a troca de dupla é livre."],
     ["O que são as três camadas de leitura?", "A leitura central é para todos e é a base da roda. A complementar amplia o tema; o aprofundamento traz um texto mais difícil ou acadêmico. Essas duas são opcionais."],
   ];
-  return el("section", { class: "bloco", "aria-label": "Como funciona" },
-    el("details", { class: "recolhivel como-funciona" },
-      el("summary", {}, el("span", { class: "como-titulo" }, "Como funciona"), icon("abrir", "16")),
-      el("dl", {}, qa.map(([q, a]) => el("div", {}, el("dt", {}, q), el("dd", {}, a))))));
+  return el("div", { class: "como-funciona" },
+    el("dl", {}, qa.map(([q, a]) => el("div", {}, el("dt", {}, q), el("dd", {}, a)))));
 }
 
 // ---------- Estudo do grau ----------
 
 function renderStudy() {
-  const section = el("section", { class: "bloco estudo", id: "estudo", "aria-labelledby": "t-estudo" },
-    el("h2", { id: "t-estudo" }, "Estudo do grau"));
+  const section = el("div", { class: "estudo", id: "estudo" });
   const area = el("div", {});
   const ultimo = me.is_staff ? 8 : me.grade_level; // a equipe vê todos os graus
   if (ultimo > 0) {
@@ -550,7 +706,7 @@ function renderStudy() {
 async function openGrade(level, tabs, area) {
   for (const b of tabs.querySelectorAll("button")) b.setAttribute("aria-pressed", String(Number(b.dataset.level) === level));
   if (level === me.grade_level) return area.replaceChildren(renderGrade(current, true));
-  area.replaceChildren(el("p", { class: "secundario" }, "Carregando…"));
+  area.replaceChildren(esqueleto("texto"));
   const { data, error } = await sb.rpc("grade_content", { p_level: level });
   area.replaceChildren(error ? el("p", { class: "erro" }, authMessage(error)) : renderGrade(data, false));
 }

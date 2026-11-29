@@ -19,6 +19,8 @@ As páginas são estáticas (podem ficar no GitHub Pages). Todas as chaves ficam
 - `portal.html` + `js/portal.js`: cartão de selos, grau e subgrau, "Neste mês" (passo, prática, pergunta, prova), encontros, e o estudo de cada grau (palavra do selo, fios fixos de Dante e Agrippa, textos da Ágora, aulas e leituras com "marcar como lida").
 - `perfil.html` + `js/perfil.js`: cartão de membro (foto, nº, grau, padrinho, irmão de selo, núcleo, ofício), requisitos para o próximo grau, monografias (uma por grau, com estrutura em quatro partes), Cadernos, diário privado, convites, dados pessoais, assinatura, histórico e segurança.
 - `sessao.html` + `js/sessao.js`: a conversa semanal da dupla. `js/dupla.js`: horário, sala, agenda e os textos de padrinho e dupla.
+- `js/ui.js`: o sistema visual reaproveitado por todas as páginas: `<agora-selo nivel="3">` (metal, planeta e quadrado mágico), esqueletos de carregamento, estados vazios, avisos (toast), revelação ao rolar, romanos e gravuras (WebP com JPEG de reserva; miniaturas `*-240.webp`). Estilos no fim do `base.css`.
+- **Modo de exemplo:** qualquer página do membro com `?mock=1` (ex.: `portal.html?mock=1`) usa os dados de `scripts/mock.js` (Grau I, subgrau 2, dupla, padrinho, monografia em rascunho, duas monografias para ler), sem login e sem tocar no banco.
 - Migrações (em `supabase/migrations/`, aplicadas em 28/11/2026 pelo SQL Editor, não pela CLI):
   - `…100000_lms.sql`: graus (com a doutrina dos selos), subgraus, perfis, conteúdo e regras de acesso.
   - `…100100_conteudo.sql`: as 28 monografias da Ágora e as leituras de cada grau.

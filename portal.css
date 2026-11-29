@@ -277,3 +277,132 @@ dialog.largo { width: min(46rem, calc(100% - 2rem)); }
 .cronometro.fim { color: var(--ouro); }
 .sessao-fim { display: grid; gap: var(--e-1); margin-bottom: var(--e-4); }
 .sessao-nota { margin-bottom: var(--e-3); max-width: var(--medida); }
+
+/* =====================================================================
+   Portal com identidade: topo do grau, próxima ação, painel em 2 colunas
+   ===================================================================== */
+
+/* Topo: selo, nome do grau, subgrau e as 4 luas */
+.portal-topo {
+  display: grid; grid-template-columns: auto 1fr; gap: var(--e-2) var(--e-3); align-items: center;
+  padding-bottom: var(--e-4); margin-bottom: var(--e-4); border-bottom: 1px solid var(--filete);
+}
+.portal-topo h1 { font-size: var(--t-40); margin-top: .25rem; }
+.portal-topo .aqui-subgrau { margin-top: .25rem; color: var(--marfim-2); }
+.luas { grid-column: 1 / -1; }
+.luas ol { list-style: none; display: flex; gap: var(--e-3); }
+.luas li { display: grid; justify-items: center; gap: .25rem; }
+.luas svg { width: 1.75rem; height: 1.75rem; }
+.luas .lua-feita { color: var(--marfim-2); }
+.luas .lua-atual { color: var(--acento); }
+.luas .lua-atual svg { filter: drop-shadow(0 0 6px rgba(201, 164, 90, .25)); }
+.luas .lua-por-vir { color: var(--marfim-3); }
+.lua-nome { font: 400 var(--t-14)/1 var(--serif); color: var(--marfim-3); }
+.lua-atual .lua-nome { color: var(--marfim); }
+.luas-legenda { font-size: var(--t-14); color: var(--marfim-2); margin-top: var(--e-1); }
+.recem-feita svg { animation: lua-acende 1.6s ease-out; }
+@keyframes lua-acende { from { transform: scale(.6); opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .recem-feita svg { animation: none; } }
+@media (min-width: 800px) {
+  .portal-topo { grid-template-columns: auto 1fr auto; }
+  .luas { grid-column: auto; justify-self: end; text-align: right; }
+  .luas ol { justify-content: flex-end; }
+}
+
+/* Próxima ação, em folha clara */
+.proxima-acao { margin-bottom: var(--e-5); display: grid; gap: .25rem; }
+.proxima-texto { font: 500 var(--t-28)/1.2 var(--serif); margin-top: .25rem; }
+.proxima-det { margin-top: 0; }
+.proxima-acoes { display: flex; flex-wrap: wrap; gap: var(--e-2); margin-top: var(--e-2); }
+@media (min-width: 800px) { .proxima-acao { padding: var(--e-4) var(--e-5); } }
+
+/* Painel: duas colunas no desktop; no celular, uma só, na ordem pedida */
+.painel { display: flex; flex-direction: column; }
+.painel-estudo, .painel-pessoas { display: contents; }
+.painel .bloco { margin-bottom: var(--e-5); }
+.painel section[aria-labelledby="t-mes"] { order: 1; }
+.painel .dupla { order: 2; }
+.painel .monografia-grau { order: 3; }
+.painel .encontro, .painel section[aria-labelledby="t-encontro"] { order: 4; }
+.painel .requisitos-card { order: 5; }
+.painel .estudo-topo { order: 6; }
+.painel .padrinho-bloco { order: 7; }
+.painel .aviso-avaliar { order: 8; }
+@media (min-width: 960px) {
+  .painel { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--e-6); align-items: start; }
+  .painel-estudo, .painel-pessoas { display: block; }
+  .painel-pessoas .bloco { padding: var(--e-3); border: 1px solid var(--filete); border-radius: var(--raio); background: rgba(20, 22, 38, .55); margin-bottom: var(--e-3); }
+  .painel-pessoas .bloco > h2, .painel-pessoas .bloco-topo h2 { font-size: var(--t-20); }
+  .painel-pessoas .bloco > h2 { margin-bottom: var(--e-2); }
+  .painel-pessoas .encontro-data { font-size: var(--t-28); }
+}
+
+/* Topo da área de estudo: miniatura da gravura e o objetivo */
+.estudo-topo { display: grid; grid-template-columns: 5.5rem 1fr; gap: var(--e-3); align-items: start; }
+.estudo-gravura { margin: 0; }
+.estudo-gravura img { width: 5.5rem; height: auto; border-radius: var(--raio); border: 1px solid var(--filete-forte); }
+.estudo-objetivo { margin-top: .25rem; color: var(--marfim-2); max-width: var(--medida); }
+@media (min-width: 960px) { .painel .estudo-topo { order: 0; } }
+
+/* Requisitos com ✓ dourado */
+.checklist { list-style: none; display: grid; gap: var(--e-1); margin: var(--e-2) 0; }
+.checklist li { display: grid; grid-template-columns: 1.5rem 1fr; gap: var(--e-1); align-items: start; font-size: var(--t-14); }
+.check-marca { width: 1.25rem; height: 1.25rem; margin-top: .1rem; border: 1px solid var(--filete-forte); border-radius: 50%; display: grid; place-items: center; }
+.checklist li.feito .check-marca { border-color: var(--ouro); background: var(--ouro); color: var(--noite); }
+.checklist li.feito .check-marca .icon { width: .75rem; height: .75rem; stroke-width: 2.5; }
+.checklist-det { display: block; color: var(--marfim-3); }
+.checklist li.feito > span:last-child { color: var(--marfim-2); }
+
+/* Barra de prazo da monografia */
+.prazo { margin: 0 0 var(--e-3); max-width: 36rem; }
+.prazo-trilho { height: 4px; background: var(--filete); border-radius: 2px; overflow: hidden; }
+.prazo-trilho span { display: block; height: 100%; background: var(--acento); }
+.prazo-perto .prazo-trilho span { background: var(--erro); }
+.prazo-feito .prazo-trilho span { background: var(--ok); }
+.prazo-texto { margin-top: var(--e-1); font-size: var(--t-14); color: var(--marfim-2); }
+.prazo-perto .prazo-texto { color: var(--erro); }
+
+/* Abas embaixo: estudo do grau e como funciona */
+.abas-portal-bloco { margin-top: var(--e-4); }
+.abas-portal { margin-bottom: var(--e-4); }
+.abas-portal button {
+  background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; min-height: 2.75rem;
+  padding: var(--e-1) 0 .75rem; cursor: pointer; font: 500 var(--t-20)/1.2 var(--serif); color: var(--marfim-2);
+}
+.abas-portal button[aria-selected="true"] { color: var(--marfim); border-color: var(--ouro); }
+.abas-portal button:hover { color: var(--marfim); }
+.abas-portal-bloco .estudo { padding-top: 0; border-top: 0; }
+.abas-portal-bloco .como-funciona { border: 0; padding: 0; }
+.abas-portal-bloco .como-funciona dl { padding-bottom: 0; }
+
+/* =====================================================================
+   Sessão da dupla: tela calma e escura
+   ===================================================================== */
+.sessao { max-width: 40rem; margin: 0 auto; display: grid; gap: var(--e-4); text-align: center; }
+.sessao-cabeca .sessao-titulo { margin: var(--e-1) 0 var(--e-2); }
+.sessao-membros { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--e-2); margin: 0; }
+.sessao-membros li { display: inline-flex; align-items: center; gap: var(--e-1); color: var(--marfim-2); font-size: var(--t-14); }
+.sessao .sessao-pergunta { margin: 0; padding: var(--e-4) 0; border-top: 1px solid rgba(201, 164, 90, .45); border-bottom: 1px solid rgba(201, 164, 90, .45); }
+.sessao .sessao-pergunta-texto { font: 500 var(--t-40)/1.15 var(--serif); margin-top: var(--e-2); }
+.sessao-cronometro { display: grid; justify-items: center; gap: var(--e-3); margin: 0; }
+.cronometro-roda { position: relative; width: min(18rem, 78vw); aspect-ratio: 1; color: var(--ouro); }
+.cronometro-roda svg { width: 100%; height: 100%; }
+.cronometro-roda .anel { transition: stroke-dashoffset 1s linear; }
+.cronometro-roda.fim { color: var(--ok); }
+.cronometro-centro { position: absolute; inset: 0; display: grid; place-content: center; gap: .25rem; }
+.sessao .cronometro { font: 400 var(--t-56)/1 var(--serif); font-size: clamp(3.5rem, 14vw, 5rem); letter-spacing: .02em; font-variant-numeric: lining-nums tabular-nums; color: var(--marfim); }
+.cronometro-legenda { font-size: var(--t-14); letter-spacing: .08em; text-transform: uppercase; color: var(--marfim-3); }
+@media (prefers-reduced-motion: reduce) { .cronometro-roda .anel { transition: none; } }
+.sessao-guia { text-align: left; justify-self: center; }
+.sessao .sessao-roteiro { list-style: none; padding: 0; display: grid; gap: var(--e-1); margin-top: var(--e-2); font: 400 var(--t-20)/1.35 var(--serif); }
+.sessao-roteiro li { display: grid; grid-template-columns: 2.5rem 1fr; align-items: baseline; }
+.sessao-sala { display: grid; gap: var(--e-1); justify-items: center; }
+.sessao-sala .btn { max-width: 24rem; }
+.sessao-fim { display: grid; gap: var(--e-1); justify-items: center; margin: 0; }
+.sessao-fim .btn { max-width: 24rem; }
+.sessao-fim:not(.chegou) .btn:not(:disabled) { background: transparent; color: var(--marfim); border-color: var(--filete-forte); }
+.sessao-fim.chegou .btn { animation: chama 1.8s ease-in-out 2; }
+@keyframes chama { 50% { box-shadow: 0 0 0 6px rgba(201, 164, 90, .25); } }
+@media (prefers-reduced-motion: reduce) { .sessao-fim.chegou .btn { animation: none; } }
+.sessao .filete-ouro { margin: 0; }
+.sessao .sessao-nota { margin: 0 auto; }

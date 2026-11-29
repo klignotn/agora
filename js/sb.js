@@ -1,27 +1,16 @@
 // Cliente do Supabase para as páginas do membro, e utilidades de tela.
+// Com ?mock=1 o cliente é trocado por dados de exemplo (scripts/mock.js), para testar sem login.
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
+import { el, GRAVURAS, gravura, icon, MOCK, toast } from "./ui.js";
+
+export { el, GRAVURAS, gravura, icon, toast };
 
 const cfg = window.AGORA_CONFIG ?? {};
-export const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-});
-
-/** Cria um elemento. Filhos em texto viram nós de texto (nunca HTML). */
-export function el(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs ?? {})) {
-    if (v == null || v === false) continue;
-    if (k === "class") node.className = v;
-    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
-    else node.setAttribute(k, v === true ? "" : v);
-  }
-  for (const c of children.flat()) {
-    if (c == null || c === false) continue;
-    node.append(c instanceof Node ? c : document.createTextNode(String(c)));
-  }
-  return node;
-}
-
+export const sb = MOCK
+  ? (await import("../scripts/mock.js")).mockClient()
+  : createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  });
 /** Traduz as mensagens de erro mais comuns do Supabase Auth. */
 export function authMessage(err) {
   const m = String(err?.message ?? err ?? "");
@@ -73,41 +62,7 @@ export function textLabel(t) {
 /** "1000" → "1.000" */
 export const milhar = (n) => new Intl.NumberFormat("pt-BR").format(n);
 
-const NS = "http://www.w3.org/2000/svg";
 
-/** Ícone do sprite icons.svg (traço fino, cor do texto). */
-export function icon(name, size = "") {
-  const svg = document.createElementNS(NS, "svg");
-  svg.setAttribute("class", `icon${size ? ` icon-${size}` : ""}`);
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("focusable", "false");
-  const use = document.createElementNS(NS, "use");
-  use.setAttribute("href", `icons.svg#${name}`);
-  svg.append(use);
-  return svg;
-}
-
-/** Gravura de cada grau (domínio público; créditos em img/gravuras/CREDITOS.md). */
-const DE_SPHAERA = "De Sphaera, c. 1470, Biblioteca Estense, Módena · domínio público";
-export const GRAVURAS = [
-  { src: "img/gravuras/flammarion.jpg", alt: "Gravura em madeira: um viajante atravessa o limite do céu e vê as engrenagens do cosmos.", credito: "Gravura de Flammarion, 1888 · domínio público" },
-  { src: "img/gravuras/lua.jpg", alt: "Miniatura colorida: a Lua num carro puxado por duas mulheres, sobre pescadores e barqueiros.", credito: `Luna, ${DE_SPHAERA}` },
-  { src: "img/gravuras/mercurio.jpg", alt: "Miniatura colorida: Mercúrio a cavalo, sobre artesãos, escribas e músicos.", credito: `Mercurius, ${DE_SPHAERA}` },
-  { src: "img/gravuras/venus.jpg", alt: "Miniatura colorida: Vênus num jardim com amantes e músicos.", credito: `Venus, ${DE_SPHAERA}` },
-  { src: "img/gravuras/sol.jpg", alt: "Miniatura colorida: o Sol no alto, sobre um rei e cenas de corte.", credito: `Sol, ${DE_SPHAERA}` },
-  { src: "img/gravuras/marte.jpg", alt: "Miniatura colorida: Marte armado a cavalo, sobre cenas de combate.", credito: `Mars, ${DE_SPHAERA}` },
-  { src: "img/gravuras/jupiter.jpg", alt: "Miniatura colorida: Júpiter a cavalo, sobre juízes, sábios e caçadores.", credito: `Iupiter, ${DE_SPHAERA}` },
-  { src: "img/gravuras/saturno.jpg", alt: "Miniatura colorida: Saturno idoso com a foice, sobre lavradores e prisioneiros.", credito: `Saturnus, ${DE_SPHAERA}` },
-  { src: "img/gravuras/cellarius.jpg", alt: "Mapa celeste antigo com as constelações desenhadas como figuras.", credito: "Planisphaerium Arateum, Andreas Cellarius, Harmonia Macrocosmica, 1660 · domínio público" },
-];
-
-/** Figura com a gravura de um grau e o crédito. */
-export function gravura(level) {
-  const g = GRAVURAS[level] ?? GRAVURAS[0];
-  return el("figure", { class: "gravura" },
-    el("img", { src: g.src, alt: g.alt, loading: "lazy", decoding: "async" }),
-    el("figcaption", {}, g.credito));
-}
 
 /** Marca o grau atual na página: as cores de acento vêm de [data-grau] no base.css. */
 export function setGradeAccent(level) {
@@ -115,6 +70,7 @@ export function setGradeAccent(level) {
 }
 
 /** Ícone de cada grau no sprite. */
+const NS = "http://www.w3.org/2000/svg";
 export const GRADE_ICON = ["oitava", "lua", "mercurio", "venus", "sol", "marte", "jupiter", "saturno", "oitava"];
 
 /**
@@ -223,18 +179,6 @@ export function avatar(person, size = "m") {
   return box;
 }
 
-/** Mensagem curta de confirmação no rodapé da tela (some sozinha). */
-export function toast(message, kind = "ok") {
-  let area = document.getElementById("toasts");
-  if (!area) {
-    area = el("div", { id: "toasts", class: "toasts", role: "status", "aria-live": "polite" });
-    document.body.append(area);
-  }
-  const item = el("p", { class: `toast toast-${kind}` }, kind === "ok" ? icon("check", "16") : null, message);
-  area.append(item);
-  setTimeout(() => item.classList.add("saindo"), 3200);
-  setTimeout(() => item.remove(), 3600);
-}
 
 /** Exige login: devolve a sessão ou manda para a página de entrar. */
 export async function requireSession() {

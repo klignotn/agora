@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Entrar · Ágora</title>
 <meta name="theme-color" content="#0D0E18">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
@@ -18,11 +19,25 @@
     <nav class="navegacao" aria-label="Site"><a href="index.html">Voltar ao site</a></nav>
   </div>
 </header>
-<main class="wrap pagina-estreita">
-  <h1>Portal de estudos</h1>
-  <p class="introducao">Entre com sua conta ou crie uma para acompanhar o percurso.</p>
+<main class="entrada">
+  <figure class="entrada-gravura">
+    <picture>
+      <source srcset="img/gravuras/lua.webp" type="image/webp">
+      <img src="img/gravuras/lua.jpg" alt="Miniatura colorida: a Lua num carro puxado por duas mulheres, sobre pescadores e barqueiros." decoding="async">
+    </picture>
+    <figcaption>
+      <strong>Grau I · a Lua</strong>
+      <span class="so-largo">A primeira etapa da escada: aprender a ver o que muda e o que permanece.</span>
+      Luna, De Sphaera, c. 1470, Biblioteca Estense, Módena · domínio público
+    </figcaption>
+  </figure>
 
-  <nav class="abas" id="abas" aria-label="Entrar ou criar conta">
+  <div class="entrada-corpo">
+  <div class="entrada-form">
+  <h1>Portal de estudos</h1>
+  <p class="introducao" id="boas-vindas-aba">Que bom te ver de volta. Entre para seguir de onde parou.</p>
+
+  <nav class="abas-entrada" id="abas" aria-label="Entrar ou criar conta">
     <a href="#entrar" data-aba="entrar">Entrar</a>
     <a href="#cadastro" data-aba="cadastro">Criar conta</a>
   </nav>
@@ -104,6 +119,8 @@
     <p id="confira-texto">Abra o e-mail e clique no link para confirmar a conta. Se não chegar em alguns minutos, olhe a caixa de spam.</p>
     <a class="btn btn-linha" href="#entrar">Voltar para entrar</a>
   </section>
+  </div>
+  </div>
 </main>
 
 <script type="module">
@@ -115,6 +132,14 @@
   const portal = new URL(destino, location.href).href;
   const telas = [...document.querySelectorAll("[data-tela]")];
   let recovering = false;
+  // A frase de boas-vindas muda com a aba.
+  const FRASES = {
+    entrar: "Que bom te ver de volta. Entre para seguir de onde parou.",
+    cadastro: "A porta está aberta. Crie sua conta e comece pelo Grau 0, no seu ritmo.",
+    esqueci: "Acontece. Mandamos um link para você criar uma senha nova.",
+    "nova-senha": "Escolha a senha nova da sua conta.",
+    confira: "Falta só um passo.",
+  };
 
   function show(name) {
     for (const t of telas) t.hidden = t.dataset.tela !== name;
@@ -123,6 +148,7 @@
       if (a.dataset.aba === name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     }
     for (const e of document.querySelectorAll(".erro")) e.hidden = true;
+    document.getElementById("boas-vindas-aba").textContent = FRASES[name] ?? FRASES.entrar;
   }
 
   function route() {

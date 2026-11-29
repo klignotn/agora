@@ -263,23 +263,6 @@ legend { font-size: var(--t-14); color: var(--marfim-2); margin-bottom: var(--e-
 .avatar-m { width: 3rem; height: 3rem; font-size: var(--t-20); }
 .avatar-l { width: 4rem; height: 4rem; font-size: var(--t-28); }
 
-/* ---------- Mensagens de confirmação ---------- */
-.toasts {
-  position: fixed; left: 50%; bottom: var(--e-3); transform: translateX(-50%); z-index: 20;
-  display: grid; gap: var(--e-1); width: min(28rem, calc(100% - 2rem)); pointer-events: none;
-}
-.toast {
-  display: flex; align-items: center; gap: var(--e-1);
-  padding: .75rem var(--e-2); border-radius: var(--raio);
-  background: var(--noite-3); border: 1px solid var(--filete-forte); color: var(--marfim);
-  font-size: var(--t-14); box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
-  animation: toast-entra .2s ease-out; transition: opacity .3s, transform .3s;
-}
-.toast-ok .icon { color: var(--ok); }
-.toast-erro { border-color: var(--erro); color: var(--erro); }
-.toast.saindo { opacity: 0; transform: translateY(.5rem); }
-@keyframes toast-entra { from { opacity: 0; transform: translateY(.5rem); } }
-@media (prefers-reduced-motion: reduce) { .toast { animation: none; transition: none; } }
 
 /* ---------- Cor do grau (acento da área do membro) ----------
    Cada grau usa o tom do seu metal: no cabeçalho, na barra de progresso e no selo atual.
@@ -297,6 +280,7 @@ body[data-grau] .cabecalho { border-top: 3px solid var(--acento); }
 
 /* ---------- Gravuras ---------- */
 .gravura { margin: 0; }
+.gravura picture { display: block; }
 .gravura img { width: 100%; height: auto; border-radius: var(--raio); border: 1px solid var(--filete); background: var(--noite-2); }
 .gravura figcaption { margin-top: var(--e-1); font-size: .75rem; line-height: 1.4; color: var(--marfim-3); }
 
@@ -305,4 +289,165 @@ body[data-grau] .cabecalho { border-top: 3px solid var(--acento); }
   .btn-pequeno { min-height: 2.75rem; }
   .link { min-height: 2.75rem; }
   input:not([type=checkbox]):not([type=radio]), select { min-height: 2.75rem; }
+}
+
+/* =====================================================================
+   Identidade visual (js/ui.js): textura, folha, ornamentos, selo, esqueleto,
+   estado vazio, avisos e revelação ao rolar.
+   ===================================================================== */
+
+/* Grão de papel: ruído fractal a ~3% sobre a noite */
+body {
+  background-color: var(--noite);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .9 0 0 0 0 .85 .07 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+/* Folha: bloco claro de destaque (marfim com tinta da noite) */
+.folha {
+  --folha-tinta: #0D0E18; --folha-2: #3A3B48; --folha-ouro: #6E5119;
+  background-color: var(--marfim); color: var(--folha-tinta);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .25 .09 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  border-radius: var(--raio); padding: var(--e-3);
+}
+.folha .rotulo, .folha .ajuda, .folha .secundario { color: var(--folha-2); }
+.folha a:not(.btn) { color: var(--folha-ouro); }
+.folha a:not(.btn):hover { color: var(--folha-tinta); }
+.folha .btn { background: var(--noite); border-color: var(--noite); color: var(--marfim); }
+.folha .btn:hover { background: var(--noite-3); border-color: var(--noite-3); color: var(--marfim); }
+.folha .btn-linha { background: transparent; color: var(--folha-tinta); border-color: rgba(13, 14, 24, .45); }
+.folha .btn-linha:hover { background: transparent; border-color: var(--folha-tinta); color: var(--folha-tinta); }
+.folha :focus-visible { outline-color: var(--folha-tinta); }
+
+/* Filete dourado com losango no centro */
+.filete-ouro { position: relative; height: 1px; margin: var(--e-4) 0; background: linear-gradient(to right, transparent, var(--ouro) 18%, var(--ouro) 82%, transparent); opacity: .75; }
+.filete-ouro::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px;
+  background: var(--noite); border: 1px solid var(--ouro); transform: translate(-50%, -50%) rotate(45deg);
+}
+
+/* Algarismos romanos dourados (graus e seções) */
+.romano { font-family: var(--serif); color: var(--ouro); font-variant-numeric: lining-nums; letter-spacing: .04em; }
+.titulo-secao { display: flex; align-items: baseline; gap: .5em; }
+.titulo-secao .romano { font-size: .8em; min-width: 1.6em; }
+
+/* Capitular */
+.capitular::first-letter {
+  float: left; font-family: var(--serif); font-size: 3.4em; line-height: .82; color: var(--ouro);
+  padding: .08em .1em 0 0;
+}
+
+/* Selo do grau */
+agora-selo { display: inline-block; flex: none; line-height: 0; }
+agora-selo svg { overflow: visible; }
+.selo-desenho .selo-traco { stroke-dasharray: 100; stroke-dashoffset: 100; fill-opacity: 0; animation: desenha 3.2s ease-out forwards, preenche 1.6s ease-out 2.6s forwards; }
+.selo-desenho .selo-marca, .selo-desenho .selo-simbolo, .selo-desenho .selo-numero { opacity: 0; animation: aparece 1.2s ease-out 2.4s forwards; }
+@keyframes desenha { to { stroke-dashoffset: 0; } }
+@keyframes preenche { to { fill-opacity: 1; } }
+@keyframes aparece { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .selo-desenho .selo-traco, .selo-desenho .selo-marca, .selo-desenho .selo-simbolo, .selo-desenho .selo-numero {
+    animation: none; stroke-dashoffset: 0; opacity: 1; fill-opacity: 1;
+  }
+}
+
+/* Esqueleto de carregamento: blocos cinza com pulsação lenta */
+.carregando-esq { padding: var(--e-2) 0; }
+.esqueleto { display: grid; gap: var(--e-3); }
+.esq { display: block; background: var(--noite-3); border-radius: var(--raio); animation: esq 2.4s ease-in-out infinite; }
+.esq-linha { height: 1rem; }
+.esq-grupo { display: grid; gap: var(--e-1); flex: 1; }
+.esq-bloco { width: 100%; }
+.esq-circulo { width: 4.5rem; height: 4.5rem; border-radius: 50%; flex: none; }
+.esq-grande { width: 14rem; height: 14rem; margin: 0 auto; }
+.esq-topo { display: flex; gap: var(--e-3); align-items: center; }
+.esq-colunas { display: grid; gap: var(--e-3); }
+.esq-colunas > div { display: grid; gap: var(--e-3); align-content: start; }
+@media (min-width: 960px) { .esq-colunas { grid-template-columns: 1.3fr 1fr; } .esq-perfil { grid-template-columns: 12rem 1fr; } }
+@keyframes esq { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .esq { animation: none; opacity: .8; } }
+
+/* Estado vazio: miniatura de gravura + uma frase + uma ação */
+.vazio {
+  display: grid; grid-template-columns: 4.5rem 1fr; gap: var(--e-2) var(--e-3); align-items: center;
+  max-width: 36rem; padding: var(--e-3) 0; border-top: 1px solid var(--filete); border-bottom: 1px solid var(--filete);
+}
+.vazio-gravura img { width: 4.5rem; height: 6rem; object-fit: cover; border-radius: var(--raio); border: 1px solid var(--filete-forte); filter: saturate(.75); }
+.vazio-texto { font-family: var(--serif); font-size: var(--t-20); line-height: 1.3; margin-bottom: var(--e-2); }
+
+/* Avisos: discretos, no topo, 4 s */
+.toasts {
+  position: fixed; left: 50%; top: var(--e-2); transform: translateX(-50%); z-index: 30;
+  display: grid; gap: var(--e-1); width: min(28rem, calc(100% - 2rem)); pointer-events: none;
+}
+.toast {
+  display: flex; align-items: center; gap: var(--e-1);
+  padding: .75rem var(--e-2); border-radius: var(--raio);
+  background: var(--noite-2); border: 1px solid var(--filete-forte); border-left: 2px solid var(--ok); color: var(--marfim);
+  font-size: var(--t-14); animation: toast-entra .25s ease-out; transition: opacity .3s, transform .3s;
+}
+.toast-ok .icon { color: var(--ok); }
+.toast-erro { border-left-color: var(--erro); }
+.toast-erro .icon { color: var(--erro); }
+.toast.saindo { opacity: 0; transform: translateY(-.5rem); }
+@keyframes toast-entra { from { opacity: 0; transform: translateY(-.5rem); } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; transition: none; } }
+
+/* Revelação ao rolar: sobe 12 px */
+@media (prefers-reduced-motion: no-preference) {
+  .revela { opacity: 0; transform: translateY(12px); transition: opacity .6s ease-out, transform .6s ease-out; }
+  .revela.visivel { opacity: 1; transform: none; }
+}
+
+/* Gravura em miniatura (240 px) */
+.gravura-mini img { max-width: 7.5rem; }
+
+/* =====================================================================
+   Páginas de entrada (entrar, assinar, pagamento): gravura e formulário
+   ===================================================================== */
+.entrada { display: grid; min-height: calc(100vh - 4rem); }
+.entrada-gravura { position: relative; height: 160px; overflow: hidden; margin: 0; border-bottom: 1px solid var(--filete); background: var(--noite-2); }
+.entrada-gravura picture, .entrada-gravura img { display: block; width: 100%; height: 100%; }
+.entrada-gravura img { object-fit: cover; object-position: center 30%; filter: saturate(.85) brightness(.8); }
+.entrada-gravura figcaption {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: var(--e-1) var(--e-2);
+  background: rgba(13, 14, 24, .85); font-size: .75rem; line-height: 1.4; color: var(--marfim-2);
+}
+.entrada-gravura figcaption strong { display: block; font: 500 var(--t-16)/1.3 var(--serif); color: var(--marfim); }
+.entrada-gravura .so-largo { display: none; }
+.entrada-corpo { display: grid; justify-items: center; align-content: start; padding: var(--e-4) var(--e-2) var(--e-6); }
+.entrada-form { width: 100%; max-width: 420px; }
+.entrada-form h1 { margin-bottom: var(--e-1); }
+.entrada-form .introducao { color: var(--marfim-2); margin-bottom: var(--e-4); }
+@media (min-width: 960px) {
+  .entrada { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  .entrada-gravura { position: sticky; top: 0; height: calc(100vh - 4rem); border-bottom: 0; border-right: 1px solid var(--filete); }
+  .entrada-gravura img { object-position: center; }
+  .entrada-gravura figcaption { padding: var(--e-3) var(--e-4); font-size: var(--t-14); }
+  .entrada-gravura figcaption strong { font-size: var(--t-28); margin-bottom: .25rem; }
+  .entrada-gravura .so-largo { display: block; }
+  .entrada-corpo { align-content: center; padding: var(--e-6) var(--e-4); }
+}
+
+/* Abas com sublinhado dourado (entrar / criar conta) */
+.abas-entrada { display: flex; gap: var(--e-4); border-bottom: 1px solid var(--filete); margin-bottom: var(--e-3); }
+.abas-entrada a {
+  position: relative; padding: var(--e-1) 0 .75rem; text-decoration: none; color: var(--marfim-2); font-size: var(--t-16);
+  min-height: 2.75rem; display: inline-flex; align-items: center;
+}
+.abas-entrada a:hover { color: var(--marfim); }
+.abas-entrada a::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ouro);
+  transform: scaleX(0); transform-origin: left; transition: transform .25s ease-out;
+}
+.abas-entrada a[aria-current="page"] { color: var(--marfim); }
+.abas-entrada a[aria-current="page"]::after { transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) { .abas-entrada a::after { transition: none; } }
+
+/* Aviso de modo de exemplo (?mock=1) */
+.aviso-mock { position: fixed; right: var(--e-2); bottom: var(--e-2); z-index: 25; padding: .25rem var(--e-1); font-size: .75rem; background: var(--ouro); color: var(--noite); border-radius: 2px; }
+
+/* Toque (celular): links do cabeçalho, recolhíveis e abas também com 44 px */
+@media (max-width: 640px), (pointer: coarse) {
+  .navegacao a, .marca, .recolhivel > summary, .abas button, .abas a { min-height: 2.75rem; display: inline-flex; align-items: center; }
+  .navegacao { gap: var(--e-2); }
 }

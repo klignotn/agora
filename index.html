@@ -6,6 +6,7 @@
 <title>Ágora · Escola livre de filosofia, religiões e esoterismo</title>
 <meta name="description" content="Escola livre de filosofia, religiões e esoterismo: estudo com fontes, discussão em grupo e acesso aberto ao conhecimento.">
 <meta name="theme-color" content="#0D0E18">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
@@ -62,6 +63,8 @@
   .calendario .nome { font-size: var(--t-16); font-weight: 500; }
   .calendario .desc { color: var(--marfim-2); font-size: var(--t-14); margin-top: .25rem; }
 
+  .numeral-secao { font-size: var(--t-28); line-height: 1; margin-bottom: var(--e-2); }
+  .topo .filete-ouro { max-width: 18rem; margin: var(--e-4) auto 0; }
   /* Apoio */
   .apoio p { color: var(--marfim-2); }
 </style>
@@ -92,17 +95,18 @@
         <a class="btn" href="entrar.html#cadastro">Criar conta</a>
         <a class="btn btn-linha" href="#como-estudamos">Conhecer o percurso</a>
       </div>
+      <div class="filete-ouro" role="presentation"></div>
       <figure class="gravura gravura-topo">
-        <img src="img/gravuras/fludd.jpg" alt="Gravura do século XVII: a Natureza, entre os céus e a Terra, ligada por uma corrente à mão divina; em volta, as esferas dos planetas e das artes humanas." width="1200" height="1207" decoding="async">
+        <picture><source srcset="img/gravuras/fludd.webp" type="image/webp"><img src="img/gravuras/fludd.jpg" alt="Gravura do século XVII: a Natureza, entre os céus e a Terra, ligada por uma corrente à mão divina; em volta, as esferas dos planetas e das artes humanas." width="1200" height="1207" decoding="async"></picture>
         <figcaption>Robert Fludd, <em>Integrae Naturae Speculum Artisque Imago</em>, em <em>Utriusque Cosmi Historia</em>, 1617 · domínio público</figcaption>
       </figure>
     </div>
   </section>
 
-  <section class="secao" id="o-que-fazemos" aria-labelledby="t-fazemos">
+  <section class="secao revela" id="o-que-fazemos" aria-labelledby="t-fazemos">
     <div class="wrap grade-editorial">
       <div class="secao-cabeca">
-        <p class="rotulo">01</p>
+        <p class="romano numeral-secao" aria-hidden="true">I</p>
         <h2 id="t-fazemos">O que fazemos</h2>
       </div>
       <ul class="frentes">
@@ -130,10 +134,10 @@
     </div>
   </section>
 
-  <section class="secao" id="como-estudamos" aria-labelledby="t-estudamos">
+  <section class="secao revela" id="como-estudamos" aria-labelledby="t-estudamos">
     <div class="wrap grade-editorial">
       <div class="secao-cabeca">
-        <p class="rotulo">02</p>
+        <p class="romano numeral-secao" aria-hidden="true">II</p>
         <h2 id="t-estudamos">Como estudamos</h2>
       </div>
       <div>
@@ -157,10 +161,10 @@
     </div>
   </section>
 
-  <section class="secao" id="acesso" aria-labelledby="t-acesso">
+  <section class="secao revela" id="acesso" aria-labelledby="t-acesso">
     <div class="wrap grade-editorial">
       <div class="secao-cabeca">
-        <p class="rotulo">03</p>
+        <p class="romano numeral-secao" aria-hidden="true">III</p>
         <h2 id="t-acesso">Acesso</h2>
       </div>
       <div class="acesso">
@@ -176,10 +180,10 @@
     </div>
   </section>
 
-  <section class="secao" id="calendario" aria-labelledby="t-calendario">
+  <section class="secao revela" id="calendario" aria-labelledby="t-calendario">
     <div class="wrap grade-editorial">
       <div class="secao-cabeca">
-        <p class="rotulo">04</p>
+        <p class="romano numeral-secao" aria-hidden="true">IV</p>
         <h2 id="t-calendario">Calendário</h2>
         <p>Todos os encontros às 21h, horário de Brasília.</p>
       </div>
@@ -226,6 +230,8 @@
 
 <script type="module">
   import { describeMeeting, fetchMeetings, dateParts } from "./js/agenda.js";
+  import { revelar } from "./js/ui.js";
+  revelar();
   document.getElementById("ano").textContent = new Date().getFullYear();
   // As datas vêm da tabela pública de encontros; se falhar, fica a lista escrita acima.
   try {

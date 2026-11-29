@@ -1,0 +1,262 @@
+// Modo de exemplo: com ?mock=1, as páginas do membro usam estes dados em vez do Supabase.
+// Membro no Grau I, subgrau 2, com dupla, padrinho e monografia em rascunho; duas provas para ler.
+// Nada aqui sai do navegador: as ações só mudam os dados na memória.
+
+const dia = 86400000;
+const hojeISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+const daqui = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(Date.now() + n * dia));
+const instante = (n) => new Date(Date.now() + n * dia).toISOString();
+
+const ME = "00000000-0000-4000-8000-000000000001";
+const DUPLA = "00000000-0000-4000-8000-0000000000d1";
+
+const GRADES = [
+  { level: 0, name: "Ágora aberta", meaning: "a porta", sphere: "fora da escada", symbol: "✶", is_free: true, metal: null, color: null, description: "Para qualquer pessoa da comunidade, sem rito.", min_moons: 0, requires_monograph: false, min_checkins: 0 },
+  { level: 1, name: "Mystes", meaning: "o iniciado", sphere: "Lua", symbol: "☾", metal: "prata", color: "#C7CBD6", vice: "crescer e minguar", word: "ΘΕΜΕΛΙΟΣ", word_meaning: "fundação", office: "Ritos e rodas de estudo", magic_square: 369, dante: "Paraíso, cantos II a V (o céu da Lua, o dos votos quebrados)", agrippa: "Livro I, cap. 24 (o que é lunar)", practice: "Olhar a Lua toda noite por três ciclos e anotar a fase, a hora e o lugar onde ela nasce. A primeira página do diário é a \"Carta do Limiar\".", journal_question: "O que eu deixo na porta?", is_free: true, description: "Aprender a ver: a Lua muda de rosto todas as noites e continua a mesma. O Grau I é a fundação: ritmo, atenção e o pacto com o estudo.", min_moons: 3, requires_monograph: true, min_checkins: 0, monograph_theme: "O que você consagrou, a partir do pacto e da Carta do Limiar.", monograph_min_words: 600, monograph_max_words: 1000 },
+  { level: 2, name: "Hermeneus", meaning: "o intérprete", sphere: "Mercúrio", symbol: "☿", metal: "mercúrio", color: "#8E949E", is_free: false, min_moons: 3, requires_monograph: true, min_checkins: 0, monograph_theme: "Comentário linha a linha de um trecho de uma fonte do grau.", monograph_min_words: 800, monograph_max_words: 1200 },
+  { level: 3, name: "Philos", meaning: "o amigo", sphere: "Vênus", symbol: "♀", metal: "cobre", color: "#5E9E7A", is_free: false, min_moons: 3, requires_monograph: true, min_checkins: 6, monograph_theme: "A obra que você fez para o seu irmão de selo, e o que ela ensinou.", monograph_min_words: 1000, monograph_max_words: 1500 },
+  { level: 4, name: "Epoptes", meaning: "o que viu", sphere: "Sol", symbol: "☉", metal: "ouro", color: "#C9A45A", is_free: false, requires_monograph: true, min_checkins: 0 },
+  { level: 5, name: "Phylax", meaning: "o guardião", sphere: "Marte", symbol: "♂", metal: "ferro", color: "#B5483B", is_free: false, requires_monograph: true, min_checkins: 0 },
+  { level: 6, name: "Euergetes", meaning: "o benfeitor", sphere: "Júpiter", symbol: "♃", metal: "estanho", color: "#4A6FA5", is_free: false, requires_monograph: true, min_checkins: 0 },
+  { level: 7, name: "Didaskalos", meaning: "o mestre", sphere: "Saturno", symbol: "♄", metal: "chumbo", color: "#2A2B33", is_free: false, requires_monograph: true, min_checkins: 0 },
+  { level: 8, name: "Oitava", meaning: "theophilía", sphere: "Estrelas fixas", symbol: "✶", metal: null, color: null, is_free: false, requires_monograph: false, min_checkins: 0 },
+];
+
+const SUBGRADES = [
+  { grade_level: 1, position: 1, name: "Katharmós", meaning: "Purificação", practice_step: "Olhar a Lua toda noite e anotar a fase." },
+  { grade_level: 1, position: 2, name: "Parádosis", meaning: "Transmissão", practice_step: "Escrever a Carta do Limiar na primeira página do diário." },
+  { grade_level: 1, position: 3, name: "Epopteía", meaning: "Visão", practice_step: "Anotar onde a Lua nasce, durante um ciclo inteiro." },
+  { grade_level: 1, position: 4, name: "Stemmátōn epíthesis", meaning: "Coroação", practice_step: "Reler o diário do grau e preparar a monografia." },
+];
+
+const MEETINGS = [
+  { date: daqui(9), name: "Porta de Prata" },
+  { date: daqui(38), name: "Porta de Prata" },
+  { date: daqui(68), name: "Porta de Prata" },
+  { date: daqui(96), name: "Segundo Selo" },
+  { date: daqui(126), name: "Porta de Prata" },
+];
+
+const state = {
+  profile: {
+    id: ME, name: "Helena Duarte Vasconcelos", nickname: "Helena", email: "helena@exemplo.org", member_number: 42,
+    grade_level: 1, grade_since: instante(-40), created_at: instante(-140), subgrade: 2, moons_in_grade: 1,
+    subscribed: true, is_staff: false, founder: false, reviewer_volunteer: true, sponsor_volunteer: false,
+    whatsapp: "5511987654321", birth_date: "1991-04-12", city: "Belo Horizonte", state: "MG", country: "Brasil",
+    instagram: "helena.dv", discord: "helena#2041", nucleus: "Núcleo BH", bio: "Professora de história. Vim pela Cabala, fiquei pela filosofia.",
+    avatar_path: null, invite_code: null,
+    subscription: { status: "ativo", plan: "mensal", payment_method: "pix", paid_until: daqui(20), price: 29.9, joined_at: instante(-50), welcome_sent_at: instante(-50) },
+    history: [{ from: 0, to: 1, at: instante(-40) }],
+  },
+  rel: {
+    padrinho: { id: "p-1", name: "Marcos Albuquerque", nickname: "Marcos", avatar_path: null, since: instante(-40), rel_id: "r-pad", steps: [1] },
+    afilhados: [],
+    dupla: {
+      group_id: DUPLA, grade_level: 1, weekday: (new Date(Date.now() + 2 * dia).getDay()), time_local: "20:00",
+      call_url: "https://meet.google.com/abc-defg-hij", schedule_at: instante(-3), schedule_by_me: false, schedule_by_name: "Ana",
+      since: instante(-40), week_start: hojeISO(), membros: [{ id: "d-1", name: "Ana Clara Ribeiro", nickname: "Ana", avatar_path: null }],
+      checked_this_week: false, checked_by_name: null, my_checkins: 4, last_checkin: daqui(-7), open_swap: false,
+    },
+  },
+  monos: [{ id: "m-1", profile_id: ME, grade_level: 1, title: "O que deixei na porta", status: "rascunho", file_path: null, feedback: null,
+    body: "## A pergunta do grau, e a minha resposta\n\nDeixei na porta a pressa de chegar. " + "Escrevo devagar sobre o que ficou do lado de fora. ".repeat(30) + "\n\n## Diálogo com as leituras (pelo menos duas, com a referência)\n\n\n## A prática, a partir do diário\n\n\n## O que é fonte e o que é interpretação minha\n",
+    created_at: instante(-6), updated_at: instante(-1), submitted_at: null }],
+  journal: [
+    { id: "j-1", grade_level: 1, body: "Lua crescente às 19h40, nascendo atrás do prédio da esquina. Pensei na Carta do Limiar o dia inteiro.", created_at: instante(-2) },
+    { id: "j-2", grade_level: 1, body: "Li o Hino a Deméter. A parte do jejum ficou comigo.", created_at: instante(-9) },
+  ],
+  invites: [],
+  reviews: [
+    { id: "rv-1", assigned_at: instante(-3), due_at: instante(4), verdict: null, comment: null, criteria: null, grade_level: 1, title: "A porta que não fecha",
+      body: "## A pergunta do grau\n\nO que eu deixo na porta? Deixo a ideia de que estudar é acumular. " + "A Lua me ensinou a voltar todos os dias ao mesmo lugar. ".repeat(40) + "\n\n## Diálogo com as leituras\n\nEliade, em O sagrado e o profano (cap. 1), fala do limiar como fronteira e passagem. " + "Faivre separa o esoterismo como forma de pensamento. ".repeat(12),
+      file_path: null, submitted_at: instante(-4), status: "em_leitura", theme: GRADES[1].monograph_theme, question: GRADES[1].journal_question },
+    { id: "rv-2", assigned_at: instante(-10), due_at: instante(1), verdict: null, comment: null, criteria: null, grade_level: 1, title: "Três ciclos de Lua",
+      body: "Anotei a Lua por três ciclos. " + "Cada noite uma hora diferente, cada noite o mesmo silêncio. ".repeat(60),
+      file_path: null, submitted_at: instante(-11), status: "em_leitura", theme: GRADES[1].monograph_theme, question: GRADES[1].journal_question },
+    { id: "rv-3", assigned_at: instante(-30), due_at: instante(-16), verdict: "passa", comment: "Bom diálogo com Eliade.", criteria: { pergunta: true, leituras: true, pratica: true, fonte: true }, grade_level: 1, title: "O pacto e a Lua", body: "…", file_path: null, submitted_at: instante(-31), status: "passa" },
+  ],
+};
+
+function gradeContent(level) {
+  const g = GRADES[level];
+  const isCur = level === state.profile.grade_level;
+  const subs = level >= 1 && level <= 7 ? SUBGRADES.map((s) => ({ ...s, grade_level: level })) : [];
+  const cur = isCur ? state.profile.subgrade : 4;
+  const lock = (pos) => (isCur && pos > cur ? "subgrau" : null);
+  const texts = level === 1 ? [
+    { id: "t-1", subgrade_position: 1, kind: "instrucao", code: "Instrução I", title: "A Porta", summary: "O pacto, a Carta do Limiar e o ritmo das luas.", pdf_path: "x.pdf", audio_path: "x.mp3", locked: lock(1) },
+    { id: "t-2", subgrade_position: 2, kind: "monografia", code: "I.1", title: "Ártemis, a parteira", summary: "A deusa da Lua e do limiar entre a casa e a mata.", pdf_path: "x.pdf", audio_path: null, locked: lock(2) },
+    { id: "t-3", subgrade_position: 3, kind: "monografia", code: "I.2", title: "Breve história dos selos", summary: null, pdf_path: "x.pdf", locked: lock(3) },
+    { id: "t-4", subgrade_position: 4, kind: "monografia", code: "I.3", title: "A Lua e a escada dos céus", summary: null, pdf_path: "x.pdf", locked: lock(4) },
+  ] : [];
+  const readings = level === 1 ? [
+    { id: "l-1", subgrade_position: 1, layer: "central", author: "Apuleio", title: "O asno de ouro", excerpt: "livro XI", url: "https://drive.google.com/", read: true, locked: lock(1) },
+    { id: "l-2", subgrade_position: 2, layer: "central", author: "Calímaco", title: "Hino a Ártemis", excerpt: null, url: "https://drive.google.com/", read: false, locked: lock(2) },
+    { id: "l-3", subgrade_position: 2, layer: "complementar", author: "Walter Burkert", title: "Religião grega", excerpt: "cap. III.3", read: false, locked: lock(2) },
+    { id: "l-4", subgrade_position: 3, layer: "central", author: "João", title: "Apocalipse", excerpt: "cap. 12", read: false, locked: lock(3) },
+    { id: "l-5", subgrade_position: 4, layer: "central", author: "Cícero", title: "O sonho de Cipião", excerpt: null, read: false, locked: lock(4) },
+  ] : [];
+  return {
+    grade: g, subgrades: subs, subgrade: subs.length ? cur : null, texts, readings,
+    lessons: level === 1 ? [{ id: "a-1", subgrade_position: 2, title: "Como ler um hino antigo", description: "Aula de abertura do subgrau", duration_min: 24, youtube_id: null, locked: null }] : [],
+    debates: [{ title: "Roda do mês: o limiar", starts_at: instante(11), link: null, locked: false }],
+  };
+}
+
+function requirements() {
+  const mono = state.monos.find((m) => m.grade_level === state.profile.grade_level);
+  const det = { rascunho: "Rascunho, ainda não enviada", enviada: "Enviada, aguardando avaliadores", passa: "Passa" }[mono?.status] ?? "Ainda não começada";
+  return {
+    next: { level: 2, name: "Hermeneus", sphere: "Mercúrio", symbol: "☿" },
+    next_date: MEETINGS.find((m) => /selo/i.test(m.name)).date,
+    ready: false,
+    items: [
+      { key: "luas", done: false, label: "Pelo menos 3 luas cheias no grau", detail: "1 de 3" },
+      { key: "leituras", done: false, label: "Leituras centrais do grau marcadas como lidas", detail: "1 de 4" },
+      { key: "monografia", done: mono?.status === "passa", label: "Monografia do grau com \"passa\"", detail: det },
+      { key: "assinatura", done: true, label: "Assinatura ativa", detail: "Exigida do Grau II em diante" },
+    ],
+  };
+}
+
+const RPC = {
+  my_profile: () => state.profile,
+  my_relationships: () => state.rel,
+  my_requirements: requirements,
+  my_reviews: () => state.reviews,
+  my_invites: () => state.invites,
+  grade_content: ({ p_level }) => gradeContent(p_level),
+  seal_checkin: () => { Object.assign(state.rel.dupla, { checked_this_week: true, checked_by_name: "Helena", my_checkins: state.rel.dupla.my_checkins + 1 }); },
+  set_seal_schedule: ({ p_weekday, p_time }) => { Object.assign(state.rel.dupla, { weekday: p_weekday, time_local: p_time.slice(0, 5) }); },
+  set_seal_room: ({ p_url }) => { state.rel.dupla.call_url = p_url || null; },
+  set_sponsor_step: ({ p_step, p_done }) => {
+    const s = new Set(state.rel.padrinho.steps); p_done ? s.add(p_step) : s.delete(p_step); state.rel.padrinho.steps = [...s];
+  },
+  submit_review: ({ p_review, p_criteria, p_comment }) => {
+    const r = state.reviews.find((x) => x.id === p_review);
+    Object.assign(r, { criteria: p_criteria, comment: p_comment, verdict: Object.values(p_criteria).every(Boolean) ? "passa" : "ainda_nao", decided_at: new Date().toISOString() });
+  },
+  create_invite: () => { const i = { code: `AGORA-${Math.random().toString(36).slice(2, 8).toUpperCase()}`, created_at: instante(0), expires_at: instante(30), status: "aberto" }; state.invites.unshift(i); return i; },
+  redeem_invite: () => ({ name: "Marcos" }),
+  set_pending_invite: () => ({ ok: true }),
+  request_seal_swap: () => { state.rel.dupla.open_swap = true; },
+  log_text_open: () => null,
+  next_seal_date: () => MEETINGS.find((m) => /selo/i.test(m.name)).date,
+  check_coupon: ({ p_code }) => (/^BOLSA/i.test(p_code ?? "") ? 50 : null),
+  // Painel da equipe: só o suficiente para ver a lista de membros.
+  staff_me: () => ({ roles: ["fundador"], founder_exists: true }),
+  staff_members: () => [
+    ["Helena Duarte Vasconcelos", 1, 2, "ativo", "Marcos"], ["Ana Clara Ribeiro", 1, 2, "ativo", "Marcos"], ["Marcos Albuquerque", 3, 1, "ativo", null],
+    ["Joaquim Teles", 0, null, null, null], ["Beatriz Nogueira", 2, 3, "inadimplente", "Marcos"], ["Ícaro Menezes", 1, 4, "pendente", null],
+  ].map(([name, g, s, sub, pad], i) => ({ id: `s-${i}`, name, email: `${name.split(" ")[0].toLowerCase()}@exemplo.org`, grade_level: g, subgrade: s, subscription: sub, padrinho: pad, created_at: instante(-30 * (i + 1)), avatar_path: null })),
+  staff_reviews_queue: () => [], staff_cohorts: () => [], staff_relations_queue: () => ({ swaps: [], sem_padrinho: [], voluntarios: [] }),
+  staff_finance: () => ({}), staff_metrics: () => ({}), staff_team: () => [], staff_audit: () => [],
+};
+
+const TABLES = {
+  grades: () => GRADES,
+  meetings: () => MEETINGS,
+  member_monographs: () => state.monos,
+  journal_entries: () => state.journal,
+  reading_progress: () => [],
+};
+
+/** Consulta encadeável no formato do supabase-js; resolve com { data, error }. */
+function query(table) {
+  let rows = (TABLES[table] ?? (() => []))().slice();
+  let op = "select", payload = null, single = false;
+  const filters = [];
+  const b = {
+    select() { return b; },
+    order(col, o = {}) { rows.sort((x, y) => (x[col] > y[col] ? 1 : -1) * (o.ascending === false ? -1 : 1)); return b; },
+    gte(col, v) { filters.push((r) => r[col] >= v); return b; },
+    lte(col, v) { filters.push((r) => r[col] <= v); return b; },
+    eq(col, v) { filters.push((r) => r[col] === v || String(r[col]) === String(v)); return b; },
+    in(col, vs) { filters.push((r) => vs.includes(r[col])); return b; },
+    limit(n) { b._limit = n; return b; },
+    maybeSingle() { single = true; return b; },
+    single() { single = true; return b; },
+    insert(row) { op = "insert"; payload = row; return b; },
+    update(row) { op = "update"; payload = row; return b; },
+    delete() { op = "delete"; return b; },
+    then(resolve, reject) {
+      try {
+        const list = TABLES[table] ? TABLES[table]() : null;
+        if (op === "insert" && list) {
+          const r = { id: `n-${Date.now()}`, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...payload };
+          if (table === "member_monographs" && r.status === "enviada") r.submitted_at = r.updated_at;
+          list.unshift(r);
+          return Promise.resolve({ data: r, error: null }).then(resolve, reject);
+        }
+        let data = rows.filter((r) => filters.every((f) => f(r)));
+        if (op === "update") {
+          if (table === "profiles") Object.assign(state.profile, payload);
+          for (const r of (list ?? []).filter((r) => filters.every((f) => f(r)))) {
+            Object.assign(r, payload, { updated_at: new Date().toISOString() });
+            if (payload.status === "enviada") r.submitted_at = r.updated_at;
+          }
+        } else if (op === "delete" && list) {
+          for (const r of data) list.splice(list.indexOf(r), 1);
+        }
+        if (b._limit) data = data.slice(0, b._limit);
+        return Promise.resolve({ data: single ? (data[0] ?? null) : data, error: null }).then(resolve, reject);
+      } catch (e) { return Promise.resolve({ data: null, error: e }).then(resolve, reject); }
+    },
+  };
+  return b;
+}
+
+export function mockClient() {
+  // Links internos continuam no modo de exemplo.
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest?.("a[href]");
+    if (!a) return;
+    const url = new URL(a.getAttribute("href"), location.href);
+    if (url.origin === location.origin && /\.html$/.test(url.pathname) && !url.searchParams.has("mock")) {
+      url.searchParams.set("mock", "1");
+      a.href = url.pathname.split("/").pop() + url.search + url.hash;
+    }
+  }, true);
+  const aviso = () => document.body.append(Object.assign(document.createElement("p"), { className: "aviso-mock", textContent: "Dados de exemplo" }));
+  if (document.body) aviso(); else document.addEventListener("DOMContentLoaded", aviso);
+
+  // Páginas de assinatura: quem ainda não assina; o pagamento "cai" aos poucos.
+  const pagina = location.pathname.split("/").pop();
+  if (pagina === "assinar.html") Object.assign(state.profile, { grade_level: 0, subscribed: false, subscription: null });
+  if (pagina === "pagamento.html") {
+    let n = 0;
+    const final = state.profile.subscription;
+    RPC.my_profile = () => {
+      n += 1;
+      return { ...state.profile, subscribed: n >= 3,
+        subscription: { ...final, status: n >= 2 ? "ativo" : "pendente", last_charge_at: n >= 2 ? final.joined_at : null, welcome_sent_at: n >= 4 ? final.welcome_sent_at : null } };
+    };
+  }
+
+  const session = { user: { id: ME, email: state.profile.email }, access_token: "mock" };
+  return {
+    auth: {
+      getSession: async () => ({ data: { session: pagina === "entrar.html" ? null : session } }),
+      getUser: async () => ({ data: { user: session.user } }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+      signOut: async () => { location.href = "index.html"; return { error: null }; },
+      signInWithPassword: async () => ({ data: { session }, error: null }),
+      signUp: async () => ({ data: { session }, error: null }),
+      resetPasswordForEmail: async () => ({ error: null }),
+      updateUser: async () => ({ error: null }),
+    },
+    rpc: async (name, args = {}) => {
+      const fn = RPC[name];
+      if (!fn) return { data: null, error: null };
+      try { return { data: structuredClone(fn(args) ?? null), error: null }; } catch (e) { return { data: null, error: e }; }
+    },
+    from: (table) => query(table),
+    storage: {
+      from: () => ({
+        createSignedUrl: async () => ({ data: { signedUrl: "img/gravuras/lua.webp" }, error: null }),
+        upload: async () => ({ data: {}, error: null }),
+        remove: async () => ({ data: {}, error: null }),
+      }),
+    },
+  };
+}

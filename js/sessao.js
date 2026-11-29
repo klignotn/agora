@@ -2,6 +2,7 @@
 // e o registro "Conversamos" (uma conversa por semana para a dupla toda).
 import { authMessage, avatar, el, GRADE_COLUMNS, icon, requireSession, sb, setGradeAccent, toast } from "./sb.js";
 import { horaCurta, nomeSala, PERGUNTA_PADRAO, proximaConversa, quandoCurto, ROTEIRO, salaAberta, TEXTO_DUPLA } from "./dupla.js";
+import { filete } from "./ui.js";
 
 const app = document.getElementById("app");
 await requireSession();
@@ -12,65 +13,85 @@ let d, grade, me;
 
 function render() {
   const prox = proximaConversa(d);
-  const nomes = (d.membros ?? []).map((m) => m.nickname || m.name);
+  const nomes = (d.membros ?? []).map((m) => m.nickname || m.name.split(" ")[0]);
   const min = grade?.min_checkins ?? 0;
 
-  app.replaceChildren(
-    el("p", { class: "rotulo" }, "Conversa da dupla"),
-    el("h1", { class: "sessao-titulo" }, nomes.length ? `Você e ${nomes.join(" e ")}` : "Sua dupla"),
-    el("ul", { class: "dupla-membros sessao-membros" }, (d.membros ?? []).map((m) => el("li", {}, avatar(m, "m"), el("p", { class: "dupla-nome" }, m.nickname || m.name)))),
-    d.call_url && el("div", { class: `dupla-proxima${salaAberta(prox) ? " agora" : ""}` },
-      icon("conversar", "16"),
-      el("p", {}, prox ? `${quandoCurto(prox)}, ${horaCurta(d.time_local)}` : "Sala da dupla"),
-      el("a", { class: "btn btn-pequeno", href: d.call_url, target: "_blank", rel: "noopener" }, `Entrar no ${nomeSala(d.call_url)}`, icon("seta-fora", "16"))),
+  app.replaceChildren(el("div", { class: "sessao" },
+    el("header", { class: "sessao-cabeca" },
+      el("p", { class: "rotulo" }, "Conversa da dupla"),
+      el("h1", { class: "sessao-titulo" }, nomes.length ? `Você e ${nomes.join(" e ")}` : "Sua dupla"),
+      el("ul", { class: "dupla-membros sessao-membros" }, (d.membros ?? []).map((m) => el("li", {}, avatar(m, "s"), el("span", {}, m.nickname || m.name))))),
 
     el("section", { class: "sessao-pergunta", "aria-labelledby": "t-pergunta" },
       el("p", { class: "rotulo", id: "t-pergunta" }, "Pergunta do mês"),
       el("p", { class: "sessao-pergunta-texto" }, grade?.journal_question || PERGUNTA_PADRAO)),
 
-    el("section", { "aria-labelledby": "t-roteiro" },
-      el("p", { class: "rotulo", id: "t-roteiro" }, "Roteiro"),
-      el("ol", { class: "sessao-roteiro" }, ROTEIRO.map((q) => el("li", {}, q)))),
-
     renderTimer(),
 
+    el("section", { class: "sessao-guia", "aria-labelledby": "t-roteiro" },
+      el("p", { class: "rotulo", id: "t-roteiro" }, "Três perguntas para guiar"),
+      el("ol", { class: "sessao-roteiro" }, ROTEIRO.map((q, i) => el("li", {}, el("span", { class: "romano", "aria-hidden": "true" }, ["I", "II", "III"][i]), q)))),
+
+    d.call_url
+      ? el("div", { class: `sessao-sala${salaAberta(prox) ? " agora" : ""}` },
+        el("a", { class: "btn btn-largo", href: d.call_url, target: "_blank", rel: "noopener" }, `Entrar na sala (${nomeSala(d.call_url)})`, icon("seta-fora", "16")),
+        prox && el("p", { class: "ajuda" }, `Horário combinado: ${quandoCurto(prox)}, ${horaCurta(d.time_local)}`))
+      : el("p", { class: "ajuda sessao-sala" }, "A sala ainda não foi combinada. ", el("a", { href: "portal.html#dupla" }, "Combinar no portal")),
+
     el("section", { class: "sessao-fim", "aria-live": "polite" }, renderCheckin(min)),
+    filete(),
     el("p", { class: "ajuda sessao-nota" }, TEXTO_DUPLA),
-    el("a", { class: "link link-ouro", href: "portal.html#dupla" }, icon("seta", "16"), "Voltar ao portal"));
+    el("a", { class: "link link-ouro", href: "portal.html#dupla" }, icon("seta", "16"), "Voltar ao portal")));
 }
 
+/** Cronômetro de 20 minutos dentro de um círculo que se esvazia. */
 function renderTimer() {
   let restante = DURACAO;
   let timer = null;
-  const mostrador = el("p", { class: "cronometro numero", role: "timer", "aria-live": "off" }, "20:00");
+  const R = 92, C = 2 * Math.PI * R;
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 200 200");
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = `<circle cx="100" cy="100" r="${R}" fill="none" stroke="rgba(237,231,217,.12)" stroke-width="2"/>`
+    + `<circle class="anel" cx="100" cy="100" r="${R}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0" transform="rotate(-90 100 100)"/>`;
+  const anel = svg.querySelector(".anel");
   const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  const mostrador = el("p", { class: "cronometro", role: "timer", "aria-live": "off", "aria-label": "Tempo restante" }, "20:00");
+  const legenda = el("p", { class: "cronometro-legenda" }, "vinte minutos");
+  const pinta = () => {
+    mostrador.textContent = fmt(restante);
+    anel.setAttribute("stroke-dashoffset", String(C * (1 - restante / DURACAO)));
+  };
   const iniciar = el("button", { type: "button", class: "btn", onclick: () => {
     if (timer) {
       clearInterval(timer); timer = null;
-      iniciar.textContent = "Continuar";
+      iniciar.textContent = "Continuar"; legenda.textContent = "pausado";
       return;
     }
     if (restante === 0) restante = DURACAO;
-    iniciar.textContent = "Pausar";
+    iniciar.textContent = "Pausar"; legenda.textContent = "conversando";
+    roda.classList.remove("fim");
     timer = setInterval(() => {
       restante = Math.max(0, restante - 1);
-      mostrador.textContent = fmt(restante);
+      pinta();
       if (restante === 0) {
         clearInterval(timer); timer = null;
-        iniciar.textContent = "Recomeçar";
-        mostrador.classList.add("fim");
+        iniciar.textContent = "Recomeçar"; legenda.textContent = "tempo encerrado";
+        roda.classList.add("fim");
+        document.querySelector(".sessao-fim")?.classList.add("chegou");
         toast("Vinte minutos. Antes de sair, registrem a conversa.");
         document.querySelector(".sessao-fim button")?.focus();
       }
     }, 1000);
   } }, "Começar");
   const zerar = el("button", { type: "button", class: "btn btn-linha", onclick: () => {
-    clearInterval(timer); timer = null; restante = DURACAO;
-    mostrador.textContent = fmt(restante);
-    mostrador.classList.remove("fim");
-    iniciar.textContent = "Começar";
+    clearInterval(timer); timer = null; restante = DURACAO; pinta();
+    roda.classList.remove("fim");
+    iniciar.textContent = "Começar"; legenda.textContent = "vinte minutos";
   } }, "Zerar");
-  return el("section", { class: "sessao-cronometro", "aria-label": "Cronômetro de 20 minutos" }, mostrador, el("div", { class: "item-acoes" }, iniciar, zerar));
+  const roda = el("div", { class: "cronometro-roda" }, svg, el("div", { class: "cronometro-centro" }, mostrador, legenda));
+  return el("section", { class: "sessao-cronometro", "aria-label": "Cronômetro de 20 minutos" }, roda, el("div", { class: "item-acoes" }, iniciar, zerar));
 }
 
 function renderCheckin(min) {
@@ -83,14 +104,15 @@ function renderCheckin(min) {
   }
   return [
     el("button", { type: "button", class: "btn btn-largo", onclick: async (e) => {
-      e.currentTarget.disabled = true;
+      const botao = e.currentTarget;
+      botao.disabled = true;
       const { error } = await sb.rpc("seal_checkin", { p_group: d.group_id });
-      if (error) { e.currentTarget.disabled = false; return toast(authMessage(error), "erro"); }
+      if (error) { botao.disabled = false; return toast(authMessage(error), "erro"); }
       d.checked_this_week = true;
       d.checked_by_name = me.nickname || me.name;
       d.my_checkins += 1;
       toast("Conversa registrada.");
-      e.currentTarget.closest(".sessao-fim").replaceChildren(...renderCheckin(min));
+      botao.closest(".sessao-fim").replaceChildren(...renderCheckin(min));
     } }, "Conversamos"),
     el("p", { class: "ajuda" }, `${progresso()}. Um de vocês registra; vale para os dois, uma vez por semana.`),
   ];

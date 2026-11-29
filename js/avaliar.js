@@ -1,5 +1,7 @@
-// Avaliação das monografias: leitura anônima, quatro perguntas de sim ou não, comentário e prazo.
+// Avaliação das monografias: lista de cartões anônimos e, ao abrir, a leitura em 66ch com o
+// formulário de devolutiva fixo ao lado (quatro perguntas de sim ou não, comentário e prazo).
 import { authMessage, el, formatDate, gradeLabel, icon, openFile, requireSession, sb, toast } from "./sb.js";
+import { revelar, selo, vazio } from "./ui.js";
 
 const app = document.getElementById("app");
 await requireSession();
@@ -7,8 +9,12 @@ document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOu
 
 let reviews = [];
 
-const words = (s) => ((s ?? "").trim().match(/\S+/g) ?? []).length;
+const words = (s) => ((s ?? "").replace(/^[ \t]*#.*$/gm, "").trim().match(/\S+/g) ?? []).length;
 const daysLeft = (iso) => Math.ceil((new Date(iso) - Date.now()) / 86400000);
+const prazoTexto = (iso) => {
+  const dias = daysLeft(iso);
+  return dias < 0 ? `vencido em ${formatDate(iso)}` : dias === 0 ? "vence hoje" : `até ${formatDate(iso)} · ${dias} ${dias === 1 ? "dia" : "dias"}`;
+};
 
 async function load() {
   const { data, error } = await sb.rpc("my_reviews");
@@ -16,36 +22,69 @@ async function load() {
   reviews = data ?? [];
 }
 
-function render(openId = null) {
-  const abertas = reviews.filter((r) => !r.verdict);
+// ---------- Lista ----------
+
+function render() {
+  const aberta = reviews.find((r) => `#${r.id}` === location.hash && !r.verdict);
+  if (aberta) return renderLeitura(aberta);
+
+  const abertas = reviews.filter((r) => !r.verdict).sort((a, b) => a.due_at.localeCompare(b.due_at));
   const feitas = reviews.filter((r) => r.verdict);
 
   const blocos = [
-    el("section", { class: "bloco" },
-      el("p", { class: "rotulo" }, "Avaliação de provas"),
+    el("section", { class: "bloco avaliar-cabeca" },
+      el("p", { class: "rotulo" }, "Avaliação"),
       el("h1", {}, "Monografias para ler"),
       el("p", { class: "secundario prosa intro-avaliar" },
         "Você lê sem saber quem escreveu e responde quatro perguntas com sim ou não. Quatro “sim” passam; qualquer “não” vira “ainda não”, sempre com um comentário dizendo o que falta. Se os dois leitores discordarem, um terceiro é sorteado.")),
   ];
 
-  if (!reviews.length) {
-    blocos.push(el("p", { class: "vazio-proximo" },
-      "Nenhuma prova atribuída a você por enquanto. Quando alguém de um grau abaixo do seu enviar a prova, o sorteio pode te escolher; você recebe um e-mail e ela aparece aqui."));
+  if (!abertas.length) {
+    blocos.push(vazio({ nivel: 2, texto: reviews.length ? "Tudo lido. Obrigado pela leitura." : "Nenhuma monografia para ler agora.", acao: { href: "portal.html", label: "Voltar ao portal" } }));
   } else {
     blocos.push(el("section", { class: "bloco", "aria-labelledby": "t-abertas" },
       el("h2", { id: "t-abertas" }, `A ler (${abertas.length})`),
-      abertas.length
-        ? el("div", { class: "avaliacoes" }, abertas.map((r) => renderReview(r, r.id === openId || abertas.length === 1)))
-        : el("p", { class: "vazio-proximo" }, "Tudo lido. Obrigado pela leitura.")));
-    if (feitas.length) {
-      blocos.push(el("section", { class: "bloco", "aria-labelledby": "t-feitas" },
-        el("h2", { id: "t-feitas" }, "Já avaliadas"),
-        el("ul", { class: "lista" }, feitas.map((r) => el("li", {},
-          el("span", {}, `${r.title || "Sem título"} · ${gradeLabel(r.grade_level)}`),
-          el("span", { class: `status ${r.verdict}` }, r.verdict === "passa" ? "Passa" : "Ainda não"))))));
-    }
+      el("ul", { class: "cartoes-mono" }, abertas.map((r) => {
+        const dias = daysLeft(r.due_at);
+        return el("li", {},
+          el("a", { class: `cartao-mono${dias < 3 ? " urgente" : ""}`, href: `#${r.id}` },
+            selo(r.grade_level, 40),
+            el("span", { class: "cartao-mono-texto" },
+              el("span", { class: "rotulo" }, gradeLabel(r.grade_level)),
+              el("span", { class: "cartao-mono-titulo" }, r.title || "Sem título"),
+              el("span", { class: "cartao-mono-det" }, `${words(r.body)} palavras`, el("span", { class: dias < 3 ? "prazo-curto" : "" }, ` · ${prazoTexto(r.due_at)}`))),
+            icon("seta", "16")));
+      }))));
+  }
+  if (feitas.length) {
+    blocos.push(el("section", { class: "bloco", "aria-labelledby": "t-feitas" },
+      el("h2", { id: "t-feitas" }, "Já avaliadas"),
+      el("ul", { class: "lista" }, feitas.map((r) => el("li", {},
+        el("span", {}, `${r.title || "Sem título"} · ${gradeLabel(r.grade_level)}`),
+        el("span", { class: `status ${r.verdict}` }, r.verdict === "passa" ? "Passa" : "Ainda não"))))));
   }
   app.replaceChildren(...blocos);
+  for (const b of app.querySelectorAll(".bloco")) b.classList.add("revela");
+  revelar(app);
+}
+
+// ---------- Leitura ----------
+
+/** Texto da monografia: as linhas "## …" da estrutura viram subtítulos; o resto, parágrafos. */
+function textoProva(body) {
+  if (!body) return [el("p", {}, "(A monografia está no arquivo anexado.)")];
+  const out = [];
+  for (const bloco of body.split(/\n{2,}/)) {
+    const linhas = bloco.split("\n");
+    let par = [];
+    const fecha = () => { if (par.length) out.push(el("p", {}, par.join("\n"))); par = []; };
+    for (const l of linhas) {
+      const h = l.match(/^\s*#+\s*(.*)$/);
+      if (h) { fecha(); if (h[1].trim()) out.push(el("h3", { class: "prova-sub" }, h[1].trim())); } else if (l.trim()) par.push(l);
+    }
+    fecha();
+  }
+  return out;
 }
 
 const CRITERIOS = [
@@ -55,9 +94,7 @@ const CRITERIOS = [
   ["fonte", "Separou fonte de opinião?"],
 ];
 
-function renderReview(r, open) {
-  const dias = daysLeft(r.due_at);
-  const prazo = dias < 0 ? `prazo vencido em ${formatDate(r.due_at)}` : dias === 0 ? "prazo: hoje" : `prazo: ${formatDate(r.due_at)} (${dias} ${dias === 1 ? "dia" : "dias"})`;
+function renderLeitura(r) {
   const comment = el("textarea", { id: `c-${r.id}`, maxlength: "5000", placeholder: "Se algum “não”: diga o que falta. Perguntas ao autor ajudam." });
   const msg = el("p", { class: "erro", hidden: true });
   const resultado = el("p", { class: "ajuda veredito", "aria-live": "polite" });
@@ -74,8 +111,8 @@ function renderReview(r, open) {
 
   const perguntas = CRITERIOS.map(([k, q]) => el("fieldset", { class: "criterio" },
     el("legend", {}, q),
-    ...[[true, "Sim"], [false, "Não"]].map(([v, label]) => el("label", { class: "opcao-curta" },
-      el("input", { type: "radio", name: `${r.id}-${k}`, value: String(v), onchange: () => { respostas[k] = v; atualiza(); } }), label))));
+    el("div", { class: "criterio-opcoes" }, [[true, "Sim"], [false, "Não"]].map(([v, label]) => el("label", { class: "opcao-curta" },
+      el("input", { type: "radio", name: `${r.id}-${k}`, value: String(v), onchange: () => { respostas[k] = v; atualiza(); } }), label)))));
   atualiza();
 
   async function enviar() {
@@ -94,28 +131,34 @@ function renderReview(r, open) {
     if (error) { msg.textContent = authMessage(error); msg.hidden = false; return; }
     toast("Avaliação registrada. Obrigado pela leitura.");
     await load();
+    history.replaceState(null, "", location.pathname + location.search);
     render();
   }
 
-  return el("details", { class: "avaliacao", open },
-    el("summary", {},
-      el("span", { class: "avaliacao-titulo" }, r.title || "Sem título"),
-      el("span", { class: "ajuda" }, `${gradeLabel(r.grade_level)} · ${words(r.body)} palavras · `,
-        el("span", { class: dias < 3 ? "prazo-curto" : "" }, prazo)),
-      icon("abrir", "16")),
-    r.theme && el("p", { class: "nota" }, el("strong", {}, "Tema do grau: "), r.theme),
-    r.question && el("p", { class: "ajuda" }, `Pergunta do grau: ${r.question}`),
-    el("article", { class: "prova-texto" }, r.body || "(A monografia está no arquivo anexado.)"),
-    r.file_path && el("div", { class: "item-acoes" },
-      el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "monografias", r.file_path) },
-        icon("arquivo", "16"), "Abrir o arquivo anexado")),
-    el("div", { class: "avaliacao-form" },
-      el("div", { class: "criterios" }, perguntas),
-      resultado,
-      el("label", { for: `c-${r.id}` }, "Comentário ao autor"), comment, msg,
-      el("div", { class: "acoes-form" },
-        el("button", { type: "button", class: "btn", onclick: enviar }, "Registrar avaliação"))));
+  const dias = daysLeft(r.due_at);
+  app.replaceChildren(el("div", { class: "leitura" },
+    el("a", { class: "link link-ouro leitura-voltar", href: "#" }, icon("seta", "16"), "Todas as monografias"),
+    el("div", { class: "leitura-grade" },
+      el("article", { class: "leitura-texto", "aria-labelledby": "t-leitura" },
+        el("p", { class: "rotulo" }, `${gradeLabel(r.grade_level)} · ${words(r.body)} palavras`),
+        el("h1", { id: "t-leitura" }, r.title || "Sem título"),
+        r.theme && el("p", { class: "leitura-tema" }, el("strong", {}, "Tema do grau: "), r.theme),
+        r.question && el("p", { class: "ajuda" }, `Pergunta do grau: ${r.question}`),
+        el("div", { class: "prova-texto" }, textoProva(r.body)),
+        r.file_path && el("div", { class: "item-acoes" },
+          el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "monografias", r.file_path) },
+            icon("arquivo", "16"), "Abrir o arquivo anexado"))),
+      el("aside", { class: "leitura-form", "aria-labelledby": "t-devolutiva" },
+        el("h2", { id: "t-devolutiva" }, "Devolutiva"),
+        el("p", { class: dias < 3 ? "prazo-curto" : "ajuda" }, `Prazo: ${prazoTexto(r.due_at)}`),
+        el("div", { class: "criterios" }, perguntas),
+        resultado,
+        el("label", { for: `c-${r.id}` }, "Comentário ao autor"), comment, msg,
+        el("button", { type: "button", class: "btn btn-largo", onclick: enviar }, "Registrar avaliação")))));
+  window.scrollTo(0, 0);
 }
+
+addEventListener("hashchange", () => render());
 
 try {
   await load();

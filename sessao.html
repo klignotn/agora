@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Conversa da dupla · Ágora</title>
 <meta name="theme-color" content="#0D0E18">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
@@ -24,8 +25,8 @@
   </div>
 </header>
 
-<main class="wrap area pagina-estreita" id="app" aria-busy="true">
-  <p class="carregando">Carregando…</p>
+<main class="wrap area" id="app" aria-busy="true">
+  <div class="carregando-esq" role="status"><span class="sr-only">Carregando</span><div class="esqueleto" aria-hidden="true"><div class="esq-grupo"><span class="esq esq-linha" style="width:8rem;height:.75rem"></span><span class="esq esq-linha" style="width:70%;height:2.25rem"></span></div><span class="esq esq-bloco" style="height:5rem"></span><span class="esq esq-circulo esq-grande"></span></div></div>
 </main>
 
 <script type="module" src="js/sessao.js"></script>

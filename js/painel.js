@@ -4,6 +4,7 @@
 import {
   authMessage, avatar, el, formatDate, formatDateTime, gradeLabel, icon, sb, toast, todayBR,
 } from "./sb.js";
+import { esqueleto, vazio } from "./ui.js";
 
 const app = document.getElementById("app");
 document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOut());
@@ -39,7 +40,7 @@ async function run(fn, ok) {
 }
 
 function table(columns, rows, empty = "Nada por aqui.") {
-  if (!rows.length) return el("p", { class: "vazio-proximo" }, empty);
+  if (!rows.length) return vazio({ nivel: 0, texto: empty });
   return el("div", { class: "rolagem" }, el("table", { class: "tabela" },
     el("thead", {}, el("tr", {}, columns.map((c) => el("th", { scope: "col" }, c.label)))),
     el("tbody", {}, rows.map((r) => el("tr", {}, columns.map((c) => el("td", { class: c.class ?? null }, c.render(r))))))));
@@ -116,7 +117,7 @@ function renderShell() {
     const tab = visible.find((t) => t[0] === id) ?? visible[0];
     for (const b of tabs.children) b.setAttribute("aria-selected", String(b.dataset.tab === tab[0]));
     history.replaceState(null, "", `#${tab[0]}`);
-    area.replaceChildren(el("p", { class: "secundario" }, "Carregando…"));
+    area.replaceChildren(esqueleto("tabela"));
     tab[3](area).catch((err) => area.replaceChildren(el("p", { class: "erro" }, authMessage(err))));
   };
   for (const [id, label] of visible) {
@@ -242,7 +243,7 @@ async function renderReviews(area) {
           toast(n ? "Mais um avaliador sorteado." : "Nenhum voluntário elegível para sortear.", n ? "ok" : "erro");
           renderReviews(area);
         } }, "Sortear mais um avaliador")));
-    })) : el("p", { class: "vazio-proximo" }, "Nenhuma prova esperando leitura."));
+    })) : vazio({ nivel: 0, texto: "Nenhuma prova esperando leitura." }));
 }
 
 // ---------- Conteúdo ----------
@@ -403,7 +404,7 @@ async function renderCohorts(area) {
           el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async () => {
             if (await run(() => rpc("staff_resolve_swap", { p_request: t.id, p_redraw: false }), "Dupla desfeita.")) renderCohorts(area);
           } }, "Só desfazer")))))
-        : el("p", { class: "vazio-proximo" }, "Nenhum pedido aberto.")));
+        : vazio({ nivel: 0, texto: "Nenhum pedido aberto." })));
 
     const vols = queue.voluntarios;
     parts.push(el("section", { class: "bloco" }, el("h2", {}, "Sem padrinho ou madrinha"),
@@ -416,7 +417,7 @@ async function renderCohorts(area) {
             if (!sel.value) return toast("Escolha um voluntário.", "erro");
             if (await run(() => rpc("staff_set_sponsor", { p_afilhado: p.id, p_padrinho: sel.value }), "Padrinho indicado.")) renderCohorts(area);
           } }, "Indicar")));
-      })) : el("p", { class: "vazio-proximo" }, "Todo mundo tem padrinho ou madrinha.")));
+      })) : vazio({ nivel: 0, texto: "Todo mundo tem padrinho ou madrinha." })));
   }
 
   parts.push(el("section", { class: "bloco" }, el("h2", {}, "Turmas"),
@@ -433,7 +434,7 @@ async function renderCohorts(area) {
             const n = await run(() => rpc("staff_draw_pairs", { p_level: c.grade_level, p_cohort: c.cohort }));
             if (n !== false) { toast(`${n} dupla(s) sorteada(s).`); renderCohorts(area); }
           } }, `Sortear duplas (${semDupla} sem dupla)`)));
-    })) : el("p", { class: "vazio-proximo" }, "Nenhuma turma ainda.")));
+    })) : vazio({ nivel: 0, texto: "Nenhuma turma ainda." })));
   area.replaceChildren(...parts);
 }
 
