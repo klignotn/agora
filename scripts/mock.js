@@ -113,7 +113,7 @@ function gradeContent(level) {
   const cur = isCur ? state.profile.subgrade : 4;
   const lock = (pos) => (isCur && pos > cur ? "subgrau" : null);
   const texts = level === 1 ? [
-    { id: "t-1", subgrade_position: 1, kind: "instrucao", code: "Instrução I", title: "A Porta", summary: "O pacto, a Carta do Limiar e o ritmo das luas.", pdf_path: "x.pdf", audio_path: "x.mp3", locked: lock(1) },
+    { id: "t-1", subgrade_position: 1, kind: "instrucao", code: "Instrução I", title: "A Porta", summary: "A porta, o céu da Lua e a primeira purificação: Apuleio, Metamorfoses XI.1–6.", pdf_path: "x.pdf", audio_path: "x.mp3", has_body: true, locked: lock(1) },
     { id: "t-2", subgrade_position: 2, kind: "monografia", code: "I.1", title: "Ártemis, a parteira", summary: "A deusa da Lua e do limiar entre a casa e a mata.", pdf_path: "x.pdf", audio_path: null, locked: lock(2) },
     { id: "t-3", subgrade_position: 3, kind: "monografia", code: "I.2", title: "Breve história dos selos", summary: null, pdf_path: "x.pdf", locked: lock(3) },
     { id: "t-4", subgrade_position: 4, kind: "monografia", code: "I.3", title: "A Lua e a escada dos céus", summary: null, pdf_path: "x.pdf", locked: lock(4) },
@@ -184,6 +184,13 @@ const RPC = {
   request_seal_swap: () => { state.rel.dupla.open_swap = true; },
   log_text_open: () => null,
   next_seal_date: () => MEETINGS.find((m) => /selo/i.test(m.name)).date,
+  caderno: async ({ p_id }) => {
+    const t = gradeContent(1).texts.find((x) => x.id === p_id);
+    if (!t) throw new Error("Caderno não encontrado.");
+    if (t.locked) throw new Error(`Este Caderno abre com o subgrau 1.${t.subgrade_position}.`);
+    const body = t.has_body ? await (await fetch("conteudo/instrucao-1.md")).text() : null;
+    return { ...t, grade_level: 1, body, body_updated_at: instante(0) };
+  },
   registrar_presenca: ({ p_vela }) => {
     const hoje = hojeISO();
     let p = state.presencas.find((x) => x.date === hoje);
@@ -327,7 +334,7 @@ export function mockClient() {
     rpc: async (name, args = {}) => {
       const fn = RPC[name];
       if (!fn) return { data: null, error: null };
-      try { return { data: structuredClone(fn(args) ?? null), error: null }; } catch (e) { return { data: null, error: e }; }
+      try { return { data: structuredClone((await fn(args)) ?? null), error: null }; } catch (e) { return { data: null, error: e }; }
     },
     from: (table) => query(table),
     storage: {
