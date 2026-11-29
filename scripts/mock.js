@@ -320,7 +320,7 @@ export function mockClient() {
     };
   }
 
-  const session = { user: { id: ME, email: state.profile.email }, access_token: "mock" };
+  const session = { user: { id: ME, email: state.profile.email, user_metadata: { trocar_senha: new URLSearchParams(location.search).has("senha") } }, access_token: "mock" };
   return {
     auth: {
       getSession: async () => ({ data: { session: pagina === "entrar.html" ? null : session } }),

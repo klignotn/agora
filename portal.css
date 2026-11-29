@@ -16,6 +16,10 @@
 .boas-vindas p + p { margin-top: .25rem; }
 .boas-vindas-titulo { color: var(--marfim); font-weight: 500; }
 .boas-vindas .link { padding: 0; color: var(--marfim-2); }
+.aviso-senha { flex-wrap: wrap; align-items: center; border-left-color: var(--ouro-2, var(--ouro)); }
+.aviso-senha > div:first-child { flex: 1 1 18rem; }
+.aviso-senha-acoes { display: flex; gap: var(--e-3); align-items: center; }
+.aviso-senha-acoes .link { min-height: 44px; padding: 0 var(--e-1); }
 
 /* ---------- Início: principal + cartão de selos ao lado ---------- */
 .inicio { display: grid; gap: var(--e-5); }

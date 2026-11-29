@@ -873,15 +873,20 @@ function excluirConta() {
 
 function renderSecurity() {
   const msg = el("p", { hidden: true });
+  // Conta criada pela equipe com senha provisória: o aviso some quando a senha é trocada.
+  const aviso = session.user.user_metadata?.trocar_senha
+    ? el("p", { class: "boas-vindas aviso-senha", role: "status" }, "Você ainda está com a senha provisória que a equipe criou. Escolha uma senha só sua.")
+    : null;
   const form = el("form", { class: "form-grade duas", novalidate: true, onsubmit: async (e) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const a = f.get("nova"), b = f.get("confirma");
     if (String(a).length < 8) return feedback(msg, "A senha precisa ter pelo menos 8 caracteres.");
     if (a !== b) return feedback(msg, "As duas senhas não são iguais.");
-    const { error } = await sb.auth.updateUser({ password: String(a) });
+    const { error } = await sb.auth.updateUser({ password: String(a), data: { trocar_senha: false } });
     if (error) return feedback(msg, authMessage(error));
     form.reset();
+    aviso?.remove();
     feedback(msg, "Senha trocada.", true);
   } },
   el("div", {}, el("label", { for: "nova" }, "Senha nova"), el("input", { id: "nova", name: "nova", type: "password", autocomplete: "new-password", minlength: "8" })),
@@ -889,7 +894,7 @@ function renderSecurity() {
   el("div", { class: "acoes-form toda" }, msg, el("button", { class: "btn btn-linha", type: "submit" }, "Trocar senha")));
 
   return section("seguranca", "Segurança",
-    form,
+    aviso, form,
     el("div", { class: "acoes-form acoes-inicio" },
       el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: () => sb.auth.signOut({ scope: "global" }) }, "Sair de todos os aparelhos")),
     el("p", { class: "ajuda nota-fim" }, "Seus dados e a exclusão da conta ficam em “Meus dados”, logo abaixo."));

@@ -9,7 +9,7 @@ import {
 import { esqueleto, filete, GRAUS, GRAVURAS, imagemGravura, revelar, selo, sigilo, vazio } from "./ui.js";
 
 const app = document.getElementById("app");
-await requireSession();
+const session = await requireSession();
 document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOut());
 
 const DISCORD = "https://discord.com/invite/agoraobscur";
@@ -81,6 +81,8 @@ function render() {
   const sub = subs.find((s) => s.position === current.subgrade);
 
   const blocos = [];
+  const senha = renderSenhaAviso();
+  if (senha) blocos.push(senha);
   const welcome = renderWelcome();
   if (welcome) blocos.push(welcome);
   const news = renderProgressNews(grade, sub);
@@ -109,6 +111,29 @@ function render() {
   app.replaceChildren(...blocos.filter(Boolean));
   for (const s of app.querySelectorAll(".painel .bloco, .abas-portal-bloco")) s.classList.add("revela");
   revelar(app);
+}
+
+/**
+ * Contas criadas pela equipe (importação do Primeiro Selo) entram com uma senha provisória e
+ * user_metadata.trocar_senha = true. O aviso fica até a pessoa trocar a senha; "Depois" só o esconde nesta visita.
+ */
+function renderSenhaAviso() {
+  if (!session.user?.user_metadata?.trocar_senha) return null;
+  const key = `agora:senha-depois:${me.id}`;
+  let adiado = false;
+  try { adiado = sessionStorage.getItem(key) === "1"; } catch { /* sem armazenamento: mostra */ }
+  if (adiado) return null;
+  const box = el("section", { class: "boas-vindas aviso-senha", role: "status", "aria-label": "Troque sua senha" },
+    el("div", {},
+      el("p", { class: "boas-vindas-titulo" }, "Sua conta foi criada pela equipe com uma senha provisória."),
+      el("p", {}, "Ela é a mesma de outras pessoas. Troque por uma senha só sua assim que puder.")),
+    el("div", { class: "aviso-senha-acoes" },
+      el("a", { class: "btn btn-pequeno", href: "perfil.html#seguranca" }, "Trocar senha"),
+      el("button", {
+        type: "button", class: "link",
+        onclick: () => { try { sessionStorage.setItem(key, "1"); } catch { /* ok */ } box.remove(); },
+      }, "Depois")));
+  return box;
 }
 
 function renderWelcome() {
