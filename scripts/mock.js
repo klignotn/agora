@@ -114,7 +114,7 @@ function gradeContent(level) {
   const lock = (pos) => (isCur && pos > cur ? "subgrau" : null);
   const texts = level === 1 ? [
     { id: "t-1", subgrade_position: 1, kind: "instrucao", code: "Instrução I", title: "A Porta", summary: "A porta, o céu da Lua e a primeira purificação: Apuleio, Metamorfoses XI.1–6.", pdf_path: "x.pdf", audio_path: "x.mp3", has_body: true, locked: lock(1) },
-    { id: "t-2", subgrade_position: 2, kind: "monografia", code: "I.1", title: "Ártemis, a parteira", summary: "A deusa da Lua e do limiar entre a casa e a mata.", pdf_path: "x.pdf", audio_path: null, locked: lock(2) },
+    { id: "t-2", subgrade_position: 2, kind: "monografia", code: "I.1", title: "Ártemis, a parteira", summary: "Parádosis: quem ajuda a nascer não é dono do que nasce. Calímaco, Hino a Ártemis.", pdf_path: "x.pdf", audio_path: null, has_body: true, locked: lock(2) },
     { id: "t-3", subgrade_position: 3, kind: "monografia", code: "I.2", title: "Breve história dos selos", summary: null, pdf_path: "x.pdf", locked: lock(3) },
     { id: "t-4", subgrade_position: 4, kind: "monografia", code: "I.3", title: "A Lua e a escada dos céus", summary: null, pdf_path: "x.pdf", locked: lock(4) },
   ] : [];
@@ -188,7 +188,8 @@ const RPC = {
     const t = gradeContent(1).texts.find((x) => x.id === p_id);
     if (!t) throw new Error("Caderno não encontrado.");
     if (t.locked) throw new Error(`Este Caderno abre com o subgrau 1.${t.subgrade_position}.`);
-    const body = t.has_body ? await (await fetch("conteudo/instrucao-1.md")).text() : null;
+    const arquivo = { "t-1": "instrucao-1", "t-2": "caderno-1-1" }[t.id];
+    const body = t.has_body && arquivo ? await (await fetch(`conteudo/${arquivo}.md`)).text() : null;
     return { ...t, grade_level: 1, body, body_updated_at: instante(0) };
   },
   registrar_presenca: ({ p_vela }) => {
