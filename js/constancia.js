@@ -107,7 +107,7 @@ function calendario({ mapa, meetings, me }) {
     const [y, m] = mes.split("-").map(Number);
     const primeiro = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
     const dias = new Date(Date.UTC(y, m, 0)).getUTCDate();
-    const titulo = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 15)));
+    const titulo = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 15))).replace(/^./, (c) => c.toUpperCase());
     const grade = el("div", { class: "cal-grade", role: "group", "aria-label": `Presença em ${titulo}` },
       ["D", "S", "T", "Q", "Q", "S", "S"].map((d) => el("span", { class: "cal-semana", "aria-hidden": "true" }, d)),
       Array.from({ length: primeiro }, () => el("span", { class: "cal-vazio", "aria-hidden": "true" })),

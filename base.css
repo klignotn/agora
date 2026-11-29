@@ -451,3 +451,9 @@ agora-selo svg { overflow: visible; }
   .navegacao a, .marca, .recolhivel > summary, .abas button, .abas a { min-height: 2.75rem; display: inline-flex; align-items: center; }
   .navegacao { gap: var(--e-2); }
 }
+
+/* Sigilo da Ágora (img/sigilo.png como máscara: pega a cor do texto) */
+.sigilo {
+  display: inline-block; flex: none; vertical-align: middle; background-color: currentColor;
+  -webkit-mask: url("img/sigilo.png") center / contain no-repeat; mask: url("img/sigilo.png") center / contain no-repeat;
+}

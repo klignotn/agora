@@ -72,7 +72,7 @@ Em `lessons.youtube_id` vai só o código do vídeo (os 11 caracteres depois de 
 | Peça | Onde | Observação |
 |---|---|---|
 | Diário | `journal_entries` (kind `grau`, `sonho`, `meditacao`), `perfil.html#diario` | Abas Grau, Sonhos (incubar + registro com os tipos de Macróbio), Meditação e Visão geral. Só do dono: nem a equipe lê. |
-| Meditação com o sigilo | `meditacao.html`, card "Prática do dia" no portal | 5/10/15/20 min por subgrau (editável), sino por Web Audio, registro no diário. O sigilo é provisório: troque o desenho em `sigilo()` (`js/ui.js`). |
+| Meditação com o sigilo | `meditacao.html`, card "Prática do dia" no portal | 5/10/15/20 min por subgrau (editável), sino por Web Audio, registro no diário. O sigilo é `img/sigilo.png` (branco sobre transparente), usado como máscara: pega a cor do lugar (dourado, marfim, escuro). |
 | Anotações por leitura | `reading_notes`, "Minhas anotações" no portal e no editor da monografia | Salvamento automático. Só do dono. |
 | Análise por IA | Edge Function `analisar-diario`, `journal_analyses` | Assinante + Grau I + consentimento (`profiles.ai_consent_at`), até 20 por mês. Modelo `claude-sonnet-5-5`, com fallback automático da API se o modelo recusar. Envia só texto, grau, subgrau e (na síntese) etiquetas; nunca nome ou contato. **Para ligar:** Supabase → Edge Functions → Secrets → `ANTHROPIC_API_KEY`. |
 | Vela e presença | `presencas`, `profiles.horario_fixo` (padrão 21:00), `registrar_presenca()` | Presença automática no primeiro acesso do dia; "Acender a vela" até 60 min do horário fixo. Vela dos últimos 14 dias + calendário no perfil. |

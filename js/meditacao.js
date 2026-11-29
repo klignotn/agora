@@ -24,7 +24,7 @@ function preparo() {
   app.replaceChildren(el("div", { class: "meditacao" },
     el("p", { class: "rotulo" }, "Prática do dia"),
     el("h1", {}, "Meditação com o sigilo"),
-    el("div", { class: "meditacao-sigilo" }, sigilo(180)),
+    el("div", { class: "meditacao-sigilo" }, sigilo(220)),
     el("ol", { class: "meditacao-passos" }, PASSOS(grade.word ?? "do grau").map((p) => el("li", {}, p))),
     el("div", { class: "meditacao-duracao" },
       el("label", { for: "minutos" }, `Duração (no subgrau ${me.grade_level}.${me.subgrade ?? 1}, ${sugerido} minutos)`),
@@ -45,7 +45,7 @@ async function sessao(minutos) {
   try { lock = await navigator.wakeLock?.request("screen"); } catch { /* a tela pode apagar sozinha */ }
   const relogio = el("p", { class: "meditacao-relogio", "aria-live": "off" }, fmt(total));
   const tela = el("div", { class: "meditacao-tela", role: "dialog", "aria-label": "Meditação em andamento" },
-    el("div", { class: "meditacao-tela-sigilo" }, sigilo(280)),
+    el("div", { class: "meditacao-tela-sigilo" }, sigilo(420)),
     relogio,
     el("button", { type: "button", class: "link", onclick: () => terminar(true) }, "Encerrar antes"));
   document.body.append(tela);

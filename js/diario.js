@@ -231,7 +231,7 @@ function abaVisao(ctx) {
   const desenha = () => {
     const doMes = journal.filter((j) => j.date.startsWith(mes) && (j.kind !== "sonho" || j.body));
     const [y, m] = mes.split("-").map(Number);
-    const titulo = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 15)));
+    const titulo = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 15))).replace(/^./, (c) => c.toUpperCase());
     const dias = new Date(Date.UTC(y, m, 0)).getUTCDate();
     const primeiro = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
     const porDia = new Map();
