@@ -883,7 +883,7 @@ function renderSecurity() {
     const a = f.get("nova"), b = f.get("confirma");
     if (String(a).length < 8) return feedback(msg, "A senha precisa ter pelo menos 8 caracteres.");
     if (a !== b) return feedback(msg, "As duas senhas não são iguais.");
-    const { error } = await sb.auth.updateUser({ password: String(a), data: { trocar_senha: false } });
+    const { error } = await sb.auth.updateUser({ password: String(a), data: { trocar_senha: false, primeiro_acesso: false } });
     if (error) return feedback(msg, authMessage(error));
     form.reset();
     aviso?.remove();

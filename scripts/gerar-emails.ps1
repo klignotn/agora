@@ -108,12 +108,22 @@ $modelos = [ordered]@{
       (P $saudacao) + "`n" + (P "Você pediu para trocar o e-mail da sua conta de <strong style=`"color:#EDE7D9;font-weight:600;`">{{ .Email }}</strong> para <strong style=`"color:#EDE7D9;font-weight:600;`">{{ .NewEmail }}</strong>.") + "`n" + (Botao "Confirmar o novo e-mail")
     ) "Se não foi você, ignore esta mensagem e troque sua senha. O e-mail da conta só muda com a confirmação."
   }
+  # Membros importados do Primeiro Selo (user_metadata.primeiro_acesso = true) recebem este mesmo
+  # e-mail como boas-vindas: a conta já existe e só falta criar a senha.
   "redefinir-senha" = @{
-    assunto = "Redefina sua senha · Ágora"
+    assunto = "Sua senha da Ágora"
     painel  = "Reset Password"
-    html    = Layout "Escolha uma nova senha para sua conta da Ágora." "Segurança" "Uma nova senha" (
-      (P $saudacao) + "`n" + (P "Recebemos um pedido para redefinir a senha da conta <strong style=`"color:#EDE7D9;font-weight:600;`">{{ .Email }}</strong>. Se foi você, escolha a nova senha pelo botão abaixo.") + "`n" + (Botao "Criar nova senha")
-    ) "Se você não pediu, ignore esta mensagem: sua senha atual continua valendo."
+    html    = Layout '{{ if .Data.primeiro_acesso }}Sua conta na Ágora está pronta: só falta criar sua senha.{{ else }}Escolha uma nova senha para sua conta da Ágora.{{ end }}' '{{ if .Data.primeiro_acesso }}Primeiro Selo{{ else }}Segurança{{ end }}' '{{ if .Data.primeiro_acesso }}Sua porta já está aberta{{ else }}Uma nova senha{{ end }}' (
+      (P $saudacao) + "`n" +
+      '{{ if .Data.primeiro_acesso }}' + "`n" +
+      (P "Você esteve conosco na noite do Primeiro Selo, e sua conta na Ágora já foi criada com o grau que corresponde ao seu caminho até aqui.") + "`n" +
+      (P "Para entrar, crie sua senha pelo botão abaixo. Depois, é só usar o e-mail <strong style=`"color:#EDE7D9;font-weight:600;`">{{ .Email }}</strong> e essa senha em novaagora.org.") + "`n" +
+      (Botao "Criar minha senha") + "`n" +
+      '{{ else }}' + "`n" +
+      (P "Recebemos um pedido para redefinir a senha da conta <strong style=`"color:#EDE7D9;font-weight:600;`">{{ .Email }}</strong>. Se foi você, escolha a nova senha pelo botão abaixo.") + "`n" +
+      (Botao "Criar nova senha") + "`n" +
+      '{{ end }}'
+    ) '{{ if .Data.primeiro_acesso }}O link vale por pouco tempo. Se ele expirar, entre em novaagora.org/entrar.html e use “Esqueci minha senha” com este e-mail.{{ else }}Se você não pediu, ignore esta mensagem: sua senha atual continua valendo.{{ end }}'
   }
   "reautenticacao" = @{
     assunto = "Seu código de confirmação · Ágora"
