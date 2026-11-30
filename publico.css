@@ -1,0 +1,30 @@
+/* Páginas abertas (horas planetárias, leitura do dia, sigilo, glossário): uma coluna, a ferramenta
+   primeiro, depois o convite para a escola e o texto de estudo. */
+.pub { max-width: 46rem; margin: 0 auto; padding: var(--e-5) var(--e-2) var(--e-6); }
+.pub-cabeca h1 { font-size: var(--t-40); font-weight: 400; line-height: 1.1; }
+.pub-cabeca .chamada { font-family: var(--serif); font-size: var(--t-20); line-height: 1.45; color: var(--marfim-2); margin-top: var(--e-2); max-width: var(--medida); }
+.pub-ferramenta { margin-top: var(--e-4); }
+
+.pub-convite { margin-top: var(--e-5); padding: var(--e-3); border: 1px solid var(--filete-forte); border-radius: var(--raio); }
+.pub-convite h2 { font-size: var(--t-28); font-weight: 400; line-height: 1.2; }
+.pub-convite p { color: var(--marfim-2); margin-top: var(--e-1); max-width: var(--medida); }
+.pub-convite .acoes { display: flex; flex-wrap: wrap; gap: var(--e-1); margin-top: var(--e-3); }
+
+.pub-artigo { margin-top: var(--e-6); max-width: var(--medida); }
+.pub-artigo h2 { font-size: var(--t-28); font-weight: 400; line-height: 1.2; margin-top: var(--e-5); }
+.pub-artigo h2:first-child { margin-top: 0; }
+.pub-artigo p, .pub-artigo ul, .pub-artigo ol, .pub-artigo dl { margin-top: var(--e-2); color: var(--marfim-2); line-height: 1.7; }
+.pub-artigo ul, .pub-artigo ol { padding-left: 1.25rem; }
+.pub-artigo li + li { margin-top: var(--e-1); }
+.pub-artigo strong { color: var(--marfim); }
+
+.pub-rodape { max-width: 46rem; margin: 0 auto; padding: var(--e-4) var(--e-2) var(--e-5); border-top: 1px solid var(--filete); font-size: var(--t-14); color: var(--marfim-3); }
+.pub-rodape ul { list-style: none; display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-3); margin-bottom: var(--e-2); }
+.pub-rodape a { color: var(--marfim-2); }
+.pub-rodape a[aria-current="page"] { color: var(--marfim); text-decoration: none; }
+.pub-rodape p a { color: inherit; }
+
+@media (min-width: 640px) {
+  .pub { padding-top: var(--e-6); }
+  .pub-cabeca h1 { font-size: var(--t-56); }
+}

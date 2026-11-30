@@ -1,8 +1,20 @@
 # Netlify: cabeçalhos por caminho.
+
+# Segurança em todas as páginas: nenhum outro site pode embutir a Ágora num iframe
+# (frame-ancestors só funciona como cabeçalho, não na <meta> de cada página) e o
+# navegador não tenta adivinhar o tipo de um arquivo.
+/*
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
 # Arquivos internos que ficam publicados junto com o site não devem aparecer em buscas.
 /supabase/*
   X-Robots-Tag: noindex, nofollow
 /scripts/*
+  X-Robots-Tag: noindex, nofollow
+/docs/*
   X-Robots-Tag: noindex, nofollow
 /README.md
   X-Robots-Tag: noindex, nofollow
@@ -13,3 +25,7 @@
 
 /site.webmanifest
   Content-Type: application/manifest+json
+
+# O service worker dos avisos precisa ser revalidado sempre, para as correções chegarem logo.
+/sw.js
+  Cache-Control: no-cache

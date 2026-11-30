@@ -35,3 +35,74 @@ export function dateParts(iso) {
     curta: f({ day: "2-digit", month: "2-digit" }),
   };
 }
+
+// ---------- Adicionar um encontro à agenda (página inicial e página de começar) ----------
+
+const ENTRADA = "https://novaagora.org/portal.html";
+const carimbo = (x) => x.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+
+/** 21h às 22h30 em Brasília (UTC−3, sem horário de verão), em UTC. */
+function intervaloUtc(data) {
+  const [a, m, d] = data.slice(0, 10).split("-").map(Number);
+  const ini = new Date(Date.UTC(a, m - 1, d, 24, 0)); // 21h em Brasília = 0h UTC do dia seguinte
+  return [carimbo(ini), carimbo(new Date(ini.getTime() + 90 * 60e3))];
+}
+
+const detalhes = (m) => `${describeMeeting(m.name)}\nA sala abre no portal: ${ENTRADA}`;
+
+export function linkGoogleEncontro(m) {
+  const [ini, fim] = intervaloUtc(m.date);
+  return `https://calendar.google.com/calendar/render?${new URLSearchParams({
+    action: "TEMPLATE", text: `${m.name} · Ágora`, dates: `${ini}/${fim}`, details: detalhes(m),
+  })}`;
+}
+
+/** Linhas de .ics com no máximo 75 bytes (RFC 5545), dobradas com espaço. */
+function dobrar(linha) {
+  const enc = new TextEncoder();
+  const partes = [];
+  let atual = "";
+  for (const c of linha) {
+    if (enc.encode(atual + c).length > (partes.length ? 74 : 75)) { partes.push(atual); atual = ""; }
+    atual += c;
+  }
+  return [...partes, atual].join("\r\n ");
+}
+
+export function baixarIcsEncontro(m) {
+  const [ini, fim] = intervaloUtc(m.date);
+  const esc = (s) => s.replace(/[\;,]/g, (c) => `\${c}`).replace(/\n/g, "\n");
+  const ics = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Agora//Encontros//PT-BR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "BEGIN:VEVENT", `UID:encontro-${m.date.slice(0, 10)}@novaagora.org`, `DTSTAMP:${carimbo(new Date())}`,
+    `DTSTART:${ini}`, `DTEND:${fim}`, `SUMMARY:${esc(`${m.name} · Ágora`)}`, `DESCRIPTION:${esc(detalhes(m))}`, `URL:${ENTRADA}`,
+    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Encontro da Ágora em 1 hora", "TRIGGER:-PT1H", "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR",
+  ].map(dobrar).join("\r\n");
+  const a = Object.assign(document.createElement("a"), {
+    href: URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" })),
+    download: `agora-${m.date.slice(0, 10)}.ics`,
+  });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/** "Próximo encontro: Porta de Prata, quarta-feira, 23 de dezembro, às 21h", com os botões de agenda. */
+export function proximoEncontro(caixa, m) {
+  const d = new Date(`${m.date.slice(0, 10)}T12:00:00-03:00`);
+  const quando = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "long" }).format(d);
+  const p = document.createElement("p");
+  p.textContent = `Próximo encontro: ${m.name}, ${quando}, às ${HORA}.`;
+  const google = Object.assign(document.createElement("a"), {
+    className: "btn btn-linha btn-pequeno", href: linkGoogleEncontro(m), target: "_blank", rel: "noopener",
+    textContent: "Adicionar ao Google Agenda",
+  });
+  const ics = Object.assign(document.createElement("button"), {
+    type: "button", className: "btn btn-linha btn-pequeno", textContent: "Baixar para outra agenda (.ics)",
+  });
+  ics.addEventListener("click", () => baixarIcsEncontro(m));
+  caixa.replaceChildren(p, google, ics);
+  caixa.hidden = false;
+}

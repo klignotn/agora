@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://okjqibsdatyozuqwqpxg.supabase.co https://i.ytimg.com; media-src 'self' blob: https://okjqibsdatyozuqwqpxg.supabase.co; connect-src 'self' https://okjqibsdatyozuqwqpxg.supabase.co wss://okjqibsdatyozuqwqpxg.supabase.co https://cdn.jsdelivr.net; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de sigilo nos quadrados mágicos · Ágora</title>
+<meta name="description" content="Escreva uma intenção e veja o sigilo traçado sobre o quadrado mágico de um dos sete planetas, como nas tabelas de Agrippa. Feito no seu aparelho: a frase não sai dele.">
+<link rel="canonical" href="https://novaagora.org/sigilo.html">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://novaagora.org/sigilo.html">
+<meta property="og:title" content="Gerador de sigilo">
+<meta property="og:description" content="A sua intenção traçada sobre o quadrado mágico de um planeta.">
+<meta property="og:image" content="https://novaagora.org/img/og-agora.jpg">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0D0E18">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="publico.css">
+<style>
+  .sigilo-ferramenta { display: grid; gap: var(--e-4); align-items: start; }
+  .sigilo-ferramenta form { display: grid; gap: var(--e-3); }
+  .sigilo-check { display: flex; gap: var(--e-1); align-items: center; color: var(--marfim-2); margin: 0; }
+  .sigilo-check input { width: 1.1rem; height: 1.1rem; accent-color: var(--ouro); }
+  .sigilo-saida figure { margin: 0; }
+  .sigilo-figura svg { display: block; width: 100%; max-width: 22rem; height: auto; border: 1px solid var(--filete); border-radius: var(--raio); }
+  .sigilo-figura:empty { display: none; }
+  .sigilo-saida figcaption { margin-top: var(--e-1); font-size: var(--t-14); color: var(--marfim-2); max-width: 22rem; overflow-wrap: anywhere; }
+  .sigilo-acoes { display: flex; flex-wrap: wrap; gap: var(--e-1); margin-top: var(--e-2); }
+  .sigilo-saida .link { padding-left: 0; }
+  .quadrados { width: 100%; border-collapse: collapse; font-size: var(--t-14); margin-top: var(--e-2); }
+  .quadrados th, .quadrados td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--filete); color: var(--marfim-2); }
+  .quadrados th { color: var(--marfim); font-weight: 500; }
+  @media (min-width: 760px) { .sigilo-ferramenta { grid-template-columns: 1fr 22rem; } }
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="cabecalho">
+  <div class="wrap">
+    <a class="marca" href="index.html">Ágora</a>
+    <nav class="navegacao" aria-label="Conta">
+      <a class="btn btn-linha btn-pequeno" href="entrar.html">Entrar</a>
+    </nav>
+  </div>
+</header>
+
+<main id="conteudo" class="pub">
+  <header class="pub-cabeca">
+    <h1>Gerador de sigilo</h1>
+    <p class="chamada">Escreva uma intenção curta. As letras viram um traço sobre o quadrado mágico de um planeta, como nas tabelas de Agrippa. Tudo é feito no seu aparelho: a frase não sai dele.</p>
+  </header>
+
+  <div class="pub-ferramenta sigilo-ferramenta">
+    <form id="sigilo-form" novalidate>
+      <div class="campo">
+        <label for="sigilo-frase">A sua intenção</label>
+        <input type="text" id="sigilo-frase" maxlength="120" autocomplete="off" spellcheck="false" placeholder="Por exemplo: coragem para começar">
+        <p class="ajuda">Uma frase no presente, curta. Letras repetidas e acentos não contam.</p>
+      </div>
+      <div class="campo">
+        <label for="sigilo-planeta">Quadrado do planeta</label>
+        <select id="sigilo-planeta"></select>
+      </div>
+      <label class="sigilo-check"><input type="checkbox" id="sigilo-grade" checked> Mostrar o quadrado e os números</label>
+      <div><button class="btn" type="submit">Desenhar o sigilo</button></div>
+    </form>
+
+    <div class="sigilo-saida">
+      <figure>
+        <div class="sigilo-figura" id="sigilo-figura"></div>
+        <figcaption id="sigilo-legenda">Escreva a intenção para ver o sigilo.</figcaption>
+      </figure>
+      <div class="sigilo-acoes" id="sigilo-acoes" hidden>
+        <button class="btn btn-linha btn-pequeno" type="button" id="sigilo-png">Baixar PNG</button>
+        <button class="btn btn-linha btn-pequeno" type="button" id="sigilo-svg">Baixar SVG</button>
+      </div>
+      <p><a class="link link-ouro" id="sigilo-hora" href="horas-planetarias.html">Quando é a próxima hora do planeta?</a></p>
+      <p class="ajuda" id="sigilo-status" role="status"></p>
+    </div>
+  </div>
+
+  <section class="pub-convite" aria-labelledby="t-convite">
+    <h2 id="t-convite">Medite com o seu sigilo</h2>
+    <p>Um sigilo se usa com atenção: o olhar fixo no traço, a respiração lenta, a intenção guardada sem repetir as palavras. Na Ágora, a prática diária tem meditação guiada com sino e um diário para registrar o que veio. Os graus 0 e I são gratuitos.</p>
+    <div class="acoes">
+      <a class="btn" href="entrar.html#cadastro">Criar conta grátis</a>
+      <a class="btn btn-linha" href="index.html">Conhecer a escola</a>
+    </div>
+  </section>
+
+  <article class="pub-artigo" aria-label="Como o sigilo é traçado">
+    <h2>Como o traço é feito</h2>
+    <ol>
+      <li><strong>As letras repetidas saem.</strong> Os acentos também: de “proteção” ficam P, R, O, T, E, C e A.</li>
+      <li><strong>Cada letra vale a sua posição no alfabeto</strong>, de A = 1 a Z = 26. Quando o número passa do maior número do quadrado, somam-se os algarismos até caber: no quadrado de Saturno, que vai até 9, o T (20) vale 2.</li>
+      <li><strong>O traço liga as casas desses números</strong>, na ordem das letras. Um círculo marca o começo e uma barra atravessada, o fim. Duas letras seguidas que caem na mesma casa contam uma vez só.</li>
+    </ol>
+
+    <h2>Os sete quadrados</h2>
+    <p>Num quadrado mágico, toda linha, toda coluna e as duas diagonais somam o mesmo número. Agrippa publicou um quadrado para cada planeta no livro II da Filosofia oculta (1533), e a tradição usa cada um para os assuntos do seu planeta.</p>
+    <div class="tabela-rolagem">
+      <table class="quadrados">
+        <thead><tr><th scope="col">Planeta</th><th scope="col">Quadrado</th><th scope="col">Números</th><th scope="col">Cada linha soma</th></tr></thead>
+        <tbody>
+          <tr><td>♄ Saturno</td><td>3 × 3</td><td>1 a 9</td><td>15</td></tr>
+          <tr><td>♃ Júpiter</td><td>4 × 4</td><td>1 a 16</td><td>34</td></tr>
+          <tr><td>♂ Marte</td><td>5 × 5</td><td>1 a 25</td><td>65</td></tr>
+          <tr><td>☉ Sol</td><td>6 × 6</td><td>1 a 36</td><td>111</td></tr>
+          <tr><td>♀ Vênus</td><td>7 × 7</td><td>1 a 49</td><td>175</td></tr>
+          <tr><td>☿ Mercúrio</td><td>8 × 8</td><td>1 a 64</td><td>260</td></tr>
+          <tr><td>☽ Lua</td><td>9 × 9</td><td>1 a 81</td><td>369</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Como usar</h2>
+    <p>Escolha o planeta pelo assunto da intenção, copie o traço à mão, que é quando ele passa a ser seu, e medite com ele na hora do planeta. As <a href="horas-planetarias.html">horas planetárias de hoje</a> mostram quando cada uma começa na sua cidade.</p>
+  </article>
+</main>
+
+<footer class="pub-rodape">
+  <nav aria-label="Páginas abertas">
+    <ul>
+      <li><a href="horas-planetarias.html">Horas planetárias</a></li>
+      <li><a href="leitura-do-dia.html">Leitura do dia</a></li>
+      <li><a href="sigilo.html" aria-current="page">Gerador de sigilo</a></li>
+      <li><a href="glossario.html">Glossário</a></li>
+    </ul>
+  </nav>
+  <p>© <span id="ano">2026</span> Ágora · <a href="privacidade.html">Política de privacidade</a> · <a href="termos.html">Termos de uso</a></p>
+</footer>
+
+<script type="module" src="js/sigilo.js"></script>
+</body>
+</html>

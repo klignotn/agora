@@ -26,13 +26,14 @@
 <script src="config.js"></script>
 </head>
 <body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
 <header class="cabecalho">
   <div class="wrap">
     <a class="marca" href="index.html">Ágora</a>
     <nav class="navegacao" aria-label="Site"><a href="index.html">Voltar ao site</a></nav>
   </div>
 </header>
-<main class="entrada">
+<main id="conteudo" class="entrada">
   <figure class="entrada-gravura">
     <picture>
       <source srcset="img/gravuras/lua.webp" type="image/webp">
@@ -69,6 +70,10 @@
       <p class="erro" role="alert" hidden></p>
       <button class="btn btn-largo" type="submit">Entrar</button>
     </form>
+    <div class="ou-google" data-google hidden>
+      <p class="ou" aria-hidden="true">ou</p>
+      <button class="btn btn-linha btn-largo btn-google" type="button" data-google-botao="entrar"><svg class="icone-google" viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> Continuar com o Google</button>
+    </div>
     <p class="rodape-form"><a class="link" href="#esqueci">Esqueci minha senha</a></p>
   </section>
 
@@ -93,10 +98,14 @@
         <input id="c-convite" name="convite" type="text" autocomplete="off" autocapitalize="characters" placeholder="AGORA-XXXXXX" maxlength="20">
         <p class="ajuda">Se alguém da Ágora te convidou, o código liga vocês como padrinho ou madrinha e afilhado.</p>
       </div>
-      <label class="check"><input type="checkbox" name="age18" required> Tenho 18 anos ou mais e concordo com os <a href="termos.html" target="_blank">termos de uso</a> e a <a href="privacidade.html" target="_blank">política de privacidade</a>.</label>
+      <label class="check"><input type="checkbox" name="age18" required> <span>Tenho 18 anos ou mais e concordo com os <a href="termos.html" target="_blank">termos de uso</a> e a <a href="privacidade.html" target="_blank">política de privacidade</a>.</span></label>
       <p class="erro" role="alert" hidden></p>
       <button class="btn btn-largo" type="submit">Criar conta</button>
     </form>
+    <div class="ou-google" data-google hidden>
+      <p class="ou" aria-hidden="true">ou</p>
+      <button class="btn btn-linha btn-largo btn-google" type="button" data-google-botao="cadastro"><svg class="icone-google" viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> Continuar com o Google</button>
+    </div>
   </section>
 
   <!-- Esqueci a senha -->

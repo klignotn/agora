@@ -14,6 +14,12 @@ Antes do push:
 
 Para servir localmente, qualquer servidor estático na raiz serve (ex.: `deno run -A jsr:@std/http/file-server`).
 
+- **Links curtos de divulgação:** ficam em `_redirects` (302, para poderem mudar de destino). Cada um leva
+  a `comecar.html` com as marcas `utm_*` da origem. Para um link novo, acrescente uma linha no mesmo
+  formato; a origem aparece no funil do painel (Financeiro) com o nome que estiver em `utm_source`.
+- **Páginas abertas novas:** entram no `sitemap.xml` e no rodapé da landing ("Abertas a todos").
+- **`sw.js`** (o service worker das notificações) é servido sem cache (`_headers`); ele não guarda páginas.
+
 ## Aplicar uma migração
 
 As migrações são aplicadas pelo **SQL Editor** do Supabase, não pela CLI.
@@ -26,6 +32,21 @@ As migrações são aplicadas pelo **SQL Editor** do Supabase, não pela CLI.
 5. Cole no SQL Editor e rode. Se o editor responder com um erro estranho logo depois de colar, espere o
    texto terminar de aparecer e rode de novo.
 6. Confira o resultado com um `select` e só então faça o commit do arquivo.
+
+## Ligar o que vem desligado
+
+Algumas partes ficam prontas no código e só aparecem quando a configuração delas existe. Aplique antes as
+migrações de que dependem.
+
+| O quê | Passos |
+|---|---|
+| Notificações no celular | 1. `powershell -ExecutionPolicy Bypass -File scripts\gerar-chaves-push.ps1` (gera as chaves na sua máquina). 2. Segredos da função `enviar-push`: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `PUSH_CRON_SECRET`. 3. No SQL Editor: `select vault.create_secret('<PUSH_CRON_SECRET>', 'push_cron_secret');`. 4. Publique `enviar-push` com "Verify JWT" desligado. 5. A chave pública em `vapidPublicKey` no `config.js` |
+| Login com Google | Authentication → Providers → Google (com as credenciais do Google Cloud), os endereços de volta do portal em Authentication → URL Configuration e `googleLogin: true` no `config.js` |
+| Plano apoiador | O preço fica em três lugares que precisam bater: `PLANS.apoiador` em `supabase/functions/_shared/util.ts`, `PRECO` em `js/assinar.js` e o rótulo em `assinar.html`. Publique de novo `checkout` e `asaas-webhook` e então `planoApoiador: true` no `config.js` |
+| Salas do Daily.co | `DAILY_API_KEY` nos segredos e `dailyRooms: true` |
+| Pix Automático | Recurso liberado pelo Asaas, `PIX_AUTOMATIC_ENABLED=true` nos segredos e `pixAutomatic: true` |
+
+As chaves privadas e os segredos nunca vão para o repositório nem para o chat.
 
 ## Cadastrar as leituras do dia
 
@@ -63,6 +84,8 @@ select min(date), max(date), count(*) from daily_readings where kind = 'dia';
   gera `supabase/templates/*.html` a partir de um layout único; cole cada um em Authentication → Emails
   (os assuntos estão em `ASSUNTOS.md`).
 - **E-mails do sistema:** entram em `email_outbox` (`queue_email`) e saem a cada 10 min.
+- **E-mails da escola** (boas-vindas, resgate, avisos de pagamento): `enviar_jornada()`, a cada 30 min. As
+  boas-vindas só vão para contas confirmadas depois de `settings.jornada_desde`.
 
 ```sql
 select count(*) filter (where sent_at is null) as na_fila, count(*) filter (where error is not null) as com_erro
@@ -102,11 +125,14 @@ têm um roteiro manual no README da raiz.
 | O membro pagou e continua sem acesso | A assinatura não está ligada à conta (`members.profile_id`) ou o e-mail não foi confirmado | Painel → Membros; confira o webhook no Asaas |
 | Mudança no CSS não aparece | Cache do navegador | Recarregue sem cache; as imagens têm cache de uma semana pelo `_headers` |
 | Rotina do cron não rodou | Job inativo ou erro na função | `select jobname, active from cron.job;` e `cron.job_run_details` |
+| O perfil não oferece notificação | `vapidPublicKey` vazio no `config.js`, navegador sem suporte ou, no iPhone, o site fora da tela de início | O perfil explica o caso; confira a chave pública |
+| Notificações não chegam | Falta o segredo `push_cron_secret` no Vault, ou a função `enviar-push` com "Verify JWT" ligado | `select count(*) from push_outbox;` e os logs da função |
 
 ## Pendências fora do código
 
 - Trocar a `ANTHROPIC_API_KEY` por uma chave restrita a um workspace.
-- Enviar o `sitemap.xml` no Google Search Console.
+- Enviar o `sitemap.xml` no Google Search Console (com as páginas abertas: horas planetárias, leitura do
+  dia, sigilo e glossário).
 - Revisão jurídica da política de privacidade e dos termos.
 - Decidir o destino da opção "Mostrar minhas insígnias" (`profiles.show_badges`): hoje nenhuma tela de
   membro a usa.

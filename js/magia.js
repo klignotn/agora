@@ -1,9 +1,9 @@
 // Magia na Prática: a vitrine dos assinantes. O ritual do mês, oficinas, o encontro ao vivo e a
-// biblioteca, mais as horas planetárias do dia. Quem não assina vê títulos, resumos e prévias, e o
-// planeta do dia e da hora; quem assina abre tudo. O conteúdo vem de magia_lista(), que já filtra.
+// biblioteca, mais as horas planetárias do dia. Quem não assina vê títulos, resumos e prévias
+// e as horas planetárias de hoje; quem assina abre tudo. O conteúdo vem de magia_lista(), que já filtra.
 import { authMessage, el, icon, ajustarNavegacao, formatDateTime, gradeLabel, openFile, requireSession, sb, setGradeAccent, signedUrl } from "./sb.js";
 import { markdown } from "./markdown.js";
-import { PLANETAS } from "./oficio.js";
+import { quadroHoras } from "./horas-quadro.js";
 import { vazio } from "./ui.js";
 import { cartaoOniromante } from "./oniromante.js";
 
@@ -22,107 +22,15 @@ const SECOES = [
 ];
 
 // ---------- Horas planetárias ----------
-// Nascer e pôr do sol pelo algoritmo do SunCalc (precisão de um ou dois minutos).
-const RAD = Math.PI / 180, DIA_MS = 864e5, J1970 = 2440588, J2000 = 2451545;
-function solNasceEPoe(data, lat, lng) {
-  const toDays = (d) => d.valueOf() / DIA_MS - 0.5 + J1970 - J2000;
-  const fromJulian = (j) => new Date((j + 0.5 - J1970) * DIA_MS);
-  const e = RAD * 23.4397, J0 = 0.0009, lw = RAD * -lng, phi = RAD * lat;
-  const n = Math.round(toDays(data) - J0 - lw / (2 * Math.PI));
-  const ds = J0 + lw / (2 * Math.PI) + n;
-  const M = RAD * (357.5291 + 0.98560028 * ds);
-  const L = M + RAD * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M)) + RAD * 102.9372 + Math.PI;
-  const dec = Math.asin(Math.sin(L) * Math.sin(e));
-  const jNoon = J2000 + ds + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
-  const w = Math.acos((Math.sin(RAD * -0.833) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec)));
-  const a = J0 + (w + lw) / (2 * Math.PI) + n;
-  const jSet = J2000 + a + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
-  return { nasce: fromJulian(jNoon - (jSet - jNoon)), poe: fromJulian(jSet) };
-}
-
-const CALDEIA = ["saturno", "jupiter", "marte", "sol", "venus", "mercurio", "lua"];
-const REGENTE_DO_DIA = ["sol", "lua", "marte", "mercurio", "jupiter", "venus", "saturno"]; // domingo a sábado
-
-/** As 24 horas planetárias do dia que começa no nascer do sol de `data` (dia local). */
-function horasDoDia(data, lat, lng) {
-  const meioDia = new Date(data.getFullYear(), data.getMonth(), data.getDate(), 12);
-  const amanha = new Date(meioDia.getTime() + DIA_MS);
-  const hoje = solNasceEPoe(meioDia, lat, lng);
-  const depois = solNasceEPoe(amanha, lat, lng);
-  const regente = REGENTE_DO_DIA[meioDia.getDay()];
-  const ini = CALDEIA.indexOf(regente);
-  const horas = [];
-  const hDia = (hoje.poe - hoje.nasce) / 12, hNoite = (depois.nasce - hoje.poe) / 12;
-  for (let i = 0; i < 24; i += 1) {
-    const inicio = i < 12 ? new Date(hoje.nasce.getTime() + i * hDia) : new Date(hoje.poe.getTime() + (i - 12) * hNoite);
-    const fim = i < 12 ? new Date(hoje.nasce.getTime() + (i + 1) * hDia) : new Date(hoje.poe.getTime() + (i - 11) * hNoite);
-    horas.push({ n: i + 1, noite: i >= 12, planeta: CALDEIA[(ini + i) % 7], inicio, fim });
-  }
-  return { regente, nasce: hoje.nasce, poe: hoje.poe, horas };
-}
-
-const LOCAL_PADRAO = { lat: -23.5505, lng: -46.6333, nome: "São Paulo" };
-function lerLocal() {
-  try { return JSON.parse(localStorage.getItem("agora-local")) ?? LOCAL_PADRAO; } catch { return LOCAL_PADRAO; }
-}
-function guardarLocal(l) { try { localStorage.setItem("agora-local", JSON.stringify(l)); } catch { /* sem armazenamento */ } }
-
-const hm = (d) => d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-const nomePlaneta = (p) => `${PLANETAS[p].simbolo} ${PLANETAS[p].nome}`;
-
+// Hoje, para todos; os próximos sete dias, para quem assina. O quadro é o mesmo da página pública.
 function renderHoras() {
-  let local = lerLocal();
-  let desloc = 0; // dias a partir de hoje (assinantes navegam pela semana)
-  const caixa = el("div", {});
-  const sec = el("section", { class: "bloco magia-horas", "aria-labelledby": "t-horas" },
+  const depois = !assinante && el("div", { class: "magia-trancado" }, icon("cadeado", "16"),
+    el("p", {}, "Os próximos sete dias, para planejar a semana, são para assinantes. ",
+      el("a", { class: "link link-ouro", href: assinarHref() }, "Assinar")));
+  return el("section", { class: "bloco magia-horas", "aria-labelledby": "t-horas" },
     el("h2", { id: "t-horas" }, "Horas planetárias"),
     el("p", { class: "secundario prosa" }, "Na tradição, cada dia e cada hora têm um planeta regente. As horas planetárias dividem o dia, do nascer ao pôr do sol, e a noite, do pôr ao nascer, em doze partes cada, que mudam de tamanho com as estações. Use para escolher a hora da prática."),
-    caixa);
-
-  const desenhar = () => {
-    const agora = new Date();
-    let base = new Date(agora.getTime() + desloc * DIA_MS);
-    let dia = horasDoDia(base, local.lat, local.lng);
-    // Antes do nascer do sol, ainda vale o dia planetário de ontem.
-    if (desloc === 0 && agora < dia.nasce) { base = new Date(agora.getTime() - DIA_MS); dia = horasDoDia(base, local.lat, local.lng); }
-    const atual = dia.horas.find((h) => agora >= h.inicio && agora < h.fim);
-    const proxima = atual && dia.horas[atual.n];
-    const dataTxt = base.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
-
-    const local$ = el("p", { class: "ajuda" }, `Calculado para ${local.nome}. `,
-      el("button", { type: "button", class: "link", onclick: () => {
-        if (!navigator.geolocation) return;
-        navigator.geolocation.getCurrentPosition((pos) => {
-          local = { lat: pos.coords.latitude, lng: pos.coords.longitude, nome: "a sua localização" };
-          guardarLocal(local); desenhar();
-        }, () => {}, { maximumAge: 864e5, timeout: 10000 });
-      } }, "Usar minha localização"));
-
-    const resumo = el("div", { class: "magia-hoje" },
-      el("p", {}, el("span", { class: "rotulo" }, desloc === 0 ? "Hoje" : "Dia"), " ", dataTxt, ": ", el("strong", {}, `dia ${PLANETAS[dia.regente].artigo} ${nomePlaneta(dia.regente)}`)),
-      el("p", { class: "secundario" }, `Sol nasce às ${hm(dia.nasce)} e se põe às ${hm(dia.poe)}.`),
-      desloc === 0 && atual && el("p", {}, "Agora: ", el("strong", {}, `hora ${PLANETAS[atual.planeta].artigo} ${nomePlaneta(atual.planeta)}`),
-        ` até ${hm(atual.fim)}`, proxima ? `; depois, ${PLANETAS[proxima.planeta].nome}.` : "."));
-
-    if (!assinante) {
-      caixa.replaceChildren(resumo, local$,
-        el("div", { class: "magia-trancado" }, icon("cadeado", "16"),
-          el("p", {}, "A tabela completa das 24 horas, para hoje e os próximos sete dias, é para assinantes. ",
-            el("a", { class: "link link-ouro", href: assinarHref() }, "Assinar"))));
-      return;
-    }
-    const nav = el("div", { class: "magia-dias" },
-      el("button", { type: "button", class: "btn btn-linha btn-pequeno", disabled: desloc <= 0, onclick: () => { desloc -= 1; desenhar(); } }, "Dia anterior"),
-      el("button", { type: "button", class: "btn btn-linha btn-pequeno", disabled: desloc >= 7, onclick: () => { desloc += 1; desenhar(); } }, "Próximo dia"));
-    const tabela = el("table", { class: "magia-tabela" },
-      el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Hora"), el("th", { scope: "col" }, "Planeta"), el("th", { scope: "col" }, "Das"), el("th", { scope: "col" }, "Às"))),
-      el("tbody", {}, dia.horas.map((h) => el("tr", { class: `${h.noite ? "noite" : ""}${h === atual && desloc === 0 ? " atual" : ""}` },
-        el("td", {}, `${h.noite ? "Noite" : "Dia"} ${h.noite ? h.n - 12 : h.n}`), el("td", {}, nomePlaneta(h.planeta)),
-        el("td", {}, hm(h.inicio)), el("td", {}, hm(h.fim))))));
-    caixa.replaceChildren(resumo, local$, nav, el("div", { class: "tabela-rolagem" }, tabela));
-  };
-  desenhar();
-  return sec;
+    quadroHoras({ semana: assinante, depois: depois || null }));
 }
 
 // ---------- Conteúdo ----------
@@ -206,7 +114,7 @@ function render() {
         el("li", {}, el("strong", {}, "Oficinas gravadas"), ": talismãs, sigilos, incensos, velas"),
         el("li", {}, el("strong", {}, "Encontro ao vivo"), " mensal de perguntas e respostas, com gravação"),
         el("li", {}, el("strong", {}, "Os PDFs e links das leituras"), " do seu grau, todos reunidos na biblioteca"),
-        el("li", {}, el("strong", {}, "Horas planetárias"), " completas da semana"),
+        el("li", {}, el("strong", {}, "Horas planetárias"), " dos próximos sete dias"),
         el("li", {}, el("strong", {}, "Análise do diário por IA"), " e o ", el("strong", {}, "grupo dos assinantes"), " no WhatsApp")),
       el("a", { class: "btn", href: assinarHref() }, "Assinar por R$ 29,90 por mês")));
   }

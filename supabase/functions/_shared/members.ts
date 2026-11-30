@@ -1,13 +1,13 @@
 // Regras de entrada e saída de membros, e as mensagens de WhatsApp.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
-import { env, firstName, formatBR, oneLine, today } from "./util.ts";
+import { env, firstName, formatBR, oneLine, type Plan, today } from "./util.ts";
 
 export type Member = {
   id: string;
   name: string;
   email: string;
   whatsapp: string;
-  plan: "mensal" | "anual";
+  plan: Plan;
   payment_method: "pix" | "cartao" | "bolsa";
   price: number;
   status: "pendente" | "ativo" | "cancelado" | "inadimplente";

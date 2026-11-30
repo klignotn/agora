@@ -2,20 +2,24 @@
 // sino no início e no fim, e o registro logo depois (vai para o diário, aba Meditação).
 // Com ?oficio=1: a sessão guiada da etapa do ofício diário, um passo de cada vez (js/guiada.js).
 import { authMessage, el, icon, ajustarNavegacao, praticaLiberada, requireSession, sb, setGradeAccent, todayBR, toast } from "./sb.js";
-import { sigilo, sino, vazio } from "./ui.js";
+import { ehGrego, sigilo, sino, transliterar, vazio } from "./ui.js";
 
 const app = document.getElementById("app");
 await requireSession();
 document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOut());
 
 const MINUTOS_SUBGRAU = [5, 5, 10, 15, 20];
+// Vibra só depois de algum toque na página: antes disso o navegador bloqueia (e reclama no console).
+const vibrar = (padrao) => { if (navigator.userActivation?.hasBeenActive ?? true) navigator.vibrate?.(padrao); };
 let me, grade;
 
 const PASSOS = (palavra) => [
   "Acenda a vela. Ponha o sigilo na altura dos olhos, a um braço de distância.",
   "Fixe o olhar no sigilo, sem desviar.",
   "Feche os olhos e sustente a imagem residual.",
-  palavra && `Entoe a palavra do grau, ${palavra}, como mantra.`,
+  palavra && (ehGrego(palavra)
+    ? [el("span", {}, "Entoe a palavra do grau, ", el("span", { lang: "grc" }, palavra), " (lê-se ", el("i", {}, transliterar(palavra)), "), como mantra.")]
+    : `Entoe a palavra do grau, ${palavra}, como mantra.`),
   "Ao sino, abra os olhos e registre.",
 ].filter(Boolean);
 
@@ -26,7 +30,7 @@ function preparo() {
     el("p", { class: "rotulo" }, "Prática do dia"),
     el("h1", {}, "Meditação com o sigilo"),
     el("div", { class: "meditacao-sigilo" }, sigilo(220)),
-    el("ol", { class: "meditacao-passos" }, PASSOS(grade.word).map((p) => el("li", {}, p))),
+    el("ol", { class: "meditacao-passos" }, PASSOS(grade.word).map((p) => el("li", {}, ...[p].flat()))),
     el("div", { class: "meditacao-duracao" },
       el("label", { for: "minutos" }, me.grade_level >= 1 ? `Duração (no subgrau ${me.grade_level}.${me.subgrade ?? 1}, ${sugerido} minutos)` : `Duração (sugerida: ${sugerido} minutos)`),
       el("div", { class: "linha-campos" }, minutos, el("span", { class: "secundario" }, "minutos"))),
@@ -52,6 +56,7 @@ async function sessao(minutos) {
   document.body.append(tela);
   document.body.classList.add("em-pratica");
   sino();
+  vibrar(120); // no celular, um toque curto marca o começo
   const timer = setInterval(() => {
     const resta = Math.max(0, total - Math.round((Date.now() - inicio) / 1000));
     relogio.textContent = fmt(resta);
@@ -64,10 +69,18 @@ async function sessao(minutos) {
     clearInterval(timer);
     sino();
     lock?.release?.();
-    tela.remove();
-    document.body.classList.remove("em-pratica");
     const sustentado = Math.round(((Date.now() - inicio) / 60000) * 10) / 10;
-    registro(antes ? sustentado : minutos);
+    const fechar = () => {
+      tela.remove();
+      document.body.classList.remove("em-pratica");
+      registro(antes ? sustentado : minutos);
+    };
+    if (antes) return fechar();
+    // Fim do tempo: além do sino, vibração (celular) e um clarão suave, para quem está sem som.
+    vibrar([300, 150, 300]);
+    tela.classList.add("meditacao-fim");
+    relogio.textContent = "Tempo concluído";
+    setTimeout(fechar, 1600);
   }
 }
 

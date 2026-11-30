@@ -5,10 +5,11 @@ comum está em `_shared/`:
 
 | Arquivo | Papel |
 |---|---|
-| `util.ts` | Variáveis de ambiente, HTTP e CORS, planos (`PLANS`: mensal R$ 29,90, anual R$ 299), datas em Brasília, limpeza de texto para o WhatsApp |
+| `util.ts` | Variáveis de ambiente, HTTP e CORS, planos (`PLANS`: mensal R$ 29,90, anual R$ 299, apoiador mensal), datas em Brasília, limpeza de texto para o WhatsApp |
 | `asaas.ts` | Cliente mínimo da API v3 do Asaas |
 | `members.ts` | Regras de entrada e saída de membros (ativar, pausar, fila de remoção) e as mensagens do WhatsApp |
-| `validacao.ts` | Validação do formulário de assinatura (telefone, CPF, plano), sem banco nem rede, para ser testada |
+| `validacao.ts` | Validação do formulário de assinatura (telefone, CPF, plano; o apoiador não aceita cupom), sem banco nem rede, para ser testada |
+| `webpush.ts` | Web Push só com WebCrypto: assinatura VAPID (RFC 8292) e conteúdo cifrado em aes128gcm (RFC 8291), testado contra o exemplo da RFC |
 | `*_test.ts` | Testes (`deno test supabase/functions`) |
 
 ## checkout
@@ -51,8 +52,23 @@ fila de cadastro põe quem pagou na frente.
   máximo 20 análises por mês.
 - Modelo: `claude-sonnet-5-5` (constante `MODEL`). O modelo que de fato respondeu fica em
   `journal_analyses.model`.
+- Teto de 16.000 tokens de saída (o raciocínio conta dentro dele). Se a resposta for cortada no teto
+  (`stop_reason` `max_tokens`), nada é gravado e a pessoa recebe um erro para tentar de novo.
 - Privacidade: envia só o texto, o grau, o subgrau e (na síntese) as etiquetas. Nunca nome, e-mail ou
   contato.
+
+## enviar-push
+
+`POST /functions/v1/enviar-push`. Chamada pelo pg_cron (`disparar_push()`, a cada 5 minutos e só quando
+há fila), nunca pelo site.
+
+- Confere o cabeçalho com `PUSH_CRON_SECRET` (o mesmo valor guardado no Vault como `push_cron_secret`).
+  Por isso o gateway não exige JWT (`verify_jwt = false` em `supabase/config.toml`); ao publicar pelo
+  painel, desligue "Verify JWT".
+- Reserva até 100 notificações de `push_outbox` (`push_reservar`), manda cada uma cifrada para o serviço
+  de push do navegador e apaga as inscrições que o serviço deu por mortas (404 ou 410).
+- Sem as chaves VAPID, não há o que mandar: o perfil não oferece a notificação enquanto
+  `vapidPublicKey` estiver vazio no `config.js`, e o lembrete segue por e-mail.
 
 ## criar-sala (opcional)
 
@@ -75,6 +91,9 @@ e grava o link em `relationships.call_url`. Fica desligada até existir `DAILY_A
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | asaas-webhook (members.ts) | Só para o WhatsApp |
 | `WHATSAPP_TEMPLATE_WELCOME`, `WHATSAPP_TEMPLATE_EXIT` | members.ts | Só para o WhatsApp |
 | `WHATSAPP_API_VERSION`, `WHATSAPP_TEMPLATE_LANG` | members.ts | Não (têm padrão) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | enviar-push | Só para as notificações (gere com `scripts/gerar-chaves-push.ps1`; a pública também vai no `config.js`) |
+| `PUSH_CRON_SECRET` | enviar-push | Só para as notificações (o mesmo valor no Vault, como `push_cron_secret`) |
+| `VAPID_SUBJECT` | enviar-push | Não (contato do remetente para os serviços de push; tem padrão) |
 
 Os valores nunca vão para o repositório nem para o chat. A chave da Resend fica no **Vault** do banco
 (`vault.create_secret('…', 'resend_api_key')`), não nos segredos das funções.
@@ -88,6 +107,8 @@ Os valores nunca vão para o repositório nem para o chat. A chave da Resend fic
 | WhatsApp Cloud API | Modelos `agora_boas_vindas` (nome, link do grupo, data) e `agora_acesso_pausado` (nome), só para quem consentiu | README da raiz, "Configuração → 3. WhatsApp". Sem isso, as mensagens são feitas à mão pelo painel |
 | Anthropic | `analisar-diario` | `ANTHROPIC_API_KEY` |
 | Daily.co | `criar-sala` | `DAILY_API_KEY` e `dailyRooms: true` |
+| Serviços de push dos navegadores | `enviar-push` manda o lembrete do ofício cifrado; `sw.js` mostra a notificação e abre o portal no toque | Chaves VAPID (segredos da função e `vapidPublicKey` no `config.js`) |
+| Google (login) | Provedor do Supabase Auth | Authentication → Providers → Google, endereços de volta e `googleLogin: true` |
 | YouTube | Vídeos das aulas e do Primeiro Selo (`youtube-nocookie.com`, só depois do clique) | Na CSP das páginas |
 | Google Drive | Links das leituras centrais (só assinantes) | `readings.url` |
 

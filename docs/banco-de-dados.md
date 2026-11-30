@@ -8,7 +8,7 @@ Postgres do Supabase (projeto `okjqibsdatyozuqwqpxg`). O esquema é a soma das m
 
 | Quem | O que alcança |
 |---|---|
-| `anon` (sem login) | Quase nada: o calendário público (`meetings`) e as RPCs públicas da fila e dos cupons. Desde a doutrina por grau, nem `grades` |
+| `anon` (sem login) | Quase nada: o calendário público (`meetings`), a leitura de hoje (`leitura_publica()`) e as RPCs públicas da fila e dos cupons. Desde a doutrina por grau, nem `grades` |
 | `authenticated` (membro) | As próprias linhas (`profile_id = auth.uid()`), o conteúdo até o próprio grau e o que as RPCs entregam |
 | Equipe | `is_staff()` / `has_role('<papel>')`, conferido dentro das funções `staff_*` e nas políticas. A equipe tem acesso de assinante e vê todos os graus |
 | `service_role` | As Edge Functions. Ignora a RLS |
@@ -30,8 +30,9 @@ Regras que valem para o projeto todo:
 
 | Tabela | Para quê |
 |---|---|
-| `members` | Uma linha por assinatura: nome, e-mail, WhatsApp, CPF, plano (`mensal` R$ 29,90 / `anual` R$ 299), forma de pagamento, `status` (`pendente`, `ativo`, `inadimplente`, `cancelado`), `paid_until`, ids do Asaas, `profile_id` (a conta ligada), `whatsapp_optin_at`, convite usado |
+| `members` | Uma linha por assinatura: nome, e-mail, WhatsApp, CPF, plano (`mensal` R$ 29,90 / `anual` R$ 299 / `apoiador`, mensal, preço em `PLANS`), forma de pagamento, `status` (`pendente`, `ativo`, `inadimplente`, `cancelado`), `paid_until`, ids do Asaas, `profile_id` (a conta ligada), `whatsapp_optin_at`, convite usado |
 | `coupons` | Cupons (percentual, limite de usos, validade). Reserva em `redeem_coupon`, devolução em `release_coupon` |
+| `bolsas_padrinho` | As bolsas solidárias: padrinho, ordem e o cupom de 100% criado para ela. Sem política: só pelas funções |
 | `removal_queue` | "Remover do grupo": quem foi pausado ou cancelou e ainda está no WhatsApp |
 | `webhook_events` | Os eventos do Asaas já processados (idempotência) |
 | `settings` | Chave e valor: `email_from`, `group_link`, `founder_claim_code` e outros ajustes |
@@ -42,8 +43,9 @@ Regras que valem para o projeto todo:
 |---|---|
 | `grades` | Os graus 0 a 8 e a doutrina de cada um: nome, planeta, metal, cor, palavra do selo, vício, ofício, quadrado mágico, fios de Dante e de Agrippa, prática, pergunta do diário, prova, tema e tamanho da monografia, requisitos (`min_moons`, `requires_monograph`, `min_checkins`) |
 | `subgrades` | Os quatro subgraus de cada grau (passo, prática, pergunta, prova) |
-| `profiles` | A conta: nome, foto, nº de membro, `grade_level`, `grade_since`, `horario_fixo` (padrão 21:00), `ai_consent_at`, `show_badges`, `is_staff` |
+| `profiles` | A conta: nome, foto, nº de membro, `grade_level`, `grade_since`, `horario_fixo` (padrão 21:00), `ai_consent_at`, `show_badges`, `is_staff`, `origem` (o primeiro contato, limpo por `origem_limpa`), `emails_escola` (boas-vindas e resgate; padrão ligado) |
 | `grade_history` | Cada mudança de grau (gatilho `track_grade_change`) |
+| `selo_respostas` | A nota da noite do selo (0 a 10, ou nula quando a pessoa dispensou) e o porquê, uma por subida de grau. Sem política: só pelas funções; a equipe vê sem nomes |
 | `meetings` | O calendário: luas cheias, Portas de Prata, selos e rodas. É o que move subgraus e lunações |
 | `readings` | As leituras de cada grau (livros, capítulos; `url` e `pdf_path` só para assinantes) |
 | `lessons` | Aulas em vídeo (`youtube_id`, `requires_subscription`) |
@@ -100,7 +102,9 @@ Regras que valem para o projeto todo:
 |---|---|
 | `staff_roles` | Os papéis de cada pessoa da equipe |
 | `audit_log` | O histórico do painel |
-| `email_outbox` | A fila de e-mails do sistema (enviados por `send_pending_emails()`) |
+| `email_outbox` | A fila de e-mails do sistema (enviados por `send_pending_emails()`). `kind` evita repetição: `jornada:<etapa>`, `resgate:<data>`, `cobranca:<membro>:<vencimento>:<tipo>` |
+| `push_subscriptions` | Os aparelhos com notificação: endereço do serviço de push, chaves e um nome simples ("Chrome no Android"). No máximo 5 por pessoa. Sem política: só pelas funções |
+| `push_outbox` | A fila das notificações, esvaziada pela Edge Function `enviar-push` |
 | `fila_cadastro` | A fila de cadastro quando os limites de e-mail estão perto do teto |
 | `primeiro_acesso_fila` | Os membros importados do Primeiro Selo que ainda vão receber o link de acesso |
 
@@ -111,10 +115,12 @@ exigem papel da equipe.
 
 | Grupo | Funções |
 |---|---|
-| Conta e perfil | `my_profile`, `meu_grau`, `my_requirements`, `requirements_for`, `subgrade_for`, `graus_visiveis`, `grade_content`, `delete_my_account('EXCLUIR')`, `handle_new_user` (gatilho), `link_member_on_confirm` (gatilho) |
+| Conta e perfil | `my_profile`, `meu_grau`, `my_requirements`, `requirements_for`, `subgrade_for`, `graus_visiveis`, `grade_content`, `delete_my_account('EXCLUIR')`, `handle_new_user` (gatilho; grava a origem do cadastro), `link_member_on_confirm` (gatilho), `registrar_origem`, `origem_limpa`, `confirmar_idade` (contas criadas pelo Google) |
 | Assinatura | `has_active_subscription`, `is_active_in_grade`, `check_coupon`, `redeem_coupon`, `release_coupon`, `grupo_assinantes`, `daily_check_members` |
-| Conteúdo | `caderno`, `reading_allowed`, `can_read_text_file`, `can_see_avatar`, `can_review_file`, `log_text_open`, `magia_lista` |
-| Subida de grau | `promote_due`, `next_seal_date`, `moons_since`, `track_grade_change` |
+| Bolsa solidária | `afilhados_assinantes` e `abrir_bolsas_padrinhos` (só o cron), `minha_bolsa_padrinho`, `staff_bolsas_padrinhos` |
+| Conteúdo | `caderno`, `reading_allowed`, `can_read_text_file`, `can_see_avatar`, `can_review_file`, `log_text_open`, `magia_lista`, `leitura_publica` (sem login: só a leitura de hoje) |
+| Busca | `buscar_portal(p_termo)`, `sem_acento`, `trecho_busca` |
+| Subida de grau | `promote_due`, `next_seal_date`, `moons_since`, `track_grade_change`, `pergunta_selo`, `responder_selo`, `minhas_respostas_selo`, `staff_satisfacao` |
 | Ofício diário | `today_office`, `complete_task`, `recover_day`, `current_stage` / `etapa_atual`, `my_sky`, `my_florilegio`, `award_badges` / `conceder_insignias` / `dar_insignia`, `insignias_de`, `mansao_do_dia`, `mansao_nome`, `planeta_do_dia`, `lua_cheia_ate`, `vigil_open`, `no_horario_fixo`, `enviar_lembretes_oficio`, `staff_oficio_pendencias` |
 | Presença e assiduidade | `registrar_presenca`, `marcar_presenca_encontro`, `assiduidade`, `my_assiduidade`, `nivel_assiduidade`, `nivel_pratica`, `recalcular_assiduidade`, `staff_assiduidade`, `staff_assiduidade_listas`, `staff_registrar_contato` |
 | Diário e IA | `ai_gate`, `my_ai_status`, `set_ai_consent` |
@@ -122,8 +128,9 @@ exigem papel da equipe.
 | Convites | `can_invite`, `create_invite`, `new_invite_code`, `give_invite_code`, `my_invites`, `redeem_invite`, `set_pending_invite`, `link_invite`, `on_member_active_invite` (gatilho) |
 | Monografias | `monograph_words`, `guard_member_monograph` (gatilho), `on_monograph_submitted` (gatilho), `assign_reviewers`, `on_review_assigned`, `my_reviews`, `submit_review`, `evaluate_monograph`, `criteria_missing`, `set_monograph_status` |
 | Conversas | `conversa`, `enviar_mensagem`, `apagar_mensagem`, `mensagens_novas`, `pode_ler_sala`, `montar_anexo` |
-| Filas e e-mail | `entrar_na_fila`, `fila_cadastro_status`, `fila_posicao_de`, `posicao_na_fila`, `fila_aguardando`, `fila_prioriza_assinante`, `enviar_fila_cadastro`, `enviar_primeiro_acesso`, `emails_disponiveis`, `queue_email`, `send_pending_emails`, `send_reminders` |
-| Equipe | `is_staff`, `has_role`, `require_role`, `claim_founder`, `sync_staff_flag`, `audit_trigger`, `staff_me`, `staff_team`, `staff_set_role`, `staff_members`, `staff_member`, `staff_set_grade`, `staff_set_notes`, `staff_set_sponsor`, `staff_cohorts`, `staff_draw_pairs`, `staff_relations_queue`, `staff_resolve_swap`, `staff_reviews_queue`, `staff_add_reviewer`, `staff_replace_reviewer`, `staff_finance`, `staff_metrics`, `staff_audit` |
+| Filas e e-mail | `entrar_na_fila`, `fila_cadastro_status`, `fila_posicao_de`, `posicao_na_fila`, `fila_aguardando`, `fila_prioriza_assinante`, `enviar_fila_cadastro`, `enviar_primeiro_acesso`, `emails_disponiveis`, `queue_email`, `send_pending_emails`, `send_reminders`, `enviar_jornada` |
+| Notificações | `push_inscrever`, `push_cancelar`, `push_meus_aparelhos`, `push_reservar` (a Edge Function), `disparar_push` (o cron) |
+| Equipe | `is_staff`, `has_role`, `require_role`, `claim_founder`, `sync_staff_flag`, `audit_trigger`, `staff_me`, `staff_team`, `staff_set_role`, `staff_members`, `staff_member`, `staff_set_grade`, `staff_set_notes`, `staff_set_sponsor`, `staff_cohorts`, `staff_draw_pairs`, `staff_relations_queue`, `staff_resolve_swap`, `staff_reviews_queue`, `staff_add_reviewer`, `staff_replace_reviewer`, `staff_finance`, `staff_metrics`, `staff_funil`, `staff_audit` |
 | Datas | `today_br`, `week_start_br` |
 
 ## Rotinas (pg_cron)
@@ -135,10 +142,13 @@ O pg_cron roda em UTC. Brasília é UTC−3.
 | `agora-promocao` | `30 0 * * *` | 21h30 | `promote_due()` | Sobe de grau quem cumpriu `requirements_for()` na data do selo (Grau 0: qualquer Porta de Prata) |
 | `agora-daily-check` | `0 12 * * *` | 9h | `daily_check_members()` | Pausa quem passou 7 dias do período pago e recalcula a assiduidade |
 | `agora-lembretes` | `0 12 * * *` | 9h | `send_reminders()` | Lembretes por e-mail (encontros, prazos) |
+| `agora-bolsas` | `15 9 * * *` | 6h15 | `abrir_bolsas_padrinhos()` | Abre as bolsas solidárias que faltam (uma a cada três afilhados que assinam) |
 | `agora-sortear-duplas` | `0 13 * * *` | 10h | `sortear_duplas_pendentes()` | Forma duplas para quem está sem uma (Grau I a VII) |
+| `agora-jornada` | `*/30 * * * *` | a cada 30 min | `enviar_jornada()` | E-mails da escola: boas-vindas, resgate e avisos de pagamento |
+| `agora-push` | `*/5 * * * *` | a cada 5 min | `disparar_push()` | Chama a Edge Function `enviar-push` quando há notificação na fila (com o segredo do Vault `push_cron_secret`; sem ele, não chama) |
 | `agora-emails` | `*/10 * * * *` | a cada 10 min | `send_pending_emails()` | Envia a `email_outbox` pela Resend |
 | `agora-dupla` | `*/10 * * * *` | a cada 10 min | `pair_reminders()` | E-mail 1 h antes da conversa e convite para trocar depois de 2 semanas sem conversa |
-| `agora-lembrete-oficio` | `*/15 * * * *` | a cada 15 min | `enviar_lembretes_oficio()` | Lembrete do ofício perto do horário fixo |
+| `agora-lembrete-oficio` | `*/15 * * * *` | a cada 15 min | `enviar_lembretes_oficio()` | Lembrete do ofício perto do horário fixo: notificação para quem tem aparelho inscrito, e-mail para os demais |
 | `agora-fila-cadastro` | `* * * * *` | a cada minuto | `enviar_fila_cadastro()` | Manda o link de acesso a quem chegou a vez (lotes de 2) |
 | `agora-primeiro-acesso` | `* * * * *` | a cada minuto | `enviar_primeiro_acesso()` | Manda o link aos importados do Primeiro Selo (lotes de 3) |
 
@@ -201,3 +211,10 @@ mensagens novas na hora. A RLS vale também para o Realtime (`pode_ler_sala`).
 | `20261202000600_conversa_anexos` | Anexos nas conversas |
 | `20261202000700_whatsapp_opcional` | Consentimento do WhatsApp separado da assinatura (LGPD) |
 | `20261202000800_leituras_pre_lunacao` | Leituras do dia de 29/11 a 22/12 |
+| `20261203000000_funil_origem` | Origem do cadastro (`profiles.origem`) e o funil do fundador (`staff_funil`) |
+| `20261203000100_jornada_emails` | E-mails da escola (boas-vindas, resgate, avisos de pagamento) e `profiles.emails_escola` |
+| `20261203000200_idade_google` | Confirmação de idade para contas criadas pelo Google |
+| `20261203000300_push` | Notificações no celular: aparelhos, fila, lembrete do ofício por push |
+| `20261203000400_busca` | Busca no portal |
+| `20261203000500_leitura_publica` | A leitura de hoje para a página pública |
+| `20261203000600_fase3_bolsas_selo_apoiador` | Bolsa solidária, a pergunta da noite do selo e o plano apoiador |

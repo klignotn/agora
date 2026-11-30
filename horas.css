@@ -1,0 +1,26 @@
+/* Horas planetárias: usado em Magia na Prática (portal) e na página pública horas-planetarias.html. */
+.magia-hoje p { margin: .25rem 0; }
+.magia-dias { display: flex; gap: var(--e-1); margin: var(--e-2) 0; }
+.tabela-rolagem { overflow-x: auto; }
+.magia-tabela { width: 100%; border-collapse: collapse; font-size: var(--t-14); }
+.magia-tabela th, .magia-tabela td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--filete); }
+.magia-tabela tr.noite td { color: var(--marfim-2); }
+.magia-tabela tr.atual td { color: var(--marfim); background: var(--noite-3); }
+.magia-tabela tr.atual td:first-child { box-shadow: inset 2px 0 0 var(--ouro); }
+.magia-tabela tr.proxima td:first-child { box-shadow: inset 2px 0 0 var(--filete-forte); }
+
+/* A hora de agora (filete de ouro) e a seguinte, lado a lado. */
+.hora-agora { display: grid; gap: var(--e-1); margin-top: var(--e-2); }
+@media (min-width: 560px) { .hora-agora { grid-template-columns: 1fr 1fr; } }
+.hora-cartao { border: 1px solid var(--filete); border-radius: var(--raio); padding: var(--e-2); }
+.hora-cartao-atual { border-color: var(--ouro); }
+.hora-cartao .hora-planeta { font: 400 var(--t-28)/1.15 var(--serif); color: var(--marfim); margin: .15rem 0; }
+.hora-cartao .hora-quando { font-size: var(--t-14); color: var(--marfim-2); margin: 0; }
+.hora-tag { margin-left: .5rem; font-size: var(--t-14); color: var(--ouro); }
+
+/* Cidade e "Usar minha localização" */
+.horas-local { margin: var(--e-2) 0 var(--e-1); }
+.horas-local-linha { display: flex; flex-wrap: wrap; gap: var(--e-1); align-items: center; }
+.horas-local-linha select { width: auto; flex: 1 1 14rem; max-width: 20rem; }
+.horas-status:empty { display: none; }
+.horas-quadro .tabela-rolagem + * { margin-top: var(--e-2); }

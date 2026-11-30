@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://okjqibsdatyozuqwqpxg.supabase.co https://i.ytimg.com; media-src 'self' blob: https://okjqibsdatyozuqwqpxg.supabase.co; connect-src 'self' https://okjqibsdatyozuqwqpxg.supabase.co wss://okjqibsdatyozuqwqpxg.supabase.co https://cdn.jsdelivr.net; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leitura do dia · Ágora</title>
+<meta name="description" content="Um texto curto das fontes da filosofia, das religiões e do esoterismo, escolhido para o planeta do dia, com o contexto e a referência. Fica aberto só hoje.">
+<link rel="canonical" href="https://novaagora.org/leitura-do-dia.html">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://novaagora.org/leitura-do-dia.html">
+<meta property="og:title" content="A leitura de hoje na Ágora">
+<meta property="og:description" content="Um texto curto das fontes, escolhido para o planeta do dia. Fica aberto só hoje.">
+<meta property="og:image" content="https://novaagora.org/img/og-agora.jpg">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0D0E18">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="publico.css">
+<style>
+  /* O texto é o centro da página: serifa grande, medida curta, a fonte em letra menor no fim. */
+  .leitura { margin-top: var(--e-4); padding-top: var(--e-4); border-top: 1px solid var(--filete); max-width: var(--medida); }
+  .leitura .leitura-contexto { margin-top: var(--e-2); color: var(--marfim-2); font-size: var(--t-14); line-height: 1.6; }
+  .leitura .leitura-titulo { margin-top: var(--e-3); font-size: var(--t-40); font-weight: 400; line-height: 1.15; }
+  .leitura .leitura-titulo ~ p:not(.leitura-fonte) { font-family: var(--serif); font-size: var(--t-20); line-height: 1.6; color: var(--marfim); margin-top: var(--e-2); }
+  .leitura .leitura-fonte { margin-top: var(--e-3); font-size: var(--t-14); color: var(--marfim-3); }
+  .leitura-acoes { margin-top: var(--e-3); }
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="cabecalho">
+  <div class="wrap">
+    <a class="marca" href="index.html">Ágora</a>
+    <nav class="navegacao" aria-label="Conta">
+      <a class="btn btn-linha btn-pequeno" href="entrar.html">Entrar</a>
+    </nav>
+  </div>
+</header>
+
+<main id="conteudo" class="pub">
+  <header class="pub-cabeca">
+    <h1>Leitura do dia</h1>
+    <p class="chamada">Um texto curto das fontes, escolhido para o planeta que rege o dia. Ele fica aberto só hoje, até as 23h59 de Brasília. Amanhã, outro.</p>
+  </header>
+
+  <article class="leitura" id="leitura" aria-busy="true" aria-live="polite">
+    <p class="secundario">Carregando a leitura de hoje…</p>
+    <noscript><p class="secundario">Ative o JavaScript para ver a leitura de hoje.</p></noscript>
+  </article>
+  <p class="ajuda" id="leitura-status" role="status"></p>
+
+  <section class="pub-convite" aria-labelledby="t-convite">
+    <h2 id="t-convite">Guarde as leituras no seu Florilégio</h2>
+    <p>Na Ágora, a leitura do dia faz parte do ofício diário, com uma prática e uma linha no diário. Quem lê guarda o texto no Florilégio, a sua coleção de tudo o que leu. Daqui, o texto sai amanhã; no Florilégio, ele fica.</p>
+    <div class="acoes">
+      <a class="btn" href="entrar.html#cadastro">Criar conta grátis</a>
+      <a class="btn btn-linha" href="entrar.html">Já tenho conta</a>
+    </div>
+  </section>
+</main>
+
+<footer class="pub-rodape">
+  <nav aria-label="Páginas abertas">
+    <ul>
+      <li><a href="horas-planetarias.html">Horas planetárias</a></li>
+      <li><a href="leitura-do-dia.html" aria-current="page">Leitura do dia</a></li>
+      <li><a href="sigilo.html">Gerador de sigilo</a></li>
+      <li><a href="glossario.html">Glossário</a></li>
+    </ul>
+  </nav>
+  <p>© <span id="ano">2026</span> Ágora · <a href="privacidade.html">Política de privacidade</a> · <a href="termos.html">Termos de uso</a></p>
+</footer>
+
+<script type="module" src="js/leitura-do-dia.js"></script>
+</body>
+</html>

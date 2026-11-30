@@ -51,7 +51,9 @@ export function renderDiario(ctx) {
   abrir(inicial);
   return el("section", { class: "bloco", id: "diario", "aria-labelledby": "t-diario" },
     el("h2", { id: "t-diario" }, "Diário"),
-    el("p", { class: "ajuda intro-secao" }, "Só você lê o seu diário. Nem a equipe tem acesso, e nada dele entra em nenhuma pontuação."),
+    el("p", { class: "ajuda intro-secao" }, "Só você lê o seu diário. Nem a equipe tem acesso, e nada dele entra em nenhuma pontuação. ",
+      "Ao fechar um grau, ", el("a", { class: "link link-ouro", href: "livro.html" }, "monte o livro do grau"),
+      ": o diário, os sonhos, as meditações e as leituras daquele grau, para salvar em PDF ou imprimir."),
     tabs, area);
 }
 

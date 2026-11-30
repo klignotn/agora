@@ -38,4 +38,5 @@
 <!-- Navegação -->
 <symbol id="porta" viewBox="0 0 24 24"><path vector-effect="non-scaling-stroke" d="M5 21V10a7 7 0 0 1 14 0v11M3 21h18M14.5 14.5v1"/></symbol>
 <symbol id="pessoa" viewBox="0 0 24 24"><circle vector-effect="non-scaling-stroke" cx="12" cy="8" r="3.6"/><path vector-effect="non-scaling-stroke" d="M5 20c.6-4 3.4-6.2 7-6.2s6.4 2.2 7 6.2"/></symbol>
+<symbol id="busca" viewBox="0 0 24 24"><circle vector-effect="non-scaling-stroke" cx="10.5" cy="10.5" r="6"/><path vector-effect="non-scaling-stroke" d="M15 15l5 5"/></symbol>
 </svg>

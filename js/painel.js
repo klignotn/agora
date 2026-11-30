@@ -547,7 +547,28 @@ async function renderCohorts(area) {
             if (n !== false) { toast(`${n} dupla(s) sorteada(s).`); renderCohorts(area); }
           } }, `Sortear duplas (${semDupla} sem dupla)`)));
     })) : vazio({ nivel: 0, texto: "Nenhuma turma ainda." })));
+  const sat = await rpc("staff_satisfacao", { p_dias: 180 }).catch(() => null);
+  if (sat) parts.push(renderSatisfacao(sat));
   area.replaceChildren(...parts);
+}
+
+/** A nota da noite do selo (de 0 a 10), sem nomes: média, NPS e os porquês mais recentes. */
+function renderSatisfacao(s) {
+  const card = ([k, v, d]) => el("div", { class: "numero-card" },
+    el("p", { class: "rotulo" }, k), el("p", { class: "numero-valor" }, String(v)), el("p", { class: "ajuda" }, d));
+  return el("section", { class: "bloco" }, el("h2", {}, "Noite do selo"),
+    el("p", { class: "secundario prosa intro-aba" }, `Depois de subir de grau, o portal pergunta uma vez: de 0 a 10, quanto a pessoa indicaria a Ágora, e por quê. Últimos ${s.dias} dias, sem nomes.`),
+    el("div", { class: "numeros" }, [
+      ["Respostas", s.respostas, `${s.dispensaram} preferiram não responder`],
+      ["Nota média", s.media == null ? "—" : Number(s.media).toLocaleString("pt-BR"), "de 0 a 10"],
+      ["NPS", s.nps ?? "—", "% de notas 9 e 10 menos % de 0 a 6"],
+      ["Notas", `${s.promotores} · ${s.neutros} · ${s.detratores}`, "9 e 10 · 7 e 8 · 0 a 6"],
+    ].map(card)),
+    s.comentarios.length
+      ? el("ul", { class: "lista-filetes" }, s.comentarios.map((c) => el("li", {},
+        el("p", {}, `“${c.porque}”`),
+        el("p", { class: "ajuda" }, `Nota ${c.nota ?? "—"} · ${gradeLabel(c.grau)} · ${formatDate(c.em)}`))))
+      : vazio({ nivel: 0, texto: "Nenhum porquê escrito ainda." }));
 }
 
 // ---------- Assinaturas ----------
@@ -560,6 +581,7 @@ async function renderSubscriptions(area) {
     sb.from("settings").select("value").eq("key", "group_link").maybeSingle(),
   ]);
   for (const r of [mem, rem, cup, link]) if (r.error) throw r.error;
+  const bolsas = await rpc("staff_bolsas_padrinhos").catch(() => null);
   const byId = Object.fromEntries(mem.data.map((m) => [m.id, m]));
   const pendWelcome = mem.data.filter((m) => m.status === "ativo" && !m.welcome_sent_at && m.whatsapp_optin_at);
 
@@ -568,7 +590,7 @@ async function renderSubscriptions(area) {
   const pct = select([[100, "100%"], [50, "50%"]], 100, { "aria-label": "Desconto" });
   const uses = el("input", { type: "number", min: "1", value: "1", "aria-label": "Limite de usos" });
 
-  area.replaceChildren(
+  area.replaceChildren(...[
     el("section", { class: "bloco" }, el("h2", {}, "Remover do grupo"),
       table([
         { label: "Pessoa", render: (r) => byId[r.member_id]?.name ?? "—" },
@@ -611,21 +633,31 @@ async function renderSubscriptions(area) {
         { label: "", class: "dir", render: (r) => el("button", { type: "button", class: "link link-ouro", onclick: async () => {
           if (await run(async () => { const x = await sb.from("coupons").update({ active: !r.active }).eq("code", r.code); if (x.error) throw x.error; }, "Cupom atualizado.")) renderSubscriptions(area);
         } }, r.active ? "desativar" : "reativar") },
-      ], cup.data, "Nenhum cupom.")));
+      ], cup.data, "Nenhum cupom.")),
+    bolsas && el("section", { class: "bloco" }, el("h2", {}, "Bolsas solidárias"),
+      el("p", { class: "secundario prosa intro-aba" }, "A cada três afilhados com assinatura paga ativa, abre sozinha uma bolsa integral em nome do padrinho: um cupom de 100%, de um uso. Entregue o código a quem não pode pagar e conte ao padrinho."),
+      table([
+        { label: "Padrinho", render: (r) => `${r.padrinho} · ${gradeLabel(r.grau)}` },
+        { label: "Afilhados", render: (r) => `${r.afilhados} (${r.assinantes} ${r.assinantes === 1 ? "assina" : "assinam"})` },
+        { label: "Próxima bolsa", render: (r) => { const f = 3 - (r.assinantes % 3); return `falta${f === 1 ? "" : "m"} ${f}`; } },
+        { label: "Bolsas abertas", render: (r) => r.bolsas.length
+          ? r.bolsas.map((b) => `${b.cupom} (${b.usada ? "usada" : b.ativa ? "livre" : "desativada"})`).join(", ") : "—" },
+      ], bolsas, "Nenhum padrinho com afilhados ainda.")),
+  ].filter(Boolean));
 }
 
 // ---------- Financeiro (fundador) ----------
 
 async function renderFinance(area) {
-  const [f, m] = await Promise.all([rpc("staff_finance"), rpc("staff_metrics").catch(() => null)]);
+  const [f, m, fu] = await Promise.all([rpc("staff_finance"), rpc("staff_metrics").catch(() => null), rpc("staff_funil", { p_dias: 90 }).catch(() => null)]);
   const brl = (n) => Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const cards = [
     ["Assinaturas ativas", f.ativos, `${f.ativos_pagantes} pagantes · ${f.bolsistas} bolsistas`],
-    ["Receita recorrente (mês)", brl(f.receita_recorrente), `${f.mensais} mensais · ${f.anuais} anuais`],
+    ["Receita recorrente (mês)", brl(f.receita_recorrente), `${f.mensais} mensais · ${f.anuais} anuais${f.apoiadores ? ` · ${f.apoiadores} apoiadores` : ""}`],
     ["Recebido neste mês", brl(f.receita_mes), "cobranças confirmadas"],
     ["Fora", f.cancelados + f.inadimplentes, `${f.cancelados} cancelados · ${f.inadimplentes} inadimplentes · ${f.pendentes} pendentes`],
   ];
-  area.replaceChildren(
+  area.replaceChildren(...[
     el("div", { class: "numeros" }, cards.map(([k, v, d]) => el("div", { class: "numero-card" },
       el("p", { class: "rotulo" }, k), el("p", { class: "numero-valor" }, String(v)), el("p", { class: "ajuda" }, d)))),
     el("section", { class: "bloco" }, el("h2", {}, "Entradas e saídas por mês"),
@@ -634,7 +666,37 @@ async function renderFinance(area) {
         { label: "Entradas", render: (r) => r.entradas },
         { label: "Saídas", render: (r) => r.saidas },
       ], f.por_mes)),
-    m && renderMetrics(m));
+    fu && renderFunil(fu),
+    m && renderMetrics(m),
+  ].filter(Boolean));
+}
+
+const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : "—");
+
+/** Funil por origem e a estrela-guia (ofício completo em 3 ou mais dias da semana). */
+function renderFunil(fu) {
+  const maior = Math.max(1, ...fu.estrela_semanas.map((s) => s.pessoas));
+  const card = ([k, v, d]) => el("div", { class: "numero-card" },
+    el("p", { class: "rotulo" }, k), el("p", { class: "numero-valor" }, String(v)), el("p", { class: "ajuda" }, d));
+  return el("section", { class: "bloco" }, el("h2", {}, `Funil dos últimos ${fu.dias} dias`),
+    el("div", { class: "numeros" }, [
+      ["Estrela-guia", fu.estrela_norte, "pessoas com o ofício completo em 3 ou mais dos últimos 7 dias"],
+      ["Plano anual", fu.pct_anual == null ? "—" : `${fu.pct_anual}%`, "das assinaturas pagas ativas"],
+      ["Continuam no 2º mês", fu.retencao_2o_mes == null ? "—" : `${fu.retencao_2o_mes}%`, `de ${fu.coorte_2o_mes} que entraram há 2 a 4 meses`],
+      ["Chegaram por convite", fu.pct_convite == null ? "—" : `${fu.pct_convite}%`, "das contas criadas no período"],
+    ].map(card)),
+    el("h3", { class: "subtitulo-bloco" }, "Estrela-guia por semana"),
+    el("ul", { class: "barras", "aria-label": "Pessoas com ofício em 3 ou mais dias, por semana" }, fu.estrela_semanas.map((s) =>
+      el("li", {}, el("span", { class: "barras-rotulo" }, `${s.semana.slice(8, 10)}/${s.semana.slice(5, 7)}`),
+        el("span", { class: "barras-trilho" }, el("span", { class: "barras-valor", style: `width: ${(100 * s.pessoas) / maior}%` })),
+        el("span", { class: "barras-numero" }, String(s.pessoas))))),
+    el("h3", { class: "subtitulo-bloco" }, "Cadastros por origem"),
+    table([
+      { label: "Origem", render: (r) => r.origem },
+      { label: "Cadastros", render: (r) => r.cadastros },
+      { label: "Ofício em 48 h", render: (r) => `${r.ativaram_48h} (${pct(r.ativaram_48h, r.cadastros)})` },
+      { label: "Assinaram", render: (r) => `${r.assinaram} (${pct(r.assinaram, r.cadastros)})` },
+    ], fu.por_origem, "Nenhum cadastro no período."));
 }
 
 function renderMetrics(m) {

@@ -1,5 +1,8 @@
 import { authMessage, sb } from "./sb.js";
 import { GRAUS, GRAVURAS } from "./ui.js";
+import { registrarChegada } from "./origem.js";
+
+registrarChegada();
 
 const form = document.getElementById("form");
 const erro = document.getElementById("erro");
@@ -33,19 +36,34 @@ document.getElementById("continuar").addEventListener("click", () => {
 document.getElementById("editar").addEventListener("click", () => passo(1));
 
 // ---------- Resumo do pedido ----------
-const PRECO = { mensal: 29.9, anual: 299 };
+// Os mesmos valores de PLANS em supabase/functions/_shared/util.ts (o servidor é quem cobra).
+const PRECO = { mensal: 29.9, anual: 299, apoiador: 59.9 };
+const NOME_PLANO = { mensal: "Mensal", anual: "Anual", apoiador: "Apoiador" };
 const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: v % 1 ? 2 : 0 });
+// Plano apoiador (acima do mensal; a diferença paga bolsas): só com planoApoiador no config.js.
+if (window.AGORA_CONFIG?.planoApoiador) {
+  const opcao = document.getElementById("opcao-apoiador");
+  opcao.hidden = false;
+  opcao.querySelector("input").disabled = false;
+}
+// O apoiador não aceita cupom: a caixa do cupom some enquanto ele estiver escolhido.
+const caixaCupom = document.getElementById("coupon").closest("details");
 let desconto = 0;
 function resumo() {
   const plano = form.querySelector("[name=plan]:checked").value;
+  const apoiador = plano === "apoiador";
+  const d = apoiador ? 0 : desconto;
   const preco = PRECO[plano];
-  document.getElementById("r-plano").textContent = plano === "anual" ? "Anual" : "Mensal";
+  caixaCupom.hidden = apoiador;
+  document.getElementById("r-plano").textContent = NOME_PLANO[plano];
   document.getElementById("r-valor").textContent = brl(preco);
-  document.getElementById("r-desconto-linha").hidden = !desconto;
-  document.getElementById("r-desconto").textContent = desconto ? `− ${desconto}%` : "";
-  document.getElementById("r-total").textContent = desconto === 100 ? "Bolsa integral" : brl(Math.round(preco * (100 - desconto)) / 100);
-  document.getElementById("r-ciclo").textContent = desconto === 100 ? "Sem cobrança enquanto durar a bolsa."
-    : plano === "anual" ? "por ano, no Pix ou no cartão." : "por mês, no Pix ou no cartão.";
+  document.getElementById("r-desconto-linha").hidden = !d;
+  document.getElementById("r-desconto").textContent = d ? `− ${d}%` : "";
+  document.getElementById("r-total").textContent = d === 100 ? "Bolsa integral" : brl(Math.round(preco * (100 - d)) / 100);
+  document.getElementById("r-ciclo").textContent = d === 100 ? "Sem cobrança enquanto durar a bolsa."
+    : plano === "anual" ? "por ano, no Pix ou no cartão."
+    : apoiador ? "por mês, no Pix ou no cartão. A diferença para o plano mensal paga bolsas de quem não pode pagar."
+    : "por mês, no Pix ou no cartão.";
 }
 form.addEventListener("change", (e) => { if (e.target.name === "plan") resumo(); });
 let cupomTimer;
@@ -131,7 +149,7 @@ mask(document.getElementById("whatsapp"), (d) => {
 });
 
 function showPix() {
-  for (const s of [document.getElementById("etapa-form"), document.getElementById("resumo")]) s.hidden = true;
+  for (const s of [document.getElementById("assinar-cabeca"), document.getElementById("etapa-form"), document.getElementById("resumo")]) s.hidden = true;
   document.getElementById("etapa-pix").hidden = false;
   window.scrollTo(0, 0);
 }
@@ -167,7 +185,7 @@ form.addEventListener("submit", async (e) => {
       headers,
       body: JSON.stringify({
         name: f.get("name"), whatsapp: f.get("whatsapp"), cpf: f.get("cpf"),
-        plan: f.get("plan"), method: f.get("method"), coupon: f.get("coupon"),
+        plan: f.get("plan"), method: f.get("method"), coupon: f.get("plan") === "apoiador" ? "" : f.get("coupon"),
         age18: f.get("age18") === "on", whatsappOptin: f.get("whatsappOptin") === "on",
         ...(pelaFila ? { fila: filaToken } : {}),
       }),

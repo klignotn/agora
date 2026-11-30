@@ -40,22 +40,47 @@ No Grau 0 basta estar em qualquer Porta de Prata. A equipe também pode mudar o 
 ## Para quem não tem conta
 
 - **Landing page (`index.html`):** o que é a Ágora, a escada, o Primeiro Selo (o vídeo, que só carrega
-  depois do clique, e o carrossel dos altares), o calendário dos próximos encontros (vindo de `meetings`,
-  com dados estruturados schema.org para os buscadores) e os planos.
+  depois do clique, e o carrossel dos altares), "Quem conduz", o que a conta gratuita e a assinatura
+  abrem, o calendário dos próximos encontros (vindo de `meetings`, com dados estruturados schema.org para
+  os buscadores, e botões para pôr o encontro na agenda) e os planos. O rodapé leva às páginas abertas.
+- **Começar (`comecar.html`):** a página de chegada dos links curtos de divulgação (`/ig`, `/stories`,
+  `/reels`, `/yt`, `/discord`, em `_redirects`). Mostra o próximo encontro e o caminho para criar a conta.
+- **Origem do cadastro:** `js/origem.js` guarda no navegador, por 90 dias, o primeiro contato (as marcas
+  `utm_*` do link, o domínio que trouxe a pessoa e a página de chegada) e limpa os `utm_*` da barra de
+  endereço. No cadastro, a origem vai junto com a conta (`profiles.origem`); no login com Google, chega
+  pelo `registrar_origem()` na primeira visita ao portal. Nada vai para serviços de terceiros.
 - **Entrar (`entrar.html`):** entrar, criar conta, esqueci a senha. Quando os e-mails estão perto do teto
   ou já há gente esperando, o cadastro entra na **fila de cadastro**: a tela mostra a posição real
   ("Você é o número X", atualizada a cada 20 s) e oferece pular a fila assinando. O cron manda o link na
   vez da pessoa; ao abrir, ela escolhe a senha.
+- **Entrar com Google:** com `googleLogin: true` no `config.js` (e o provedor configurado no Supabase),
+  aparece "Continuar com o Google". A conta nasce sem a confirmação de 18 anos e dos termos: a caixa
+  marcada no cadastro vale para o Google, e quem entra sem ela confirma numa janela do portal
+  (`confirmar_idade()`).
 - **Assinar (`assinar.html`):** nome, e-mail, WhatsApp, CPF, plano, forma de pagamento, cupom, convite e
   as confirmações. O WhatsApp é opcional (LGPD). Exige login, salvo quem vem da fila (`?fila=TOKEN`).
-  `?convite=CODIGO` preenche o código.
+  `?convite=CODIGO` preenche o código. O plano apoiador só aparece com `planoApoiador: true` no
+  `config.js`; com ele escolhido, a caixa do cupom some.
 - **Pagamento (`pagamento.html`):** em análise, QR Code (Pix Automático, quando ligado) e assinatura ativa.
+
+### Páginas abertas a todos
+
+Ferramentas sem login, para quem chega pela busca ou por indicação. Cada uma termina com um convite para
+criar a conta e está no `sitemap.xml`. Estilo comum em `publico.css`; `js/publico.js` registra a origem.
+
+| Página | O que faz |
+|---|---|
+| `horas-planetarias.html` | A tabela das 24 horas planetárias de hoje numa capital (as 27 do Brasil e Lisboa) ou na localização do aparelho, com a hora atual e a seguinte. `?cidade=recife` abre direto numa cidade. O cálculo (nascer e pôr do sol, ordem caldaica) fica em `js/horas.js` e o quadro em `js/horas-quadro.js`, os mesmos de Magia na Prática |
+| `leitura-do-dia.html` | A leitura do dia do ofício, só a de hoje (`leitura_publica()`), com botão de compartilhar |
+| `sigilo.html` | O gerador de sigilo nos sete quadrados mágicos de Agrippa: a frase vira um traço sobre o quadrado do planeta escolhido, com download em SVG e PNG. Tudo no navegador |
+| `glossario.html` | Os nove graus, os subgraus, os termos da escola e da tradição, com âncoras para cada termo |
 
 ## Portal (`portal.html`)
 
 Organizado em capítulos numerados (I, II, III…), montados só com o que vale para a pessoa:
 
-1. **Hoje:** o ofício do dia, a próxima ação, a prática do dia e o oniromante (leitura de sonhos).
+1. **Hoje:** o ofício do dia, a pergunta da noite do selo (quando há), a próxima ação, a prática do dia e
+   o oniromante (leitura de sonhos).
 2. **Seu grau:** onde a pessoa está (grau, subgrau, objetivo) e a trilha até o próximo selo.
 3. **Estudo do grau:** o cabeçalho do estudo, o Caderno de Instrução, "Este mês" (passo, prática,
    pergunta, prova) e o estudo completo (palavra do selo, Dante, Agrippa, textos da Ágora, aulas e
@@ -64,6 +89,22 @@ Organizado em capítulos numerados (I, II, III…), montados só com o que vale 
 5. **Pessoas:** a dupla, o padrinho, o próximo encontro, o grupo dos assinantes e as monografias para
    avaliar.
 6. **Como funciona:** a explicação da escada, recolhida.
+
+Um endereço com âncora (ex.: `portal.html#leituras`) rola até o ponto certo depois de montar a página. A
+palavra do selo em grego vem com a transliteração, para saber como entoá-la (`transliterar()` em `ui.js`).
+
+**Noite do selo:** nos 7 dias depois de subir de grau (a Porta de Prata inclusive), o capítulo Hoje
+pergunta uma vez "De 0 a 10, quanto você indicaria a Ágora a alguém próximo?" e "Por quê?". A pessoa
+responde ou dispensa ("Agora não"); nos dois casos a pergunta não volta (`pergunta_selo`,
+`responder_selo`). Ao responder, quem fechou um grau recebe o link do livro desse grau. A equipe vê as
+notas sem nomes (aba Turmas).
+
+## Busca (`busca.html`)
+
+Um campo no capítulo do estudo leva à busca: leituras, Cadernos e aulas dos graus abertos para a pessoa, e
+as anotações e o diário dela. Não diferencia acento nem maiúscula ("simbolo" acha "Símbolo"). O acesso é o
+do portal: o que está trancado (subgrau futuro ou assinatura) aparece só com o título e o motivo, nunca com
+trecho do texto (`buscar_portal`).
 
 ## Ofício diário (Grau I em diante)
 
@@ -84,6 +125,9 @@ Cerca de 15 minutos por dia, em três tarefas. Cumpridas as três, o dia se comp
   quinta Júpiter, sexta Vênus, sábado Saturno).
 - **Florilégio:** os fragmentos das leituras ficam guardados; `florilegio.html` imprime tudo com o nome do
   membro na capa.
+- **Lembrete do ofício:** perto do horário fixo, por e-mail ou, para quem ativou no perfil, por
+  notificação no celular (Web Push, até 5 aparelhos). Com aparelho inscrito, o e-mail não sai. No iPhone,
+  a notificação exige pôr o site na tela de início; o perfil explica.
 - **Vigília:** a semana antes de cada noite de selo. Só nela dá para recuperar um dia que ficou selado,
   um por dia (`recover_day`).
 - **Insígnias:**
@@ -110,9 +154,9 @@ Três vistas, com abas fixas no celular e índice lateral no computador:
 
 | Vista | Seções |
 |---|---|
-| Você | Cartão de membro (foto, nº, grau, padrinho, irmão de selo, núcleo, ofício), "Céu, vela e insígnias" (céu do grau, vela dos últimos 14 dias, calendário de presença, insígnias, selos de etapa), convites |
-| Estudo | Diário, Florilégio, monografias, Cadernos |
-| Conta | Assinatura, dados pessoais (horário fixo, lembretes), segurança (senha), histórico, "Baixar meus dados" e excluir conta |
+| Você | Cartão de membro (foto, nº, grau, padrinho, irmão de selo, núcleo, ofício), "Céu, vela e insígnias" (céu do grau, vela dos últimos 14 dias, calendário de presença, insígnias, selos de etapa), convites e, do Grau III em diante, a bolsa solidária |
+| Estudo | Diário (com o link do livro do grau), Florilégio, monografias, Cadernos |
+| Conta | Assinatura, dados pessoais (horário fixo, lembrete do ofício por e-mail ou notificação, "E-mails da escola"), segurança (senha), histórico, "Baixar meus dados" e excluir conta |
 
 Os links com `#` abrem a vista certa (ex.: `perfil.html#diario-sonhos`).
 
@@ -124,8 +168,27 @@ na noite do encontro (20h30 às 3h).
 usa o diário, as anotações, as análises nem o pagamento, e não muda a subida de grau. O membro só o vê em
 "Baixar meus dados"; a equipe vê na aba Assiduidade.
 
+**Baixar meus dados:** um JSON com o perfil (inclusive a origem do cadastro), a assinatura, o histórico de
+graus, o diário, as análises, as anotações, as presenças, os ofícios, o Florilégio, as práticas, as
+insígnias, os convites, os aparelhos com notificação e as notas da noite do selo.
+
 **Excluir conta:** `delete_my_account('EXCLUIR')` apaga a conta e tudo o que depende dela. Com assinatura
 paga ativa, pede o cancelamento antes.
+
+## E-mails da escola
+
+Além dos e-mails do serviço (confirmação, dupla, avaliações), a função `enviar_jornada()` manda, a cada
+30 minutos e pela mesma fila (`email_outbox`):
+
+| E-mail | Quando |
+|---|---|
+| Boas-vindas | Dias 0, 1, 3, 7 e 14 depois da confirmação do e-mail, só para contas confirmadas depois que a jornada foi ligada (`settings.jornada_desde`). O texto muda conforme a pessoa já fez ou não o primeiro ofício e já assina ou não |
+| Resgate | Para quem parou o ofício há 7 dias ou mais, com a pergunta do grau; no máximo um a cada 30 dias |
+| Pagamento | Aviso 2 dias depois do vencimento e outro quando a assinatura pausa |
+
+Boas-vindas e resgate respeitam "E-mails da escola" (`profiles.emails_escola`, no perfil). A jornada deixa
+folga no teto diário para as confirmações de cadastro, manda no máximo 80 por rodada e, fora do dia 0, só
+das 9h às 21h.
 
 ## Diário
 
@@ -138,6 +201,11 @@ Só do dono: nem a equipe lê. Abas com explicação no topo:
 | Meditação | Os registros das meditações com o sigilo |
 | Visão geral | O mês inteiro e a síntese |
 
+**Livro do grau (`livro.html`):** o diário, os sonhos, as meditações e as leituras guardadas no
+Florilégio durante um grau, numa página para salvar em PDF ou imprimir, com o selo do grau e o nome na
+capa. `?grau=N` abre um grau já vivido (nunca acima do atual); sem o parâmetro, o grau atual, ainda em
+curso. O período sai do histórico de graus; tudo é montado no navegador com os dados da própria pessoa.
+
 **Análise por IA:** para assinantes do Grau I em diante, depois de dar consentimento
 (`profiles.ai_consent_at`), até 20 por mês. Lê um registro, faz a síntese do mês ou lê as anotações do
 grau. Envia só texto, grau, subgrau e etiquetas; nunca nome ou contato. Ver
@@ -146,8 +214,9 @@ grau. Envia só texto, grau, subgrau e etiquetas; nunca nome ou contato. Ver
 ## Meditação com o sigilo (`meditacao.html`)
 
 Roteiro, duração por subgrau (5, 10, 15 ou 20 min, editável), tela escura com o sigilo (`img/sigilo.png`
-usado como máscara, que pega a cor do lugar), sino por Web Audio no início e no fim, e o registro logo
-depois, que vai para o diário.
+usado como máscara, que pega a cor do lugar), sino por Web Audio no início e no fim (no fim também
+vibração no celular e um clarão suave, para quem está sem som), e o registro logo depois, que vai para o
+diário.
 
 ## Cadernos (`caderno.html`)
 
@@ -187,6 +256,11 @@ avaliador. A equipe (escada) acompanha na aba Provas e pode trocar ou acrescenta
 - Quem assina com o código vira afilhado quando o pagamento é confirmado, e o padrinho recebe um e-mail.
 - **Padrinho:** enquanto o afilhado está no Grau 0 ou I, o portal dos dois mostra três encontros com data
   sugerida pelo calendário e "Feito".
+- **Bolsa solidária:** a cada três afilhados com assinatura paga ativa, a Ágora abre uma bolsa integral
+  em nome do padrinho: um cupom de 100%, de um uso, criado por `abrir_bolsas_padrinhos()` (todo dia às
+  6h15). A equipe entrega o cupom a quem não pode pagar (painel, aba Assinaturas). Conta quem paga no
+  dia; a bolsa aberta não se fecha se um afilhado cancelar depois. O padrinho vê no perfil quantas bolsas
+  abriram em seu nome, nunca quem dos afilhados assina.
 
 ## Conversas (`conversa.html`)
 
@@ -201,9 +275,13 @@ pessoa (ou está ao alcance do grau dela) e monta o cartão com um link do próp
 ## Magia na Prática (`magia.html`)
 
 A vitrine dos assinantes: o ritual do mês, oficinas práticas, a biblioteca (PDFs) e o encontro ao vivo de
-perguntas e respostas (com a gravação depois), mais as horas planetárias do dia. Todos os logados veem
-título, resumo e prévia; o texto completo, os arquivos, o vídeo e o link da sala só vão para quem assina
-(ou é da equipe). A equipe (escada, ritos) publica pela aba Conteúdo.
+perguntas e respostas (com a gravação depois), mais as horas planetárias. Todos os logados veem título,
+resumo e prévia; o texto completo, os arquivos, o vídeo e o link da sala só vão para quem assina (ou é da
+equipe). A equipe (escada, ritos) publica pela aba Conteúdo.
+
+As horas planetárias de hoje (a tabela inteira, com a hora atual e a seguinte) são abertas a todos os
+logados, como na página pública; os próximos sete dias, para planejar a semana, são dos assinantes. A
+cidade escolhida (ou "Usar minha localização") fica só no navegador.
 
 ## Assinatura
 
@@ -212,8 +290,10 @@ título, resumo e prévia; o texto completo, os arquivos, o vídeo e o link da s
 | Pix comum (padrão) | Fatura do Asaas; a cada ciclo, uma nova cobrança Pix por e-mail |
 | Pix Automático (quando ligado) | QR Code que paga o primeiro ciclo e autoriza os seguintes |
 | Cartão | Fatura do Asaas; o cartão fica salvo |
+| Plano apoiador (desligado por padrão) | Mensal, acima do plano mensal; a diferença paga bolsas. Não aceita cupom. Aparece com `planoApoiador: true` no `config.js` |
 | Cupom de 100% | Ativa na hora, sem Asaas |
 | Cupom de 50% | R$ 14,95/mês ou R$ 149,50/ano |
+| Vencimento sem pagamento | E-mail 2 dias depois do vencimento e outro quando a assinatura pausa |
 | Pagamento confirmado | `ativo`; na primeira ativação ou na volta, boas-vindas no WhatsApp (se houver consentimento) |
 | Cancelamento, Pix revogado, estorno ou chargeback da fatura atual | `cancelado` e "remover do grupo" |
 | 7 dias além do período pago | `inadimplente` e "remover do grupo" |
@@ -233,9 +313,9 @@ a tela só esconde o que o papel não pode usar. O primeiro fundador entra com u
 | Conteúdo | escada, ritos | Leituras, aulas, textos, debates, Magia na Prática |
 | Ofício | escada, ritos | Calendário editorial das leituras do dia, importação de CSV, lacunas dos próximos 30 dias, editor das etapas da prática |
 | Assiduidade | membros, acolhimento | Índice, listas de atenção, registro de contato |
-| Turmas | acolhimento, ritos | Turmas por encontro, sorteio de duplas, trocas |
-| Assinaturas | membros | Status, "remover do grupo", reenviar boas-vindas |
-| Financeiro | fundador | Receita, planos, métricas de engajamento |
+| Turmas | acolhimento, ritos | Turmas por encontro, sorteio de duplas, trocas e a noite do selo (respostas, nota média, NPS e os porquês mais recentes, sem nomes) |
+| Assinaturas | membros | Status, "remover do grupo", reenviar boas-vindas e as bolsas solidárias (padrinhos, afilhados que assinam, cupons abertos e se já foram usados) |
+| Financeiro | fundador | Receita, planos (mensais, anuais, apoiadores), métricas de engajamento e o funil dos últimos 90 dias: cadastros e assinaturas por origem e a estrela-guia (quem completa o ofício em 3 ou mais dias da semana) |
 | Equipe | fundador | Papéis da equipe, histórico (`audit_log`) |
 
 O fundador vê todas as abas.

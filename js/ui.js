@@ -298,3 +298,23 @@ export function sino({ volume = .35, duracao = 6 } = {}) {
     }
   } catch { /* sem áudio: a prática segue em silêncio */ }
 }
+
+/**
+ * Transliteração simples do grego (sem acentos), para saber como entoar a palavra do grau:
+ * ditongos e "γγ" primeiro, depois letra a letra; espírito áspero inicial vira "h" (ou "rh" no ρ).
+ */
+export function transliterar(texto = "") {
+  const pares = [["αυ", "au"], ["ευ", "eu"], ["ηυ", "ēu"], ["ου", "ou"], ["γγ", "ng"], ["γκ", "nk"], ["γξ", "nx"], ["γχ", "nkh"]];
+  const letras = { α: "a", β: "b", γ: "g", δ: "d", ε: "e", ζ: "z", η: "ē", θ: "th", ι: "i", κ: "k", λ: "l", μ: "m", ν: "n", ξ: "x",
+    ο: "o", π: "p", ρ: "r", σ: "s", ς: "s", τ: "t", υ: "y", φ: "ph", χ: "kh", ψ: "ps", ω: "ō" };
+  return texto.normalize("NFD").toLowerCase().split(/(\s+)/).map((p) => {
+    const aspirada = /^[αεηιουωρ]{1,2}[̀-̓̕-ͯ]*̔/.test(p);
+    let s = p.replace(/[̀-ͯ]/g, "");
+    for (const [g, l] of pares) s = s.replaceAll(g, l);
+    s = [...s].map((c) => letras[c] ?? c).join("");
+    if (aspirada) s = s.startsWith("r") ? `rh${s.slice(1)}` : `h${s}`;
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }).join("");
+}
+
+export const ehGrego = (texto = "") => /[Ͱ-Ͽἀ-῿]/.test(texto);

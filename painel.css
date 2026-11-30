@@ -18,7 +18,7 @@
 .rolagem { overflow-x: auto; }
 .tabela { width: 100%; border-collapse: collapse; font-size: var(--t-14); }
 .tabela th {
-  text-align: left; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; font-size: .75rem;
+  text-align: left; font-weight: 500; letter-spacing: .01em; font-size: var(--t-14);
   color: var(--marfim-3); padding: var(--e-1); border-bottom: 1px solid var(--filete-forte); white-space: nowrap;
 }
 .tabela td { padding: .75rem var(--e-1); border-bottom: 1px solid var(--filete); vertical-align: middle; }
@@ -93,3 +93,12 @@ span.assid { cursor: default; }
 .tag.assid-esfriando { border-color: #D7A86E; color: #E2B985; }
 .tag.assid-ausente { border-color: var(--erro); color: var(--erro); }
 .assid-grafico { width: 100%; max-width: 26rem; height: auto; }
+
+/* Funil (Financeiro): barras simples da estrela-guia por semana. */
+.subtitulo-bloco { font-size: var(--t-16); font-weight: 500; margin: var(--e-4) 0 var(--e-2); }
+.barras { list-style: none; margin: 0 0 var(--e-4); padding: 0; display: grid; gap: .4rem; max-width: 36rem; }
+.barras li { display: grid; grid-template-columns: 3.5rem 1fr 3rem; align-items: center; gap: var(--e-2); font-variant-numeric: tabular-nums; }
+.barras-rotulo, .barras-numero { font-size: var(--t-14); color: var(--marfim-2); }
+.barras-numero { text-align: right; }
+.barras-trilho { height: .6rem; border-radius: 999px; background: var(--filete); overflow: hidden; }
+.barras-valor { display: block; height: 100%; border-radius: inherit; background: var(--ouro); }

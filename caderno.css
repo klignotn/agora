@@ -31,7 +31,7 @@
 .caderno-texto > * + * { margin-top: var(--e-2); }
 .caderno-texto h2 { font-size: var(--t-28); margin-top: var(--e-6); scroll-margin-top: var(--e-4); }
 .caderno-texto h2:first-child { margin-top: 0; }
-.caderno-texto h3 { font: 500 var(--t-14)/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--marfim-3); margin-top: var(--e-4); }
+.caderno-texto h3 { font: 500 var(--t-14)/1.4 var(--sans); letter-spacing: .01em; color: var(--marfim-3); margin-top: var(--e-4); }
 .caderno-texto strong { font-weight: 500; color: var(--marfim); }
 .caderno-texto p strong:first-child { color: var(--ouro); }
 .caderno-texto ul, .caderno-texto ol { padding-left: 1.4rem; display: grid; gap: var(--e-1); }
@@ -47,7 +47,7 @@
 /* Tabelas (glossário; fonte e leitura) */
 .tabela-caderno-rolagem { margin: var(--e-3) 0; }
 .tabela-caderno { width: 100%; border-collapse: collapse; font: 400 var(--t-16)/1.55 var(--sans); }
-.tabela-caderno th { text-align: left; font: 500 .75rem/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ouro); padding: var(--e-1); border-bottom: 1px solid var(--ouro); }
+.tabela-caderno th { text-align: left; font: 500 .75rem/1.4 var(--sans); letter-spacing: .01em; color: var(--ouro); padding: var(--e-1); border-bottom: 1px solid var(--ouro); }
 .tabela-caderno td { padding: var(--e-2) var(--e-1); border-bottom: 1px solid var(--filete); vertical-align: top; color: var(--marfim-2); }
 .tabela-caderno td:first-child { color: var(--marfim); }
 .tabela-caderno.colunas-2 td:first-child { width: 42%; }
@@ -57,7 +57,7 @@
   .tabela-caderno, .tabela-caderno tbody, .tabela-caderno tr, .tabela-caderno td { display: block; width: 100% !important; }
   .tabela-caderno tr { padding: var(--e-2) 0; border-bottom: 1px solid var(--filete); }
   .tabela-caderno td { border: 0; padding: .25rem 0; }
-  .tabela-caderno td::before { content: attr(data-rotulo); display: block; font: 500 .75rem/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ouro); margin-bottom: .125rem; }
+  .tabela-caderno td::before { content: attr(data-rotulo); display: block; font: 500 .75rem/1.4 var(--sans); letter-spacing: .01em; color: var(--ouro); margin-bottom: .125rem; }
 }
 
 .caderno-fim { margin-top: var(--e-6); padding-top: var(--e-3); border-top: 1px solid var(--filete); display: grid; gap: var(--e-2); font: 400 var(--t-16)/1.5 var(--sans); }

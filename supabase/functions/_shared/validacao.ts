@@ -47,7 +47,8 @@ export function parse(body: any): Input | { error: string } {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return { error: "Informe um e-mail válido." };
   if (!whatsapp) return { error: "Informe um WhatsApp com DDD, por exemplo (11) 98765-4321." };
   if (!validCpf(cpf)) return { error: "Informe um CPF válido." };
-  if (plan !== "mensal" && plan !== "anual") return { error: "Escolha o plano." };
+  if (plan !== "mensal" && plan !== "anual" && plan !== "apoiador") return { error: "Escolha o plano." };
+  if (plan === "apoiador" && coupon) return { error: "O plano apoiador não aceita cupom, porque ele existe para pagar bolsas. Tire o cupom ou escolha outro plano." };
   if (method !== "pix" && method !== "cartao") return { error: "Escolha a forma de pagamento." };
   if (body?.age18 !== true) return { error: "É preciso ter 18 anos ou mais para entrar." };
   return { name, email, whatsapp, cpf, plan, method, coupon, whatsappOptin: body?.whatsappOptin === true };

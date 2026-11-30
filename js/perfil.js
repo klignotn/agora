@@ -7,6 +7,7 @@ import { esqueleto, GRAUS, revelar, romano, selo, vazio } from "./ui.js";
 import { renderCeuSection, renderFlorilegioSection } from "./perfil-oficio.js";
 import { renderDiario } from "./diario.js";
 import { botaoIA, renderAnalise } from "./ia.js";
+import { desligarPush, ligarPush, precisaTelaInicio, pushBloqueado, pushDisponivel, sincronizarPush } from "./push.js";
 
 // Estrutura fixa da monografia, em espelho com a dos Cadernos.
 const MODELO = [
@@ -84,7 +85,7 @@ function feedback(box, message, ok = false) {
 const VISTAS = [
   { id: "voce", titulo: "Você", desc: "O seu cartão, o que falta para o próximo grau e o céu que você acende com a prática.",
     secoes: [["cartao", "Cartão e próximo grau"], ["ceu", "Céu, vela e insígnias"], ["convites", "Convites"]] },
-  { id: "estudo", titulo: "Prática e estudo", desc: "O diário de cada dia, os textos que você guardou e o que você escreve para o grau.",
+  { id: "estudo", titulo: "Diário e estudo", desc: "O diário de cada dia, os textos que você guardou e o que você escreve para o grau.",
     secoes: [["diario", "Diário"], ["florilegio", "Florilégio"], ["monografias", "Monografias"], ["textos", "Cadernos"]] },
   { id: "conta", titulo: "Conta", desc: "Assinatura, dados pessoais, senha e o que a Ágora guarda sobre você.",
     secoes: [["assinatura", "Assinatura"], ["dados", "Dados pessoais"], ["seguranca", "Segurança"], ["historico", "Histórico"], ["meus-dados", "Meus dados"]] },
@@ -720,6 +721,14 @@ function renderInvites() {
         ? el("ul", { class: "vinculos" }, afilhados.map((a) => el("li", { class: "vinculo" }, avatar(a, "s"),
           el("span", {}, a.nickname || a.name), el("span", { class: "ajuda" }, gradeLabel(a.grade_level)))))
         : el("p", { class: "ajuda" }, "Ninguém ainda. Compartilhe o link de convite.")));
+
+    // Bolsa solidária: só o número de bolsas abertas (quem dos afilhados assina é dado de cada um).
+    const bolsa = el("p", { class: "ajuda" }, "A cada três afilhados com a assinatura em dia, a Ágora abre uma bolsa integral em seu nome, para quem não pode pagar.");
+    sb.rpc("minha_bolsa_padrinho").then(({ data }) => {
+      const n = Number(data?.bolsas ?? 0);
+      if (n) bolsa.append(n === 1 ? " Em seu nome, já abriu 1 bolsa." : ` Em seu nome, já abriram ${n} bolsas.`);
+    });
+    parts.push(el("div", {}, el("p", { class: "rotulo" }, "Bolsa solidária"), bolsa));
   }
 
   return section("convites", "Convites",
@@ -819,7 +828,7 @@ function renderSubscription() {
   return section("assinatura", "Assinatura",
     el("dl", { class: "fatos intro-secao" },
       fact("Situação", SUB_STATUS[s.status] ?? s.status),
-      fact("Plano", s.plan === "anual" ? "Anual" : "Mensal"),
+      fact("Plano", { mensal: "Mensal", anual: "Anual", apoiador: "Apoiador" }[s.plan] ?? s.plan),
       fact("Pagamento", s.payment_method === "cartao" ? "Cartão" : s.payment_method === "bolsa" ? "Bolsa" : "Pix"),
       fact("Pago até", s.paid_until ? formatDate(s.paid_until) : "—")),
     s.status !== "ativo" && el("a", { class: "btn btn-pequeno", href: assinarHref() }, "Voltar a assinar"),
@@ -854,7 +863,7 @@ function renderMyData() {
     const botao = e.currentTarget;
     botao.disabled = true;
     try {
-      const [notas, pres, enc, assid, ofi, flo, ses, ins] = await Promise.all([
+      const [notas, pres, enc, assid, ofi, flo, ses, ins, apar, selo] = await Promise.all([
         sb.from("reading_notes").select("reading_id, body, updated_at"),
         sb.from("presencas").select("date, at, no_horario").order("date"),
         sb.from("meeting_presence").select("event_date, kind, created_at").order("event_date"),
@@ -863,6 +872,8 @@ function renderMyData() {
         sb.from("florilegio").select("*").order("reading_date"),
         sb.from("practice_sessions").select("*").order("date"),
         sb.from("badges").select("*").order("earned_at"),
+        sb.rpc("push_meus_aparelhos"),
+        sb.rpc("minhas_respostas_selo"),
       ]);
       const dados = {
         exportado_em: new Date().toISOString(),
@@ -882,6 +893,8 @@ function renderMyData() {
         sessoes_de_pratica: ses.data ?? [],
         insignias: ins.data ?? [],
         convites: invites,
+        aparelhos_com_notificacao: apar.data ?? [],
+        notas_da_noite_do_selo: selo.data ?? [],
       };
       const url = URL.createObjectURL(new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" }));
       const a = el("a", { href: url, download: `meus-dados-agora-${new Date().toISOString().slice(0, 10)}.json`, hidden: true });
@@ -905,20 +918,74 @@ function renderMyData() {
     } }),
     "Aceito que registros que eu escolher sejam lidos pela IA (só o texto, o grau e o subgrau; nunca nome ou contato).");
 
-  const lembrete = el("label", { class: "check" },
-    el("input", { type: "checkbox", checked: Boolean(me.lembrete_oficio), onchange: async (e) => {
+  const caixaLembrete = el("input", { type: "checkbox", checked: Boolean(me.lembrete_oficio), onchange: async (e) => {
+    const alvo = e.currentTarget;
+    const { error } = await sb.from("profiles").update({ lembrete_oficio: alvo.checked }).eq("id", uid);
+    if (error) { alvo.checked = !alvo.checked; return toast(authMessage(error), "erro"); }
+    me.lembrete_oficio = alvo.checked;
+    toast(alvo.checked ? "Lembrete ligado: no seu horário fixo, só nos dias em que o ofício não estiver feito." : "Lembrete desligado.");
+  } });
+  const lembrete = el("label", { class: "check" }, caixaLembrete,
+    `Lembrete do ofício no meu horário fixo (${(me.horario_fixo ?? "21:00").slice(0, 5)}), só se o dia ainda não estiver completo.`);
+
+  // Por onde o lembrete chega: notificação neste aparelho (quando o navegador permite) ou e-mail.
+  const canal = el("div", { class: "lembrete-canal" });
+  const desenharCanal = (inscrito) => {
+    if (inscrito) {
+      return canal.replaceChildren(
+        el("p", { class: "ajuda" }, "Chega como notificação neste aparelho, e não por e-mail."),
+        el("button", { type: "button", class: "link", onclick: async (e) => {
+          e.currentTarget.disabled = true;
+          try {
+            await desligarPush();
+            toast("Notificação desligada neste aparelho. O lembrete volta a chegar por e-mail.");
+            desenharCanal(false);
+          } catch (err) {
+            toast(authMessage(err), "erro");
+            desenharCanal(true);
+          }
+        } }, "Voltar para o e-mail"));
+    }
+    const nota = pushBloqueado()
+      ? "Chega por e-mail. As notificações estão bloqueadas para a Ágora neste navegador; para usar, libere nas configurações do site."
+      : !pushDisponivel() && precisaTelaInicio()
+        ? "Chega por e-mail. No iPhone, a notificação funciona com a Ágora na tela de início: toque em Compartilhar, depois em Adicionar à Tela de Início, abra a Ágora por lá e volte aqui."
+        : "Chega por e-mail.";
+    canal.replaceChildren(...[el("p", { class: "ajuda" }, nota),
+      pushDisponivel() && !pushBloqueado() && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async (e) => {
+        e.currentTarget.disabled = true;
+        try {
+          await ligarPush();
+          if (!me.lembrete_oficio) {
+            const { error } = await sb.from("profiles").update({ lembrete_oficio: true }).eq("id", uid);
+            if (!error) { me.lembrete_oficio = true; caixaLembrete.checked = true; }
+          }
+          toast("Pronto: o lembrete chega como notificação neste aparelho, no seu horário fixo.");
+          desenharCanal(true);
+        } catch (err) {
+          toast(authMessage(err), "erro");
+          desenharCanal(false);
+        }
+      } }, "Receber como notificação neste aparelho")].filter(Boolean));
+  };
+  desenharCanal(false);
+  sincronizarPush().then((insc) => { if (insc) desenharCanal(true); });
+
+  const emailsEscola = el("label", { class: "check" },
+    el("input", { type: "checkbox", checked: me.emails_escola !== false, onchange: async (e) => {
       const alvo = e.currentTarget;
-      const { error } = await sb.from("profiles").update({ lembrete_oficio: alvo.checked }).eq("id", uid);
+      const { error } = await sb.from("profiles").update({ emails_escola: alvo.checked }).eq("id", uid);
       if (error) { alvo.checked = !alvo.checked; return toast(authMessage(error), "erro"); }
-      me.lembrete_oficio = alvo.checked;
-      toast(alvo.checked ? "Lembrete ligado: um e-mail no seu horário fixo, só nos dias em que o ofício não estiver feito." : "Lembrete desligado.");
+      me.emails_escola = alvo.checked;
+      toast(alvo.checked ? "Você vai receber as boas-vindas e os convites para voltar ao ofício." : "Pronto: só chegam os e-mails da sua assinatura e os lembretes que você ligar.");
     } }),
-    `Lembrete do ofício por e-mail no meu horário fixo (${(me.horario_fixo ?? "21:00").slice(0, 5)}), só se o dia ainda não estiver completo.`);
+    "Receber os e-mails de boas-vindas e um convite quando o ofício ficar parado (avisos de pagamento chegam sempre).");
 
   return section("meus-dados", "Meus dados",
-    el("p", { class: "secundario prosa intro-secao" }, "Baixe uma cópia do que a Ágora guarda sobre você: perfil, assinatura, histórico de graus, monografias, diário, leituras da IA, anotações nas leituras, presenças, ofícios diários, Florilégio, sessões de prática, insígnias e a sua pontuação de assiduidade com a decomposição, num arquivo JSON."),
+    el("p", { class: "secundario prosa intro-secao" }, "Baixe uma cópia do que a Ágora guarda sobre você: perfil, assinatura, histórico de graus, monografias, diário, leituras da IA, anotações nas leituras, presenças, ofícios diários, Florilégio, sessões de prática, insígnias, os aparelhos com notificação ligada e a sua pontuação de assiduidade com a decomposição, num arquivo JSON."),
     el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: baixar }, icon("arquivo", "16"), "Baixar meus dados"),
-    praticaLiberada(me) && el("div", { class: "consentimento" }, el("p", { class: "rotulo" }, "Lembrete do ofício diário"), lembrete),
+    praticaLiberada(me) && el("div", { class: "consentimento" }, el("p", { class: "rotulo" }, "Lembrete do ofício diário"), lembrete, canal),
+    el("div", { class: "consentimento" }, el("p", { class: "rotulo" }, "E-mails da escola"), emailsEscola),
     el("div", { class: "consentimento" }, el("p", { class: "rotulo" }, "Análise por IA"), consent,
       el("p", { class: "ajuda" }, me.ai_consent_at ? `Consentimento dado em ${formatDate(me.ai_consent_at)}.` : "Sem consentimento, a IA nunca lê nada seu.")),
     el("div", { class: "excluir-conta" },

@@ -60,3 +60,8 @@ Deno.test("Formulário: WhatsApp é opcional", () => {
   assertEquals((parse({ ...ok, whatsappOptin: false }) as { whatsappOptin: boolean }).whatsappOptin, false);
   assertEquals((parse({ ...ok, whatsappOptin: "true" }) as { whatsappOptin: boolean }).whatsappOptin, false); // só o booleano conta
 });
+
+Deno.test("Formulário: plano apoiador, sem cupom", () => {
+  assertEquals((parse({ ...ok, plan: "apoiador", coupon: "" }) as { plan: string }).plan, "apoiador");
+  assert("error" in parse({ ...ok, plan: "apoiador" })); // ok traz cupom
+});

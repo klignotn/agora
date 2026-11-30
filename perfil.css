@@ -36,7 +36,7 @@
 .fatos { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--e-2) var(--e-3); grid-column: 1 / -1; }
 @media (min-width: 800px) { .cartao-membro .fatos { grid-column: 1 / 3; } }
 .fato { border-top: 1px solid var(--filete); padding-top: var(--e-1); }
-.fato dt { font: 500 .75rem/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--marfim-3); }
+.fato dt { font: 500 .75rem/1.4 var(--sans); letter-spacing: .01em; color: var(--marfim-3); }
 .fato dd { font-family: var(--serif); font-size: var(--t-20); line-height: 1.3; margin-top: .25rem; }
 @media (max-width: 479px) {
   .cartao-membro { grid-template-columns: 1fr; }
@@ -207,7 +207,7 @@
 .cartao-grau { font: 500 var(--t-20)/1.3 var(--serif); color: var(--ouro); margin-top: var(--e-1); }
 .cartao-sub { font-size: var(--t-14); color: var(--marfim-2); margin-top: .25rem; }
 .cartao-rodape { display: flex; flex-wrap: wrap; gap: var(--e-2) var(--e-5); border-top: 1px solid rgba(201, 164, 90, .35); padding-top: var(--e-2); }
-.cartao-rodape dt { font: 500 .75rem/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--marfim-3); }
+.cartao-rodape dt { font: 500 .75rem/1.4 var(--sans); letter-spacing: .01em; color: var(--marfim-3); }
 .cartao-rodape dd { font: 500 var(--t-20)/1.3 var(--serif); }
 .cartao-lado { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
 @media (min-width: 800px) { .cartao-lado { flex-direction: column; align-items: flex-start; } }
@@ -301,7 +301,7 @@ dialog.editor-tela::backdrop { background: var(--noite); }
 .leitura-texto .prova-texto { white-space: normal; }
 .leitura-texto .prova-texto p { white-space: pre-line; }
 .leitura-texto .prova-texto p + p { margin-top: var(--e-2); }
-.prova-sub { font: 500 var(--t-14)/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ouro); margin: var(--e-4) 0 var(--e-1); }
+.prova-sub { font: 500 var(--t-14)/1.4 var(--sans); letter-spacing: .01em; color: var(--ouro); margin: var(--e-4) 0 var(--e-1); }
 .prova-sub:first-child { margin-top: 0; }
 
 /* =====================================================================
@@ -461,3 +461,7 @@ button.cal-dia:hover { border-color: var(--filete-forte); }
 .diario-parte .ajuda { margin-top: .15rem; }
 .diario-parte + .diario-lista { margin-top: var(--e-2); border-top: 0; }
 .diario-sonhos .registro-sonho { padding-bottom: 0; border-bottom: 0; }
+
+/* Lembrete do ofício: por onde chega (notificação neste aparelho ou e-mail). */
+.lembrete-canal { margin-top: .5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.lembrete-canal .ajuda { flex-basis: 100%; margin: 0; }

@@ -65,7 +65,7 @@ strong, b { font-weight: 500; }
 
 /* Rótulo acima de títulos e campos de dado */
 .rotulo {
-  font: 500 var(--t-14)/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase;
+  font: 500 var(--t-14)/1.4 var(--sans); letter-spacing: .01em;
   color: var(--marfim-3);
 }
 .secundario { color: var(--marfim-2); }
@@ -143,8 +143,8 @@ a:hover { color: var(--ouro-forte); }
 
 /* ---------- Formulários ---------- */
 label { display: block; font-size: var(--t-14); color: var(--marfim-2); margin-bottom: var(--e-1); }
-input[type=text], input[type=email], input[type=tel], input[type=password], input[type=date],
-input[type=number], input[type=url], select, textarea {
+input[type=text], input[type=email], input[type=tel], input[type=password], input[type=date], input[type=time],
+input[type=number], input[type=url], input[type=search], select, textarea {
   width: 100%; min-height: 3rem; padding: .75rem var(--e-2);
   background: var(--noite); color: var(--marfim);
   border: 1px solid var(--filete-forte); border-radius: var(--raio);
@@ -214,8 +214,8 @@ legend { font-size: var(--t-14); color: var(--marfim-2); margin-bottom: var(--e-
 /* ---------- Rodapé institucional ---------- */
 .rodape { border-top: 1px solid var(--filete); padding: var(--e-5) 0 var(--e-6); font-size: var(--t-14); color: var(--marfim-2); }
 .rodape-grade { display: grid; gap: var(--e-4); }
-@media (min-width: 800px) { .rodape-grade { grid-template-columns: 2fr 1fr 1fr 1.5fr; } }
-.rodape h2 { font: 500 var(--t-14)/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--marfim-3); margin-bottom: var(--e-2); }
+@media (min-width: 800px) { .rodape-grade { grid-template-columns: 1.6fr 1fr 1.1fr 1fr 1.5fr; } }
+.rodape h2 { font: 500 var(--t-14)/1.4 var(--sans); letter-spacing: .01em; color: var(--marfim-3); margin-bottom: var(--e-2); }
 .rodape ul { list-style: none; display: grid; gap: var(--e-1); }
 .rodape a { color: var(--marfim); text-decoration: none; }
 .rodape a:hover { color: var(--ouro); }
@@ -511,3 +511,17 @@ agora-selo svg { overflow: visible; }
 .resumo-inclui li { padding-left: 1.25rem; position: relative; }
 .resumo-inclui li::before { content: "✓"; position: absolute; left: 0; color: var(--ouro); }
 .resumo-inclui strong { color: var(--marfim); font-weight: 500; }
+
+/* Pular para o conteúdo: o primeiro item do teclado em cada página; só aparece com o foco. */
+.pular { position: absolute; left: var(--e-2); top: -10rem; z-index: 100; padding: var(--e-1) var(--e-2); border-radius: var(--raio); background: var(--ouro); color: var(--noite); font-weight: 500; text-decoration: none; }
+.pular:focus { top: var(--e-1); }
+
+/* Entrar com Google (config.js → googleLogin): separador "ou" e o botão com a marca. */
+.ou-google { margin-top: var(--e-3); display: grid; gap: var(--e-2); }
+.ou { display: flex; align-items: center; gap: var(--e-2); color: var(--marfim-3); font-size: var(--t-14); }
+.ou::before, .ou::after { content: ""; flex: 1; border-top: 1px solid var(--filete); }
+.btn-google { gap: var(--e-1); }
+.icone-google { flex: none; }
+
+/* Rodapé: alvos de toque com pelo menos 24 px de altura (WCAG 2.5.8). */
+.rodape a { display: inline-flex; align-items: center; min-height: 24px; }

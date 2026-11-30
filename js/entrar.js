@@ -1,4 +1,7 @@
 import { sb, authMessage } from "./sb.js";
+import { origemParaCadastro, registrarChegada } from "./origem.js";
+
+registrarChegada();
 
 // Depois de entrar, volta para a página de origem (só caminhos do próprio site), ou vai ao portal.
 const volta = new URLSearchParams(location.search).get("volta");
@@ -183,7 +186,10 @@ document.getElementById("f-cadastro").addEventListener("submit", (e) => {
     if (status && !status.livre) return entraNaFila({ name, email, convite });
     const { data, error } = await sb.auth.signUp({
       email, password,
-      options: { data: { name, age_confirmed_at: new Date().toISOString(), invite_code: convite || undefined }, emailRedirectTo: portal },
+      options: {
+        data: { name, age_confirmed_at: new Date().toISOString(), invite_code: convite || undefined, origem: origemParaCadastro() },
+        emailRedirectTo: portal,
+      },
     });
     if (error && limiteDeEnvio(error)) return entraNaFila({ name, email, convite });
     if (error) throw error;
@@ -223,3 +229,27 @@ document.getElementById("f-nova").addEventListener("submit", (e) => {
     location.replace(portal);
   });
 });
+
+// ---------- Entrar com Google (config.js → googleLogin) ----------
+// No cadastro, a caixa de 18 anos e termos vale também para o Google: fica marcada no navegador e o
+// portal registra na conta. Quem entra pelo Google na aba "Entrar" sem conta confirma no portal.
+if (window.AGORA_CONFIG?.googleLogin) {
+  for (const caixa of document.querySelectorAll("[data-google]")) caixa.hidden = false;
+  for (const botao of document.querySelectorAll("[data-google-botao]")) {
+    botao.addEventListener("click", async () => {
+      const cadastro = botao.dataset.googleBotao === "cadastro";
+      const form = document.getElementById(cadastro ? "f-cadastro" : "f-entrar");
+      if (cadastro && !form.elements.age18.checked) {
+        return fail(form, "Para criar a conta, confirme que tem 18 anos ou mais e aceita os termos.");
+      }
+      try {
+        if (cadastro) localStorage.setItem("agora_idade_ok", new Date().toISOString());
+        const convite = cadastro ? form.elements.convite.value.trim() : "";
+        if (convite) localStorage.setItem("agora_convite", convite);
+      } catch { /* sem armazenamento: o portal pede a confirmação */ }
+      botao.disabled = true;
+      const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: portal } });
+      if (error) { botao.disabled = false; fail(form, error); }
+    });
+  }
+}

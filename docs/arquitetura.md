@@ -8,7 +8,8 @@
 | Cliente do banco | `@supabase/supabase-js@2.45.4` | Importado do jsDelivr (ESM) em `js/sb.js` e `js/painel.js` |
 | Banco e login | Supabase (projeto `okjqibsdatyozuqwqpxg`) | Postgres com RLS, funções `SECURITY DEFINER`, Auth, Storage, Realtime |
 | Rotinas | `pg_cron` + `pg_net` + Vault | Promoção de grau, e-mails, lembretes, filas, sorteio de duplas (ver [banco-de-dados.md](banco-de-dados.md#rotinas-pg_cron)) |
-| Lógica com segredos | Supabase Edge Functions (Deno) | `checkout`, `asaas-webhook`, `analisar-diario`, `criar-sala` |
+| Lógica com segredos | Supabase Edge Functions (Deno) | `checkout`, `asaas-webhook`, `analisar-diario`, `enviar-push`, `criar-sala` |
+| Notificações | Web Push (VAPID), sem pacotes | `sw.js` mostra a notificação; `enviar-push` manda. Só o lembrete do ofício |
 | Pagamentos | Asaas (API v3) | Pix, cartão e, quando liberado, Pix Automático |
 | E-mail | Resend | Pelo SMTP do Supabase Auth e pela fila `email_outbox` (o banco chama a API com a chave do Vault) |
 | IA | API da Anthropic | Só na função `analisar-diario` |
@@ -34,8 +35,13 @@
 - **Content-Security-Policy** em cada página, por `<meta http-equiv>`: scripts só do próprio site e do
   `cdn.jsdelivr.net`, sem `<script>` embutido. Um endereço externo novo (outro CDN, outra API, outro
   vídeo) precisa entrar nessa linha em **todas** as páginas.
-- **`_headers` (Netlify):** `noindex` em `/supabase/*`, `/scripts/*` e `README.md`; uma semana de cache
-  em `/img/*`; tipo correto para o `site.webmanifest`.
+- **`_headers` (Netlify):** em todas as páginas, `X-Frame-Options: DENY` e `frame-ancestors 'none'`
+  (nenhum site embute a Ágora num iframe), `X-Content-Type-Options: nosniff` e
+  `Referrer-Policy: strict-origin-when-cross-origin`; `noindex` em `/supabase/*`, `/scripts/*`, `/docs/*`
+  e `README.md`; uma semana de cache em `/img/*`; `sw.js` sem cache; tipo correto para o
+  `site.webmanifest`.
+- **`_redirects` (Netlify):** os links curtos de divulgação (`/ig`, `/stories`, `/reels`, `/yt`,
+  `/discord`), que levam a `comecar.html` com a origem marcada.
 - **Formulário de assinatura:** `js/assinar-guarda.js` impede o envio nativo do formulário, para que CPF e
   WhatsApp nunca parem na URL.
 - **Texto de usuário nunca vai para `innerHTML`.** `js/markdown.js` monta o Markdown dos Cadernos como
@@ -45,15 +51,16 @@
 ## Pastas
 
 ```
-/                    páginas HTML, CSS por área, config.js, _headers, sitemap, robots, manifest
+/                    páginas HTML, CSS por área, config.js, _headers, _redirects, sw.js, sitemap,
+│                    robots, manifest
 ├─ js/               um módulo por página + módulos compartilhados
 ├─ img/              gravuras (WebP com JPEG de reserva, miniaturas *-240.webp), sigilo, ícones
 ├─ scripts/          mock.js e mock-oficio.js (modo de exemplo), empacotar-funcao.sh,
-│  │                 gerar-emails.ps1 (modelos de e-mail do Auth)
+│  │                 gerar-emails.ps1 (modelos de e-mail do Auth), gerar-chaves-push.ps1 (chaves VAPID)
 │  └─ oficio/        gerador do SQL das práticas e das leituras (gerar.ts, *.ts, CSV)
 ├─ supabase/
 │  ├─ migrations/    o histórico do banco, aplicado pelo SQL Editor (ver operacao.md)
-│  ├─ functions/     Edge Functions + _shared (asaas, members, util, validacao e testes)
+│  ├─ functions/     Edge Functions + _shared (asaas, members, util, validacao, webpush e testes)
 │  └─ templates/     modelos de e-mail do Auth gerados por gerar-emails.ps1
 ├─ conteudo/         (fora do git) texto integral dos Cadernos
 └─ .github/workflows/verificar.yml   CI
@@ -63,8 +70,13 @@
 
 | Página | Módulo | Quem usa |
 |---|---|---|
-| `index.html` | `inicio.js` (+ `agenda.js`) | Público: apresentação, Primeiro Selo (vídeo e carrossel dos altares), calendário, planos |
-| `entrar.html` | `entrar.js` | Entrar, criar conta, esqueci a senha, fila de cadastro (`#fila`) |
+| `index.html` | `inicio.js` (+ `agenda.js`, `origem.js`) | Público: apresentação, Primeiro Selo (vídeo e carrossel dos altares), quem conduz, calendário, planos |
+| `comecar.html` | `comecar.js` | Público: chegada dos links curtos, com o próximo encontro |
+| `horas-planetarias.html` | `horas-planetarias.js` (+ `horas.js`, `horas-quadro.js`) | Público: horas planetárias de hoje por cidade |
+| `leitura-do-dia.html` | `leitura-do-dia.js` | Público: a leitura de hoje |
+| `sigilo.html` | `sigilo.js` | Público: gerador de sigilo nos quadrados mágicos |
+| `glossario.html` | `publico.js` | Público: glossário da escola e da tradição |
+| `entrar.html` | `entrar.js` | Entrar, criar conta (também com Google, quando ligado), esqueci a senha, fila de cadastro (`#fila`) |
 | `assinar.html` | `assinar-guarda.js`, `assinar.js` | Formulário de assinatura (também `?convite=` e `?fila=`) |
 | `pagamento.html` | `pagamento.js` | Estado do pagamento (em análise, QR do Pix Automático, ativa) |
 | `portal.html` | `portal.js` | O portal do membro, em capítulos numerados |
@@ -72,7 +84,9 @@
 | `meditacao.html` | `meditacao.js`, `guiada.js` | Meditação com o sigilo; com `?oficio=1`, a prática guiada da etapa |
 | `caderno.html` | `caderno.js`, `markdown.js` | Leitura de um Caderno (`?id=`) |
 | `florilegio.html` | `florilegio.js` | O Florilégio para imprimir ou salvar em PDF |
-| `magia.html` | `magia.js`, `oniromante.js` | Magia na Prática (vitrine dos assinantes) e horas planetárias |
+| `livro.html` | `livro.js` | O livro do grau (diário, sonhos, meditações e Florilégio de um grau) para imprimir ou salvar em PDF |
+| `busca.html` | `busca.js` | Busca nas leituras, Cadernos, aulas, anotações e diário |
+| `magia.html` | `magia.js`, `oniromante.js`, `horas-quadro.js` | Magia na Prática (vitrine dos assinantes) e horas planetárias |
 | `conversa.html` | `conversa.js` | Sala do grau e sala da dupla (Realtime) |
 | `sessao.html` | `sessao.js`, `dupla.js` | A conversa semanal da dupla, com cronômetro |
 | `avaliar.html` | `avaliar.js` | Avaliadores: leitura anônima das monografias |
@@ -90,9 +104,15 @@ Módulos compartilhados:
 | `dupla.js` | Horário, sala, agenda (.ics e Google) e os textos de dupla e padrinho |
 | `oniromante.js` | O cartão "Leitura de sonhos" |
 | `markdown.js` | Markdown simples para DOM |
+| `origem.js` | O primeiro contato (marcas `utm_*`, domínio de origem), guardado no navegador por 90 dias e enviado com o cadastro |
+| `push.js` | Inscrever e cancelar este aparelho nas notificações (`push_inscrever`); `sw.js` mostra a notificação |
+| `horas.js` | Cálculo das horas planetárias (nascer e pôr do sol, ordem caldaica), `PLANETAS` e as cidades |
+| `horas-quadro.js` | O quadro das horas (cidade, localização, hora atual e seguinte, semana), usado em Magia e na página pública |
+| `publico.js` | Comum às páginas abertas: registra a origem e o ano do rodapé |
 
 CSS: `base.css` (tokens, tipografia, componentes e o sistema visual no fim), `portal.css`,
-`perfil.css`, `oficio.css`, `caderno.css`, `painel.css`.
+`perfil.css`, `oficio.css` (inclui a impressão do Florilégio e do livro do grau), `caderno.css`,
+`painel.css`, `horas.css` (o quadro das horas), `publico.css` (as páginas abertas), `busca.css`.
 
 ## Modo de exemplo (`?mock=1`)
 
@@ -100,7 +120,15 @@ Qualquer página do membro ou o painel aberto com `?mock=1` usa `scripts/mock.js
 para o ofício) no lugar do banco: membro no Grau I, subgrau 2, com dupla, padrinho, monografia em
 rascunho e duas monografias para ler, sem login e sem tocar em nada real. É o jeito de revisar layout e
 fluxos. Exemplos: `portal.html?mock=1`, `perfil.html?mock=1#diario`, `entrar.html?mock=1&fila=1#cadastro`,
-`admin.html?mock=1`.
+`admin.html?mock=1`, `livro.html?mock=1`.
+
+| Parâmetro | Mostra |
+|---|---|
+| `&grau=0` | A conta no Grau 0 (`&pratica=0`: sem a prática liberada) |
+| `&assina=0` | A conta de quem ainda não assina |
+| `&selo=1` | A pergunta da noite do selo no portal |
+| `&apoiador=1` | O plano apoiador em `assinar.html`, como com `planoApoiador: true` |
+| `&fila=1` | O cadastro indo para a fila (em `entrar.html`) |
 
 ## Deploy
 

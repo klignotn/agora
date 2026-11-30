@@ -13,4 +13,13 @@ window.AGORA_CONFIG = {
   // true: mostra "Criar sala automaticamente" na dupla (Edge Function criar-sala, com
   // DAILY_API_KEY no Supabase). false: a dupla cria a sala no Google Meet e cola o link.
   dailyRooms: false,
+  // true: mostra "Continuar com o Google" em entrar.html. Só ligue depois de configurar o provedor
+  // Google no Supabase (Authentication → Providers) e o endereço de volta (portal.html).
+  googleLogin: false,
+  // Chave pública VAPID das notificações no celular (gere com scripts/gerar-chaves-push.ps1).
+  // Vazia: o perfil não oferece a notificação, e o lembrete do ofício segue por e-mail.
+  vapidPublicKey: "",
+  // true: mostra o plano apoiador em assinar.html. Só ligue depois de aplicar a migração
+  // 20261203000600 e publicar de novo as funções checkout e asaas-webhook.
+  planoApoiador: false,
 };

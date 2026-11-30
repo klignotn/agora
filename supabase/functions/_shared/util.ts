@@ -44,6 +44,9 @@ export function json(req: Request, data: unknown, status = 200): Response {
 export const PLANS = {
   mensal: { price: 29.9, months: 1, asaasCycle: "MONTHLY", pixFrequency: "MONTHLY" },
   anual: { price: 299, months: 12, asaasCycle: "YEARLY", pixFrequency: "ANNUALLY" },
+  // Mensal, acima do plano mensal: a diferença paga bolsas. Não aceita cupom (validacao.ts) e só
+  // aparece em assinar.html com planoApoiador: true no config.js (o preço de lá tem de ser o mesmo).
+  apoiador: { price: 59.9, months: 1, asaasCycle: "MONTHLY", pixFrequency: "MONTHLY" },
 } as const;
 export type Plan = keyof typeof PLANS;
 

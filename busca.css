@@ -1,0 +1,24 @@
+/* Busca no portal: uma coluna de leitura, os resultados agrupados por tipo. */
+.busca { max-width: 46rem; }
+.busca h1 { font-size: var(--t-40); font-weight: 400; }
+.busca-form { margin-top: var(--e-3); display: grid; gap: .5rem; }
+.busca-form label { color: var(--marfim-2); }
+.busca-linha { display: flex; gap: var(--e-1); }
+.busca-linha input { flex: 1; min-width: 0; }
+.busca-linha .btn { flex: none; }
+.busca-form .ajuda { margin: 0; }
+.busca-status { margin-top: var(--e-3); color: var(--marfim-2); font-size: var(--t-14); min-height: 1.4em; }
+.busca-grupo { margin-top: var(--e-4); }
+.busca-grupo h2 { font-size: var(--t-28); font-weight: 400; display: flex; align-items: baseline; gap: .6rem; }
+.busca-contagem { font: 400 var(--t-14) var(--sans); color: var(--marfim-3); }
+.busca-lista { list-style: none; margin-top: var(--e-2); border-top: 1px solid var(--filete); }
+.busca-item { padding: var(--e-2) 0; border-bottom: 1px solid var(--filete); }
+.busca-titulo { font: 400 var(--t-20)/1.3 var(--serif); color: var(--marfim); }
+.busca-titulo a { color: inherit; text-decoration: underline; text-decoration-color: var(--filete-forte); text-underline-offset: .2em; }
+.busca-titulo a:hover, .busca-titulo a:focus-visible { text-decoration-color: var(--ouro); }
+.busca-titulo .item-autor { font: 500 var(--t-14) var(--sans); color: var(--marfim-2); }
+.busca-meta { margin-top: .2rem; font-size: var(--t-14); color: var(--marfim-3); }
+.busca-trecho { margin-top: .4rem; color: var(--marfim-2); max-width: var(--medida, 65ch); }
+.busca-trava { margin-top: .4rem; display: flex; align-items: center; gap: .35rem; font-size: var(--t-14); color: var(--marfim-3); }
+.busca mark { background: none; color: var(--ouro); font-weight: 500; }
+.busca-item.bloqueado .busca-titulo { color: var(--marfim-2); }

@@ -187,9 +187,36 @@ button.cartao-flor:hover { border-color: var(--ouro); }
   .flor-barra, .cabecalho, .rodape { display: none !important; }
   .flor-capa { min-height: 240mm; page-break-after: always; }
   .flor-capa .nome { color: #7a5c22; }
+  .flor-capa .rotulo, .flor-capa .secundario { color: #555; }
   .flor-pagina { border: 0; page-break-after: always; break-after: page; color: #1a1a1a; }
   .flor-pagina .meta, .flor-pagina .fonte { color: #555; }
   .flor-pagina:last-child { page-break-after: auto; }
+}
+
+/* ---------- Livro do grau (livro.html): usa a capa e a barra do Florilégio ---------- */
+.flor-barra { flex-wrap: wrap; align-items: center; }
+.livro-escolha { display: flex; align-items: center; gap: var(--e-1); font-size: var(--t-14); color: var(--marfim-2); }
+.livro-capa .grau { font-family: var(--serif); font-size: var(--t-20); color: var(--marfim-2); }
+.livro-sumario { list-style: none; display: grid; gap: .3rem; color: var(--marfim-2); font-size: var(--t-14); }
+.livro-vazio { text-align: center; padding-bottom: var(--e-6); }
+.livro-parte { padding-top: var(--e-6); }
+.livro-parte > h2 { font-size: var(--t-40); text-align: center; }
+.livro-parte > .ajuda { text-align: center; margin: var(--e-1) 0 var(--e-4); }
+.livro-entrada { padding: var(--e-3) 0; border-top: 1px solid var(--filete); font-family: var(--serif); font-size: 1.15rem; line-height: 1.65; }
+.livro-entrada h3 { font-size: var(--t-28); line-height: 1.2; margin: .25rem 0 var(--e-1); }
+.livro-entrada p { white-space: pre-line; }
+.livro-entrada p + p { margin-top: .8em; }
+.livro-entrada .meta, .livro-entrada .tags, .livro-entrada .fonte, .livro-entrada .rotulo-interno { font-family: var(--sans); font-size: var(--t-14); color: var(--marfim-2); }
+.livro-entrada .rotulo-interno { margin-top: var(--e-2); color: var(--marfim-3); }
+.livro-entrada .fonte { color: var(--marfim-3); margin-top: var(--e-2); }
+.livro-colofao { text-align: center; padding: var(--e-6) 0 var(--e-4); color: var(--marfim-3); font-size: var(--t-14); }
+@media print {
+  .livro-capa .grau, .livro-sumario { color: #444; }
+  .livro-parte { break-before: page; page-break-before: always; padding-top: 0; color: #1a1a1a; }
+  .livro-parte > .ajuda { color: #555; }
+  .livro-entrada { break-inside: avoid; page-break-inside: avoid; border-top-color: #ddd; color: #1a1a1a; }
+  .livro-entrada .meta, .livro-entrada .tags, .livro-entrada .fonte, .livro-entrada .rotulo-interno { color: #555; }
+  .livro-colofao { color: #555; }
 }
 .oficio-avisos { display: grid; gap: var(--e-1); margin-bottom: var(--e-4); }
 .oficio-avisos .aviso { display: flex; gap: var(--e-1); align-items: flex-start; padding: var(--e-2); border: 1px solid var(--filete-forte); border-left: 3px solid var(--ouro); border-radius: var(--raio); }

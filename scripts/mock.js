@@ -286,8 +286,63 @@ const RPC = {
     grade_since: instante(-40), subscription: null, roles: [], relationships: [], monographs: [], history: [], requirements: null, staff_notes: "", avatar_path: null }),
   staff_set_grade: ({ p_reason }) => { if ((p_reason ?? "").trim().length < 3) throw new Error("Informe o motivo."); return null; },
   staff_set_notes: () => null,
-  staff_reviews_queue: () => [], staff_cohorts: () => [], staff_relations_queue: () => ({ swaps: [], sem_padrinho: [], voluntarios: [] }),
-  staff_finance: () => ({}), staff_metrics: () => ({}), staff_team: () => [], staff_audit: () => [],
+  staff_reviews_queue: () => [], staff_cohorts: () => [], staff_relations_queue: () => ({ trocas: [], sem_padrinho: [], voluntarios: [] }),
+  staff_finance: () => ({ ativos: 312, ativos_pagantes: 298, bolsistas: 14, mensais: 221, anuais: 77, pendentes: 9, cancelados: 41, inadimplentes: 6,
+    receita_mes: 8650.4, receita_recorrente: 8525.7,
+    por_mes: ["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"].map((mes, i) => ({ mes, entradas: [18, 25, 31, 44, 58, 12][i], saidas: [2, 4, 3, 6, 5, 1][i] })) }),
+  staff_metrics: () => ({ leram_texto_mes: 187, ativos_portal: 290, marcaram_leitura: 164, conversas_semana: 38, provas_abertas: 4, provas_passa: 27, provas_ainda_nao: 5 }),
+  // Fase 3: a pergunta da noite do selo (?selo=1 mostra no portal), a bolsa solidária e a satisfação.
+  pergunta_selo: () => (new URLSearchParams(location.search).get("selo") === "1"
+    ? { id: "gh-1", grau: state.profile.grade_level, de: Math.max(0, state.profile.grade_level - 1), em: new Date().toISOString() } : null),
+  responder_selo: () => null,
+  minhas_respostas_selo: () => [{ grau: 1, nota: 9, porque: "O ofício deu ritmo aos meus dias.", em: instante(-40) }],
+  minha_bolsa_padrinho: () => ({ afilhados: 4, bolsas: 1 }),
+  staff_bolsas_padrinhos: () => [
+    { padrinho: "Helena Duarte", grau: 4, afilhados: 5, assinantes: 4, bolsas: [{ cupom: "BOLSA-7F3A2C", usada: true, ativa: true, desde: new Date(Date.now() - 20 * 864e5).toISOString() }] },
+    { padrinho: "Tomás Vieira", grau: 3, afilhados: 2, assinantes: 1, bolsas: [] },
+  ],
+  staff_satisfacao: () => ({ dias: 180, respostas: 23, dispensaram: 4, media: 8.6, nps: 48, promotores: 14, neutros: 6, detratores: 3,
+    comentarios: [
+      { nota: 10, grau: 2, porque: "A leitura do dia virou o meu ritual da manhã.", em: new Date(Date.now() - 3 * 864e5).toISOString() },
+      { nota: 6, grau: 1, porque: "Gostei, mas o horário do encontro é difícil para mim.", em: new Date(Date.now() - 9 * 864e5).toISOString() },
+    ] }),
+  staff_funil: () => ({
+    dias: 90,
+    por_origem: [["instagram", 412, 268, 61], ["direto", 133, 70, 22], ["youtube", 58, 35, 11], ["não registrada", 40, 12, 9], ["discord", 21, 15, 6]]
+      .map(([origem, cadastros, ativaram_48h, assinaram]) => ({ origem, cadastros, ativaram_48h, assinaram })),
+    pct_anual: 26, coorte_2o_mes: 64, retencao_2o_mes: 81, pct_convite: 7, estrela_norte: 143,
+    estrela_semanas: [96, 101, 99, 112, 118, 126, 131, 143].map((pessoas, i) => ({ semana: new Date(Date.now() - (7 - i) * 7 * 864e5).toISOString().slice(0, 10), pessoas })),
+  }),
+  registrar_origem: () => null,
+  confirmar_idade: () => new Date().toISOString(),
+  push_inscrever: () => null,
+  push_cancelar: () => null,
+  push_meus_aparelhos: () => [],
+  // A mesma forma de buscar_portal(): sem acento, nos graus abertos, nas anotações e no diário.
+  buscar_portal: ({ p_termo }) => {
+    const norm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    const termo = norm(p_termo).trim();
+    if (termo.length < 3) return [];
+    const tem = (...partes) => norm(partes.filter(Boolean).join(" ")).includes(termo);
+    const nivelAtual = state.profile.grade_level;
+    const todos = [];
+    for (let nivel = nivelAtual; nivel >= 0; nivel -= 1) {
+      const gc = gradeContent(nivel);
+      for (const r of gc.readings) if (tem(r.author, r.title, r.excerpt)) todos.push({ tipo: "leitura", id: r.id, grau: nivel, titulo: r.title, autor: r.author, detalhe: r.excerpt, trava: r.locked, href: nivel === nivelAtual ? `portal.html#leitura-${r.id}` : null });
+      for (const t of gc.texts) if (tem(t.code, t.title, t.summary)) todos.push({ tipo: "caderno", id: t.id, grau: nivel, titulo: [t.code, t.title].filter(Boolean).join(" · "), detalhe: t.summary, trava: t.locked, href: !t.locked && t.has_body ? `caderno.html?id=${t.id}` : null });
+      for (const l of gc.lessons) if (tem(l.title, l.description)) todos.push({ tipo: "aula", id: l.id, grau: nivel, titulo: l.title, detalhe: l.description, trava: l.locked, href: nivel === nivelAtual ? `portal.html#aula-${l.id}` : null });
+    }
+    const leituras = gradeContent(1).readings;
+    for (const n of state.notes) {
+      const r = leituras.find((x) => x.id === n.reading_id);
+      if (r && tem(n.body)) todos.push({ tipo: "anotacao", id: n.reading_id, grau: 1, titulo: r.title, autor: r.author, detalhe: n.body, data: n.updated_at, href: `portal.html#nota-${n.reading_id}` });
+    }
+    for (const j of state.journal) {
+      if (tem(j.title, j.body, j.felt, j.intention)) todos.push({ tipo: "diario", id: j.id, grau: j.grade_level, titulo: j.title || "Anotação do diário", detalhe: [j.body, j.felt, j.intention].filter(Boolean).join(" "), data: j.date, href: "perfil.html#diario" });
+    }
+    return todos;
+  },
+  staff_team: () => [], staff_audit: () => [],
 };
 
 const TABLES = {
@@ -329,6 +384,7 @@ function query(table) {
       op = "insert"; payload = row; return b;
     },
     neq(col, v) { filters.push((r) => r[col] !== v); return b; },
+    is(col, v) { filters.push((r) => (r[col] ?? null) === v); return b; },
     update(row) { op = "update"; payload = row; return b; },
     delete() { op = "delete"; return b; },
     then(resolve, reject) {
@@ -386,6 +442,8 @@ export function mockClient() {
   if (new URLSearchParams(location.search).get("grau") === "0") Object.assign(state.profile, { grade_level: 0, subgrade: null, pratica: new URLSearchParams(location.search).get("pratica") !== "0" });
   // ?mock=1&assina=0 mostra a conta de quem ainda não assina (convite para o grupo dos assinantes).
   if (new URLSearchParams(location.search).get("assina") === "0") Object.assign(state.profile, { subscribed: false, subscription: null });
+  // assinar.html?mock=1&apoiador=1 mostra o plano apoiador, como com planoApoiador: true no config.js.
+  if (new URLSearchParams(location.search).get("apoiador") === "1") window.AGORA_CONFIG.planoApoiador = true;
   if (pagina === "pagamento.html") {
     let n = 0;
     const final = state.profile.subscription;

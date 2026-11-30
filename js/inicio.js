@@ -1,5 +1,8 @@
-import { describeMeeting, fetchMeetings, dateParts } from "./agenda.js";
+import { dateParts, describeMeeting, fetchMeetings, proximoEncontro } from "./agenda.js";
 import { revelar } from "./ui.js";
+import { registrarChegada } from "./origem.js";
+
+registrarChegada();
 revelar();
 document.getElementById("ano").textContent = new Date().getFullYear();
 
@@ -50,6 +53,7 @@ try {
       return li;
     }));
     marcarEventos(meetings);
+    proximoEncontro(document.getElementById("agenda-proximo"), meetings[0]);
   }
 } catch {}
 

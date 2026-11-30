@@ -100,16 +100,24 @@
   .resumo .total { border-top: 1px solid var(--filete); padding-top: var(--e-2); margin-top: var(--e-1); align-items: baseline; }
   .resumo .total dd { font: 500 var(--t-28)/1 var(--serif); }
   .resumo .desconto dd { color: var(--ok); }
+  /* Cabeça (título e introdução) acima da grade; no celular o resumo vem antes do formulário */
+  .assinar-cabeca { width: 100%; max-width: 420px; margin: 0 auto var(--e-3); }
+  @media (min-width: 1200px) { .assinar-cabeca { max-width: calc(420px + 17rem + var(--e-5)); } }
+  @media (max-width: 1199px) { .resumo { order: -1; } }
+  /* Plano anual: o selo de economia e o valor por mês */
+  .selo-economia { font-size: var(--t-14); color: var(--noite); background: var(--ouro); border-radius: 999px; padding: 0 .55rem; line-height: 1.5; white-space: nowrap; }
+  .opcao .valor small { display: block; font-size: var(--t-14); color: var(--marfim-2); text-align: right; }
 </style>
 </head>
 <body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
 <header class="cabecalho">
   <div class="wrap">
     <a class="marca" href="index.html">Ágora</a>
     <nav class="navegacao" aria-label="Site"><a href="index.html">Voltar ao site</a></nav>
   </div>
 </header>
-<main class="entrada">
+<main id="conteudo" class="entrada">
   <figure class="entrada-gravura" id="gravura-entrada">
     <picture>
       <source srcset="img/gravuras/mercurio.webp" type="image/webp">
@@ -123,10 +131,12 @@
   </figure>
 
   <div class="entrada-corpo">
-  <div class="assinar-grade">
-  <section id="etapa-form" class="entrada-form">
+  <div class="assinar-cabeca" id="assinar-cabeca">
     <h1>Assinatura</h1>
     <p class="introducao">Acesso ao percurso completo, às aulas e aos textos de apoio. Cancelamento livre; há bolsas para quem não pode pagar.</p>
+  </div>
+  <div class="assinar-grade">
+  <section id="etapa-form" class="entrada-form">
 
     <div class="passos" aria-label="Passos da assinatura">
       <ol>
@@ -170,7 +180,9 @@
         <fieldset>
           <legend>Plano</legend>
           <label class="opcao"><input type="radio" name="plan" value="mensal" checked> Mensal <span class="valor">R$ 29,90</span></label>
-          <label class="opcao"><input type="radio" name="plan" value="anual"> Anual <span class="valor">R$ 299</span></label>
+          <label class="opcao opcao-anual"><input type="radio" name="plan" value="anual"> Anual <span class="selo-economia">2 meses de graça</span> <span class="valor">R$ 299 <small>R$ 24,92 por mês</small></span></label>
+          <!-- Plano apoiador: aparece só com planoApoiador: true no config.js -->
+          <label class="opcao" id="opcao-apoiador" hidden><input type="radio" name="plan" value="apoiador" disabled> Apoiador <span class="valor">R$ 59,90 <small>a diferença paga bolsas</small></span></label>
         </fieldset>
         <fieldset>
           <legend>Pagamento</legend>
@@ -181,7 +193,7 @@
           <summary>Tenho um cupom de bolsa <svg class="icon icon-16" aria-hidden="true"><use href="icons.svg#abrir"/></svg></summary>
           <input id="coupon" name="coupon" type="text" autocomplete="off" aria-label="Cupom de bolsa">
         </details>
-        <label class="check"><input type="checkbox" name="age18" required> Tenho 18 anos ou mais e concordo com os <a href="termos.html" target="_blank">termos de uso</a> e a <a href="privacidade.html" target="_blank">política de privacidade</a>.</label>
+        <label class="check"><input type="checkbox" name="age18" required> <span>Tenho 18 anos ou mais e concordo com os <a href="termos.html" target="_blank">termos de uso</a> e a <a href="privacidade.html" target="_blank">política de privacidade</a>.</span></label>
         <label class="check"><input type="checkbox" name="whatsappOptin"> Quero receber o link do grupo e os avisos da Ágora no WhatsApp (opcional: o link também fica no portal)</label>
         <p class="erro" id="erro" role="alert" hidden></p>
         <div>

@@ -7,6 +7,23 @@
     <image:image><image:loc>https://novaagora.org/img/gravuras/fludd.jpg</image:loc></image:image>
   </url>
   <url>
+    <loc>https://novaagora.org/horas-planetarias.html</loc>
+    <lastmod>2026-11-30</lastmod>
+  </url>
+  <url>
+    <loc>https://novaagora.org/leitura-do-dia.html</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>daily</changefreq>
+  </url>
+  <url>
+    <loc>https://novaagora.org/sigilo.html</loc>
+    <lastmod>2026-11-30</lastmod>
+  </url>
+  <url>
+    <loc>https://novaagora.org/glossario.html</loc>
+    <lastmod>2026-11-30</lastmod>
+  </url>
+  <url>
     <loc>https://novaagora.org/assinar.html</loc>
     <lastmod>2026-11-29</lastmod>
   </url>

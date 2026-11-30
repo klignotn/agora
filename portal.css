@@ -47,7 +47,7 @@
   padding: var(--e-3) 0; border-bottom: 1px solid var(--filete);
 }
 .tarefas li > .icon { color: var(--marfim-2); margin-top: .125rem; }
-.tarefa-verbo { font: 500 var(--t-14)/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--marfim-3); }
+.tarefa-verbo { font: 500 var(--t-14)/1.4 var(--sans); letter-spacing: .01em; color: var(--marfim-3); }
 .tarefa-texto { margin-top: .25rem; max-width: var(--medida); }
 .tarefas .link { margin-top: var(--e-1); padding: 0; }
 
@@ -291,7 +291,7 @@ dialog.largo { width: min(46rem, calc(100% - 2rem)); }
   display: grid; grid-template-columns: auto 1fr; gap: var(--e-2) var(--e-3); align-items: center;
   padding-bottom: var(--e-4); margin-bottom: var(--e-4); border-bottom: 1px solid var(--filete);
 }
-.portal-topo h1 { font-size: var(--t-40); margin-top: .25rem; }
+.portal-topo .aqui-titulo { font-size: var(--t-40); margin-top: .25rem; }
 .portal-topo .aqui-subgrau { margin-top: .25rem; color: var(--marfim-2); }
 /* Escada: de 0 à Oitava, embaixo do nome do grau. Os graus de cima ficam com cadeado. */
 .escada { grid-column: 1 / -1; list-style: none; display: flex; margin-top: var(--e-2); }
@@ -453,7 +453,7 @@ dialog.largo { width: min(46rem, calc(100% - 2rem)); }
 .cronometro-roda.fim { color: var(--ok); }
 .cronometro-centro { position: absolute; inset: 0; display: grid; place-content: center; gap: .25rem; }
 .sessao .cronometro { font: 400 var(--t-56)/1 var(--serif); font-size: clamp(3.5rem, 14vw, 5rem); letter-spacing: .02em; font-variant-numeric: lining-nums tabular-nums; color: var(--marfim); }
-.cronometro-legenda { font-size: var(--t-14); letter-spacing: .08em; text-transform: uppercase; color: var(--marfim-3); }
+.cronometro-legenda { font-size: var(--t-14); letter-spacing: .01em; color: var(--marfim-3); }
 @media (prefers-reduced-motion: reduce) { .cronometro-roda .anel { transition: none; } }
 .sessao-guia { text-align: left; justify-self: center; }
 .sessao .sessao-roteiro { list-style: none; padding: 0; display: grid; gap: var(--e-1); margin-top: var(--e-2); font: 400 var(--t-20)/1.35 var(--serif); }
@@ -566,14 +566,7 @@ body.em-pratica { overflow: hidden; }
 .magia-trancado { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; color: var(--marfim-2); font-size: var(--t-14); margin: 0; }
 .magia-corpo { width: 100%; display: flex; flex-direction: column; gap: var(--e-2); }
 .magia-audio { width: 100%; }
-.magia-hoje p { margin: .25rem 0; }
-.magia-dias { display: flex; gap: var(--e-1); margin: var(--e-2) 0; }
-.tabela-rolagem { overflow-x: auto; }
-.magia-tabela { width: 100%; border-collapse: collapse; font-size: var(--t-14); }
-.magia-tabela th, .magia-tabela td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--filete); }
-.magia-tabela tr.noite td { color: var(--marfim-2); }
-.magia-tabela tr.atual td { color: var(--marfim); background: var(--noite-3); }
-.magia-tabela tr.atual td:first-child { box-shadow: inset 2px 0 0 var(--ouro); }
+/* As horas planetárias ficam em horas.css (também usado pela página pública). */
 .magia-leituras { margin-top: var(--e-2); }
 .magia-leituras h3 { font: 500 var(--t-16) var(--sans); margin: 0 0 var(--e-1); }
 .selo-assinante { display: inline-flex; align-items: center; gap: .3rem; }
@@ -647,7 +640,7 @@ a.msg-anexo:hover { background: var(--noite-3); }
 .instrucao-gravura img { width: 100%; max-width: 9rem; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--raio); border: 1px solid var(--filete-forte); display: block; }
 @media (max-width: 719px) { .instrucao-gravura img { max-width: 100%; aspect-ratio: 16 / 7; } }
 .instrucao-destaque h2 { font-size: var(--t-36, 2.25rem); font-weight: 400; line-height: 1.1; margin: var(--e-1) 0 var(--e-2); }
-.instrucao-tipo { display: block; font-family: var(--sans); font-size: var(--t-14); letter-spacing: .08em; text-transform: uppercase; color: var(--ouro); margin-bottom: .35rem; }
+.instrucao-tipo { display: block; font-family: var(--sans); font-size: var(--t-14); letter-spacing: .01em; color: var(--ouro); margin-bottom: .35rem; }
 .instrucao-resumo { font-family: var(--serif); font-size: var(--t-20); line-height: 1.4; color: var(--marfim); max-width: 44rem; }
 .instrucao-destaque .ajuda { margin-top: var(--e-2); max-width: 44rem; }
 .instrucao-destaque .item-acoes { margin-top: var(--e-3); }
@@ -686,3 +679,26 @@ a.msg-anexo:hover { background: var(--noite-3); }
   .capitulo-titulo { font-size: var(--t-28); }
   .capitulo-num { min-width: 2rem; font-size: var(--t-20); }
 }
+
+/* Fim da meditação: um clarão dourado suave antes do registro (o sino e a vibração vêm junto). */
+.meditacao-tela.meditacao-fim { background: radial-gradient(circle at 50% 45%, rgba(201, 164, 90, .32), var(--noite) 70%); transition: background 1s ease-out; }
+@media (prefers-reduced-motion: reduce) { .meditacao-tela.meditacao-fim { transition: none; } }
+
+/* Campo de busca no portal, acima das abas do Estudo do grau (leva a busca.html). */
+.busca-portal { display: flex; gap: var(--e-1); margin: var(--e-3) 0 var(--e-2); max-width: 34rem; }
+.busca-portal input { flex: 1; min-width: 0; }
+
+/* A pergunta da noite do selo: nota de 0 a 10 em botões, e o porquê. */
+.pergunta-selo { border: 1px solid var(--ouro); border-radius: var(--raio); padding: var(--e-3); margin-bottom: var(--e-4); max-width: 40rem; }
+.pergunta-selo h2 { font-size: var(--t-28); font-weight: 400; line-height: 1.2; margin: var(--e-1) 0 var(--e-2); }
+.pergunta-selo form { display: grid; gap: var(--e-1); }
+.pergunta-selo label[for] { margin: var(--e-2) 0 0; }
+.notas { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 4px; }
+.notas label { position: relative; margin: 0; }
+.notas input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.notas span { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; border: 1px solid var(--filete-forte); border-radius: var(--raio); color: var(--marfim); font-variant-numeric: tabular-nums; }
+.notas input:checked + span { background: var(--ouro); border-color: var(--ouro); color: var(--noite); }
+.notas input:focus-visible + span { outline: 2px solid var(--marfim); outline-offset: 2px; }
+.notas-extremos { display: flex; justify-content: space-between; font-size: var(--t-14); color: var(--marfim-3); margin-top: .35rem; }
+.pergunta-selo .acoes { display: flex; flex-wrap: wrap; gap: var(--e-2); align-items: center; margin-top: var(--e-1); }
+.pergunta-selo .ajuda { margin: 0; }

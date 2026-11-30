@@ -1,16 +1,10 @@
 // Ofício diário: cartão "Ofício de hoje" (portal), tela de leitura, céu do grau, insígnias e estrela.
 // Regras de dia no servidor (fuso de Brasília): today_office, complete_task, my_sky, my_florilegio, recover_day.
 import { authMessage, el, icon, sb, toast } from "./sb.js";
+import { PLANETAS } from "./horas.js";
 
-export const PLANETAS = {
-  lua:      { nome: "Lua",      simbolo: "☽", dia: "Segunda-feira", artigo: "da" },
-  marte:    { nome: "Marte",    simbolo: "♂", dia: "Terça-feira",   artigo: "de" },
-  mercurio: { nome: "Mercúrio", simbolo: "☿", dia: "Quarta-feira",  artigo: "de" },
-  jupiter:  { nome: "Júpiter",  simbolo: "♃", dia: "Quinta-feira",  artigo: "de" },
-  venus:    { nome: "Vênus",    simbolo: "♀", dia: "Sexta-feira",   artigo: "de" },
-  saturno:  { nome: "Saturno",  simbolo: "♄", dia: "Sábado",        artigo: "de" },
-  sol:      { nome: "Sol",      simbolo: "☉", dia: "Domingo",       artigo: "do" },
-};
+// Os sete planetas moram em horas.js (as páginas públicas usam sem carregar o Supabase).
+export { PLANETAS };
 
 export const INSIGNIAS = {
   semana_planetaria: { nome: "Semana planetária", desc: "Sete dias seguidos, um de cada planeta." },

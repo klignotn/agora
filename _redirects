@@ -1,0 +1,8 @@
+# Netlify: links curtos para divulgar a Ágora.
+# Cada link marca a origem (utm_*); o navegador guarda o primeiro contato e ele vai
+# junto com o cadastro (js/origem.js). 302 para os links poderem mudar de destino.
+/ig         /comecar.html?utm_source=instagram&utm_medium=bio         302
+/stories    /comecar.html?utm_source=instagram&utm_medium=stories     302
+/reels      /comecar.html?utm_source=instagram&utm_medium=reels       302
+/yt         /comecar.html?utm_source=youtube&utm_medium=descricao     302
+/discord    /comecar.html?utm_source=discord&utm_medium=convite       302

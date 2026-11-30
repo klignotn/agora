@@ -6,12 +6,14 @@ import { dateParts, describeMeeting, HORA } from "./agenda.js";
 import {
   abrirComoFunciona, baixarIcs, descreveHorario, DIAS, horaCurta, linkGoogleAgenda, nomeSala, PERGUNTA_PADRAO, proximaConversa, quandoCurto, salaAberta, salaValida,
 } from "./dupla.js";
-import { esqueleto, filete, GRAUS, GRAVURAS, imagemGravura, revelar, romano, selo, sigilo, vazio } from "./ui.js";
+import { ehGrego, esqueleto, filete, GRAUS, GRAVURAS, imagemGravura, romano, selo, sigilo, transliterar, vazio } from "./ui.js";
 import { renderOficio } from "./oficio.js";
 import { cartaoOniromante } from "./oniromante.js";
+import { enviarOrigemUmaVez } from "./origem.js";
 
 const app = document.getElementById("app");
 const session = await requireSession();
+enviarOrigemUmaVez(sb).catch(() => {});
 document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOut());
 
 const DISCORD = "https://discord.com/invite/agoraobscur";
@@ -19,6 +21,7 @@ const DISCORD = "https://discord.com/invite/agoraobscur";
 let grupo = null;
 let oficio = null; // ofício de hoje (Grau I em diante): today_office()  // link do grupo dos assinantes (só vem para quem assina)
 let me, grades, meetings, allMeetings = [], current, rel, reqs, reviews, notas = new Map(), presenca = null, meditacaoHoje = null;
+let perguntaSelo = null; // pergunta_selo(): a nota da noite do selo, se ainda não respondida
 
 // ---------- Utilidades ----------
 
@@ -67,6 +70,44 @@ function renderProgressNews(grade, sub) {
   return box;
 }
 let justCompleted = null;
+
+// ---------- A pergunta da noite do selo ----------
+
+/** Uma vez por subida de grau, nos 7 dias seguintes: de 0 a 10, e por quê. Some ao responder ou dispensar. */
+function renderPerguntaSelo() {
+  if (!perguntaSelo) return null;
+  const q = perguntaSelo;
+  const porque = el("textarea", { id: "selo-porque", maxlength: "1000", rows: "3" });
+  const msg = el("p", { class: "erro", role: "alert", hidden: true });
+  const notas = el("div", { class: "notas" }, Array.from({ length: 11 }, (_, n) =>
+    el("label", {}, el("input", { type: "radio", name: "selo-nota", value: String(n) }), el("span", {}, String(n)))));
+  const enviar = async (nota) => {
+    const { error } = await sb.rpc("responder_selo", { p_id: q.id, p_nota: nota, p_porque: nota == null ? null : porque.value });
+    if (error) { msg.textContent = authMessage(error); msg.hidden = false; return; }
+    perguntaSelo = null;
+    const livro = q.de >= 1 && el("a", { class: "link link-ouro", href: `livro.html?grau=${q.de}` }, `Abrir o livro do ${gradeLabel(q.de)}`);
+    caixa.replaceChildren(...[el("p", { role: "status" }, nota == null ? "Tudo bem. Não perguntamos de novo." : "Obrigado. A sua resposta chegou à equipe."), livro].filter(Boolean));
+  };
+  const caixa = el("section", { class: "pergunta-selo", "aria-labelledby": "t-selo" },
+    el("p", { class: "rotulo" }, q.grau === 1 ? "Depois da Porta de Prata" : `Depois do selo do ${gradeLabel(q.grau)}`),
+    el("h2", { id: "t-selo" }, "De 0 a 10, quanto você indicaria a Ágora a alguém próximo?"),
+    el("form", { onsubmit: (e) => {
+      e.preventDefault();
+      const marcada = notas.querySelector("input:checked");
+      if (!marcada) { msg.textContent = "Escolha uma nota de 0 a 10."; msg.hidden = false; return; }
+      enviar(Number(marcada.value));
+    } },
+      el("fieldset", {}, el("legend", { class: "sr-only" }, "Nota de 0 a 10"), notas,
+        el("div", { class: "notas-extremos", "aria-hidden": "true" }, el("span", {}, "nada provável"), el("span", {}, "com certeza"))),
+      el("label", { for: "selo-porque" }, "Por quê? (se quiser contar)"),
+      porque,
+      msg,
+      el("div", { class: "acoes" },
+        el("button", { type: "submit", class: "btn" }, "Enviar"),
+        el("button", { type: "button", class: "link", onclick: () => enviar(null) }, "Agora não")),
+      el("p", { class: "ajuda" }, "A equipe lê as notas e os porquês sem o seu nome.")));
+  return caixa;
+}
 const GRADE_ICONS = ["oitava", "lua", "mercurio", "venus", "sol", "marte", "jupiter", "saturno", "oitava"];
 
 function lockNote(reason) {
@@ -87,8 +128,8 @@ function render() {
   const blocos = [];
   const senha = renderSenhaAviso();
   if (senha) blocos.push(senha);
+  // As boas-vindas vêm depois do ofício: o que fazer hoje é sempre a primeira coisa da página.
   const welcome = renderWelcome();
-  if (welcome) blocos.push(welcome);
   const news = renderProgressNews(grade, sub);
   if (news) blocos.push(news);
 
@@ -98,10 +139,10 @@ function render() {
   if (of && oficio?.completed_at && !me.subscribed) { const convite = conviteMagia(); if (convite) of.append(convite); }
   const mono = renderMonograph(grade, subs);
   const caps = [
-    ["hoje", "Hoje", null, [of, renderNextAction(grade, sub), renderPractice(grade),
+    ["hoje", "Hoje", null, [of, renderPerguntaSelo(), welcome, renderNextAction(grade, sub), renderPractice(grade),
       cartaoOniromante(me, { assinarHref: assinarHref(), dispensavel: true })]],
     ["grau", "Seu grau", null, [renderTop(grade, subs, sub), renderTrilha(subs)]],
-    ["estudo", "Estudo do grau", null, [renderStudyHead(grade), renderInstrucao(grade), renderMonth(grade, sub),
+    ["estudo", "Estudo do grau", null, [renderBusca(), renderStudyHead(grade), renderInstrucao(grade), renderMonth(grade, sub),
       el("div", { class: "estudo-completo" },
         el("h3", { class: "estudo-completo-titulo" }, "Cadernos e leituras, subgrau a subgrau"),
         renderStudy())]],
@@ -114,9 +155,8 @@ function render() {
   ].filter(([, , , filhos]) => filhos.some((f) => f && !(f.classList?.contains("pessoas-grade") && !f.childElementCount)));
   caps.forEach(([id, titulo, sub, filhos], i) => blocos.push(capitulo(id, romano(i + 1), titulo, sub, filhos)));
 
-  app.replaceChildren(...blocos.filter(Boolean));
-  for (const s of app.querySelectorAll(".capitulo > :not(.capitulo-cabeca, .pessoas-grade), .pessoas-grade > *")) s.classList.add("revela");
-  revelar(app);
+  // Sem animação de entrada no portal: a página é redesenhada a cada ofício marcado.
+  app.replaceChildren(el("h1", { class: "sr-only" }, "Portal de estudos"), ...blocos.filter(Boolean));
 }
 
 /** Um capítulo do portal: número, título grande e, se houver, uma linha dizendo o que ele reúne. */
@@ -202,7 +242,7 @@ function renderTop(grade, subs, sub) {
       el("span", { class: `tag ${praticaLiberada(me) ? "tag-ouro" : ""} tag-sigilo` }, praticaLiberada(me) ? "Sigilo ativo" : "Sigilo desativado")),
     el("div", { class: "portal-topo-texto" },
       el("p", { class: "rotulo" }, "Você está aqui"),
-      el("h1", { id: "t-aqui" }, nome),
+      el("h3", { id: "t-aqui", class: "aqui-titulo" }, nome),
       sub && el("p", { class: "aqui-subgrau" }, `Subgrau ${me.grade_level}.${sub.position} · ${sub.name}, ${sub.meaning.toLowerCase()}`)),
     renderEscada());
   return box;
@@ -351,7 +391,7 @@ function renderTrilha(subs) {
   const resto = me.grade_level === 0 ? renderAbreNoGrauI() : renderMetas();
   if (!caminho && !resto) return null;
   return el("section", { class: "trilha", id: "requisitos", "aria-labelledby": "t-trilha" },
-    el("h2", { id: "t-trilha", class: "rotulo" }, me.grade_level === 0 ? "Seu caminho até o Grau I" : "Sua trilha até o selo"),
+    el("h3", { id: "t-trilha", class: "rotulo" }, me.grade_level === 0 ? "Seu caminho até o Grau I" : "Sua trilha até o selo"),
     caminho, resto);
 }
 
@@ -452,7 +492,7 @@ function renderPractice(grade) {
       sigilo(72, { classe: "pratica-sigilo" }),
       el("div", {},
         el("p", { class: "pratica-titulo" }, "Meditação com o sigilo"),
-        el("p", { class: "secundario" }, `${min} minutos · vela acesa, olhar fixo, a palavra ${grade.word ?? "do grau"} como mantra.`),
+        el("p", { class: "secundario" }, `${min} minutos · vela acesa, olhar fixo, a palavra ${grade.word ? (ehGrego(grade.word) ? `${grade.word} (lê-se ${transliterar(grade.word)})` : grade.word) : "do grau"} como mantra.`),
         meditacaoHoje
           ? el("p", { class: "tag tag-ok" }, icon("check", "16"), `Feita hoje · ${String(meditacaoHoje.duration_min ?? min).replace(".", ",")} min`)
           : null,
@@ -488,7 +528,7 @@ function nextActionResto(grade, sub) {
   const abertas = reviews.filter((r) => !r.verdict);
   if (abertas.length) {
     const prazo = abertas.map((r) => r.due_at).sort()[0];
-    return { rotulo: "Agora", texto: `${abertas.length} ${abertas.length === 1 ? "monografia espera" : "monografias esperam"} a sua leitura.`,
+    return { rotulo: "Esperando você", texto: `${abertas.length} ${abertas.length === 1 ? "monografia espera" : "monografias esperam"} a sua leitura.`,
       det: `Prazo mais próximo: ${formatDate(prazo)}.`, link: { href: "avaliar.html", label: "Ler e avaliar" } };
   }
   const d = rel?.dupla;
@@ -569,6 +609,15 @@ function renderBottomTabs() {
   area.setAttribute("role", "tabpanel");
   abrir("estudo");
   return el("section", { class: "abas-portal-bloco", "aria-label": "Estudo do grau e como funciona" }, filete(), tabs, area);
+}
+
+/** Campo de busca no capítulo do estudo: leva a busca.html (leituras, cadernos, aulas, anotações e diário). */
+function renderBusca() {
+  return el("form", { class: "busca-portal", role: "search", action: "busca.html", method: "get" },
+    el("label", { for: "busca-portal-q", class: "sr-only" }, "Buscar nas leituras, cadernos e anotações"),
+    el("input", { id: "busca-portal-q", name: "q", type: "search", minlength: "3", maxlength: "80", required: true, autocomplete: "off", enterkeyhint: "search", placeholder: "Buscar nas leituras, cadernos e anotações" }),
+    new URLSearchParams(location.search).has("mock") && el("input", { type: "hidden", name: "mock", value: "1" }),
+    el("button", { type: "submit", class: "btn btn-linha" }, icon("busca", "16"), "Buscar"));
 }
 
 /** Provas atribuídas para ler (avaliadores). */
@@ -1112,7 +1161,7 @@ function renderText(t) {
 }
 
 function renderLesson(l) {
-  const li = el("li", { class: `item${l.locked ? " bloqueado" : ""}` },
+  const li = el("li", { class: `item${l.locked ? " bloqueado" : ""}`, id: `aula-${l.id}` },
     el("p", { class: "item-titulo" }, l.title),
     (l.description || l.duration_min) && el("p", { class: "item-det" },
       [l.description, l.duration_min ? `${l.duration_min} min` : null].filter(Boolean).join(" · ")),
@@ -1152,7 +1201,7 @@ function readToggle(r) {
 }
 
 function renderReading(r) {
-  return el("li", { class: `item${r.locked ? " bloqueado" : ""}` },
+  return el("li", { class: `item${r.locked ? " bloqueado" : ""}`, id: `leitura-${r.id}` },
     el("p", { class: "item-titulo" }, el("span", { class: "item-autor" }, r.author), " · ", el("cite", {}, r.title)),
     [r.excerpt, r.note].some(Boolean) && el("p", { class: "item-det" }, [r.excerpt, r.note].filter(Boolean).join(" · ")),
     r.locked !== "subgrau" && el("div", { class: "item-acoes" },
@@ -1162,6 +1211,69 @@ function renderReading(r) {
     !r.locked && renderNotes(r),
     !r.locked && r.file_locked && lockNote("assinatura"),
     lockNote(r.locked));
+}
+
+// ---------- Âncora do endereço ----------
+
+/**
+ * Vai até o alvo do endereço (#oficio, #leitura-…, #aula-…, #nota-…, vindos da busca ou de um e-mail):
+ * abre os <details> em volta, rola até ele e, numa anotação, já deixa o cursor no campo.
+ */
+function irParaAncora() {
+  if (!location.hash) return;
+  let alvo = null;
+  try { alvo = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch { return; }
+  if (!alvo) return;
+  for (let d = alvo.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
+  alvo.scrollIntoView({ block: alvo.matches("li, textarea") ? "center" : "start", behavior: "instant" });
+  if (alvo.matches("textarea")) alvo.focus({ preventScroll: true });
+}
+
+// ---------- Conta criada pelo Google ----------
+
+/**
+ * Contas criadas pelo Google chegam sem a confirmação de 18 anos e dos termos. Quem marcou a caixa no
+ * cadastro passa direto; os outros confirmam aqui antes de ver o portal. O convite digitado no
+ * cadastro com Google também é resgatado aqui.
+ */
+async function confirmarIdade() {
+  const ler = (k) => { try { const v = localStorage.getItem(k); localStorage.removeItem(k); return v; } catch { return null; } };
+  const convite = ler("agora_convite");
+  if (convite) sb.rpc("redeem_invite", { p_code: convite }).then(() => {}, () => {});
+  if (!("age_confirmed_at" in me) || me.age_confirmed_at) return;
+  if (!ler("agora_idade_ok")) {
+    const caixa = el("input", { type: "checkbox" });
+    const erro = el("p", { class: "erro", role: "alert" });
+    erro.hidden = true;
+    const ok = await new Promise((resolve) => {
+      const dlg = el("dialog", { class: "dialogo", "aria-labelledby": "t-idade" },
+        el("form", { method: "dialog", class: "formulario", onsubmit: (e) => {
+          if (!caixa.checked) { e.preventDefault(); erro.textContent = "Marque a confirmação para continuar."; erro.hidden = false; return; }
+          resolve(true);
+        } },
+          el("h2", { id: "t-idade" }, "Antes de entrar"),
+          el("p", { class: "secundario" }, "A Ágora é para quem tem 18 anos ou mais."),
+          el("label", { class: "check" }, caixa, " Tenho 18 anos ou mais e concordo com os ",
+            el("a", { href: "termos.html", target: "_blank" }, "termos de uso"), " e a ",
+            el("a", { href: "privacidade.html", target: "_blank" }, "política de privacidade"), "."),
+          erro,
+          el("div", { class: "dialogo-acoes" },
+            el("button", { type: "button", class: "btn btn-linha", onclick: () => resolve(false) }, "Sair"),
+            el("button", { type: "submit", class: "btn" }, "Continuar"))));
+      dlg.addEventListener("cancel", (e) => e.preventDefault()); // Esc não fecha: é preciso escolher
+      document.body.append(dlg);
+      dlg.showModal();
+    });
+    document.querySelector("dialog.dialogo")?.remove();
+    if (!ok) {
+      await sb.auth.signOut();
+      location.replace("index.html");
+      return new Promise(() => {});
+    }
+  }
+  const { data, error } = await sb.rpc("confirmar_idade");
+  if (error) throw error;
+  me.age_confirmed_at = data;
 }
 
 // ---------- Início (no fim do arquivo, depois de todas as declarações) ----------
@@ -1175,6 +1287,7 @@ try {
   for (const r of [p, g, m]) if (r.error) throw r.error;
   if (!p.data) throw new Error("Não encontramos o seu perfil. Saia e entre de novo; se continuar, fale com a gente.");
   me = p.data;
+  await confirmarIdade();
   setGradeAccent(me.grade_level);
   grades = g.data;
   meetings = m.data;
@@ -1190,13 +1303,15 @@ try {
   reqs = q.data ?? null;
   reviews = v.data ?? [];
   // Anotações nas leituras, presença do dia (automática) e meditação de hoje.
-  const [n, pr, md, of] = await Promise.all([
+  const [n, pr, md, of, ps] = await Promise.all([
     sb.from("reading_notes").select("reading_id, body, updated_at"),
     praticaLiberada(me) ? sb.rpc("registrar_presenca", { p_vela: false }) : Promise.resolve({ data: null }),
     praticaLiberada(me) ? sb.from("journal_entries").select("id, duration_min, date").eq("kind", "meditacao").eq("date", todayBR()).limit(1) : Promise.resolve({ data: [] }),
     praticaLiberada(me) ? sb.rpc("today_office") : Promise.resolve({ data: null }),
+    sb.rpc("pergunta_selo"),
   ]);
   oficio = of.data ?? null;
+  perguntaSelo = ps.error ? null : ps.data ?? null;
   notas = new Map((n.data ?? []).map((x) => [x.reading_id, x]));
   presenca = pr.data ?? null;
   meditacaoHoje = md.data?.[0] ?? null;
@@ -1209,7 +1324,7 @@ try {
   if (me.subscribed || me.is_staff) grupo = (await sb.rpc("grupo_assinantes")).data ?? null;
   ajustarNavegacao(me, { avaliar: reviews.length > 0 });
   render();
-  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  irParaAncora();
   // "Entrar na sala" ganha destaque sozinho perto do horário.
   setInterval(() => {
     const n = document.querySelector(".dupla-proxima");

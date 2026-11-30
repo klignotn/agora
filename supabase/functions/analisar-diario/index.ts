@@ -133,7 +133,9 @@ Deno.serve(async (req) => {
     // fallbacks "default": se o modelo recusar, a própria API tenta de novo num modelo de reserva.
     const resp = await client.beta.messages.create({
       model: MODEL,
-      max_tokens: 4000,
+      // O raciocínio (adaptativo, ligado por padrão no Sonnet 5.5) conta dentro deste teto; com 4000
+      // a leitura podia sair cortada. 16000 ainda cabe numa chamada sem streaming.
+      max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       system,
@@ -141,6 +143,11 @@ Deno.serve(async (req) => {
     });
     if (resp.stop_reason === "refusal") {
       return json(req, { error: "A leitura não pôde ser feita para este registro. Se precisar conversar, a equipe da Ágora está aqui; em sofrimento intenso, ligue para o CVV (188, 24 h, gratuito)." }, 422);
+    }
+    if (resp.stop_reason === "max_tokens") {
+      // Leitura cortada no meio: melhor não guardar pela metade.
+      console.error("analisar-diario: resposta cortada em max_tokens", resp.usage);
+      return json(req, { error: "A leitura ficou longa demais e foi interrompida. Tente de novo." }, 502);
     }
     modelo = resp.model ?? MODEL;
     texto = resp.content.filter((b) => b.type === "text").map((b) => (b as { text: string }).text).join("\n").trim();
