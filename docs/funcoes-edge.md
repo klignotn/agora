@@ -5,10 +5,10 @@ comum está em `_shared/`:
 
 | Arquivo | Papel |
 |---|---|
-| `util.ts` | Variáveis de ambiente, HTTP e CORS, planos (`PLANS`: mensal R$ 29,90, anual R$ 299, apoiador mensal), datas em Brasília, limpeza de texto para o WhatsApp |
+| `util.ts` | Variáveis de ambiente, HTTP e CORS, planos (`PLANS`: mensal R$ 29,90, anual R$ 299, apoiador mensal, anual com livro R$ 449), datas em Brasília, limpeza de texto para o WhatsApp |
 | `asaas.ts` | Cliente mínimo da API v3 do Asaas |
 | `members.ts` | Regras de entrada e saída de membros (ativar, pausar, fila de remoção) e as mensagens do WhatsApp |
-| `validacao.ts` | Validação do formulário de assinatura (telefone, CPF, plano; o apoiador não aceita cupom), sem banco nem rede, para ser testada |
+| `validacao.ts` | Validação do formulário de assinatura (telefone, CPF, plano, endereço de entrega do plano com livro; o apoiador e o plano com livro não aceitam cupom), sem banco nem rede, para ser testada |
 | `webpush.ts` | Web Push só com WebCrypto: assinatura VAPID (RFC 8292) e conteúdo cifrado em aes128gcm (RFC 8291), testado contra o exemplo da RFC |
 | `*_test.ts` | Testes (`deno test supabase/functions`) |
 
@@ -22,6 +22,7 @@ comum está em `_shared/`:
 - Valida os campos (`validacao.ts`), confere e reserva o cupom e guarda o código de convite.
 - Antes de criar uma assinatura nova, cancela no Asaas a anterior que ainda estiver aberta (e a autorização
   do Pix Automático). Um cupom já reservado numa tentativa pendente não conta duas vezes.
+- Plano `anual_livro`: exige o endereço de entrega (`endereco`), que fica em `members.endereco`.
 - Cupom de 100%: ativa na hora, sem Asaas. Caso contrário, devolve o link da fatura ou o QR do Pix
   Automático para `pagamento.html`.
 
@@ -47,6 +48,10 @@ fila de cadastro põe quem pagou na frente.
 `POST /functions/v1/analisar-diario`. A leitura do diário pela API da Anthropic.
 
 - Corpo: `{ kind: "registro", entry_id }`, a síntese do mês ou a leitura das anotações do grau.
+- Pergunte ao texto: `{ kind: "pergunta", fonte: "leitura" | "caderno", ref, pergunta }`. `ref` é a data da
+  leitura (até hoje) ou o id do Caderno (lido com o token da pessoa, pelas mesmas regras do portal). A
+  pergunta tem até 600 caracteres; o texto, até 60.000. A resposta fica em `journal_analyses` com `pergunta`
+  e `fonte`, e conta na mesma cota mensal.
 - Resposta: `{ id, body, model, created_at }` ou `{ error }`.
 - Portão no banco (`ai_gate`): assinante, Grau I em diante, consentimento (`profiles.ai_consent_at`) e no
   máximo 20 análises por mês.
@@ -56,6 +61,20 @@ fila de cadastro põe quem pagou na frente.
   (`stop_reason` `max_tokens`), nada é gravado e a pessoa recebe um erro para tentar de novo.
 - Privacidade: envia só o texto, o grau, o subgrau e (na síntese) as etiquetas. Nunca nome, e-mail ou
   contato.
+
+## pausar
+
+`POST /functions/v1/pausar`. Pausa a assinatura mensal (ou apoiador) por 1 ou 2 meses, ou volta antes.
+
+- Exige a pessoa logada. Corpo: `{ acao: "consultar" | "pausar" | "retomar", meses: 1 | 2 }`.
+- As regras ficam no banco (`registrar_pausa`): status `ativo`, plano mensal ou apoiador, preço acima de
+  zero, sem Pix Automático, uma pausa a cada 12 meses. A pausa começa quando acaba o período pago.
+- Ordem: o banco confere, o Asaas apaga as cobranças pendentes que venceriam na pausa e passa a próxima
+  cobrança para o fim da pausa (`PUT /subscriptions/{id}` com `nextDueDate`), e só então o banco grava.
+  Se o Asaas falhar, nada fica gravado.
+- `retomar`: `registrar_retomada` encerra a pausa e a próxima cobrança volta para hoje.
+- Quando a pausa começa, `daily_check_members()` muda o status para `pausado`; o pagamento na volta
+  (webhook) devolve a `ativo` sem repetir as boas-vindas, e o tempo pausado é somado a `grade_since`.
 
 ## enviar-push
 

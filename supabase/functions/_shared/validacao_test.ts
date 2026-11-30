@@ -65,3 +65,14 @@ Deno.test("Formulário: plano apoiador, sem cupom", () => {
   assertEquals((parse({ ...ok, plan: "apoiador", coupon: "" }) as { plan: string }).plan, "apoiador");
   assert("error" in parse({ ...ok, plan: "apoiador" })); // ok traz cupom
 });
+
+Deno.test("Formulário: plano com livro pede o endereço de entrega e não aceita cupom", () => {
+  const endereco = { cep: "01310-100", logradouro: " Av.  Paulista ", numero: "1000", complemento: "", bairro: "Bela Vista", cidade: "São Paulo", uf: "sp" };
+  const certo = parse({ ...ok, plan: "anual_livro", coupon: "", endereco }) as { endereco: Record<string, unknown> };
+  assertEquals(certo.endereco, { cep: "01310100", logradouro: "Av. Paulista", numero: "1000", complemento: null, bairro: "Bela Vista", cidade: "São Paulo", uf: "SP" });
+  assert("error" in parse({ ...ok, plan: "anual_livro", endereco })); // ok traz cupom
+  assert("error" in parse({ ...ok, plan: "anual_livro", coupon: "" })); // sem endereço
+  assert("error" in parse({ ...ok, plan: "anual_livro", coupon: "", endereco: { ...endereco, cep: "123" } }));
+  assert("error" in parse({ ...ok, plan: "anual_livro", coupon: "", endereco: { ...endereco, uf: "XX" } }));
+  assertEquals((parse({ ...ok, plan: "anual", endereco }) as { endereco: unknown }).endereco, null); // só o plano com livro guarda
+});

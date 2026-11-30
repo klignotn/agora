@@ -47,6 +47,9 @@ export const PLANS = {
   // Mensal, acima do plano mensal: a diferença paga bolsas. Não aceita cupom (validacao.ts) e só
   // aparece em assinar.html com planoApoiador: true no config.js (o preço de lá tem de ser o mesmo).
   apoiador: { price: 59.9, months: 1, asaasCycle: "MONTHLY", pixFrequency: "MONTHLY" },
+  // Anual com o livro do grau impresso e entregue (gráfica e frete por conta da Ágora). Só aparece em
+  // assinar.html com planoLivro: true no config.js (o preço de lá, em js/assinar.js, tem de ser o mesmo).
+  anual_livro: { price: 449, months: 12, asaasCycle: "YEARLY", pixFrequency: "ANNUALLY" },
 } as const;
 export type Plan = keyof typeof PLANS;
 

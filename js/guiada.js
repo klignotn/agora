@@ -1,7 +1,7 @@
 // Sessão guiada do ofício diário (meditacao.html?oficio=1): a etapa atual, um passo de cada vez.
 // Contagem regressiva por passo, sino suave na troca de passo e mais longo no fim, barra de progresso
 // da sessão inteira, pausar e pular. Nos passos de Fixação e Imagem a tela escurece com o sigilo.
-import { authMessage, el, icon, sb, todayBR, toast } from "./sb.js";
+import { authMessage, el, icon, sb, signedUrl, todayBR, toast } from "./sb.js";
 import { sigilo, sino } from "./ui.js";
 
 const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
@@ -11,6 +11,21 @@ export function iniciarGuiada({ app, me, oficio }) {
   const st = oficio.stage;
   const passos = st.steps ?? [];
 
+  // A versão em áudio da etapa (bucket "praticas"): só para quem assina; o link é assinado e curto.
+  function audioGuiado() {
+    if (!st.audio_path) return null;
+    if (!me?.subscribed) {
+      return el("p", { class: "magia-trancado" }, icon("cadeado", "16"),
+        el("span", {}, "Esta etapa tem uma versão guiada em áudio, para assinantes. "),
+        el("a", { class: "link link-ouro", href: "assinar.html" }, "Assinar"));
+    }
+    const audio = el("audio", { controls: true, preload: "none", class: "magia-audio", "aria-label": `Áudio guiado: ${st.title}` });
+    signedUrl("praticas", st.audio_path).then((u) => { audio.src = u; }).catch(() => {});
+    return el("div", { class: "guiada-audio" },
+      el("p", { class: "rotulo" }, "Versão guiada em áudio"), audio,
+      el("p", { class: "ajuda" }, "A mesma etapa, conduzida em voz. Ouça antes de começar ou durante a sessão."));
+  }
+
   function preparo() {
     app.replaceChildren(el("div", { class: "guiada" },
       el("p", { class: "rotulo" }, `Ofício de hoje · Prática · Etapa ${st.position} de 8`),
@@ -18,6 +33,7 @@ export function iniciarGuiada({ app, me, oficio }) {
       st.text_base && el("p", { class: "prosa" }, st.text_base),
       el("ol", { class: "guiada-passos" }, passos.map((p, i) => el("li", {}, el("span", {}, `${i + 1}. ${p.titulo}`), el("span", {}, duracao(p.segundos))))),
       el("p", { class: "secundario" }, `${st.duration_min} minutos · sessão ${Math.min(st.sessions + 1, st.min_sessions)} de ${st.min_sessions} desta etapa${oficio.practice_done ? " (a de hoje já está feita)" : ""}.`),
+      audioGuiado(),
       el("button", { type: "button", class: "btn btn-largo", onclick: sessao }, "Começar"),
       el("p", { class: "ajuda" }, "Um sino suave marca a troca de passo; um mais longo, o fim. Deixe o som ligado. A respiração é sempre natural: se um passo não couber no tempo, siga com o sino."),
       el("a", { class: "link link-ouro", href: "portal.html#oficio" }, icon("seta", "16"), "Voltar ao ofício")));

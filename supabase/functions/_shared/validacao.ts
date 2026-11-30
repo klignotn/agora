@@ -10,7 +10,32 @@ export type Input = {
   method: "pix" | "cartao";
   coupon: string | null;
   whatsappOptin: boolean; // aceitou mensagens no WhatsApp (opcional)
+  endereco: Endereco | null; // só no plano anual com livro
 };
+
+export type Endereco = {
+  cep: string; logradouro: string; numero: string; complemento: string | null; bairro: string; cidade: string; uf: string;
+};
+
+const UFS = new Set("AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" "));
+
+/** O endereço de entrega do livro. Devolve o endereço limpo ou uma mensagem de erro. */
+// deno-lint-ignore no-explicit-any
+export function parseEndereco(raw: any): Endereco | { error: string } {
+  const txt = (v: unknown, max: number) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, max);
+  const cep = String(raw?.cep ?? "").replace(/\D/g, "");
+  const e = {
+    cep, logradouro: txt(raw?.logradouro, 120), numero: txt(raw?.numero, 20), complemento: txt(raw?.complemento, 60) || null,
+    bairro: txt(raw?.bairro, 80), cidade: txt(raw?.cidade, 80), uf: txt(raw?.uf, 2).toUpperCase(),
+  };
+  if (!/^\d{8}$/.test(cep)) return { error: "Informe o CEP de entrega, com 8 dígitos." };
+  if (e.logradouro.length < 3) return { error: "Informe a rua de entrega." };
+  if (!e.numero) return { error: "Informe o número (ou s/n)." };
+  if (e.bairro.length < 2) return { error: "Informe o bairro de entrega." };
+  if (e.cidade.length < 2) return { error: "Informe a cidade de entrega." };
+  if (!UFS.has(e.uf)) return { error: "Informe a UF de entrega (ex.: SP)." };
+  return e;
+}
 
 export function validCpf(cpf: string): boolean {
   if (!/^\d{11}$/.test(cpf) || /^(\d)\1{10}$/.test(cpf)) return false;
@@ -47,9 +72,16 @@ export function parse(body: any): Input | { error: string } {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return { error: "Informe um e-mail válido." };
   if (!whatsapp) return { error: "Informe um WhatsApp com DDD, por exemplo (11) 98765-4321." };
   if (!validCpf(cpf)) return { error: "Informe um CPF válido." };
-  if (plan !== "mensal" && plan !== "anual" && plan !== "apoiador") return { error: "Escolha o plano." };
+  if (plan !== "mensal" && plan !== "anual" && plan !== "apoiador" && plan !== "anual_livro") return { error: "Escolha o plano." };
   if (plan === "apoiador" && coupon) return { error: "O plano apoiador não aceita cupom, porque ele existe para pagar bolsas. Tire o cupom ou escolha outro plano." };
+  if (plan === "anual_livro" && coupon) return { error: "O plano com livro não aceita cupom. Tire o cupom ou escolha o plano anual." };
   if (method !== "pix" && method !== "cartao") return { error: "Escolha a forma de pagamento." };
+  let endereco: Endereco | null = null;
+  if (plan === "anual_livro") {
+    const e = parseEndereco(body?.endereco);
+    if ("error" in e) return e;
+    endereco = e;
+  }
   if (body?.age18 !== true) return { error: "É preciso ter 18 anos ou mais para entrar." };
-  return { name, email, whatsapp, cpf, plan, method, coupon, whatsappOptin: body?.whatsappOptin === true };
+  return { name, email, whatsapp, cpf, plan, method, coupon, whatsappOptin: body?.whatsappOptin === true, endereco };
 }

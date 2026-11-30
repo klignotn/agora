@@ -3,13 +3,16 @@
 // com consentimento (profiles.ai_consent_at) e no máximo 20 análises por mês.
 //
 // Corpo: { kind: "registro", entry_id } | { kind: "sintese", month: "AAAA-MM" } | { kind: "anotacoes" }
+//      | { kind: "pergunta", fonte: "leitura" | "caderno", ref: data AAAA-MM-DD ou id do Caderno, pergunta }
 // Resposta: { id, body, model, created_at } ou { error }.
 //
-// Só vão para a API: o texto do registro (ou do mês, ou das anotações), o grau, o subgrau, a
-// palavra e a pergunta do grau e, na síntese, as etiquetas do mês. Nunca nome, e-mail ou contato.
+// Só vão para a API: o texto do registro (ou do mês, ou das anotações, ou a leitura e a pergunta), o
+// grau, o subgrau, a palavra e a pergunta do grau e, na síntese, as etiquetas do mês. Nunca nome,
+// e-mail ou contato.
 // ANTHROPIC_API_KEY fica só nas variáveis da Edge Function no Supabase.
 import Anthropic from "npm:@anthropic-ai/sdk@1.8.0";
-import { db, json, preflight } from "../_shared/util.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { db, env, json, preflight, today } from "../_shared/util.ts";
 
 const MODEL = "claude-sonnet-5-5";
 
@@ -30,6 +33,10 @@ Português do Brasil, tom sóbrio e caloroso, até 350 palavras.`;
 
 function leitorDeAnotacoes(g: Gate): string {
   return `Você é um leitor da Ágora, escola livre de filosofia, religiões e esoterismo. O membro está no Grau ${g.grade}, céu de ${g.sphere}, subgrau ${g.subgrade ?? "—"}; palavra do grau ${g.word ?? "—"}; pergunta do grau ${g.question ?? "—"}. Abaixo estão as anotações que ele fez nas leituras do grau. Aponte os fios que ligam as anotações entre si e à pergunta do grau, o que é fonte e o que já é interpretação dele, e duas ou três perguntas que ajudem a escrever a monografia do grau (estrutura: a pergunta do grau e a resposta; diálogo com pelo menos duas leituras, com referência; a prática; fonte e interpretação). Não escreva a monografia por ele nem proponha um texto pronto. Português do Brasil, tom sóbrio e caloroso, até 350 palavras.`;
+}
+
+function leitorDeTexto(g: Gate): string {
+  return `Você é um leitor da Ágora, escola livre de filosofia, religiões e esoterismo. O membro está no Grau ${g.grade}, céu de ${g.sphere}. Ele leu o texto abaixo e faz uma pergunta sobre ele. Responda a partir do texto: cite entre aspas o trecho em que a resposta se apoia (com a referência da fonte, quando houver) e separe com clareza o que o texto diz do que é contexto histórico ou interpretação. Se a pergunta sair do texto, diga isso e responda em poucas linhas com o que a tradição costuma dizer, sem inventar citações nem obras. Se não souber, diga que não sabe. Não dê conselho médico, jurídico ou financeiro. Termine com uma pergunta curta que leve de volta ao texto. Português do Brasil, tom sóbrio e caloroso, até 300 palavras.`;
 }
 
 type Gate = {
@@ -69,7 +76,7 @@ Deno.serve(async (req) => {
   if (!uid) return json(req, { error: "Entre na sua conta de novo." }, 401);
 
   const input = await req.json().catch(() => ({}));
-  const kind = ["registro", "sintese", "anotacoes"].includes(input?.kind) ? input.kind as string : null;
+  const kind = ["registro", "sintese", "anotacoes", "pergunta"].includes(input?.kind) ? input.kind as string : null;
   if (!kind) return json(req, { error: "Pedido inválido." }, 400);
 
   const { data: gate, error: gErr } = await sb.rpc("ai_gate", { p_profile: uid });
@@ -85,6 +92,8 @@ Deno.serve(async (req) => {
   let conteudo: string;
   let entryId: string | null = null;
   let month: string | null = null;
+  let pergunta: string | null = null;
+  let fonte: { tipo: string; ref: string; titulo: string } | null = null;
   const cols = "id, kind, date, title, body, tags, dream_type, intention, duration_min, intensity, felt";
 
   if (kind === "registro") {
@@ -112,6 +121,37 @@ Deno.serve(async (req) => {
     system = oniromante(g) + "\nAgora a tarefa é uma síntese do mês: leia o conjunto, não cada registro em separado.";
     conteudo = `Síntese do mês ${month}.\nEtiquetas do mês: ${etiquetas || "—"}\n\n${es.map((e) => descreve(e as Entry)).join("\n\n---\n\n")}`;
     month = ini;
+  } else if (kind === "pergunta") {
+    // Pergunte ao texto: a leitura de um dia (até hoje) ou um Caderno que a pessoa pode abrir.
+    pergunta = String(input.pergunta ?? "").trim().slice(0, 600);
+    if (pergunta.length < 5) return json(req, { error: "Escreva a sua pergunta." }, 400);
+    const ref = String(input.ref ?? "");
+    let titulo = "", corpo = "", referencia = "";
+    if (input.fonte === "leitura" && /^\d{4}-\d{2}-\d{2}$/.test(ref)) {
+      const { data: d } = await sb.from("daily_readings").select("date, title, context, body, source")
+        .eq("kind", "dia").eq("date", ref).lte("date", today()).maybeSingle();
+      if (!d?.body) return json(req, { error: "Leitura não encontrada." }, 404);
+      titulo = d.title;
+      corpo = [d.context, d.body].filter(Boolean).join("\n\n");
+      referencia = d.source ?? "";
+    } else if (input.fonte === "caderno" && /^[0-9a-f-]{36}$/i.test(ref)) {
+      // O Caderno sai pela função caderno(), com a sessão da própria pessoa: vale a mesma regra de acesso do portal.
+      const comoMembro = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), {
+        auth: { persistSession: false },
+        global: { headers: { Authorization: `Bearer ${token}` } },
+      });
+      const { data: c, error: cErr } = await comoMembro.rpc("caderno", { p_id: ref });
+      if (cErr) return json(req, { error: cErr.message }, 403);
+      if (!c?.body) return json(req, { error: "Este Caderno ainda não tem texto para perguntar." }, 404);
+      titulo = c.title;
+      corpo = c.body;
+      referencia = `Caderno ${c.code ?? ""}`.trim();
+    } else {
+      return json(req, { error: "Pedido inválido." }, 400);
+    }
+    fonte = { tipo: input.fonte, ref, titulo };
+    system = leitorDeTexto(g);
+    conteudo = `Texto: ${titulo}${referencia ? ` (${referencia})` : ""}\n\n${corpo.slice(0, 60000)}\n\n---\n\nPergunta do membro: ${pergunta}`;
   } else {
     const { data: rs } = await sb.from("readings").select("id, author, title, excerpt").eq("grade_level", g.grade);
     const ids = (rs ?? []).map((r) => r.id);
@@ -159,8 +199,8 @@ Deno.serve(async (req) => {
   if (!texto) return json(req, { error: "A leitura voltou vazia. Tente de novo." }, 502);
 
   const { data: salvo, error: sErr } = await sb.from("journal_analyses")
-    .insert({ profile_id: uid, entry_id: entryId, month, kind, body: texto, model: modelo })
-    .select("id, entry_id, month, kind, body, model, created_at").single();
+    .insert({ profile_id: uid, entry_id: entryId, month, kind, body: texto, model: modelo, ...(kind === "pergunta" ? { pergunta, fonte } : {}) })
+    .select(kind === "pergunta" ? "id, entry_id, month, kind, body, model, created_at, pergunta, fonte" : "id, entry_id, month, kind, body, model, created_at").single();
   if (sErr) {
     console.error("analisar-diario: não salvou", sErr);
     return json(req, { body: texto, model: modelo, created_at: new Date().toISOString() });

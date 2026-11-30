@@ -84,13 +84,15 @@
 | `meditacao.html` | `meditacao.js`, `guiada.js` | Meditação com o sigilo; com `?oficio=1`, a prática guiada da etapa |
 | `caderno.html` | `caderno.js`, `markdown.js` | Leitura de um Caderno (`?id=`) |
 | `florilegio.html` | `florilegio.js` | O Florilégio para imprimir ou salvar em PDF |
-| `livro.html` | `livro.js` | O livro do grau (diário, sonhos, meditações e Florilégio de um grau) para imprimir ou salvar em PDF |
+| `livro.html` | `livro.js` | O livro do grau (diário, sonhos, meditações e Florilégio de um grau) para imprimir ou salvar em PDF; no plano anual com livro, o pedido de impressão |
+| `diploma.html` | `diploma.js` | O diploma de um grau alcançado (`?grau=N`), para imprimir ou baixar como imagem |
+| `leituras.html` | `leituras.js`, `perguntar.js` | Arquivo das leituras do dia (assinantes), com busca e "Pergunte ao texto" |
 | `busca.html` | `busca.js` | Busca nas leituras, Cadernos, aulas, anotações e diário |
-| `magia.html` | `magia.js`, `oniromante.js`, `horas-quadro.js` | Magia na Prática (vitrine dos assinantes) e horas planetárias |
+| `magia.html` | `magia.js`, `oniromante.js`, `horas-quadro.js`, `agendar.js`, `sorte.js`, `nascimento.js`, `circulos.js` | Magia na Prática (vitrine dos assinantes), horas planetárias, prática marcada, sorte do dia, céu do nascimento e círculos de leitura |
 | `conversa.html` | `conversa.js` | Sala do grau e sala da dupla (Realtime) |
 | `sessao.html` | `sessao.js`, `dupla.js` | A conversa semanal da dupla, com cronômetro |
 | `avaliar.html` | `avaliar.js` | Avaliadores: leitura anônima das monografias |
-| `admin.html` | `painel.js`, `painel-oficio.js` | Painel da equipe |
+| `admin.html` | `painel.js`, `painel-oficio.js`, `painel-assinantes.js` | Painel da equipe (as abas Livros impressos e Círculos ficam em `painel-assinantes.js`) |
 | `privacidade.html`, `termos.html`, `404.html` | (nenhum) | Texto |
 
 Módulos compartilhados:
@@ -103,6 +105,7 @@ Módulos compartilhados:
 | `agenda.js` | Calendário público dos encontros (sem login) e a descrição de cada um |
 | `dupla.js` | Horário, sala, agenda (.ics e Google) e os textos de dupla e padrinho |
 | `oniromante.js` | O cartão "Leitura de sonhos" |
+| `perguntar.js` | A caixa "Pergunte ao texto" (arquivo das leituras e Cadernos) |
 | `markdown.js` | Markdown simples para DOM |
 | `origem.js` | O primeiro contato (marcas `utm_*`, domínio de origem), guardado no navegador por 90 dias e enviado com o cadastro |
 | `push.js` | Inscrever e cancelar este aparelho nas notificações (`push_inscrever`); `sw.js` mostra a notificação |
@@ -116,8 +119,9 @@ CSS: `base.css` (tokens, tipografia, componentes e o sistema visual no fim), `po
 
 ## Modo de exemplo (`?mock=1`)
 
-Qualquer página do membro ou o painel aberto com `?mock=1` usa `scripts/mock.js` (e `scripts/mock-oficio.js`
-para o ofício) no lugar do banco: membro no Grau I, subgrau 2, com dupla, padrinho, monografia em
+Qualquer página do membro ou o painel aberto com `?mock=1` usa `scripts/mock.js` (com `scripts/mock-oficio.js`
+para o ofício e `scripts/mock-assinantes.js` para as funções dos assinantes)
+no lugar do banco: membro no Grau I, subgrau 2, com dupla, padrinho, monografia em
 rascunho e duas monografias para ler, sem login e sem tocar em nada real. É o jeito de revisar layout e
 fluxos. Exemplos: `portal.html?mock=1`, `perfil.html?mock=1#diario`, `entrar.html?mock=1&fila=1#cadastro`,
 `admin.html?mock=1`, `livro.html?mock=1`.
@@ -129,6 +133,10 @@ fluxos. Exemplos: `portal.html?mock=1`, `perfil.html?mock=1#diario`, `entrar.htm
 | `&selo=1` | A pergunta da noite do selo no portal |
 | `&apoiador=1` | O plano apoiador em `assinar.html`, como com `planoApoiador: true` |
 | `&fila=1` | O cadastro indo para a fila (em `entrar.html`) |
+| `&anual=1`, `&livro=1` | A conta no plano anual (círculos com lugar garantido, Magia antecipada) ou no anual com livro (pedido de impressão em `livro.html`) |
+| `&pausa=1`, `&pausado=1` | Uma pausa marcada, ou já em curso, na assinatura (perfil) |
+| `&circulo=1` | A conta já dentro de um círculo de leitura |
+| `&planolivro=1` | O plano anual com livro em `assinar.html`, como com `planoLivro: true` |
 
 ## Deploy
 

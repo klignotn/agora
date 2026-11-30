@@ -161,6 +161,8 @@ Quatro vistas, com abas fixas no celular e navegação lateral no computador:
 
 Os links com `#` abrem a vista certa (ex.: `perfil.html#diario-sonhos`).
 
+**Diploma do grau (`diploma.html?grau=N`):** cada grau alcançado tem um diploma com nome, número de membro, data da passagem e selo, para imprimir (A4 deitado) ou baixar como imagem. O link fica em cada passo do histórico. O cartão de membro mostra o céu do nascimento, se a pessoa o guardou em Magia na Prática.
+
 **Vela e presença:** a presença é marcada no primeiro acesso do dia; "Acender a vela" vale até 60 min do
 horário fixo (padrão 21:00). No horário conta 1 ponto, fora dele 0,5. "Estive no encontro" fica aberto
 na noite do encontro (20h30 às 3h).
@@ -284,6 +286,19 @@ As horas planetárias de hoje (a tabela inteira, com a hora atual e a seguinte) 
 logados, como na página pública; os próximos sete dias, para planejar a semana, são dos assinantes. A
 cidade escolhida (ou "Usar minha localização") fica só no navegador.
 
+Também para assinantes (quem não assina vê cada seção com o cadeado e o convite):
+
+| Função | O que faz |
+|---|---|
+| Marcar a prática na hora do planeta | Escolhe o planeta, uma das próximas cinco horas dele (na cidade do quadro), o tipo (etapa, sigilo, ritual, livre) e uma nota. `agendar_pratica()` guarda; `avisar_praticas()` manda notificação ou e-mail uns 6 minutos antes. Baixa um `.ics` com alarme. Até 20 marcadas, até 30 dias à frente |
+| A sorte do dia | `tirar_sorte()` sorteia um parágrafo das leituras já passadas, um por dia (a mesma se abrir de novo). Pode ir para o diário do grau com uma linha da pessoa |
+| Arquivo das leituras (`leituras.html`) | Todas as leituras do dia anteriores, com busca por palavra e filtro por planeta, 30 por página. Quem não assina vê só os títulos das últimas sete |
+| Pergunte ao texto | No arquivo e no fim de cada Caderno: uma pergunta (até 600 caracteres) respondida pela IA a partir do próprio texto. Mesmo portão e mesma cota da análise do diário (`kind` `pergunta`) |
+| O céu do nascimento | Data, hora e cidade calculam o dia e a hora planetária do nascimento no aparelho; o banco guarda só os dois planetas (`salvar_nascimento`), que aparecem no cartão do perfil. Gera uma imagem para compartilhar |
+| Círculos de leitura | Grupos de 3 a 20 pessoas do mesmo grau, com um encontro mensal por vídeo. Um círculo por grau por pessoa. O link da sala e os nomes só aparecem para quem está dentro. As duas últimas vagas são do plano anual. Lembrete um dia antes |
+| Áudio das etapas | Se a etapa da prática tem áudio (`practice_stages.audio_path`, bucket `praticas`), o assinante ouve a versão guiada antes da sessão |
+| Magia antecipada | Itens com `liberado_em` no futuro abrem antes para o plano anual, com o selo "Antes para o plano anual" |
+
 ## Assinatura
 
 | Situação | O que acontece |
@@ -292,6 +307,8 @@ cidade escolhida (ou "Usar minha localização") fica só no navegador.
 | Pix Automático (quando ligado) | QR Code que paga o primeiro ciclo e autoriza os seguintes |
 | Cartão | Fatura do Asaas; o cartão fica salvo |
 | Plano apoiador (desligado por padrão) | Mensal, acima do plano mensal; a diferença paga bolsas. Não aceita cupom. Aparece com `planoApoiador: true` no `config.js` |
+| Anual com o livro impresso (desligado por padrão) | R$ 449 por ano. Tudo do anual mais um livro do grau impresso e enviado por ano de assinatura. Pede o endereço de entrega no checkout, não aceita cupom. Aparece com `planoLivro: true` no `config.js` |
+| Pausa (mensal e apoiador) | No perfil, uma vez a cada 12 meses, 1 ou 2 meses sem cobrança (não vale para Pix Automático nem bolsa). Começa quando acaba o período pago; o status vira `pausado`, o conteúdo de assinante fecha e o tempo pausado não conta para o grau. A pessoa pode voltar antes. Edge Function `pausar` |
 | Cupom de 100% | Ativa na hora, sem Asaas |
 | Cupom de 50% | R$ 14,95/mês ou R$ 149,50/ano |
 | Vencimento sem pagamento | E-mail 2 dias depois do vencimento e outro quando a assinatura pausa |
@@ -312,10 +329,12 @@ a tela só esconde o que o papel não pode usar. O primeiro fundador entra com u
 | Membros | membros, acolhimento | Busca, ficha, grau, notas, padrinho, boas-vindas pendente |
 | Provas | escada | Fila das monografias, avaliadores |
 | Conteúdo | escada, ritos | Leituras, aulas, textos, debates, Magia na Prática |
-| Ofício | escada, ritos | Calendário editorial das leituras do dia, importação de CSV, lacunas dos próximos 30 dias, editor das etapas da prática |
+| Ofício | escada, ritos | Calendário editorial das leituras do dia, importação de CSV, lacunas dos próximos 30 dias, editor das etapas da prática (com o áudio guiado de cada etapa) |
 | Assiduidade | membros, acolhimento | Índice, listas de atenção, registro de contato |
 | Turmas | acolhimento, ritos | Turmas por encontro, sorteio de duplas, trocas e a noite do selo (respostas, nota média, NPS e os porquês mais recentes, sem nomes) |
 | Assinaturas | membros | Status, "remover do grupo", reenviar boas-vindas e as bolsas solidárias (padrinhos, afilhados que assinam, cupons abertos e se já foram usados) |
+| Livros impressos | membros | Pedidos do plano anual com livro: PDF, endereço, situação (recebido, em impressão, enviado, cancelado) e rastreio; ao marcar enviado, a pessoa recebe um e-mail |
+| Círculos | escada | Criar e editar os círculos de leitura de cada grau (leitura, próximo encontro, link da sala, vagas, aberto) e tirar participantes |
 | Financeiro | fundador | Receita, planos (mensais, anuais, apoiadores), métricas de engajamento e o funil dos últimos 90 dias: cadastros e assinaturas por origem e a estrela-guia (quem completa o ofício em 3 ou mais dias da semana) |
 | Equipe | fundador | Papéis da equipe, histórico (`audit_log`) |
 

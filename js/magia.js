@@ -6,6 +6,10 @@ import { markdown } from "./markdown.js";
 import { quadroHoras } from "./horas-quadro.js";
 import { vazio } from "./ui.js";
 import { cartaoOniromante } from "./oniromante.js";
+import { secaoSorte } from "./sorte.js";
+import { secaoNascimento } from "./nascimento.js";
+import { secaoAgendar } from "./agendar.js";
+import { secaoCirculos } from "./circulos.js";
 
 const app = document.getElementById("app");
 await requireSession();
@@ -66,6 +70,8 @@ function cartao(item) {
   const corpo = el("div", { class: "magia-corpo", hidden: true });
   const art = el("article", { class: `magia-item${item.locked ? " bloqueado" : ""}`, id: `m-${item.id}` },
     el("h3", { class: "magia-titulo" }, item.locked && icon("cadeado", "16"), item.title),
+    item.antecipado && el("p", { class: "selo-antecipado" }, item.liberado_em && new Date(item.liberado_em) > new Date()
+      ? `Antes para o plano anual · abre para todos em ${new Date(item.liberado_em).toLocaleDateString("pt-BR")}` : "Antes para o plano anual"),
     det && el("p", { class: "item-det" }, det),
     item.summary && el("p", { class: "secundario" }, item.summary),
     item.preview && el("p", { class: "magia-previa prosa" }, item.preview));
@@ -114,12 +120,23 @@ function render() {
         el("li", {}, el("strong", {}, "Oficinas gravadas"), ": talismãs, sigilos, incensos, velas"),
         el("li", {}, el("strong", {}, "Encontro ao vivo"), " mensal de perguntas e respostas, com gravação"),
         el("li", {}, el("strong", {}, "Os PDFs e links das leituras"), " do seu grau, todos reunidos na biblioteca"),
-        el("li", {}, el("strong", {}, "Horas planetárias"), " dos próximos sete dias"),
+        el("li", {}, el("strong", {}, "Horas planetárias"), " dos próximos sete dias, e a prática marcada com aviso na hora do planeta"),
+        el("li", {}, el("strong", {}, "O arquivo das leituras"), ", a sorte do dia e o céu do seu nascimento"),
+        el("li", {}, el("strong", {}, "Círculos de leitura"), " do seu grau, com um encontro por mês"),
         el("li", {}, el("strong", {}, "Análise do diário por IA"), " e o ", el("strong", {}, "grupo dos assinantes"), " no WhatsApp")),
       el("a", { class: "btn", href: assinarHref() }, "Assinar por R$ 29,90 por mês")));
   }
   blocos.push(cartaoOniromante(me, { assinarHref: assinarHref() }));
   blocos.push(renderHoras());
+  const ctx = { me, assinante, assinarHref: assinarHref() };
+  blocos.push(secaoAgendar(ctx));
+  blocos.push(secaoSorte(ctx));
+  blocos.push(el("section", { class: "bloco magia-arquivo" },
+    el("h2", {}, "Arquivo das leituras"),
+    el("p", { class: "secundario prosa" }, "Todas as leituras do dia que já passaram, com busca por palavra e por planeta, e a pergunta ao texto."),
+    el("a", { class: "btn btn-linha btn-pequeno", href: "leituras.html" }, "Abrir o arquivo")));
+  blocos.push(secaoNascimento(ctx));
+  blocos.push(secaoCirculos(ctx));
   for (const [kind, titulo, texto] of SECOES) {
     const doTipo = itens.filter((i) => i.kind === kind);
     const doGrau = kind === "biblioteca" ? renderLeiturasDoGrau() : null;

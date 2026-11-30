@@ -66,8 +66,8 @@ function acenderEstrela(alvo, mansao) {
 
 // ---------- Tela de leitura ----------
 
-/** Leitura em tela limpa (60 caracteres por linha, Cormorant). acao = { label, onclick } opcional. */
-export function abrirLeitura(r, { acao, rotulo } = {}) {
+/** Leitura em tela limpa (60 caracteres por linha, Cormorant). acao = { label, onclick } e extra (um nó depois da fonte) opcionais. */
+export function abrirLeitura(r, { acao, rotulo, extra } = {}) {
   const fechar = () => { tela.remove(); document.body.classList.remove("lendo"); voltar?.focus?.(); };
   const voltar = document.activeElement;
   const botao = acao && el("button", { type: "button", class: "btn", onclick: async (e) => {
@@ -85,6 +85,7 @@ export function abrirLeitura(r, { acao, rotulo } = {}) {
       el("h2", { id: "leitura-dia-titulo" }, r.title),
       ...(r.body ?? "").split(/\n\s*\n/).map((p) => el("p", {}, p)),
       r.source && el("p", { class: "leitura-dia-fonte" }, r.source),
+      extra ?? null,
       el("div", { class: "leitura-dia-acoes" }, botao, el("button", { type: "button", class: "btn btn-linha", onclick: fechar }, "Fechar"))));
   document.body.append(tela);
   document.body.classList.add("lendo");

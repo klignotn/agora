@@ -1,11 +1,12 @@
 // Perfil do membro: cartão, requisitos do próximo grau, monografias (uma por grau, do I ao VII),
 // Cadernos da Ágora, diário, convites, dados pessoais, assinatura, histórico e segurança.
 import {
-  authMessage, avatar, el, formatDate, gradeLabel, icon, milhar, openFile, ajustarNavegacao, praticaLiberada, requireSession, sb, setGradeAccent, signedUrl, textLabel, toast, TZ,
+  authMessage, avatar, el, formatDate, gradeLabel, icon, milhar, openFile, ajustarNavegacao, praticaLiberada, requireSession, sb, setGradeAccent, signedUrl, textLabel, toast, todayBR, TZ,
 } from "./sb.js";
-import { esqueleto, GRAUS, revelar, selo, vazio } from "./ui.js";
+import { esqueleto, GRAUS, MOCK, revelar, selo, vazio } from "./ui.js";
 import { renderCeuSection, renderFlorilegioSection } from "./perfil-oficio.js";
 import { renderDiario } from "./diario.js";
+import { PLANETAS } from "./horas.js";
 import { botaoIA, renderAnalise } from "./ia.js";
 import { desligarPush, ligarPush, precisaTelaInicio, pushBloqueado, pushDisponivel, sincronizarPush } from "./push.js";
 
@@ -59,7 +60,7 @@ const grade = (level) => grades.find((g) => g.level === level) ?? { level, name:
 const fullGrade = (level) => level === 8 ? grade(8).name : `${gradeLabel(level)} · ${grade(level).name}`;
 const dateTimeBR = (iso) => new Intl.DateTimeFormat("pt-BR", { timeZone: TZ, dateStyle: "short", timeStyle: "short" }).format(new Date(iso));
 const STATUS = { rascunho: "Rascunho", enviada: "Enviada", em_leitura: "Em leitura", passa: "Passa", ainda_nao: "Ainda não" };
-const SUB_STATUS = { ativo: "Ativa", pendente: "Aguardando pagamento", cancelado: "Cancelada", inadimplente: "Pausada (pagamento atrasado)" };
+const SUB_STATUS = { ativo: "Ativa", pendente: "Aguardando pagamento", cancelado: "Cancelada", inadimplente: "Suspensa (pagamento atrasado)", pausado: "Em pausa" };
 /** Palavras do texto, sem contar as linhas de título da estrutura ("## …"), como no servidor. */
 const words = (s) => ((s ?? "").replace(/^[ \t]*#.*$/gm, "").trim().match(/\S+/g) ?? []).length;
 const hasMono = (level) => grades.find((g) => g.level === level)?.requires_monograph;
@@ -212,7 +213,8 @@ function renderCard() {
       el("div", {},
         el("p", { class: "cartao-nome serif" }, me.name || "Sem nome"),
         el("p", { class: "cartao-grau" }, me.grade_level === 8 ? g.name : `${gradeLabel(me.grade_level)} · ${g.name}${me.grade_level ? ` · ${planeta}` : ""}`),
-        me.subgrade && me.grade_level >= 1 && me.grade_level <= 7 && el("p", { class: "cartao-sub" }, `Subgrau ${me.grade_level}.${me.subgrade}`))),
+        me.subgrade && me.grade_level >= 1 && me.grade_level <= 7 && el("p", { class: "cartao-sub" }, `Subgrau ${me.grade_level}.${me.subgrade}`),
+        me.nascimento_dia && me.nascimento_hora && el("p", { class: "cartao-sub" }, `Céu de nascimento: dia ${PLANETAS[me.nascimento_dia]?.artigo ?? "de"} ${PLANETAS[me.nascimento_dia]?.nome ?? ""}, hora ${PLANETAS[me.nascimento_hora]?.artigo ?? "de"} ${PLANETAS[me.nascimento_hora]?.nome ?? ""}`))),
     el("dl", { class: "cartao-rodape" },
       el("div", {}, el("dt", {}, "Membro desde"), el("dd", {}, formatDate(me.created_at))),
       el("div", {}, el("dt", {}, "No grau desde"), el("dd", {}, formatDate(me.grade_since))),
@@ -831,11 +833,88 @@ function renderSubscription() {
   return section("assinatura", "Assinatura",
     el("dl", { class: "fatos intro-secao" },
       fact("Situação", SUB_STATUS[s.status] ?? s.status),
-      fact("Plano", { mensal: "Mensal", anual: "Anual", apoiador: "Apoiador" }[s.plan] ?? s.plan),
+      fact("Plano", { mensal: "Mensal", anual: "Anual", anual_livro: "Anual com o livro impresso", apoiador: "Apoiador" }[s.plan] ?? s.plan),
       fact("Pagamento", s.payment_method === "cartao" ? "Cartão" : s.payment_method === "bolsa" ? "Bolsa" : "Pix"),
       fact("Pago até", s.paid_until ? formatDate(s.paid_until) : "—")),
-    s.status !== "ativo" && el("a", { class: "btn btn-pequeno", href: assinarHref() }, "Voltar a assinar"),
+    s.status !== "ativo" && s.status !== "pausado" && el("a", { class: "btn btn-pequeno", href: assinarHref() }, "Voltar a assinar"),
+    renderPausa(s),
     el("p", { class: "ajuda nota-fim" }, "Para trocar de plano, pedir bolsa ou cancelar, fale com o staff. Cancelar não apaga o seu progresso na escada."));
+}
+
+// ---------- Pausa da assinatura ----------
+// Em vez de cancelar, a pessoa pode pausar a assinatura mensal por um ou dois meses, uma vez a cada
+// doze meses. A Edge Function "pausar" adia a cobrança no Asaas e grava a pausa; o tempo pausado não
+// conta para o grau. As regras ficam no banco (registrar_pausa); aqui só se mostra e se pede.
+async function chamarPausa(acao, meses) {
+  if (MOCK) {
+    await new Promise((r) => setTimeout(r, 400));
+    const s = me.subscription;
+    const soma = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10); };
+    if (acao === "retomar") { Object.assign(s, { pausa_ate: null, pausa_inicio: null, status: "ativo" }); return { ok: true, volta: todayBR() }; }
+    const inicio = s.paid_until && s.paid_until > todayBR() ? s.paid_until : todayBR();
+    if (acao === "pausar") Object.assign(s, { pausa_inicio: inicio, pausa_ate: soma(inicio, meses), ultima_pausa: new Date().toISOString() });
+    return { ok: true, inicio, ate: soma(inicio, meses) };
+  }
+  const { data: { session } } = await sb.auth.getSession();
+  const res = await fetch(`${window.AGORA_CONFIG.functionsUrl}/pausar`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+    body: JSON.stringify({ acao, meses }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok && !(acao === "consultar" && "ok" in data)) throw new Error(data.error || "Não foi possível mudar a assinatura agora.");
+  return data;
+}
+
+function renderPausa(s) {
+  const area = el("div", { class: "pausa", "aria-live": "polite" });
+  const recarregar = async () => { await refresh(); document.querySelector("#assinatura")?.scrollIntoView(); };
+  const retomar = (rotulo) => el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async (e) => {
+    e.currentTarget.disabled = true;
+    try { await chamarPausa("retomar"); toast("Pausa encerrada. A assinatura volta a valer."); await recarregar(); }
+    catch (err) { e.currentTarget.disabled = false; toast(err.message, "erro"); }
+  } }, rotulo);
+
+  if (s.status === "pausado" && s.pausa_ate) {
+    area.append(el("p", { class: "secundario" }, `Assinatura em pausa até ${formatDate(s.pausa_ate)}. Nesse dia a cobrança volta e o acesso também.`),
+      retomar("Voltar agora"));
+    return area;
+  }
+  if (s.status === "ativo" && s.pausa_ate) {
+    area.append(el("p", { class: "secundario" }, `Pausa marcada: de ${formatDate(s.pausa_inicio)} a ${formatDate(s.pausa_ate)}. Até lá, tudo segue aberto.`),
+      retomar("Desmarcar a pausa"));
+    return area;
+  }
+  const podeTentar = s.status === "ativo" && ["mensal", "apoiador"].includes(s.plan) && s.payment_method !== "bolsa" && !s.pix_automatico;
+  if (!podeTentar) return null;
+  const meses = el("select", { id: "pausa-meses" }, el("option", { value: "1" }, "1 mês"), el("option", { value: "2" }, "2 meses"));
+  const previa = el("p", { class: "ajuda" });
+  const confirmar = el("button", { type: "button", class: "btn btn-pequeno", hidden: true, onclick: async () => {
+    confirmar.disabled = true;
+    try {
+      const r = await chamarPausa("pausar", Number(meses.value));
+      toast(`Pausa marcada até ${formatDate(r.ate)}.`);
+      await recarregar();
+    } catch (err) { confirmar.disabled = false; toast(err.message, "erro"); }
+  } }, "Confirmar a pausa");
+  const ver = el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async () => {
+    ver.disabled = true;
+    try {
+      const r = await chamarPausa("consultar", Number(meses.value));
+      previa.textContent = r.ok
+        ? `A pausa começaria em ${formatDate(r.inicio)}, quando acaba o que já está pago, e iria até ${formatDate(r.ate)}. Nesse período não há cobrança, o conteúdo de assinante fica fechado e o tempo não conta para o grau. O diário e o progresso ficam guardados.`
+        : r.reason ?? "A pausa não está disponível para esta assinatura.";
+      confirmar.hidden = !r.ok;
+    } catch (err) { toast(err.message, "erro"); }
+    ver.disabled = false;
+  } }, "Ver como fica");
+  meses.addEventListener("change", () => { confirmar.hidden = true; previa.textContent = ""; });
+  area.append(el("details", { class: "pausa-detalhes" },
+    el("summary", {}, "Precisa de um tempo? Pause em vez de cancelar"),
+    el("p", { class: "secundario" }, "Uma vez a cada doze meses, a assinatura mensal pode parar por um ou dois meses, sem cobrança. Depois volta sozinha."),
+    el("div", { class: "linha-campos" }, el("div", {}, el("label", { for: "pausa-meses" }, "Por quanto tempo"), meses)),
+    el("div", { class: "item-acoes" }, ver, confirmar), previa));
+  return area;
 }
 
 // ---------- Histórico ----------
@@ -856,7 +935,8 @@ function renderHistory() {
       items.map((i) => el("li", {},
         selo(i.nivel, 44),
         el("div", {}, el("p", { class: "linha-texto" }, i.text), el("p", { class: "ajuda" },
-          el("time", { datetime: i.at }, formatDate(i.at)), i.det ? ` · ${i.det}` : ""))))));
+          el("time", { datetime: i.at }, formatDate(i.at)), i.det ? ` · ${i.det}` : "",
+          i.nivel >= 1 && i.nivel <= me.grade_level && [" · ", el("a", { class: "link link-ouro", href: `diploma.html?grau=${i.nivel}` }, "diploma")]))))));
 }
 
 // ---------- Meus dados (LGPD) ----------

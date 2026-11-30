@@ -183,6 +183,19 @@
           <label class="opcao opcao-anual"><input type="radio" name="plan" value="anual"> Anual <span class="selo-economia">2 meses de graça</span> <span class="valor">R$ 299 <small>R$ 24,92 por mês</small></span></label>
           <!-- Plano apoiador: aparece só com planoApoiador: true no config.js -->
           <label class="opcao" id="opcao-apoiador" hidden><input type="radio" name="plan" value="apoiador" disabled> Apoiador <span class="valor">R$ 59,90 <small>a diferença paga bolsas</small></span></label>
+          <!-- Anual com o livro impresso: aparece só com planoLivro: true no config.js -->
+          <label class="opcao" id="opcao-livro" hidden><input type="radio" name="plan" value="anual_livro" disabled> Anual com o livro do grau impresso <span class="valor">R$ 449 <small>por ano, com um livro impresso</small></span></label>
+        </fieldset>
+        <fieldset id="endereco-livro" hidden disabled>
+          <legend>Endereço de entrega do livro</legend>
+          <p class="ajuda">O livro do grau é impresso e enviado pelo correio uma vez por ano de assinatura, quando você pedir.</p>
+          <div><label for="cep">CEP</label><input id="cep" name="cep" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="9" required></div>
+          <div><label for="logradouro">Rua</label><input id="logradouro" name="logradouro" type="text" autocomplete="address-line1" maxlength="120" required></div>
+          <div><label for="numero-end">Número</label><input id="numero-end" name="numero" type="text" maxlength="20" required></div>
+          <div><label for="complemento">Complemento (opcional)</label><input id="complemento" name="complemento" type="text" autocomplete="address-line2" maxlength="60"></div>
+          <div><label for="bairro">Bairro</label><input id="bairro" name="bairro" type="text" maxlength="80" required></div>
+          <div><label for="cidade-end">Cidade</label><input id="cidade-end" name="cidade" type="text" autocomplete="address-level2" maxlength="80" required></div>
+          <div><label for="uf">UF</label><input id="uf" name="uf" type="text" autocomplete="address-level1" maxlength="2" required></div>
         </fieldset>
         <fieldset>
           <legend>Pagamento</legend>

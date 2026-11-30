@@ -122,6 +122,8 @@ Deno.serve(async (req) => {
       coupon_code: input.coupon,
       age_confirmed_at: now,
       whatsapp_optin_at: input.whatsappOptin ? now : null,
+      // Só o plano com livro guarda o endereço de entrega; nos outros planos ele é apagado.
+      endereco: input.endereco,
       updated_at: now,
     };
     const { data: saved, error } = existing

@@ -102,3 +102,9 @@ span.assid { cursor: default; }
 .barras-numero { text-align: right; }
 .barras-trilho { height: .6rem; border-radius: 999px; background: var(--filete); overflow: hidden; }
 .barras-valor { display: block; height: 100%; border-radius: inherit; background: var(--ouro); }
+
+/* ---------- Livros impressos e círculos ---------- */
+.painel-cartoes { display: grid; gap: var(--e-2); margin-top: var(--e-3); }
+.pedido-livro address { white-space: pre-line; font-style: normal; margin: var(--e-1) 0; }
+.pedido-livro .item-acoes { flex-wrap: wrap; align-items: center; }
+.pedido-livro .item-acoes input { max-width: 14rem; }

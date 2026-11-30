@@ -262,7 +262,13 @@ export async function renderOficioAdmin(area) {
       min: el("input", { id: "et-min", type: "number", min: "1", max: "60", value: String(s.min_sessions ?? 7) }),
       base: el("textarea", { id: "et-base", rows: "3" }, s.text_base ?? ""),
       question: el("input", { id: "et-q", type: "text", value: s.question ?? "" }),
+      audio: el("input", { id: "et-audio", type: "file", accept: "audio/*" }),
     };
+    let audioPath = s.audio_path ?? null;
+    const audioInfo = el("p", { class: "ajuda" }, audioPath ? `Áudio atual: ${audioPath.split("/").pop()}` : "Sem áudio. Assinantes ouvem a versão guiada antes da sessão.");
+    const tirarAudio = el("button", { type: "button", class: "link", hidden: !audioPath, onclick: () => {
+      audioPath = null; audioInfo.textContent = "O áudio sai ao salvar."; tirarAudio.hidden = true;
+    } }, "Tirar o áudio");
     const lista = el("div", {});
     const soma = el("p", { class: "ajuda", "aria-live": "polite" });
     const atualizaSoma = () => {
@@ -289,6 +295,16 @@ export async function renderOficioAdmin(area) {
         steps: passos.map(({ titulo, segundos, texto, sigilo }) => ({ titulo, segundos: Number(segundos), texto, ...(sigilo ? { sigilo: true } : {}) })),
       };
       if (!row.title || !row.question) return toast("Título e pergunta do dia são obrigatórios.", "erro");
+      const arquivoAudio = f.audio.files?.[0];
+      if (arquivoAudio) {
+        if (arquivoAudio.size > 60 * 1024 * 1024) return toast("O áudio passa de 60 MB.", "erro");
+        const ext = (arquivoAudio.name.split(".").pop() || "mp3").toLowerCase().replace(/[^a-z0-9]/g, "");
+        const caminho = `grau-${s.grade_level}/etapa-${row.position}-${Date.now()}.${ext}`;
+        const up = await sb.storage.from("praticas").upload(caminho, arquivoAudio, { contentType: arquivoAudio.type || undefined });
+        if (up.error) return toast(authMessage(up.error), "erro");
+        audioPath = caminho;
+      }
+      row.audio_path = audioPath;
       const q = s.id ? sb.from("practice_stages").update(row).eq("id", s.id) : sb.from("practice_stages").insert(row);
       const { error } = await q;
       if (error) return toast(authMessage(error), "erro");
@@ -304,6 +320,7 @@ export async function renderOficioAdmin(area) {
         el("div", {}, el("label", { for: "et-min" }, "Sessões para avançar"), f.min)),
       el("div", {}, el("label", { for: "et-base" }, "Texto-base (aparece antes de começar)"), f.base),
       el("div", {}, el("label", { for: "et-q" }, "Pergunta do dia"), f.question),
+      el("div", {}, el("label", { for: "et-audio" }, "Áudio guiado (opcional, até 60 MB)"), f.audio, audioInfo, tirarAudio),
       el("p", { class: "rotulo" }, "Passos (título, segundos, tela escura com o sigilo, texto)"),
       lista, soma,
       el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: () => { passos.push({ titulo: "Novo passo", segundos: 60, texto: "" }); desenha(); } }, "Adicionar passo"),

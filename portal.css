@@ -715,3 +715,44 @@ a.msg-anexo:hover { background: var(--noite-3); }
 .notas-extremos { display: flex; justify-content: space-between; font-size: var(--t-14); color: var(--marfim-3); margin-top: .35rem; }
 .pergunta-selo .acoes { display: flex; flex-wrap: wrap; gap: var(--e-2); align-items: center; margin-top: var(--e-1); }
 .pergunta-selo .ajuda { margin: 0; }
+
+/* =====================================================================
+   Arquivo das leituras (leituras.html) e "Pergunte ao texto"
+   ===================================================================== */
+.arquivo { max-width: 48rem; }
+.arquivo-filtro { display: grid; grid-template-columns: 1fr; gap: var(--e-2); align-items: end; margin: var(--e-4) 0; }
+@media (min-width: 640px) { .arquivo-filtro { grid-template-columns: 1fr 14rem auto; } }
+.arquivo-lista { list-style: none; border-top: 1px solid var(--filete); }
+.arquivo-item { border-bottom: 1px solid var(--filete); }
+.arquivo-item.trancado { padding: var(--e-2) 0; color: var(--marfim-2); }
+.arquivo-abrir { display: grid; gap: .25rem; width: 100%; padding: var(--e-2) 0; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.arquivo-abrir:hover .arquivo-titulo, .arquivo-abrir:focus-visible .arquivo-titulo { color: var(--ouro); }
+.arquivo-titulo { font-family: var(--serif); font-size: var(--t-20); line-height: 1.3; color: var(--marfim); }
+.arquivo-contexto { font-size: var(--t-14); }
+.arquivo > .btn { margin-top: var(--e-3); }
+
+.pergunta-texto { margin-top: var(--e-4); padding: var(--e-3); border: 1px solid var(--filete-forte); border-radius: var(--raio); font-family: var(--sans); font-size: var(--t-16); }
+.pergunta-texto textarea { width: 100%; margin-top: var(--e-1); }
+.pergunta-texto .ajuda { margin-top: .25rem; }
+.pergunta-acoes { margin-top: var(--e-1); }
+.pergunta-texto.trancada p + p, .pergunta-texto.trancada .link { margin-top: var(--e-1); }
+.pergunta-par { margin-top: var(--e-3); padding-top: var(--e-3); border-top: 1px solid var(--filete); }
+.pergunta-feita { display: grid; gap: .25rem; margin-bottom: var(--e-2); }
+
+/* ---------- Magia: sorte, nascimento, prática marcada, círculos ---------- */
+.selo-antecipado { display: inline-block; margin: .25rem 0; padding: .1rem .55rem; border: 1px solid var(--ouro, #C9A45A); border-radius: 999px; color: var(--ouro, #C9A45A); font-size: .8rem; letter-spacing: .02em; }
+.sorte-trecho { margin: 1rem 0 .5rem; padding: .25rem 0 .25rem 1rem; border-left: 2px solid var(--ouro, #C9A45A); font-family: var(--serif, "Cormorant Garamond", serif); font-size: 1.2rem; line-height: 1.55; }
+.sorte-trecho footer { margin-top: .5rem; font-family: inherit; font-size: .9rem; opacity: .75; }
+.sorte-diario { display: grid; gap: .5rem; margin-top: 1rem; }
+.sorte-diario .btn { justify-self: start; }
+.nascimento-form, .agendar-form { display: grid; gap: .75rem; margin-top: .5rem; }
+.nascimento-form .btn, .agendar-form .btn { justify-self: start; }
+.linha-campos { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.linha-campos > div { display: grid; gap: .25rem; }
+.nascimento-resultado { margin-top: 1rem; }
+.nascimento-frase { font-family: var(--serif, "Cormorant Garamond", serif); font-size: 1.35rem; color: var(--ouro, #C9A45A); }
+.agendadas { margin-top: .5rem; }
+.circulo { display: grid; gap: .4rem; align-content: start; padding: 1rem; border: 1px solid var(--linha, rgba(201,164,90,.25)); border-radius: 10px; }
+.circulo.dentro { border-color: var(--ouro, #C9A45A); }
+.circulo .btn { justify-self: start; }
+.agendar h3 { margin-top: var(--e-4); }

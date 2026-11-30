@@ -1,7 +1,7 @@
 // Livro do grau: o diário, os sonhos, as meditações e as leituras guardadas de um grau, numa página
 // de impressão (salvar em PDF pelo navegador). livro.html?grau=N abre um grau já vivido (nunca acima
 // do atual); sem o parâmetro, abre o grau atual, ainda em curso. Tudo vem do próprio dono (RLS).
-import { authMessage, el, gradeLabel, icon, requireSession, sb } from "./sb.js";
+import { authMessage, el, gradeLabel, icon, requireSession, sb, toast } from "./sb.js";
 import { dataLonga, diaDoPlaneta, PLANETAS } from "./oficio.js";
 import { GRAUS, selo } from "./ui.js";
 import { TIPOS_MACROBIO } from "./diario.js";
@@ -101,6 +101,7 @@ async function montar(me, n, graus) {
       !vazio && el("button", { type: "button", class: "btn", onclick: () => print() }, icon("arquivo", "16"), "Salvar em PDF ou imprimir"),
       escolha,
       el("a", { class: "btn btn-linha", href: "perfil.html#diario" }, "Voltar ao perfil")),
+    !vazio && impressao(n),
     el("section", { class: "flor-capa livro-capa" },
       selo(n, 120),
       el("p", { class: "rotulo" }, "Ágora · escola livre"),
@@ -120,6 +121,65 @@ async function montar(me, n, graus) {
   ].filter(Boolean));
 }
 
+
+// ---------- Livro impresso (plano anual com livro) ----------
+// Quem assina o anual com livro pede a impressão de um livro por ano: salva este livro em PDF pelo
+// navegador e envia o arquivo (bucket "livros", pasta da própria pessoa). A equipe vê o PDF e o
+// endereço de entrega, imprime e manda o rastreio por e-mail. Sem o plano, nada aparece (ou o
+// convite, quando o plano estiver aberto no config.js).
+const STATUS_PEDIDO = { recebido: "Recebido", em_impressao: "Em impressão", enviado: "Enviado", cancelado: "Cancelado" };
+
+function impressao(n) {
+  const area = el("section", { class: "livro-impressao", "aria-labelledby": "t-impressao", "aria-live": "polite" });
+  sb.rpc("meu_livro_impresso").then(({ data, error }) => {
+    if (error || !data) return;
+    const pedidos = data.pedidos ?? [];
+    if (!data.plano && !pedidos.length) {
+      if (window.AGORA_CONFIG?.planoLivro) {
+        area.append(el("p", { class: "ajuda" }, "Quer este livro impresso e encadernado? Ele vem com o ",
+          el("a", { class: "link link-ouro", href: "assinar.html" }, "plano anual com o livro"), "."));
+      }
+      return;
+    }
+    const lista = !pedidos.length ? null : el("ul", { class: "lista-simples" }, pedidos.map((p) => el("li", {},
+      `${gradeLabel(p.grade_level)} · pedido em ${new Date(p.created_at).toLocaleDateString("pt-BR")} · ${STATUS_PEDIDO[p.status] ?? p.status}`,
+      p.rastreio ? ` · rastreio ${p.rastreio}` : "")));
+    const arquivo = el("input", { id: "livro-pdf", type: "file", accept: "application/pdf" });
+    const aceite = el("input", { id: "livro-aceite", type: "checkbox" });
+    const enviar = el("button", { type: "submit", class: "btn btn-pequeno" }, "Pedir a impressão");
+    const form = !data.pode ? null : el("form", { class: "formulario", onsubmit: async (e) => {
+      e.preventDefault();
+      const f = arquivo.files?.[0];
+      if (!f) return toast("Escolha o PDF do livro.", "erro");
+      if (f.type !== "application/pdf" && !/\.pdf$/i.test(f.name)) return toast("O arquivo precisa ser um PDF.", "erro");
+      if (f.size > 40 * 1024 * 1024) return toast("O PDF passa de 40 MB.", "erro");
+      if (!aceite.checked) return toast("Marque a autorização para a equipe ler o PDF.", "erro");
+      enviar.disabled = true;
+      try {
+        const { data: { user } } = await sb.auth.getUser();
+        const caminho = `${user.id}/grau-${n}-${Date.now()}.pdf`;
+        const up = await sb.storage.from("livros").upload(caminho, f, { contentType: "application/pdf" });
+        if (up.error) throw up.error;
+        const { error: err } = await sb.rpc("pedir_livro", { p_grade: n, p_path: caminho });
+        if (err) throw err;
+        toast("Pedido recebido. Você recebe um e-mail quando o livro for enviado.");
+        area.replaceWith(impressao(n));
+      } catch (err) {
+        enviar.disabled = false;
+        toast(authMessage(err), "erro");
+      }
+    } },
+      el("p", { class: "secundario" }, `1. Use "Salvar em PDF ou imprimir" acima e salve o livro do ${gradeLabel(n)} como PDF. 2. Envie o arquivo aqui.`),
+      el("div", {}, el("label", { for: "livro-pdf" }, "PDF do livro (até 40 MB)"), arquivo),
+      el("label", { class: "check" }, aceite, el("span", {}, "Autorizo a equipe da Ágora a abrir este PDF só para imprimir e enviar o livro.")),
+      enviar);
+    area.append(
+      el("h2", { id: "t-impressao" }, "Livro impresso"),
+      el("p", { class: "secundario" }, data.pode ? "O seu plano inclui um livro do grau impresso e enviado pelo correio por ano de assinatura." : data.motivo ?? ""),
+      form, lista);
+  });
+  return area;
+}
 async function abrir(me, n, graus) {
   const url = new URL(location.href);
   url.searchParams.set("grau", String(n));

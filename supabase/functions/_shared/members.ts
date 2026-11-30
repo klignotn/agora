@@ -10,7 +10,7 @@ export type Member = {
   plan: Plan;
   payment_method: "pix" | "cartao" | "bolsa";
   price: number;
-  status: "pendente" | "ativo" | "cancelado" | "inadimplente";
+  status: "pendente" | "ativo" | "cancelado" | "inadimplente" | "pausado";
   joined_at: string | null;
   last_charge_at: string | null;
   paid_until: string | null;
@@ -79,6 +79,9 @@ export async function activate(
   opts: { chargedAt?: string | null; paidUntil?: string | null; subscriptionId?: string | null } = {},
 ): Promise<void> {
   const wasActive = member.status === "ativo";
+  // Quem volta de uma pausa continua no grupo: sem nova boas-vindas. O gatilho fim_da_pausa, no banco,
+  // limpa a pausa e devolve ao grau o tempo parado.
+  const voltaDaPausa = member.status === "pausado";
   const now = new Date().toISOString();
   const patch: Record<string, unknown> = { status: "ativo", updated_at: now };
 
@@ -88,11 +91,11 @@ export async function activate(
   }
   if (opts.paidUntil && (!member.paid_until || opts.paidUntil > member.paid_until)) patch.paid_until = opts.paidUntil;
   if (opts.subscriptionId) patch.asaas_subscription_id = opts.subscriptionId;
-  if (!wasActive) patch.welcome_sent_at = null;
+  if (!wasActive && !voltaDaPausa) patch.welcome_sent_at = null;
 
   const { data: updated, error } = await sb.from("members").update(patch).eq("id", member.id).select().single();
   if (error) throw error;
-  if (wasActive) return;
+  if (wasActive || voltaDaPausa) return;
 
   await sb.from("removal_queue").delete().eq("member_id", member.id).is("removed_at", null);
   // Quem não aceitou WhatsApp vê o link do grupo no portal; nada de mensagem.
@@ -106,14 +109,17 @@ export async function activate(
 
 // ---------- Saída ----------
 
-/** Pausa um membro ativo: muda o status, põe na lista "remover do grupo" e avisa no WhatsApp. */
+/**
+ * Tira o acesso de um membro ativo (ou em pausa, quando a assinatura é cancelada durante a pausa):
+ * muda o status, põe na lista "remover do grupo" e avisa no WhatsApp.
+ */
 export async function pause(sb: SupabaseClient, member: Member, reason: "cancelado" | "inadimplente"): Promise<void> {
-  if (member.status !== "ativo") return;
+  if (member.status !== "ativo" && member.status !== "pausado") return;
 
   // O filtro por status evita pausar duas vezes se dois eventos chegarem juntos.
   const { data: changed, error } = await sb.from("members")
     .update({ status: reason, updated_at: new Date().toISOString() })
-    .eq("id", member.id).eq("status", "ativo").select("id");
+    .eq("id", member.id).eq("status", member.status).select("id");
   if (error) throw error;
   if (!changed?.length) return;
   await sb.from("removal_queue").insert({ member_id: member.id, reason });

@@ -525,3 +525,4 @@ agora-selo svg { overflow: visible; }
 
 /* Rodapé: alvos de toque com pelo menos 24 px de altura (WCAG 2.5.8). */
 .rodape a { display: inline-flex; align-items: center; min-height: 24px; }
+#endereco-livro { display: grid; gap: var(--e-2); }

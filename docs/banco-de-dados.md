@@ -30,10 +30,12 @@ Regras que valem para o projeto todo:
 
 | Tabela | Para quê |
 |---|---|
-| `members` | Uma linha por assinatura: nome, e-mail, WhatsApp, CPF, plano (`mensal` R$ 29,90 / `anual` R$ 299 / `apoiador`, mensal, preço em `PLANS`), forma de pagamento, `status` (`pendente`, `ativo`, `inadimplente`, `cancelado`), `paid_until`, ids do Asaas, `profile_id` (a conta ligada), `whatsapp_optin_at`, convite usado |
+| `members` | Uma linha por assinatura: nome, e-mail, WhatsApp, CPF, plano (`mensal` R$ 29,90 / `anual` R$ 299 / `apoiador`, mensal / `anual_livro` R$ 449, preço em `PLANS`), forma de pagamento, `status` (`pendente`, `ativo`, `pausado`, `inadimplente`, `cancelado`), `paid_until`, ids do Asaas, `profile_id` (a conta ligada), `whatsapp_optin_at`, convite usado |
 | `coupons` | Cupons (percentual, limite de usos, validade). Reserva em `redeem_coupon`, devolução em `release_coupon` |
 | `bolsas_padrinho` | As bolsas solidárias: padrinho, ordem e o cupom de 100% criado para ela. Sem política: só pelas funções |
 | `removal_queue` | "Remover do grupo": quem foi pausado ou cancelou e ainda está no WhatsApp |
+| `pausas` | Histórico das pausas da assinatura (início, fim, 1 ou 2 meses, quando voltou). A pausa em curso fica em `members.pausa_inicio` e `members.pausa_ate`. Sem política: só pelas funções |
+| `pedidos_livro` | Pedidos do livro do grau impresso (plano `anual_livro`): grau, PDF no bucket `livros`, situação (`recebido`, `em_impressao`, `enviado`, `cancelado`) e rastreio. O endereço de entrega fica em `members.endereco` |
 | `webhook_events` | Os eventos do Asaas já processados (idempotência) |
 | `settings` | Chave e valor: `email_from`, `group_link`, `founder_claim_code` e outros ajustes |
 
@@ -95,6 +97,9 @@ Regras que valem para o projeto todo:
 | `mensagens` | Mensagens da sala do grau e da sala da dupla, com anexo opcional (`{tipo, ref}` montado pelo banco) |
 | `mensagens_lidas` | Até onde cada pessoa leu cada sala |
 | `magia` | Os itens de Magia na Prática: ritual do mês, oficinas, biblioteca, encontro ao vivo. Membros leem só por `magia_lista()` |
+| `sortes` | A sorte do dia de cada pessoa (um parágrafo de uma leitura passada), uma por dia |
+| `praticas_agendadas` | Práticas marcadas para a hora de um planeta: início e fim da hora, planeta, tipo, nota, cidade e quando o aviso saiu. A pessoa lê e apaga as próprias; cria por `agendar_pratica()` |
+| `circulos`, `circulo_membros` | Círculos de leitura por grau (leitura, próximo encontro, link da sala, vagas, aberto) e quem está em cada um. Membros leem só por `circulos_lista()`; a equipe (escada) edita direto |
 
 ### Equipe, filas e e-mail
 
@@ -119,6 +124,7 @@ exigem papel da equipe.
 | Assinatura | `has_active_subscription`, `is_active_in_grade`, `check_coupon`, `redeem_coupon`, `release_coupon`, `grupo_assinantes`, `daily_check_members` |
 | Bolsa solidária | `afilhados_assinantes` e `abrir_bolsas_padrinhos` (só o cron), `minha_bolsa_padrinho`, `staff_bolsas_padrinhos` |
 | Conteúdo | `caderno`, `reading_allowed`, `can_read_text_file`, `can_see_avatar`, `can_review_file`, `log_text_open`, `magia_lista`, `leitura_publica` (sem login: só a leitura de hoje) |
+| Assinantes | `assinante_anual`, `registrar_pausa` e `registrar_retomada` (só a Edge Function `pausar`), `meu_livro_impresso`, `pedir_livro`, `staff_pedidos_livro`, `staff_pedido_livro`, `leituras_arquivo`, `leitura_arquivo`, `tirar_sorte`, `salvar_nascimento`, `agendar_pratica`, `avisar_praticas` (o cron), `circulos_lista`, `entrar_circulo`, `sair_circulo`, `staff_circulos`, `lembrar_circulos` (o cron) |
 | Busca | `buscar_portal(p_termo)`, `sem_acento`, `trecho_busca` |
 | Subida de grau | `promote_due`, `next_seal_date`, `moons_since`, `track_grade_change`, `pergunta_selo`, `responder_selo`, `minhas_respostas_selo`, `staff_satisfacao` |
 | Ofício diário | `today_office`, `complete_task`, `recover_day`, `current_stage` / `etapa_atual`, `my_sky`, `my_florilegio`, `award_badges` / `conceder_insignias` / `dar_insignia`, `insignias_de`, `mansao_do_dia`, `mansao_nome`, `planeta_do_dia`, `lua_cheia_ate`, `vigil_open`, `no_horario_fixo`, `enviar_lembretes_oficio`, `staff_oficio_pendencias` |
@@ -140,7 +146,9 @@ O pg_cron roda em UTC. Brasília é UTC−3.
 | Rotina | Agenda (UTC) | Em Brasília | Função | O que faz |
 |---|---|---|---|---|
 | `agora-promocao` | `30 0 * * *` | 21h30 | `promote_due()` | Sobe de grau quem cumpriu `requirements_for()` na data do selo (Grau 0: qualquer Porta de Prata) |
-| `agora-daily-check` | `0 12 * * *` | 9h | `daily_check_members()` | Pausa quem passou 7 dias do período pago e recalcula a assiduidade |
+| `agora-daily-check` | `0 12 * * *` | 9h | `daily_check_members()` | Suspende quem passou 7 dias do período pago (`inadimplente`), começa as pausas marcadas (`pausado`) e recalcula a assiduidade |
+| `agora-praticas` | `*/5 * * * *` | a cada 5 min | `avisar_praticas()` | Aviso (notificação ou e-mail) uns 6 minutos antes de cada prática marcada |
+| `agora-circulos` | `0 * * * *` | de hora em hora | `lembrar_circulos()` | Lembrete do encontro do círculo, um dia antes, para cada participante |
 | `agora-lembretes` | `0 12 * * *` | 9h | `send_reminders()` | Lembretes por e-mail (encontros, prazos) |
 | `agora-bolsas` | `15 9 * * *` | 6h15 | `abrir_bolsas_padrinhos()` | Abre as bolsas solidárias que faltam (uma a cada três afilhados que assinam) |
 | `agora-sortear-duplas` | `0 13 * * *` | 10h | `sortear_duplas_pendentes()` | Forma duplas para quem está sem uma (Grau I a VII) |
@@ -167,6 +175,8 @@ Para conferir: `select jobname, schedule, active from cron.job order by jobname;
 | `avatars` | Próprio dono e quem pode ver o perfil (`can_see_avatar`) | Fotos dos membros |
 | `monografias` | Autor e avaliadores designados (`can_review_file`) | Arquivos das monografias |
 | `magia` | Só assinantes e equipe | Arquivos de Magia na Prática |
+| `praticas` | Leitura: assinantes e equipe. Escrita: escada e ritos | Áudios guiados das etapas da prática (até 60 MB) |
+| `livros` | Dono (pasta `{uid}/`) e equipe (membros) | PDFs do livro do grau enviados para impressão (até 40 MB) |
 
 ## Realtime
 
@@ -218,3 +228,5 @@ mensagens novas na hora. A RLS vale também para o Realtime (`pode_ler_sala`).
 | `20261203000400_busca` | Busca no portal |
 | `20261203000500_leitura_publica` | A leitura de hoje para a página pública |
 | `20261203000600_fase3_bolsas_selo_apoiador` | Bolsa solidária, a pergunta da noite do selo e o plano apoiador |
+| `20261204000000_pausa_estado` | O valor `pausado` em `member_status` (arquivo separado: o Postgres não usa um valor novo de enum na mesma transação) |
+| `20261204000100_assinantes` | Pausa da assinatura, plano anual com livro e pedidos de impressão, arquivo das leituras, sorte do dia, céu do nascimento, práticas marcadas com aviso, áudio das etapas, "Pergunte ao texto" (`journal_analyses.kind` `pergunta`), círculos de leitura e Magia antecipada para o anual |

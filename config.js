@@ -22,4 +22,8 @@ window.AGORA_CONFIG = {
   // true: mostra o plano apoiador em assinar.html. Só ligue depois de aplicar a migração
   // 20261203000600 e publicar de novo as funções checkout e asaas-webhook.
   planoApoiador: false,
+  // true: mostra o plano anual com o livro do grau impresso (R$ 449) em assinar.html. Só ligue depois
+  // de aplicar as migrações 20261204000000 e 20261204000100, publicar de novo checkout e
+  // asaas-webhook, e combinar a gráfica e o frete.
+  planoLivro: false,
 };

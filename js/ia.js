@@ -17,6 +17,7 @@ const ASSINATURAS = {
   registro: "Leitura do oniromante da Ágora · IA",
   sintese: "Síntese do mês pelo oniromante da Ágora · IA",
   anotacoes: "Leitura das anotações · IA",
+  pergunta: "Resposta a partir do texto · IA",
 };
 
 /** A leitura da IA, com a assinatura e a opção de apagar. */
@@ -36,7 +37,7 @@ export function renderAnalise(a, { onDelete } = {}) {
   return box;
 }
 
-function pedirConsentimento() {
+export function pedirConsentimento() {
   return new Promise((resolve) => {
     const dlg = el("dialog", { class: "largo", "aria-labelledby": "t-consent" },
       el("form", { method: "dialog", class: "dialogo" },

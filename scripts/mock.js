@@ -3,6 +3,7 @@
 // Nada aqui sai do navegador: as ações só mudam os dados na memória.
 
 import { instalarOficio } from "./mock-oficio.js";
+import { instalarAssinantes } from "./mock-assinantes.js";
 
 const dia = 86400000;
 const hojeISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
@@ -444,6 +445,8 @@ export function mockClient() {
   if (new URLSearchParams(location.search).get("assina") === "0") Object.assign(state.profile, { subscribed: false, subscription: null });
   // assinar.html?mock=1&apoiador=1 mostra o plano apoiador, como com planoApoiador: true no config.js.
   if (new URLSearchParams(location.search).get("apoiador") === "1") window.AGORA_CONFIG.planoApoiador = true;
+  // assinar.html?mock=1&planolivro=1 mostra o plano anual com o livro impresso, como com planoLivro: true.
+  if (new URLSearchParams(location.search).get("planolivro") === "1") window.AGORA_CONFIG.planoLivro = true;
   if (pagina === "pagamento.html") {
     let n = 0;
     const final = state.profile.subscription;
@@ -456,6 +459,7 @@ export function mockClient() {
 
   const q = new URLSearchParams(location.search);
   instalarOficio({ RPC, TABLES, state, hojeISO, q });
+  instalarAssinantes({ RPC, TABLES, state, hojeISO, q });
   // entrar.html?mock=1&fila=1: o teto de e-mails foi atingido e o cadastro vai para a fila (a posição cai a cada consulta).
   if (q.has("fila")) {
     let pos = 37;

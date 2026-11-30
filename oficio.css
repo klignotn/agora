@@ -243,3 +243,24 @@ button.cartao-flor:hover { border-color: var(--ouro); }
 .selo-etapa-estado { font-size: .72rem; color: var(--marfim-3); }
 .selo-etapa.atual .selo-etapa-estado { color: var(--ouro); }
 #insignias, #selos-etapa { scroll-margin-top: 4.5rem; }
+
+/* ---------- Diploma do grau (diploma.html) ---------- */
+.diploma-pagina { max-width: 46rem; margin: 0 auto; }
+.diploma { display: grid; justify-items: center; gap: var(--e-1); text-align: center; padding: var(--e-6) var(--e-4); border: 1px solid var(--ouro); outline: 1px solid var(--filete); outline-offset: -10px; border-radius: 2px; margin-bottom: var(--e-6); }
+.diploma-casa { font-size: var(--t-14); letter-spacing: .3em; text-transform: uppercase; color: var(--ouro); margin-bottom: var(--e-2); }
+.diploma-formula { font-family: var(--serif); font-size: var(--t-20); color: var(--marfim-2); margin-top: var(--e-2); }
+.diploma-nome { font-family: var(--serif); font-size: clamp(2rem, 6vw, 3rem); line-height: 1.15; }
+.diploma-grau { font-family: var(--serif); font-size: clamp(2rem, 6vw, 2.75rem); color: var(--ouro); }
+.diploma-planeta, .diploma-data, .diploma-numero { color: var(--marfim-2); }
+.diploma-data { margin-top: var(--e-2); }
+.diploma .filete-ouro { width: 40%; margin: var(--e-3) 0 var(--e-1); }
+.diploma-assinatura { font-family: var(--serif); font-style: italic; color: var(--marfim-2); }
+@media print {
+  @page { size: A4 landscape; margin: 14mm; }
+  .diploma { color: #1a1a1a; border-color: #7a5c22; outline-color: #c9a45a; margin: 0; min-height: 170mm; align-content: center; }
+  .diploma-casa, .diploma-grau { color: #7a5c22; }
+  .diploma-formula, .diploma-planeta, .diploma-data, .diploma-numero, .diploma-assinatura { color: #444; }
+}
+.livro-impressao { max-width: 40rem; margin: 0 auto var(--e-4); display: grid; gap: var(--e-2); }
+.livro-impressao:empty { display: none; }
+@media print { .livro-impressao { display: none !important; } }
