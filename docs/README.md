@@ -44,7 +44,8 @@ Estes documentos explicam o sistema inteiro e apontam para lá quando o passo a 
 | Termo | Significado |
 |---|---|
 | Grau (0 a VIII) | O degrau da escada. Grau 0 é a "Ágora aberta"; I a VII são os sete planetas (Lua → Saturno); VIII é a Oitava (estrelas fixas) |
-| Subgrau (1 a 4) | A etapa dentro do grau: sobe a cada encontro depois da entrada no grau |
+| Subgrau (1 a 4) | Cada uma das quatro partes do grau, uma por lua cheia depois da entrada no grau (na página inicial, "módulo do mês") |
+| Etapa | Um passo da prática do grau (o Grau I tem 8): avança a cada 7 dias de prática, sem passar de subgrau × 2. Não é sinônimo de grau nem de subgrau |
 | Selo | O encontro em que alguém sobe de grau. Também é o desenho do grau (`<agora-selo>`) |
 | Porta de Prata | O encontro de entrada (é ele que tira do Grau 0) |
 | Ofício diário | As três tarefas do dia: a leitura, a prática da etapa e uma linha no diário |

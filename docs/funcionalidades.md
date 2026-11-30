@@ -150,12 +150,13 @@ quando a quando as leituras estão publicadas.
 
 ## Perfil (`perfil.html`)
 
-Três vistas, com abas fixas no celular e índice lateral no computador:
+Quatro vistas, com abas fixas no celular e navegação lateral no computador:
 
 | Vista | Seções |
 |---|---|
 | Você | Cartão de membro (foto, nº, grau, padrinho, irmão de selo, núcleo, ofício), "Céu, vela e insígnias" (céu do grau, vela dos últimos 14 dias, calendário de presença, insígnias, selos de etapa), convites e, do Grau III em diante, a bolsa solidária |
-| Estudo | Diário (com o link do livro do grau), Florilégio, monografias, Cadernos |
+| Diário | O diário em abas: Grau (com o link do livro do grau), Sonhos, Meditação e Mês |
+| Estudo | Florilégio, monografias, Cadernos |
 | Conta | Assinatura, dados pessoais (horário fixo, lembrete do ofício por e-mail ou notificação, "E-mails da escola"), segurança (senha), histórico, "Baixar meus dados" e excluir conta |
 
 Os links com `#` abrem a vista certa (ex.: `perfil.html#diario-sonhos`).
@@ -199,7 +200,7 @@ Só do dono: nem a equipe lê. Abas com explicação no topo:
 | Grau | As linhas do ofício e as anotações do grau |
 | Sonhos | 1 incubar, 2 registrar (com os tipos de sonho de Macróbio), 3 leitura (IA), 4 seus sonhos |
 | Meditação | Os registros das meditações com o sigilo |
-| Visão geral | O mês inteiro e a síntese |
+| Mês | A visão geral do mês inteiro e a síntese |
 
 **Livro do grau (`livro.html`):** o diário, os sonhos, as meditações e as leituras guardadas no
 Florilégio durante um grau, numa página para salvar em PDF ou imprimir, com o selo do grau e o nome na

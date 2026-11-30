@@ -169,6 +169,8 @@
 .perfil-vista-cabeca { margin-bottom: var(--e-4); padding-bottom: var(--e-3); border-bottom: 1px solid var(--filete); }
 .perfil-vista-cabeca h1 { font-size: var(--t-40); margin-bottom: .25rem; }
 .perfil-vista-cabeca .secundario { max-width: 38rem; }
+/* Vista de uma seção só (Diário): o título da vista já nomeia a seção, que mantém o h2 só para leitores de tela */
+.vista-unica > .bloco > h2:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .perfil-vista-indice { display: flex; flex-wrap: wrap; gap: .25rem var(--e-3); margin-top: var(--e-2); font-size: var(--t-14); }
 .perfil-vista-indice a { color: var(--marfim-2); }
 .perfil-vista-indice a:hover { color: var(--ouro); }
@@ -364,7 +366,7 @@ button.cal-dia:hover { border-color: var(--filete-forte); }
   background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; min-height: 2.75rem;
   padding: var(--e-1) 0 .75rem; cursor: pointer; font: 500 var(--t-16)/1.2 var(--sans); color: var(--marfim-2); white-space: nowrap;
 }
-.abas-diario { overflow-x: auto; scrollbar-width: none; }
+.abas-diario { flex-wrap: wrap; column-gap: var(--e-2); row-gap: 0; }
 .abas-diario button[aria-selected="true"] { color: var(--marfim); border-color: var(--ouro); }
 .aba-n { color: var(--marfim-3); font-family: var(--serif); }
 .diario-area { max-width: 44rem; }

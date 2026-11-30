@@ -6,7 +6,7 @@ export const HORA = "21h";
 /** O que acontece em cada encontro, em uma frase. */
 export function describeMeeting(name = "") {
   if (/porta de prata/i.test(name)) return "Lua cheia: acolhida de novos participantes e início do módulo do mês.";
-  if (/selo|oitava/i.test(name)) return "Início de etapa: a turma conclui a etapa atual e começa a seguinte.";
+  if (/selo|oitava/i.test(name)) return "Passagem de grau: quem cumpriu o que o grau pede sobe ao seguinte.";
   if (/roda/i.test(name)) return "Roda de conversa sobre as leituras do mês.";
   return "Encontro da escola.";
 }

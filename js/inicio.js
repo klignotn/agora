@@ -1,10 +1,18 @@
 import { dateParts, describeMeeting, fetchMeetings, proximoEncontro } from "./agenda.js";
-import { revelar } from "./ui.js";
+import { ligarVideos, revelar } from "./ui.js";
 import { registrarChegada } from "./origem.js";
 
 registrarChegada();
 revelar();
 document.getElementById("ano").textContent = new Date().getFullYear();
+
+// Cabeçalho: o "Começar grátis" do alto só aparece depois que o botão do topo sai da tela.
+const botaoTopo = document.querySelector(".topo .acoes");
+if (botaoTopo && "IntersectionObserver" in window) {
+  document.body.classList.add("js-topo");
+  new IntersectionObserver(([e]) => document.body.classList.toggle("passou-topo", !e.isIntersecting && e.boundingClientRect.top < 0))
+    .observe(botaoTopo);
+}
 
 // Altares do Primeiro Selo: setas que andam a faixa (no computador) e somem nas pontas.
 const trilho = document.querySelector(".altares");
@@ -27,18 +35,7 @@ if (trilho && setas.length) {
 }
 
 // Vídeo do Primeiro Selo: só a capa até a pessoa clicar (o player do YouTube não carrega antes).
-for (const capa of document.querySelectorAll(".video-capa[data-video]")) {
-  capa.addEventListener("click", () => {
-    const iframe = document.createElement("iframe");
-    iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(capa.dataset.video)}?autoplay=1&rel=0`;
-    iframe.title = "Como aconteceu o primeiro ritual";
-    iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
-    iframe.allowFullscreen = true;
-    iframe.className = "video-player";
-    capa.replaceWith(iframe);
-    iframe.focus();
-  });
-}
+ligarVideos();
 // As datas vêm da tabela pública de encontros; se falhar, fica a lista escrita acima.
 try {
   const meetings = await fetchMeetings(4);
@@ -54,6 +51,14 @@ try {
     }));
     marcarEventos(meetings);
     proximoEncontro(document.getElementById("agenda-proximo"), meetings[0]);
+    // Convite do meio da página: a data da próxima Porta de Prata.
+    const porta = meetings.find((m) => /porta de prata/i.test(m.name));
+    const convite = document.getElementById("convite-porta");
+    if (porta && convite) {
+      const quando = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "numeric", month: "long" })
+        .format(new Date(`${porta.date.slice(0, 10)}T12:00:00-03:00`));
+      convite.textContent = `Quem cria a conta agora começa no Grau 0 e entra no Grau I na Porta de Prata de ${quando}, na lua cheia, às 21h. Os graus 0 e I são gratuitos.`;
+    }
   }
 } catch {}
 

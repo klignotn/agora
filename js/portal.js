@@ -6,7 +6,7 @@ import { dateParts, describeMeeting, HORA } from "./agenda.js";
 import {
   abrirComoFunciona, baixarIcs, descreveHorario, DIAS, horaCurta, linkGoogleAgenda, nomeSala, PERGUNTA_PADRAO, proximaConversa, quandoCurto, salaAberta, salaValida,
 } from "./dupla.js";
-import { ehGrego, esqueleto, filete, GRAUS, GRAVURAS, imagemGravura, romano, selo, sigilo, transliterar, vazio } from "./ui.js";
+import { ehGrego, esqueleto, filete, GRAUS, GRAVURAS, imagemGravura, selo, sigilo, transliterar, vazio } from "./ui.js";
 import { renderOficio } from "./oficio.js";
 import { cartaoOniromante } from "./oniromante.js";
 import { enviarOrigemUmaVez } from "./origem.js";
@@ -135,39 +135,124 @@ function render() {
 
   // A página em capítulos, em ordem de importância: o que fazer hoje, onde você está,
   // o estudo do grau, a monografia, as pessoas e, por último, como funciona.
+  // "Hoje" fica sempre aberto. No celular, os outros começam fechados, com uma linha do que há dentro.
   const of = renderOficio(oficio, { onUpdate: (novo) => { oficio = novo; render(); document.getElementById("oficio")?.scrollIntoView({ block: "nearest" }); } });
   if (of && oficio?.completed_at && !me.subscribed) { const convite = conviteMagia(); if (convite) of.append(convite); }
   const mono = renderMonograph(grade, subs);
   const caps = [
     ["hoje", "Hoje", null, [of, renderPerguntaSelo(), welcome, renderNextAction(grade, sub), renderPractice(grade),
       cartaoOniromante(me, { assinarHref: assinarHref(), dispensavel: true })]],
-    ["grau", "Seu grau", null, [renderTop(grade, subs, sub), renderTrilha(subs)]],
-    ["estudo", "Estudo do grau", null, [renderBusca(), renderStudyHead(grade), renderInstrucao(grade), renderMonth(grade, sub),
+    ["grau", "Seu grau", resumoGrau(grade, sub), [renderTop(grade, subs, sub), renderTrilha(subs)]],
+    ["estudo", "Estudo do grau", resumoEstudo(sub), [renderBusca(), renderStudyHead(grade), renderInstrucao(grade), renderMonth(grade, sub),
       el("div", { class: "estudo-completo" },
         el("h3", { class: "estudo-completo-titulo" }, "Cadernos e leituras, subgrau a subgrau"),
         renderStudy())]],
-    ["monografia", "Monografia do grau", "O que você escreve para subir de grau: tema, prazo e como é lida.", [mono]],
-    ["pessoas", "Pessoas e encontros", "Sua dupla, quem te acompanha e quando a Ágora se reúne.",
+    ["monografia", "Monografia do grau", resumoMonografia(grade), [mono]],
+    ["pessoas", "Pessoas e encontros", resumoPessoas(),
       [el("div", { class: "pessoas-grade" }, [renderPair(grade), renderSponsor(), renderNextMeeting(), renderGrupo(), renderToReview()].filter(Boolean))]],
-    ["como", "Como funciona", null, [el("details", { class: "recolhivel como-recolhivel" },
-      el("summary", {}, "Graus, subgraus, selos, monografia, dupla e padrinho", icon("abrir", "16")),
-      renderHowItWorks())]],
+    ["como", "Como funciona", "Graus, subgraus, etapas, selos, monografia, dupla e padrinho.", [renderHowItWorks()]],
   ].filter(([, , , filhos]) => filhos.some((f) => f && !(f.classList?.contains("pessoas-grade") && !f.childElementCount)));
-  caps.forEach(([id, titulo, sub, filhos], i) => blocos.push(capitulo(id, romano(i + 1), titulo, sub, filhos)));
+  caps.forEach(([id, titulo, resumo, filhos]) => blocos.push(capitulo(id, titulo, resumo, filhos)));
 
   // Sem animação de entrada no portal: a página é redesenhada a cada ofício marcado.
   app.replaceChildren(el("h1", { class: "sr-only" }, "Portal de estudos"), ...blocos.filter(Boolean));
 }
 
-/** Um capítulo do portal: número, título grande e, se houver, uma linha dizendo o que ele reúne. */
-function capitulo(id, num, titulo, sub, filhos) {
-  return el("section", { class: "capitulo", id: `cap-${id}`, "aria-labelledby": `t-cap-${id}` },
+// ---------- Capítulos que abrem e fecham ----------
+
+/** O que a pessoa abriu ou fechou nesta visita (sessionStorage), por capítulo. */
+const CHAVE_CAPS = "agora:portal-capitulos";
+const escolhasCaps = (() => { try { return JSON.parse(sessionStorage.getItem(CHAVE_CAPS) || "{}"); } catch { return {}; } })();
+const celular = () => matchMedia("(max-width: 799px)").matches;
+/** "Como funciona" começa fechado sempre; os outros, fechados só no celular. */
+const capAberto = (id) => escolhasCaps[id] ?? (id !== "como" && !celular());
+
+/**
+ * Um capítulo do portal: título grande e, nos que recolhem, uma linha do que há dentro.
+ * O título é um botão (aria-expanded) que mostra e esconde o corpo; "Hoje" não recolhe.
+ */
+function capitulo(id, titulo, resumo, filhos) {
+  const corpo = filhos.filter(Boolean);
+  if (id === "hoje") {
+    return el("section", { class: "capitulo", id: `cap-${id}`, "aria-labelledby": `t-cap-${id}` },
+      el("header", { class: "capitulo-cabeca" }, el("h2", { id: `t-cap-${id}`, class: "capitulo-titulo" }, titulo)),
+      ...corpo);
+  }
+  const aberto = capAberto(id);
+  const sec = el("section", { class: "capitulo capitulo-recolhivel", id: `cap-${id}`, "data-cap": id, "aria-labelledby": `t-cap-${id}` },
     el("header", { class: "capitulo-cabeca" },
-      el("span", { class: "capitulo-num", "aria-hidden": "true" }, num),
-      el("div", {},
-        el("h2", { id: `t-cap-${id}`, class: "capitulo-titulo" }, titulo),
-        sub && el("p", { class: "secundario" }, sub))),
-    ...filhos.filter(Boolean));
+      el("h2", { id: `t-cap-${id}`, class: "capitulo-titulo" },
+        el("button", { type: "button", class: "capitulo-botao", "aria-expanded": String(aberto), "aria-controls": `cap-${id}-corpo`,
+          "aria-describedby": resumo ? `cap-${id}-resumo` : null, onclick: () => alternarCapitulo(sec, sec.querySelector(".capitulo-corpo").hidden) },
+        el("span", {}, titulo), icon("abrir", "24"))),
+      resumo && el("p", { class: "capitulo-resumo", id: `cap-${id}-resumo` }, resumo)),
+    el("div", { class: "capitulo-corpo", id: `cap-${id}-corpo`, hidden: !aberto }, ...corpo));
+  return sec;
+}
+
+function alternarCapitulo(sec, abrir) {
+  sec.querySelector(".capitulo-corpo").hidden = !abrir;
+  sec.querySelector(".capitulo-botao").setAttribute("aria-expanded", String(abrir));
+  escolhasCaps[sec.dataset.cap] = abrir;
+  try { sessionStorage.setItem(CHAVE_CAPS, JSON.stringify(escolhasCaps)); } catch { /* sem armazenamento */ }
+}
+
+/** Abre o capítulo e os <details> em volta de um elemento (links internos, a busca e os e-mails). */
+function abrirAte(alvo) {
+  const sec = alvo.closest(".capitulo-recolhivel");
+  if (sec && sec.querySelector(".capitulo-corpo").hidden && alvo !== sec) alternarCapitulo(sec, true);
+  for (let d = alvo.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
+}
+
+// Um link interno (#estudo, #monografia, #dupla...) abre o capítulo fechado antes de rolar até ele.
+app.addEventListener("click", (e) => {
+  const a = e.target.closest?.('a[href^="#"]');
+  if (!a || a.getAttribute("href").length < 2) return;
+  let alvo = null;
+  try { alvo = document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1))); } catch { return; }
+  if (alvo) abrirAte(alvo);
+});
+
+// ---------- O que há dentro de cada capítulo, em uma linha ----------
+
+function resumoGrau(grade, sub) {
+  const itens = reqs?.items ?? [];
+  const feitos = itens.filter((i) => i.done).length;
+  if (me.grade_level === 0) {
+    const porta = futureMeetings().find((m) => /porta/i.test(m.name));
+    return porta ? `Grau 0, a porta. A entrada no Grau I é na Porta de Prata de ${longDate(porta.date)}.` : "Grau 0, a porta. A entrada no Grau I é numa Porta de Prata.";
+  }
+  const nome = me.grade_level === 8 ? grade.name : `${gradeLabel(me.grade_level)}, ${grade.name}`;
+  return [`${nome}.`, sub && `Subgrau ${me.grade_level}.${sub.position}, ${sub.name}.`,
+    itens.length && `${feitos} de ${itens.length} requisitos para o selo.`].filter(Boolean).join(" ");
+}
+
+function resumoEstudo(sub) {
+  const inSub = (x) => (sub ? x.subgrade_position === sub.position : true);
+  const centrais = current.readings.filter((r) => inSub(r) && r.layer === "central");
+  const central = centrais.find((r) => !r.read) ?? centrais[0];
+  if (central) return `Leitura central do mês: ${[central.author, central.title].filter(Boolean).join(", ")}.`;
+  const texto = current.texts.find((t) => inSub(t));
+  return texto ? `${textLabel(texto)}.` : "Cadernos, leituras e aulas do grau.";
+}
+
+function resumoMonografia(grade) {
+  if (!grade.requires_monograph || !grade.monograph_theme) return null;
+  const item = reqs?.items?.find((i) => i.key === "monografia");
+  const selo = reqs?.next_date;
+  const prazo = selo ? formatDate(new Date(new Date(`${selo}T12:00:00-03:00`).getTime() - 14 * 86400000).toISOString()) : null;
+  const aberta = (current.subgrade ?? 4) >= 3;
+  const quando = aberta ? (prazo ? `Envio aberto até ${prazo}.` : "Envio aberto.") : `Abre no subgrau ${me.grade_level}.3.`;
+  return [quando, item?.detail && `${item.detail}.`].filter(Boolean).join(" ").replace(/\.\./g, ".");
+}
+
+function resumoPessoas() {
+  const d = rel?.dupla;
+  const prox = d && proximaConversa(d);
+  const dupla = prox && `Conversa da dupla ${quandoCurto(prox)} às ${horaCurta(d.time_local)}.`;
+  const next = meetings[0];
+  const encontro = next && `${next.name}: ${longDate(next.date)}, ${HORA}.`;
+  return [dupla, encontro].filter(Boolean).join(" ") || "Sua dupla, quem te acompanha e quando a Ágora se reúne.";
 }
 
 /** Depois do ofício completo, um convite discreto para quem não assina (some com "Hoje não" até amanhã). */
@@ -279,12 +364,13 @@ function renderInstrucao(grade) {
 /** A escada inteira, de 0 à Oitava: os graus já feitos, o atual e os de cima, trancados. */
 function renderEscada() {
   const nivel = me.grade_level;
-  return el("ol", { class: "escada", "aria-label": `A escada: você está no ${gradeLabel(nivel)}` },
+  // A explicação dos graus fechados vem uma vez, no rótulo da lista, e não repetida em cada grau.
+  return el("ol", { class: "escada", "aria-label": `A escada dos graus. Você está no ${nivel === 8 ? "grau da Oitava" : gradeLabel(nivel)}; os graus de cima abrem quando você chegar.` },
     GRAUS.map((g, l) => {
       const estado = l < nivel ? "feito" : l === nivel ? "atual" : "trancado";
-      const nome = `${gradeLabel(l)} · ${g.nome}`;
-      const desc = estado === "feito" ? `${nome}: concluído` : estado === "atual" ? `${nome}: você está aqui` : `${nome}: abre quando você chegar`;
-      return el("li", { class: `escada-${estado}`, title: desc },
+      const nome = l === 8 ? "Oitava" : `${gradeLabel(l)}, ${g.nome}`;
+      const desc = estado === "feito" ? `${nome}, concluído` : estado === "atual" ? `${nome}, você está aqui` : nome;
+      return el("li", { class: `escada-${estado}`, title: estado === "trancado" ? `${nome}, ainda fechado` : desc },
         el("span", { class: "escada-marca", style: g.cor && estado !== "trancado" ? `--cor-grau:${g.cor}` : null },
           icon(estado === "trancado" ? "cadeado" : g.icone, "16")),
         el("span", { class: "escada-rotulo", "aria-hidden": "true" }, l === 8 ? "✶" : l === 0 ? "0" : ROMAN[l]),
@@ -759,7 +845,7 @@ function renderPair(grade) {
     el("p", { class: "ajuda dupla-intro" }, "Vinte minutos por semana, entre iguais, sobre a leitura e a prática do mês."),
     el("ul", { class: "dupla-membros" }, (d.membros ?? []).map((m) => el("li", {},
       avatar(m, "m"),
-      el("p", { class: "dupla-nome" }, m.nickname ? `${m.nickname} · ${m.name}` : m.name)))),
+      el("p", { class: "dupla-nome" }, m.nickname ? `${m.nickname} (${m.name})` : m.name)))),
     renderNextTalk(d),
     renderSchedule(d, redraw),
     renderRoom(d, redraw),
@@ -801,7 +887,7 @@ function renderSchedule(d, redraw) {
     el("p", {}, el("span", { class: "rotulo" }, "Horário"), " ",
       descreveHorario(d) ? `${[0, 6].includes(d.weekday) ? "todo" : "toda"} ${descreveHorario(d)}` : "não combinado",
       !d.schedule_by_me && recente && d.schedule_by_name
-        ? el("span", { class: "ajuda" }, ` · alterado por ${d.schedule_by_name} em ${formatDate(d.schedule_at)}`) : null),
+        ? el("span", { class: "ajuda" }, `, alterado por ${d.schedule_by_name} em ${formatDate(d.schedule_at)}`) : null),
     el("button", { type: "button", class: "link link-ouro", onclick: edit }, descreveHorario(d) ? "Mudar o dia" : "Escolher o dia"));
   // A conversa é sempre às 21h (Brasília); a dupla escolhe terça ou sábado.
   const edit = () => {
@@ -1030,7 +1116,8 @@ function renderGrupo() {
 
 function renderHowItWorks() {
   const qa = [
-    ["O que é um grau?", "Uma etapa do percurso, com cerca de três meses de leituras, uma prática e uma roda por mês. São sete graus, da Lua a Saturno, e a Oitava."],
+    ["O que é um grau?", "Um degrau da escada, com cerca de três meses de leituras, uma prática e uma roda por mês. São sete graus, da Lua a Saturno, e a Oitava. Antes deles fica o Grau 0, a porta."],
+    ["E uma etapa?", "Um passo da prática do grau. A etapa avança a cada sete dias de prática, sem passar à frente do subgrau."],
     ["O que é um subgrau?", "Cada grau tem quatro subgraus, um por lua cheia. A cada lua cheia abre o subgrau seguinte, com um novo texto e uma nova leitura central."],
     ["O que é um selo?", "O encontro que marca a passagem de um grau para o seguinte, nos solstícios e equinócios. Quem cumpriu os requisitos sobe automaticamente na data do selo."],
     ["O que são os Cadernos?", "Os textos que a Ágora escreve para você ler: o Caderno de Instrução e três Cadernos por grau, um a cada subgrau. “Monografia” é só o que você escreve."],
@@ -1224,10 +1311,11 @@ function irParaAncora() {
   let alvo = null;
   try { alvo = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch { return; }
   if (!alvo) return;
-  for (let d = alvo.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
+  abrirAte(alvo);
   alvo.scrollIntoView({ block: alvo.matches("li, textarea") ? "center" : "start", behavior: "instant" });
   if (alvo.matches("textarea")) alvo.focus({ preventScroll: true });
 }
+addEventListener("hashchange", irParaAncora);
 
 // ---------- Conta criada pelo Google ----------
 

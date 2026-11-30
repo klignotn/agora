@@ -1,4 +1,4 @@
-// Diário em abas: Grau, Sonhos (incubação e registro), Meditação e Visão geral.
+// Diário em abas: Grau, Sonhos (incubação e registro), Meditação e Mês (a visão geral do mês).
 // Tudo só do dono (RLS); a equipe não tem acesso. Análise por IA trancada para quem não assina.
 import { authMessage, el, icon, praticaLiberada, sb, todayBR, toast } from "./sb.js";
 import { botaoIA, renderAnalise } from "./ia.js";
@@ -23,7 +23,7 @@ const etiquetas = (s) => [...new Set(s.split(/[,;]+/).map((t) => t.trim().toLowe
  */
 export function renderDiario(ctx) {
   const { journal } = ctx;
-  const abas = [["grau", "Grau"], ["sonhos", "Sonhos"], ["meditacao", "Meditação"], ["visao", "Visão geral"]];
+  const abas = [["grau", "Grau"], ["sonhos", "Sonhos"], ["meditacao", "Meditação"], ["visao", "Mês"]];
   const inicial = abas.find(([k]) => location.hash === `#diario-${k}`)?.[0] ?? "grau";
   const area = el("div", { class: "diario-area", role: "tabpanel", id: "diario-painel" });
   const tabs = el("div", { class: "abas abas-diario", role: "tablist", "aria-label": "Diário" });

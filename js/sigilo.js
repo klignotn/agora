@@ -148,7 +148,17 @@ let espera;
 campo.addEventListener("input", () => { clearTimeout(espera); espera = setTimeout(atualizar, 120); });
 escolha.addEventListener("change", () => atualizar({ anunciar: true }));
 grade.addEventListener("change", () => atualizar());
-form.addEventListener("submit", (e) => { e.preventDefault(); atualizar({ anunciar: true }); });
+// No celular o desenho fica abaixo do formulário: ao gerar, rola até ele se estiver fora da tela.
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  atualizar({ anunciar: true });
+  if (!atual) return;
+  const caixa = figura.getBoundingClientRect();
+  if (caixa.top < 0 || caixa.bottom > innerHeight) {
+    const suave = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    figura.scrollIntoView({ behavior: suave ? "smooth" : "auto", block: "center" });
+  }
+});
 
 const texto = () => {
   const copia = atual.svg.cloneNode(true);

@@ -200,13 +200,14 @@ export async function requireSession() {
 function marcarNavegacao() {
   if (!/perfil\.html$/.test(location.pathname)) return;
   const marcar = () => {
-    const atual = location.hash === "#diario" ? "diario" : "perfil";
+    const atual = /^#diario(-|$)/.test(location.hash) ? "diario" : "perfil";
     for (const a of document.querySelectorAll(".nav-links a[data-nav]")) {
       if (a.dataset.nav === atual) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     }
   };
   marcar();
   addEventListener("hashchange", marcar);
+  addEventListener("agora:vista", marcar); // a troca de vista usa replaceState, que não dispara hashchange
 }
 
 /** Mostra "Avaliar" na navegação para quem lê provas (voluntário ou equipe). */

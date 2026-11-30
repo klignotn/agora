@@ -3,7 +3,7 @@
 import {
   authMessage, avatar, el, formatDate, gradeLabel, icon, milhar, openFile, ajustarNavegacao, praticaLiberada, requireSession, sb, setGradeAccent, signedUrl, textLabel, toast, TZ,
 } from "./sb.js";
-import { esqueleto, GRAUS, revelar, romano, selo, vazio } from "./ui.js";
+import { esqueleto, GRAUS, revelar, selo, vazio } from "./ui.js";
 import { renderCeuSection, renderFlorilegioSection } from "./perfil-oficio.js";
 import { renderDiario } from "./diario.js";
 import { botaoIA, renderAnalise } from "./ia.js";
@@ -85,8 +85,10 @@ function feedback(box, message, ok = false) {
 const VISTAS = [
   { id: "voce", titulo: "Você", desc: "O seu cartão, o que falta para o próximo grau e o céu que você acende com a prática.",
     secoes: [["cartao", "Cartão e próximo grau"], ["ceu", "Céu, vela e insígnias"], ["convites", "Convites"]] },
-  { id: "estudo", titulo: "Diário e estudo", desc: "O diário de cada dia, os textos que você guardou e o que você escreve para o grau.",
-    secoes: [["diario", "Diário"], ["florilegio", "Florilégio"], ["monografias", "Monografias"], ["textos", "Cadernos"]] },
+  { id: "diario-vista", titulo: "Diário", desc: "O grau, os sonhos e as meditações, dia a dia.",
+    secoes: [["diario", "Diário"]] },
+  { id: "estudo", titulo: "Estudo", desc: "Os textos que você guardou e o que você escreve para o grau.",
+    secoes: [["florilegio", "Florilégio"], ["monografias", "Monografias"], ["textos", "Cadernos"]] },
   { id: "conta", titulo: "Conta", desc: "Assinatura, dados pessoais, senha e o que a Ágora guarda sobre você.",
     secoes: [["assinatura", "Assinatura"], ["dados", "Dados pessoais"], ["seguranca", "Segurança"], ["historico", "Histórico"], ["meus-dados", "Meus dados"]] },
 ];
@@ -115,23 +117,23 @@ function render() {
     "meus-dados": renderMyData(),
   };
 
-  // Abas das três vistas: na lateral (desktop), com as seções da vista aberta; no topo (celular).
+  // Abas das quatro vistas: na lateral (desktop), com as seções da vista aberta; no topo (celular).
   const nav = el("nav", { class: "perfil-nav", "aria-label": "Seções do perfil" },
     VISTAS.map((v) => el("div", { class: "perfil-nav-grupo", "data-vista": v.id },
       el("button", { type: "button", class: "perfil-nav-titulo", "data-vista": v.id, onclick: () => abrirVista(v.id, { topo: true }) }, v.titulo),
-      el("ol", {}, v.secoes.map(([id, label], i) => el("li", {},
+      v.secoes.length > 1 && el("ol", {}, v.secoes.map(([id, label]) => el("li", {},
         el("a", { href: `#${id}`, "data-secao": id, onclick: (e) => { e.preventDefault(); irPara(id); } },
-          el("span", { class: "romano", "aria-hidden": "true" }, romano(i + 1)), label)))))));
+          label)))))));
   const abas = el("div", { class: "perfil-abas", role: "tablist", "aria-label": "Partes do perfil" },
     VISTAS.map((v) => el("button", { type: "button", role: "tab", id: `aba-${v.id}`, "aria-controls": `vista-${v.id}`, "data-vista": v.id,
       onclick: () => abrirVista(v.id, { topo: true }) }, v.titulo)));
   const conteudo = el("div", { class: "perfil-conteudo" },
     VISTAS.map((v) => {
-      const vista = el("div", { class: "perfil-vista", id: `vista-${v.id}`, role: "tabpanel", "aria-labelledby": `aba-${v.id}` },
+      const vista = el("div", { class: v.secoes.length === 1 ? "perfil-vista vista-unica" : "perfil-vista", id: `vista-${v.id}`, role: "tabpanel", "aria-labelledby": `aba-${v.id}` },
         el("header", { class: "perfil-vista-cabeca" },
           el("h1", {}, v.titulo),
           el("p", { class: "secundario" }, v.desc),
-          v.secoes.length > 2 && el("p", { class: "perfil-vista-indice" }, v.secoes.map(([id, label]) =>
+          v.secoes.length > 3 && el("p", { class: "perfil-vista-indice" }, v.secoes.map(([id, label]) =>
             el("a", { href: `#${id}`, onclick: (e) => { e.preventDefault(); irPara(id); } }, label)))),
         v.secoes.map(([id]) => blocos[id]));
       return vista;
@@ -154,6 +156,7 @@ function abrirVista(id, { topo = false } = {}) {
     history.replaceState(null, "", `#${VISTAS.find((v) => v.id === id).secoes[0][0]}`);
     window.scrollTo({ top: 0 });
   }
+  dispatchEvent(new Event("agora:vista")); // a navegação global marca Diário ou Perfil
 }
 
 /** Abre a vista da seção (ou da sub-âncora, como #diario-sonhos) e rola até ela. */

@@ -318,3 +318,22 @@ export function transliterar(texto = "") {
 }
 
 export const ehGrego = (texto = "") => /[Ͱ-Ͽἀ-῿]/.test(texto);
+
+/**
+ * Vídeos leves (página inicial e página de começar): só a capa até a pessoa clicar, e o player do
+ * YouTube não carrega antes. O botão .video-capa traz data-video (o id) e data-titulo (o título do player).
+ */
+export function ligarVideos(root = document) {
+  for (const capa of root.querySelectorAll(".video-capa[data-video]")) {
+    capa.addEventListener("click", () => {
+      const iframe = document.createElement("iframe");
+      iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(capa.dataset.video)}?autoplay=1&rel=0`;
+      iframe.title = capa.dataset.titulo || "Vídeo da Ágora";
+      iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+      iframe.allowFullscreen = true;
+      iframe.className = "video-player";
+      capa.replaceWith(iframe);
+      iframe.focus();
+    });
+  }
+}

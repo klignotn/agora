@@ -126,7 +126,7 @@ try {
   fig.querySelector("img").src = g.jpg;
   fig.querySelector("img").alt = g.alt;
   fig.querySelector("strong").textContent = prox === 8 ? "A Oitava" : `Grau ${["", "I", "II", "III", "IV", "V", "VI", "VII"][prox]} · ${gr.planeta}`;
-  fig.querySelector(".so-largo").textContent = "A próxima etapa do seu percurso.";
+  fig.querySelector(".so-largo").textContent = "O próximo degrau do seu percurso.";
   fig.lastElementChild.lastChild.textContent = ` ${g.credito}`;
   window.agoraPronto = true;
   erro1.hidden = true;
