@@ -1,0 +1,203 @@
+# Banco de dados
+
+Postgres do Supabase (projeto `okjqibsdatyozuqwqpxg`). O esquema é a soma das migrações em
+`supabase/migrations/`, aplicadas em ordem pelo SQL Editor. As datas da Ágora usam o fuso de Brasília
+(`today_br()`, `week_start_br()`).
+
+## Modelo de acesso (RLS)
+
+| Quem | O que alcança |
+|---|---|
+| `anon` (sem login) | Quase nada: o calendário público (`meetings`) e as RPCs públicas da fila e dos cupons. Desde a doutrina por grau, nem `grades` |
+| `authenticated` (membro) | As próprias linhas (`profile_id = auth.uid()`), o conteúdo até o próprio grau e o que as RPCs entregam |
+| Equipe | `is_staff()` / `has_role('<papel>')`, conferido dentro das funções `staff_*` e nas políticas. A equipe tem acesso de assinante e vê todos os graus |
+| `service_role` | As Edge Functions. Ignora a RLS |
+
+Regras que valem para o projeto todo:
+
+- **Toda tabela nova precisa de `grant`** para `authenticated` (este projeto não libera tabelas novas
+  sozinho). Esquecer o grant dá "permission denied" mesmo com a política certa.
+- **Dados íntimos são só do dono.** `journal_entries`, `reading_notes` e `journal_analyses` não têm
+  política para a equipe: nem o fundador lê.
+- **O que é calculado vem por RPC `SECURITY DEFINER`**, com `search_path` fixo e a checagem de quem chama
+  logo no início (`require_role`, `auth.uid()`). O cliente nunca escreve direto em tabelas de regra
+  (insígnias, promoções, presenças do ofício, duplas).
+- **Histórico da equipe:** `audit_trigger()` grava em `audit_log` as mudanças feitas por quem é da equipe.
+
+## Tabelas por domínio
+
+### Assinatura e pagamento
+
+| Tabela | Para quê |
+|---|---|
+| `members` | Uma linha por assinatura: nome, e-mail, WhatsApp, CPF, plano (`mensal` R$ 29,90 / `anual` R$ 299), forma de pagamento, `status` (`pendente`, `ativo`, `inadimplente`, `cancelado`), `paid_until`, ids do Asaas, `profile_id` (a conta ligada), `whatsapp_optin_at`, convite usado |
+| `coupons` | Cupons (percentual, limite de usos, validade). Reserva em `redeem_coupon`, devolução em `release_coupon` |
+| `removal_queue` | "Remover do grupo": quem foi pausado ou cancelou e ainda está no WhatsApp |
+| `webhook_events` | Os eventos do Asaas já processados (idempotência) |
+| `settings` | Chave e valor: `email_from`, `group_link`, `founder_claim_code` e outros ajustes |
+
+### Escada, conteúdo e estudo
+
+| Tabela | Para quê |
+|---|---|
+| `grades` | Os graus 0 a 8 e a doutrina de cada um: nome, planeta, metal, cor, palavra do selo, vício, ofício, quadrado mágico, fios de Dante e de Agrippa, prática, pergunta do diário, prova, tema e tamanho da monografia, requisitos (`min_moons`, `requires_monograph`, `min_checkins`) |
+| `subgrades` | Os quatro subgraus de cada grau (passo, prática, pergunta, prova) |
+| `profiles` | A conta: nome, foto, nº de membro, `grade_level`, `grade_since`, `horario_fixo` (padrão 21:00), `ai_consent_at`, `show_badges`, `is_staff` |
+| `grade_history` | Cada mudança de grau (gatilho `track_grade_change`) |
+| `meetings` | O calendário: luas cheias, Portas de Prata, selos e rodas. É o que move subgraus e lunações |
+| `readings` | As leituras de cada grau (livros, capítulos; `url` e `pdf_path` só para assinantes) |
+| `lessons` | Aulas em vídeo (`youtube_id`, `requires_subscription`) |
+| `texts` | Os Cadernos: `kind` `instrucao` ou `monografia`, `body` em Markdown, PDF e áudio no bucket `textos` |
+| `debates` | Os temas de debate dos encontros |
+| `reading_progress` | "Marcar como lida" |
+| `reading_notes` | As anotações do membro em cada leitura (só do dono) |
+| `text_opens` | Registro de abertura dos Cadernos (`log_text_open`) |
+
+### Ofício diário
+
+| Tabela | Para quê |
+|---|---|
+| `daily_readings` | O calendário editorial, chave `(date, kind)`. `kind`: `dia` (a leitura do dia), `rito`, `selo` ou `raro` (o fragmento raro de uma lunação, na data da lua cheia). `planet` é o planeta do dia da semana |
+| `practice_stages` | As etapas da prática de cada grau (o Grau I tem 8), com os passos `{titulo, segundos, texto, sigilo}` |
+| `practice_sessions` | Cada prática feita |
+| `daily_offices` | Um dia por membro: leitura, prática e linha do diário; completo quando as três estão feitas |
+| `badges` | As insígnias ganhas: `semana_planetaria`, `coroa_lua` (com `ref` = a lua cheia da lunação), `tres_luas`, `etapa_1`…`etapa_8` |
+| `florilegio` | Os fragmentos guardados pelo membro |
+
+### Diário, presença e assiduidade
+
+| Tabela | Para quê |
+|---|---|
+| `journal_entries` | O diário: `kind` `grau`, `sonho` ou `meditacao` (só do dono) |
+| `journal_analyses` | As leituras da IA (registro, síntese do mês, anotações do grau), com o modelo usado |
+| `presencas` | A vela: presença por dia, no horário fixo ou fora dele |
+| `meeting_presence` | "Estive no encontro" |
+| `assiduidade_hist` | O índice de assiduidade (0 a 100) recalculado todo dia |
+| `staff_contacts` | Os contatos de acolhimento registrados pela equipe |
+
+### Vínculos e avaliação
+
+| Tabela | Para quê |
+|---|---|
+| `relationships` | Duplas e trios (`kind` `irmao_selo`, com `weekday`, `time_local`, `call_url`) e padrinhos (`kind` `padrinho`) |
+| `seal_checkins` | As conversas da dupla (uma por semana ISO) e os três encontros do padrinho (`step` 1 a 3) |
+| `swap_requests` | Pedidos de troca de dupla |
+| `invites` | Convites `AGORA-XXXXXX` (Grau III+, até 3 abertos, 30 dias) |
+| `member_monographs` | A monografia de cada membro em cada grau: `rascunho` → `enviada` → `em_leitura` → `passa` / `ainda_nao` |
+| `monograph_reviews` | As avaliações (quatro critérios de sim ou não; empate chama um terceiro) |
+
+### Conversas e Magia na Prática
+
+| Tabela | Para quê |
+|---|---|
+| `mensagens` | Mensagens da sala do grau e da sala da dupla, com anexo opcional (`{tipo, ref}` montado pelo banco) |
+| `mensagens_lidas` | Até onde cada pessoa leu cada sala |
+| `magia` | Os itens de Magia na Prática: ritual do mês, oficinas, biblioteca, encontro ao vivo. Membros leem só por `magia_lista()` |
+
+### Equipe, filas e e-mail
+
+| Tabela | Para quê |
+|---|---|
+| `staff_roles` | Os papéis de cada pessoa da equipe |
+| `audit_log` | O histórico do painel |
+| `email_outbox` | A fila de e-mails do sistema (enviados por `send_pending_emails()`) |
+| `fila_cadastro` | A fila de cadastro quando os limites de e-mail estão perto do teto |
+| `primeiro_acesso_fila` | Os membros importados do Primeiro Selo que ainda vão receber o link de acesso |
+
+## Funções (RPC) por grupo
+
+As funções abaixo são chamadas pelo site com `sb.rpc(...)` ou pelo cron. As que começam com `staff_`
+exigem papel da equipe.
+
+| Grupo | Funções |
+|---|---|
+| Conta e perfil | `my_profile`, `meu_grau`, `my_requirements`, `requirements_for`, `subgrade_for`, `graus_visiveis`, `grade_content`, `delete_my_account('EXCLUIR')`, `handle_new_user` (gatilho), `link_member_on_confirm` (gatilho) |
+| Assinatura | `has_active_subscription`, `is_active_in_grade`, `check_coupon`, `redeem_coupon`, `release_coupon`, `grupo_assinantes`, `daily_check_members` |
+| Conteúdo | `caderno`, `reading_allowed`, `can_read_text_file`, `can_see_avatar`, `can_review_file`, `log_text_open`, `magia_lista` |
+| Subida de grau | `promote_due`, `next_seal_date`, `moons_since`, `track_grade_change` |
+| Ofício diário | `today_office`, `complete_task`, `recover_day`, `current_stage` / `etapa_atual`, `my_sky`, `my_florilegio`, `award_badges` / `conceder_insignias` / `dar_insignia`, `insignias_de`, `mansao_do_dia`, `mansao_nome`, `planeta_do_dia`, `lua_cheia_ate`, `vigil_open`, `no_horario_fixo`, `enviar_lembretes_oficio`, `staff_oficio_pendencias` |
+| Presença e assiduidade | `registrar_presenca`, `marcar_presenca_encontro`, `assiduidade`, `my_assiduidade`, `nivel_assiduidade`, `nivel_pratica`, `recalcular_assiduidade`, `staff_assiduidade`, `staff_assiduidade_listas`, `staff_registrar_contato` |
+| Diário e IA | `ai_gate`, `my_ai_status`, `set_ai_consent` |
+| Dupla e padrinho | `my_relationships`, `draw_seal_siblings`, `sortear_duplas_pendentes`, `in_my_seal_group`, `sou_da_dupla`, `seal_checkin`, `set_seal_day`, `set_seal_room`, `set_seal_schedule`, `valid_call_url`, `request_seal_swap`, `set_sponsor_step`, `pair_reminders` |
+| Convites | `can_invite`, `create_invite`, `new_invite_code`, `give_invite_code`, `my_invites`, `redeem_invite`, `set_pending_invite`, `link_invite`, `on_member_active_invite` (gatilho) |
+| Monografias | `monograph_words`, `guard_member_monograph` (gatilho), `on_monograph_submitted` (gatilho), `assign_reviewers`, `on_review_assigned`, `my_reviews`, `submit_review`, `evaluate_monograph`, `criteria_missing`, `set_monograph_status` |
+| Conversas | `conversa`, `enviar_mensagem`, `apagar_mensagem`, `mensagens_novas`, `pode_ler_sala`, `montar_anexo` |
+| Filas e e-mail | `entrar_na_fila`, `fila_cadastro_status`, `fila_posicao_de`, `posicao_na_fila`, `fila_aguardando`, `fila_prioriza_assinante`, `enviar_fila_cadastro`, `enviar_primeiro_acesso`, `emails_disponiveis`, `queue_email`, `send_pending_emails`, `send_reminders` |
+| Equipe | `is_staff`, `has_role`, `require_role`, `claim_founder`, `sync_staff_flag`, `audit_trigger`, `staff_me`, `staff_team`, `staff_set_role`, `staff_members`, `staff_member`, `staff_set_grade`, `staff_set_notes`, `staff_set_sponsor`, `staff_cohorts`, `staff_draw_pairs`, `staff_relations_queue`, `staff_resolve_swap`, `staff_reviews_queue`, `staff_add_reviewer`, `staff_replace_reviewer`, `staff_finance`, `staff_metrics`, `staff_audit` |
+| Datas | `today_br`, `week_start_br` |
+
+## Rotinas (pg_cron)
+
+O pg_cron roda em UTC. Brasília é UTC−3.
+
+| Rotina | Agenda (UTC) | Em Brasília | Função | O que faz |
+|---|---|---|---|---|
+| `agora-promocao` | `30 0 * * *` | 21h30 | `promote_due()` | Sobe de grau quem cumpriu `requirements_for()` na data do selo (Grau 0: qualquer Porta de Prata) |
+| `agora-daily-check` | `0 12 * * *` | 9h | `daily_check_members()` | Pausa quem passou 7 dias do período pago e recalcula a assiduidade |
+| `agora-lembretes` | `0 12 * * *` | 9h | `send_reminders()` | Lembretes por e-mail (encontros, prazos) |
+| `agora-sortear-duplas` | `0 13 * * *` | 10h | `sortear_duplas_pendentes()` | Forma duplas para quem está sem uma (Grau I a VII) |
+| `agora-emails` | `*/10 * * * *` | a cada 10 min | `send_pending_emails()` | Envia a `email_outbox` pela Resend |
+| `agora-dupla` | `*/10 * * * *` | a cada 10 min | `pair_reminders()` | E-mail 1 h antes da conversa e convite para trocar depois de 2 semanas sem conversa |
+| `agora-lembrete-oficio` | `*/15 * * * *` | a cada 15 min | `enviar_lembretes_oficio()` | Lembrete do ofício perto do horário fixo |
+| `agora-fila-cadastro` | `* * * * *` | a cada minuto | `enviar_fila_cadastro()` | Manda o link de acesso a quem chegou a vez (lotes de 2) |
+| `agora-primeiro-acesso` | `* * * * *` | a cada minuto | `enviar_primeiro_acesso()` | Manda o link aos importados do Primeiro Selo (lotes de 3) |
+
+As duas filas começaram a cada 5 minutos e passaram a rodar a cada minuto com lotes pequenos em
+`20261202000200_envio_espacado.sql`, para ficar abaixo de 10 e-mails por segundo (SMTP da Resend) e de
+30 por hora por IP (Auth). Os tetos diários são calculados em `emails_disponiveis()`.
+
+Para conferir: `select jobname, schedule, active from cron.job order by jobname;` e
+`select * from cron.job_run_details order by start_time desc limit 20;`.
+
+## Storage
+
+| Bucket | Acesso | Conteúdo |
+|---|---|---|
+| `textos` | Privado; link assinado de 1 hora (`can_read_text_file`) | PDFs e áudios dos Cadernos e das leituras |
+| `avatars` | Próprio dono e quem pode ver o perfil (`can_see_avatar`) | Fotos dos membros |
+| `monografias` | Autor e avaliadores designados (`can_review_file`) | Arquivos das monografias |
+| `magia` | Só assinantes e equipe | Arquivos de Magia na Prática |
+
+## Realtime
+
+A tabela `mensagens` é publicada no Supabase Realtime: `conversa.js` assina a sala e recebe as
+mensagens novas na hora. A RLS vale também para o Realtime (`pode_ler_sala`).
+
+## Migrações
+
+| Migração | O que traz |
+|---|---|
+| `20261128000000_assinaturas` | Membros, cupons, encontros, settings, fila de remoção, eventos do webhook |
+| `20261128100000_lms` | Graus (com a doutrina), subgraus, perfis, histórico de grau, leituras, aulas, textos, debates e RLS |
+| `20261128100100_conteudo` | As monografias da Ágora e as leituras de cada grau |
+| `20261128100200_perfil` | Leituras feitas, monografias do membro, diário, fotos e requisitos |
+| `20261128100300_permissoes`, `…100400_correcoes_rls` | Grants e ajustes de RLS |
+| `20261129000000_objetivos_graus` | Objetivo de cada grau, mostrado em "Você está aqui" (`grades.description`) |
+| `20261129010000_fase1_pagamento` | Pagamento funcionando e conta única (grants ao `service_role`, assinatura ligada à conta) |
+| `20261129020000_fase2_relacoes` | Duplas, padrinhos, check-ins, trocas |
+| `20261129030000_fase3_avaliacao` | Fila de e-mail e avaliação das monografias |
+| `20261129040000_fase4_painel` | Papéis da equipe, histórico e funções do painel |
+| `20261129050000_fase5_engajamento` | Abertura dos Cadernos (`text_opens`), `staff_metrics()` e lembretes por e-mail |
+| `20261129060000_equipe_acesso` | Acesso de assinante e de todos os graus para a equipe; a verificação de inadimplência passa para dentro do banco |
+| `20261129070000_links_drive` | Links das leituras centrais para a pasta do Google Drive (só assinantes e equipe) |
+| `20261129080000_fase6_vinculos` | Convites, padrinho com três encontros, dupla com horário e sala, monografia por grau |
+| `20261129090000_visual` | `check_coupon` (desconto sem gastar o cupom) e `welcome_sent_at` no perfil |
+| `20261129100000_horario_dupla` | Conversa da dupla só às terças ou sábados, às 21h |
+| `20261129110000_diario_presenca` | Anotações, análises, vela, presença nos encontros, assiduidade, contatos |
+| `20261129120000_cadernos`, `…130000_caderno_i1` | Cadernos no portal (`caderno(id)`) e o Caderno I.1 |
+| `20261129140000_remetente_resend` | Remetente dos e-mails |
+| `20261129150000_primeiro_acesso` | Fila do primeiro acesso dos importados |
+| `20261129160000_doutrina_por_grau` | Cada pessoa lê os graus só até o próprio |
+| `20261129170000_fila_cadastro` | Fila de cadastro |
+| `20261129180000_grupo_assinantes` | Link do grupo de WhatsApp só para assinantes |
+| `20261130000000_oficio_diario` | Ofício diário, leituras, etapas, céu, insígnias, Florilégio |
+| `20261201000000_leituras_lunacao_1` | Leituras da 1ª lunação |
+| `20261201000100_praticas_grau1` | As 8 etapas da prática do Grau I (geradas por `scripts/oficio/gerar.ts`) |
+| `20261202000000_primeiro_acesso_teto`, `…000100_tetos_resend_pro` | Um teto único para todos os e-mails, depois ajustado para a Resend Pro (250/h, 1.500/dia) |
+| `20261202000200_envio_espacado` | Filas a cada minuto com lotes pequenos |
+| `20261202000300_pratica_grau0` | Chave `pratica_grau0`: o ofício do Grau I liberado para o Grau 0 |
+| `20261202000400_duplas_auto_chat` | Sorteio automático de duplas e conversas no portal |
+| `20261202000500_magia_na_pratica` | Magia na Prática e o bucket `magia` |
+| `20261202000600_conversa_anexos` | Anexos nas conversas |
+| `20261202000700_whatsapp_opcional` | Consentimento do WhatsApp separado da assinatura (LGPD) |
+| `20261202000800_leituras_pre_lunacao` | Leituras do dia de 29/11 a 22/12 |

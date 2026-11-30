@@ -2,6 +2,8 @@
 
 Site e sistema de assinatura da Ágora.
 
+Documentação completa (arquitetura, banco de dados, funcionalidades, Edge Functions e operação) em [`docs/`](docs/README.md).
+
 - `index.html`: landing page.
 - `assinar.html`: formulário de assinatura (nome, e-mail, WhatsApp, CPF, plano, forma de pagamento, cupom e as duas confirmações).
 - `admin.html`: painel da equipe (login com a conta da pessoa e papéis em `staff_roles`).
