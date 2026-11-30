@@ -8,8 +8,9 @@
 --  * Pagamento: aviso 2 dias depois do vencimento e outro quando a assinatura pausa (vencimento + 8).
 --
 -- Boas-vindas e resgate respeitam profiles.emails_escola (desliga em Perfil → Meus dados).
--- Tudo sai pela fila (email_outbox) e conta no teto diário: a função deixa 300 envios de folga
--- para as confirmações de cadastro e manda no máximo 80 por rodada. Fora do dia 0, só das 9h às 21h.
+-- Tudo sai pela fila (email_outbox) e conta no teto de emails_disponiveis() (no máximo 250 por hora):
+-- a função deixa 100 envios de folga para as confirmações de cadastro e manda no máximo 80 por
+-- rodada. Fora do dia 0, só das 9h às 21h.
 -- =====================================================================
 
 alter table profiles add column emails_escola boolean not null default true;
@@ -28,7 +29,7 @@ declare
   rodape constant text := E'\n\nÁgora · escola livre de filosofia, religiões e esoterismo\n'
     || E'Para não receber mais estes e-mails da escola, desligue em Perfil → Meus dados: https://novaagora.org/perfil.html';
   bolsa constant text := 'Se o dinheiro está curto, há bolsas integrais e parciais: peça no Discord, https://discord.com/invite/agoraobscur.';
-  vagas int := least(emails_disponiveis() - 300, 80);
+  vagas int := least(emails_disponiveis() - 100, 80);
   n int := 0;
   r record;
   etapa int;
