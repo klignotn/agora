@@ -340,3 +340,36 @@ export function ligarVideos(root = document) {
     });
   }
 }
+
+// ---------- Rascunhos: texto que não se perde ----------
+// Guarda no aparelho o que a pessoa está escrevendo (some quando o servidor confirma) e
+// avisa quem está com gravação pendente quando a página é escondida ou fechada.
+
+/** Rascunho local por chave. Se o armazenamento falhar (aba anônima, cheio), só não guarda. */
+export function rascunho(chave) {
+  const k = `agora:rascunho:${chave}`;
+  return {
+    ler() { try { return localStorage.getItem(k); } catch { return null; } },
+    guardar(v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { /* sem armazenamento */ } },
+    limpar() { try { localStorage.removeItem(k); } catch { /* sem armazenamento */ } },
+  };
+}
+
+const pendentes = new Set();
+let ouvindoSaida = false;
+/**
+ * Registra uma gravação pendente: `gravar()` roda já quando a página some (troca de app,
+ * tela bloqueada, link aberto) e o navegador pede confirmação antes de fechar a página.
+ * Devolve a função que tira o registro.
+ */
+export function aoSair(gravar) {
+  pendentes.add(gravar);
+  if (!ouvindoSaida) {
+    ouvindoSaida = true;
+    const descarregar = () => { for (const f of [...pendentes]) f(); };
+    document.addEventListener("visibilitychange", () => { if (document.hidden) descarregar(); });
+    addEventListener("pagehide", descarregar);
+    addEventListener("beforeunload", (e) => { if (pendentes.size) { descarregar(); e.preventDefault(); e.returnValue = ""; } });
+  }
+  return () => pendentes.delete(gravar);
+}

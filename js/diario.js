@@ -2,7 +2,7 @@
 // Tudo só do dono (RLS); a equipe não tem acesso. Análise por IA trancada para quem não assina.
 import { authMessage, el, icon, praticaLiberada, sb, todayBR, toast } from "./sb.js";
 import { botaoIA, renderAnalise } from "./ia.js";
-import { grau as infoGrau, romano, selo, sigilo, vazio } from "./ui.js";
+import { grau as infoGrau, rascunho, romano, selo, sigilo, vazio } from "./ui.js";
 import { PLANETAS, REGENTE_DO_DIA } from "./horas.js";
 import { dataLonga } from "./oficio.js";
 
@@ -122,15 +122,30 @@ function parte(num, titulo, sub) {
     el("div", {}, el("h4", {}, titulo), sub && el("p", { class: "ajuda" }, sub)));
 }
 
+/** O que está no campo fica guardado neste aparelho até ser gravado: volta se a página recarregar. */
+function guardarRascunho(campo, chave) {
+  const local = rascunho(chave);
+  const antes = local.ler();
+  if (antes && !campo.value) campo.value = antes;
+  campo.addEventListener("input", () => local.guardar(campo.value));
+  return local;
+}
+
 // ---------- Grau ----------
 
 function abaGrau({ me, grade, journal, refresh }) {
   const text = el("textarea", { id: "diario-novo", class: "folha-escrita", maxlength: "20000", rows: "5", placeholder: "Escreva com a mão solta. Uma frase basta." });
+  const local = guardarRascunho(text, `diario-grau:${me.id}`);
+  const botao = el("button", { class: "btn", type: "submit" }, "Guardar no livro");
   const form = el("form", { class: "diario-folha folha", onsubmit: async (e) => {
     e.preventDefault();
     if (!text.value.trim()) return text.focus();
+    if (botao.disabled) return;
+    botao.disabled = true; botao.textContent = "Guardando…";
     const { error } = await sb.from("journal_entries").insert({ kind: "grau", date: todayBR(), body: text.value.trim(), grade_level: me.grade_level, profile_id: me.id });
-    if (error) return toast(authMessage(error), "erro");
+    botao.disabled = false; botao.textContent = "Guardar no livro";
+    if (error) return toast(`${authMessage(error)} O texto continua aqui.`, "erro");
+    local.limpar();
     toast("Anotação guardada no livro.");
     await refresh("#diario-grau");
   } },
@@ -139,7 +154,7 @@ function abaGrau({ me, grade, journal, refresh }) {
   text,
   el("div", { class: "folha-pe" },
     el("p", { class: "ajuda" }, "Fica com a data de hoje e vira matéria-prima da monografia."),
-    el("button", { class: "btn", type: "submit" }, "Guardar no livro")));
+    botao));
   const itens = journal.filter((j) => j.kind === "grau");
   // A folha vem primeiro: a pergunta do grau puxa a escrita. Embaixo, as páginas já escritas.
   return el("div", { class: "diario-grau" },
@@ -189,19 +204,25 @@ function abaSonhos(ctx) {
       el("span", {}, el("strong", {}, nome), el("span", { class: "ajuda" }, ` · ${exp}`)))),
     el("label", { class: "tipo-sonho" }, el("input", { type: "radio", name: "s-tipo", value: "", checked: true }), el("span", { class: "ajuda" }, "Não sei ainda")));
   const msg = el("p", { class: "erro", role: "alert", hidden: true });
+  const localSonho = guardarRascunho(texto, `diario-sonho:${me.id}`);
+  const botaoSonho = el("button", { type: "submit", class: "btn" }, "Guardar o sonho");
   const form = el("form", { class: "formulario registro-sonho", onsubmit: async (e) => {
     e.preventDefault();
     msg.hidden = true;
     if (!texto.value.trim()) { msg.textContent = "Escreva o sonho."; msg.hidden = false; return; }
+    if (botaoSonho.disabled) return;
     const row = {
       kind: "sonho", date: data.value || todayBR(), hour: hora.value || null, title: titulo.value.trim() || null,
       body: texto.value.trim(), tags: etiquetas(tags.value), dream_type: form.querySelector("[name=s-tipo]:checked")?.value || null,
       grade_level: me.grade_level,
     };
+    botaoSonho.disabled = true; botaoSonho.textContent = "Guardando…";
     const res = aberta
       ? await sb.from("journal_entries").update(row).eq("id", aberta.id)
       : await sb.from("journal_entries").insert({ ...row, profile_id: me.id });
-    if (res.error) { msg.textContent = authMessage(res.error); msg.hidden = false; return; }
+    botaoSonho.disabled = false; botaoSonho.textContent = "Guardar o sonho";
+    if (res.error) { msg.textContent = `${authMessage(res.error)} O texto continua aqui.`; msg.hidden = false; return; }
+    localSonho.limpar();
     toast("Sonho guardado.");
     await refresh("#diario-sonhos");
   } },
@@ -213,7 +234,7 @@ function abaSonhos(ctx) {
   tipos,
   el("div", {}, el("label", { for: "s-tags" }, "Etiquetas (separadas por vírgula)"), tags),
   msg,
-  el("button", { type: "submit", class: "btn" }, "Guardar o sonho"));
+  botaoSonho);
 
   return el("div", { class: "diario-sonhos" },
     cabecaAba("Diário de sonhos", "Registre os sonhos ao acordar, antes que se apaguem. Se quiser, à noite leve uma pergunta para o sono (é a incubação). Cada sonho pode receber uma leitura simbólica."),
