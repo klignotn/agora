@@ -40,7 +40,16 @@ const hora = (iso) => {
   return hoje ? d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : formatDateTime(iso);
 };
 
+/** Nome digitado todo em maiúsculas vira "Julio Cesar Rossoni" (com "da", "de", "do", "e" em minúscula). */
+const MINUSCULAS = new Set(["da", "de", "do", "das", "dos", "e"]);
+function nomeExibido(nome) {
+  if (!nome || nome !== nome.toLocaleUpperCase("pt-BR") || !/\p{L}{2}/u.test(nome)) return nome;
+  return nome.toLocaleLowerCase("pt-BR").split(/(\s+)/)
+    .map((p, i) => (i > 0 && MINUSCULAS.has(p) ? p : p.charAt(0).toLocaleUpperCase("pt-BR") + p.slice(1))).join("");
+}
+
 function linha(m) {
+  m = { ...m, nome: nomeExibido(m.nome) };
   const quem = !m.minha && m.autor
     ? el("button", { type: "button", class: "link msg-nome", onclick: (e) => abrirCartaoPessoa(m.autor, e.currentTarget) }, m.nome)
     : el("strong", {}, m.minha ? "Você" : m.nome);

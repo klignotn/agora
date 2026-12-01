@@ -546,7 +546,12 @@ body.em-pratica { overflow: hidden; }
 .msg-cabeca time { color: var(--marfim-3); margin-left: .35rem; }
 .msg-corpo { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg-apagada { margin: 0; font-style: italic; color: var(--marfim-3); }
-.msg-apagar { font-size: var(--t-14); margin-top: .25rem; }
+.msg-apagar { font-size: var(--t-14); margin-top: .25rem; color: var(--marfim-3); }
+/* Apagar só aparece ao passar o mouse ou ao chegar pelo teclado; no toque, fica discreto. */
+@media (hover: hover) {
+  .msg .msg-apagar { opacity: 0; transition: opacity .15s; }
+  .msg:hover .msg-apagar, .msg:focus-within .msg-apagar { opacity: 1; }
+}
 .conversa-form { display: flex; gap: var(--e-1); align-items: flex-end; }
 .conversa-form textarea { flex: 1; resize: vertical; min-height: 2.75rem; }
 

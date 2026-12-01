@@ -8,7 +8,6 @@ import {
 } from "./dupla.js";
 import { ehGrego, esqueleto, filete, GRAUS, GRAVURAS, imagemGravura, selo, sigilo, transliterar, vazio } from "./ui.js";
 import { renderOficio } from "./oficio.js";
-import { cartaoOniromante } from "./oniromante.js";
 import { enviarOrigemUmaVez } from "./origem.js";
 
 const app = document.getElementById("app");
@@ -140,8 +139,9 @@ function render() {
   if (of && oficio?.completed_at && !me.subscribed) { const convite = conviteMagia(); if (convite) of.append(convite); }
   const mono = renderMonograph(grade, subs);
   const caps = [
-    ["hoje", "Hoje", null, [of, renderPerguntaSelo(), welcome, renderNextAction(grade, sub), renderPractice(grade),
-      cartaoOniromante(me, { assinarHref: assinarHref(), dispensavel: true })]],
+    // Hoje: o ofício, as boas-vindas (só para quem chegou agora), a leitura e a prática da semana e,
+    // por último, a pergunta da noite do selo. A leitura de sonhos mora em Magia.
+    ["hoje", "Hoje", null, [of, welcome, renderNextAction(grade, sub), renderPractice(grade), renderPerguntaSelo()]],
     ["grau", "Seu grau", resumoGrau(grade, sub), [renderTop(grade, subs, sub), renderTrilha(subs)]],
     ["estudo", "Estudo do grau", resumoEstudo(sub), [renderBusca(), renderStudyHead(grade), renderInstrucao(grade), renderMonth(grade, sub),
       el("div", { class: "estudo-completo" },
@@ -164,8 +164,8 @@ function render() {
 const CHAVE_CAPS = "agora:portal-capitulos";
 const escolhasCaps = (() => { try { return JSON.parse(sessionStorage.getItem(CHAVE_CAPS) || "{}"); } catch { return {}; } })();
 const celular = () => matchMedia("(max-width: 799px)").matches;
-/** "Como funciona" começa fechado sempre; os outros, fechados só no celular. */
-const capAberto = (id) => escolhasCaps[id] ?? (id !== "como" && !celular());
+/** "Monografia" e "Como funciona" começam fechados sempre; os outros, fechados só no celular. */
+const capAberto = (id) => escolhasCaps[id] ?? (id !== "como" && id !== "monografia" && !celular());
 
 /**
  * Um capítulo do portal: título grande e, nos que recolhem, uma linha do que há dentro.
@@ -305,6 +305,11 @@ function renderSenhaAviso() {
 function renderWelcome() {
   const key = `agora:boas-vindas:${me.id}`;
   if (storage((s) => s.getItem(key))) return null;
+  // Só nas duas primeiras semanas desde a primeira visita (neste aparelho): depois, é ruído.
+  const chave1 = `agora:primeira-visita:${me.id}`;
+  let primeira = Number(storage((s) => s.getItem(chave1)));
+  if (!primeira) { primeira = Date.now(); storage((s) => s.setItem(chave1, String(primeira))); }
+  if (Date.now() - primeira > 14 * 864e5) return null;
   const box = el("section", { class: "boas-vindas", "aria-label": "Boas-vindas" },
     el("div", {},
       el("p", { class: "boas-vindas-titulo" }, "Boas-vindas à Ágora."),

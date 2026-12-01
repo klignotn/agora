@@ -6,7 +6,7 @@ registrarChegada();
 revelar();
 document.getElementById("ano").textContent = new Date().getFullYear();
 
-// Cabeçalho: o "Começar grátis" do alto só aparece depois que o botão do topo sai da tela.
+// Cabeçalho: o "Criar conta grátis" do alto só aparece depois que o botão do topo sai da tela.
 const botaoTopo = document.querySelector(".topo .acoes");
 if (botaoTopo && "IntersectionObserver" in window) {
   document.body.classList.add("js-topo");
