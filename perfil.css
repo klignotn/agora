@@ -571,3 +571,30 @@ button.cal-dia:hover { border-color: var(--filete-forte); }
   .abas-diario button { font-size: .875rem; gap: .25rem; }
   .abas-diario .aba-n::before, .abas-diario .aba-n::after { content: none; }
 }
+
+/* Diário · Leituras: cada leitura anotada como página, o texto numa folha pautada */
+.diario-leituras-intro { margin: var(--e-3) 0 var(--e-4); max-width: 40rem; }
+.leitura-nota .margem-dia { font-size: var(--t-20); }
+.leitura-nota-titulo { font: 500 var(--t-20)/1.3 var(--serif); margin-bottom: var(--e-1); }
+.leitura-nota-titulo cite { font-style: italic; }
+.leitura-nota-folha { padding: var(--e-2) var(--e-2) var(--e-1); }
+.leitura-nota-folha .folha-escrita {
+  --linha: 1.9rem; width: 100%; min-height: calc(var(--linha) * 4); padding: 0 .25rem; border: 0; border-radius: 0; resize: vertical;
+  background: transparent repeating-linear-gradient(to bottom, transparent 0 calc(var(--linha) - 1px), rgba(13, 14, 24, .16) calc(var(--linha) - 1px) var(--linha));
+  background-attachment: local; font: 400 1.15rem/var(--linha) var(--serif); color: var(--folha-tinta); caret-color: var(--folha-ouro);
+}
+.leitura-nota-folha .folha-escrita::placeholder { color: rgba(13, 14, 24, .42); font-style: italic; }
+.leitura-nota-folha .folha-escrita:focus { outline: none; }
+.leitura-nota-folha:focus-within { box-shadow: 0 0 0 2px var(--ouro); }
+.leitura-nota-folha .nota-estado { color: var(--folha-2); }
+.diario-leituras .diario-paginas + .diario-folhear { margin-top: var(--e-5); }
+.leituras-sem-nota { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--filete); }
+.leituras-sem-nota li { border-bottom: 1px solid var(--filete); }
+.leitura-sem-nota summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; padding: var(--e-2) 0; cursor: pointer; list-style: none; min-height: 2.75rem; }
+.leitura-sem-nota summary::-webkit-details-marker { display: none; }
+.leitura-sem-nota summary .leitura-nota-titulo { margin: 0; flex: 1 1 16rem; font-size: var(--t-16); }
+.leitura-sem-nota summary .link { margin-left: auto; }
+.leitura-sem-nota[open] summary .link { visibility: hidden; }
+.leitura-sem-nota-sub { font: 500 var(--t-16)/1 var(--serif); color: var(--ouro); min-width: 2.5rem; }
+.leitura-sem-nota .leitura-nota-folha { margin-bottom: var(--e-2); }
+@media (max-width: 719px) { .abas-diario .aba-simbolo { display: none; } }

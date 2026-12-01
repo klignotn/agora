@@ -6,7 +6,8 @@ import { dateParts, describeMeeting, HORA } from "./agenda.js";
 import {
   abrirComoFunciona, baixarIcs, descreveHorario, DIAS, horaCurta, linkGoogleAgenda, nomeSala, PERGUNTA_PADRAO, proximaConversa, quandoCurto, salaAberta, salaValida,
 } from "./dupla.js";
-import { aoSair, ehGrego, esqueleto, filete, GRAUS, GRAVURAS, imagemGravura, rascunho, selo, sigilo, transliterar, vazio } from "./ui.js";
+import { ehGrego, esqueleto, filete, GRAUS, GRAVURAS, imagemGravura, selo, sigilo, transliterar, vazio } from "./ui.js";
+import { editorNota, palavras } from "./notas.js";
 import { renderOficio } from "./oficio.js";
 import { renderSelosEtapa } from "./perfil-oficio.js";
 import { playerLeitura } from "./player.js";
@@ -674,40 +675,13 @@ function renderPractice(grade) {
 
 function renderNotes(r) {
   const nota = notas.get(r.id);
-  const area = el("textarea", { id: `nota-${r.id}`, maxlength: "5000", rows: "4", placeholder: "O que esta leitura despertou? Trechos, perguntas, ligações com a prática." });
-  // O rascunho no aparelho vale mais que o do servidor se ficou algo sem gravar (página fechada,
-  // rede caída): ele volta para o campo e é gravado de novo.
-  const local = rascunho(`nota:${me.id}:${r.id}`);
-  const guardado = local.ler();
-  area.value = guardado ?? nota?.body ?? "";
-  const estado = el("span", { class: "ajuda nota-estado", "aria-live": "polite" }, nota?.updated_at ? "salvo" : "");
-  let timer, fila = Promise.resolve(), largar = null;
-  // As gravações vão em fila: uma resposta atrasada nunca passa por cima de um texto mais novo.
-  const gravar = () => {
-    clearTimeout(timer);
-    const texto = area.value;
-    estado.textContent = "salvando…";
-    fila = fila.then(async () => {
-      const { error } = await sb.from("reading_notes").upsert({ profile_id: me.id, reading_id: r.id, body: texto, updated_at: new Date().toISOString() });
-      if (error) { estado.textContent = `não salvou: ${authMessage(error)}. O texto fica guardado neste aparelho.`; return; }
-      notas.set(r.id, { body: texto, updated_at: new Date().toISOString() });
-      if (area.value === texto) { local.limpar(); largar?.(); largar = null; estado.textContent = "salvo agora"; }
-    });
-    return fila;
-  };
-  area.addEventListener("input", () => {
-    estado.textContent = "não salvo";
-    local.guardar(area.value);
-    largar ??= aoSair(gravar);
-    clearTimeout(timer);
-    timer = setTimeout(gravar, 1200);
-  });
-  area.addEventListener("blur", () => { if (largar) gravar(); });
-  if (guardado != null && guardado !== (nota?.body ?? "")) { largar = aoSair(gravar); gravar(); }
-  else if (guardado != null) local.limpar();
+  const { area, estado } = editorNota({ me, leitura: r, nota,
+    onSalvo: (texto) => notas.set(r.id, { body: texto, updated_at: new Date().toISOString() }) });
   return el("details", { class: "notas-leitura", open: nota?.body ? false : null },
-    el("summary", {}, "Minhas anotações", nota?.body ? el("span", { class: "ajuda" }, ` · ${nota.body.trim().split(/\s+/).length} palavras`) : "", icon("abrir", "16")),
-    el("label", { for: `nota-${r.id}`, class: "sr-only" }, `Anotações sobre ${r.title}`), area, estado);
+    el("summary", {}, "Minhas anotações", nota?.body ? el("span", { class: "ajuda" }, ` · ${palavras(nota.body)} palavras`) : "", icon("abrir", "16")),
+    el("label", { for: area.id, class: "sr-only" }, `Anotações sobre ${r.title}`), area,
+    el("p", { class: "nota-pe" }, estado,
+      el("a", { class: "link link-ouro", href: "perfil.html#diario-leituras" }, "Todas as anotações no Diário")));
 }
 
 function nextActionResto(grade, sub) {

@@ -570,6 +570,8 @@ dialog.largo { width: min(46rem, calc(100% - 2rem)); }
 .notas-leitura[open] > summary .icon { transform: rotate(180deg); }
 .notas-leitura textarea { min-height: 7rem; font: 400 var(--t-16)/1.6 var(--serif); }
 .nota-estado { display: block; margin-top: .25rem; }
+.nota-pe { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem var(--e-2); align-items: baseline; margin-top: .25rem; }
+.nota-pe .nota-estado { margin-top: 0; }
 
 /* =====================================================================
    Meditação com o sigilo

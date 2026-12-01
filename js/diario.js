@@ -1,10 +1,11 @@
-// Diário em abas: Grau, Sonhos (incubação e registro), Meditação e Mês (a visão geral do mês).
+// Diário em abas: Grau, Leituras (as anotações de cada leitura), Sonhos (incubação e registro), Meditação e Mês.
 // Tudo só do dono (RLS); a equipe não tem acesso. Análise por IA trancada para quem não assina.
 import { authMessage, el, icon, praticaLiberada, sb, todayBR, toast } from "./sb.js";
 import { botaoIA, renderAnalise } from "./ia.js";
 import { grau as infoGrau, rascunho, romano, selo, sigilo, vazio } from "./ui.js";
 import { PLANETAS, REGENTE_DO_DIA } from "./horas.js";
 import { dataLonga } from "./oficio.js";
+import { editorNota, palavras } from "./notas.js";
 
 export const TIPOS_MACROBIO = [
   ["somnium", "Somnium", "o sonho enigmático: imagens que pedem interpretação"],
@@ -24,8 +25,8 @@ const etiquetas = (s) => [...new Set(s.split(/[,;]+/).map((t) => t.trim().toLowe
  */
 export function renderDiario(ctx) {
   const { journal } = ctx;
-  const abas = [["grau", "Grau"], ["sonhos", "Sonhos"], ["meditacao", "Meditação"], ["visao", "Mês"]];
-  const simbolo = { grau: PLANETAS[REGENTE_GRAU[ctx.me.grade_level ?? 0]].simbolo, sonhos: "☾", visao: "◯" };
+  const abas = [["grau", "Grau"], ["leituras", "Leituras"], ["sonhos", "Sonhos"], ["meditacao", "Meditação"], ["visao", "Mês"]];
+  const simbolo = { grau: PLANETAS[REGENTE_GRAU[ctx.me.grade_level ?? 0]].simbolo, leituras: "❧", sonhos: "☾", visao: "◯" };
   const inicial = abas.find(([k]) => location.hash === `#diario-${k}`)?.[0] ?? "grau";
   const area = el("div", { class: "diario-area", role: "tabpanel", id: "diario-painel" });
   const tabs = el("div", { class: "abas abas-diario", role: "tablist", "aria-label": "Diário" });
@@ -37,7 +38,7 @@ export function renderDiario(ctx) {
       if (on && foco) b.focus();
     }
     area.setAttribute("aria-labelledby", `aba-diario-${k}`);
-    area.replaceChildren(({ grau: abaGrau, sonhos: abaSonhos, meditacao: abaMeditacao, visao: abaVisao })[k](ctx));
+    area.replaceChildren(({ grau: abaGrau, leituras: abaLeituras, sonhos: abaSonhos, meditacao: abaMeditacao, visao: abaVisao })[k](ctx));
   };
   for (const [k, label] of abas) {
     tabs.append(el("button", {
@@ -175,6 +176,61 @@ function apagar(j, refresh, aba) {
     if (error) return toast(authMessage(error), "erro");
     await refresh(aba);
   } }, "apagar");
+}
+
+// ---------- Leituras: as anotações feitas em cada leitura do grau ----------
+// É o mesmo texto que fica embaixo de cada leitura no Início: escrever aqui ou lá dá no mesmo.
+
+function abaLeituras({ me }) {
+  const box = el("div", { class: "diario-leituras", "aria-busy": "true" }, el("p", { class: "ajuda" }, "Abrindo as leituras…"));
+  const nivel = me.grade_level ?? 0;
+  Promise.all([sb.rpc("grade_content", { p_level: nivel }), sb.from("reading_notes").select("reading_id, body, updated_at")])
+    .then(([gc, ns]) => {
+      if (gc.error) throw gc.error;
+      const notas = new Map((ns.data ?? []).map((n) => [n.reading_id, n]));
+      const abertas = (gc.data?.readings ?? []).filter((r) => r.locked !== "subgrau");
+      const anotadas = abertas.filter((r) => notas.get(r.id)?.body?.trim())
+        .sort((a, b) => (notas.get(b.id).updated_at ?? "").localeCompare(notas.get(a.id).updated_at ?? ""));
+      const semNota = abertas.filter((r) => !notas.get(r.id)?.body?.trim());
+      const sub = (r) => (r.subgrade_position && nivel ? `${romano(nivel)}.${r.subgrade_position}` : null);
+      const titulo = (r) => el("p", { class: "leitura-nota-titulo" },
+        el("span", {}, r.author), " · ", el("cite", {}, r.title), r.excerpt ? el("span", { class: "ajuda" }, ` (${r.excerpt})`) : null);
+      const caixa = (r, aberta) => {
+        const nota = notas.get(r.id);
+        const { area, estado } = editorNota({ me, leitura: r, nota, rows: aberta ? 5 : 4, idPrefixo: "dnota",
+          onSalvo: (texto) => notas.set(r.id, { body: texto, updated_at: new Date().toISOString() }) });
+        area.classList.add("folha-escrita");
+        return el("div", { class: "leitura-nota-folha folha" },
+          el("label", { for: area.id, class: "sr-only" }, `Anotações sobre ${r.title}`), area, estado);
+      };
+      box.replaceChildren(...[
+        el("p", { class: "ajuda diario-leituras-intro" }, "O que cada leitura do grau despertou em você. É o mesmo texto de “Minhas anotações”, embaixo de cada leitura no Início: escreva aqui ou lá."),
+        anotadas.length
+          ? [el("h3", { class: "diario-folhear" }, "Leituras anotadas", el("span", { class: "aba-n" }, String(anotadas.length))),
+            el("div", { class: "diario-paginas" }, anotadas.map((r) => {
+              const n = notas.get(r.id);
+              return el("article", { class: "diario-pagina-item leitura-nota", id: `dleitura-${r.id}` },
+                el("div", { class: "diario-margem" },
+                  el("span", { class: "margem-dia" }, sub(r) ?? "·"),
+                  el("span", { class: "margem-mes" }, `${palavras(n.body)} pal.`)),
+                el("div", { class: "diario-pagina-corpo" }, titulo(r), caixa(r, true)));
+            }))]
+          : el("div", { class: "diario-paginas" }, vazio({ nivel, texto: "Nenhuma leitura anotada ainda. Escolha uma abaixo e escreva o que ela despertou." })),
+        semNota.length
+          ? [el("h3", { class: "diario-folhear" }, "Ainda sem anotação"),
+            el("ul", { class: "leituras-sem-nota" }, semNota.map((r) => {
+              const det = el("details", { class: "leitura-sem-nota" },
+                el("summary", {}, el("span", { class: "leitura-sem-nota-sub" }, sub(r) ?? ""), titulo(r), el("span", { class: "link link-ouro" }, "Anotar")));
+              det.addEventListener("toggle", () => {
+                if (det.open && !det.querySelector("textarea")) { det.append(caixa(r, false)); det.querySelector("textarea").focus(); }
+              });
+              return el("li", {}, det);
+            }))]
+          : null].flat().filter(Boolean));
+    })
+    .catch((err) => box.replaceChildren(el("p", { class: "erro" }, `Não foi possível abrir as leituras: ${authMessage(err)}`)))
+    .finally(() => box.removeAttribute("aria-busy"));
+  return box;
 }
 
 // ---------- Sonhos ----------
