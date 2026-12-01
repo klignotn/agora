@@ -383,7 +383,8 @@ const CONTENT = {
     cols: [["Tipo", (r) => ({ ritual: "Ritual do mês", oficina: "Oficina", biblioteca: "Biblioteca", ao_vivo: "Ao vivo" })[r.kind]],
       ["Título", (r) => r.title], ["Quando", (r) => (r.starts_at ? formatDateTime(r.starts_at) : "—")],
       ["Arquivos", (r) => [r.youtube_id && "vídeo", r.audio_path && "áudio", r.pdf_path && "PDF", r.body && "texto"].filter(Boolean).join(", ") || "—"],
-      ["Situação", (r) => (r.published ? "publicado" : "rascunho")]],
+      ["Situação", (r) => (r.published ? "publicado" : "rascunho")
+        + (r.liberado_em && new Date(r.liberado_em) > new Date() ? ` · anual até ${formatDate(r.liberado_em)}` : "")]],
     fields: [["kind", "Tipo", [["ritual", "Ritual do mês"], ["oficina", "Oficina"], ["ao_vivo", "Encontro ao vivo"], ["biblioteca", "Biblioteca (PDF)"]]],
       ["title", "Título", "text"], ["summary", "Resumo (todos veem)", "textarea"],
       ["preview", "Prévia: o primeiro parágrafo (todos veem)", "textarea"],
@@ -391,7 +392,9 @@ const CONTENT = {
       ["youtube_id", "Código do vídeo no YouTube (11 caracteres; só assinantes)", "text"],
       ["audio_path", "Áudio (só assinantes)", "file"], ["pdf_path", "PDF (só assinantes)", "file"],
       ["starts_at", "Data e hora do encontro ao vivo (Brasília)", "datetime"], ["link", "Link da sala ao vivo (só assinantes)", "text"],
-      ["duration_min", "Duração (min)", "number"], ["published", "Publicado (desmarque para deixar como rascunho)", "checkbox"],
+      ["duration_min", "Duração (min)", "number"],
+      ["liberado_em", "Antes para o plano anual: abre para todos os assinantes em (Brasília; vazio = já aberto)", "datetime"],
+      ["published", "Publicado (desmarque para deixar como rascunho)", "checkbox"],
       ["position", "Ordem", "number"]],
   },
   meetings: {

@@ -946,7 +946,7 @@ function renderMyData() {
     const botao = e.currentTarget;
     botao.disabled = true;
     try {
-      const [notas, pres, enc, assid, ofi, flo, ses, ins, apar, selo] = await Promise.all([
+      const [notas, pres, enc, assid, ofi, flo, ses, ins, apar, selo, sortes, praticas, livro, circ, assin] = await Promise.all([
         sb.from("reading_notes").select("reading_id, body, updated_at"),
         sb.from("presencas").select("date, at, no_horario").order("date"),
         sb.from("meeting_presence").select("event_date, kind, created_at").order("event_date"),
@@ -957,6 +957,11 @@ function renderMyData() {
         sb.from("badges").select("*").order("earned_at"),
         sb.rpc("push_meus_aparelhos"),
         sb.rpc("minhas_respostas_selo"),
+        sb.from("sortes").select("*").order("created_at"),
+        sb.from("praticas_agendadas").select("*").order("quando"),
+        sb.rpc("meu_livro_impresso"),
+        sb.rpc("circulos_lista"),
+        sb.rpc("meus_dados_assinatura"),
       ]);
       const dados = {
         exportado_em: new Date().toISOString(),
@@ -978,6 +983,13 @@ function renderMyData() {
         convites: invites,
         aparelhos_com_notificacao: apar.data ?? [],
         notas_da_noite_do_selo: selo.data ?? [],
+        sortes: sortes.data ?? [],
+        praticas_marcadas: praticas.data ?? [],
+        pedidos_do_livro_impresso: livro.data?.pedidos ?? [],
+        circulos_de_leitura: (circ.data?.itens ?? []).filter((c) => c.dentro)
+          .map(({ nome, leitura, proximo_em }) => ({ nome, leitura, proximo_em })),
+        endereco_de_entrega: assin.data?.endereco_de_entrega ?? null,
+        pausas_da_assinatura: assin.data?.pausas ?? [],
       };
       const url = URL.createObjectURL(new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" }));
       const a = el("a", { href: url, download: `meus-dados-agora-${new Date().toISOString().slice(0, 10)}.json`, hidden: true });

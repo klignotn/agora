@@ -57,7 +57,7 @@ try {
     if (porta && convite) {
       const quando = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "numeric", month: "long" })
         .format(new Date(`${porta.date.slice(0, 10)}T12:00:00-03:00`));
-      convite.textContent = `Quem cria a conta agora começa no Grau 0 e entra no Grau I na Porta de Prata de ${quando}, na lua cheia, às 21h. Os graus 0 e I são gratuitos.`;
+      convite.textContent = `Quem bate à porta agora começa no Grau 0 e passa ao Grau I na Porta de Prata de ${quando}, na lua cheia, às 21h. Os graus 0 e I são gratuitos.`;
     }
   }
 } catch {}
