@@ -95,6 +95,7 @@ Regras que valem para o projeto todo:
 | Tabela | Para quê |
 |---|---|
 | `mensagens` | Mensagens da sala do grau e da sala da dupla e das conversas particulares (`para`), com anexo opcional (`{tipo, ref}` montado pelo banco) |
+| `video_tentativas` | Uma linha por tentativa de ligação de vídeo da dupla: `resultado` (`conectou`/`falhou`), `rota` (`host`, `srflx`, `prflx`, `relay`), `segundos`, `navegador`. Sem conteúdo. Escrita só por `registrar_video()`, sem leitura pelo app |
 | `mensagens_lidas` | Até onde cada pessoa leu cada sala |
 | `magia` | Os itens de Magia na Prática: ritual do mês, oficinas, biblioteca, encontro ao vivo. Membros leem só por `magia_lista()` |
 | `sortes` | A sorte do dia de cada pessoa (um parágrafo de uma leitura passada), uma por dia |
@@ -243,3 +244,20 @@ mensagens novas na hora. A RLS vale também para o Realtime (`pode_ler_sala`).
 | `20261204000100_assinantes` | Pausa da assinatura, plano anual com livro e pedidos de impressão, arquivo das leituras, sorte do dia, céu do nascimento, práticas marcadas com aviso, áudio das etapas, "Pergunte ao texto" (`journal_analyses.kind` `pergunta`), círculos de leitura e Magia antecipada para o anual |
 | `20261205000000_ajustes_assinantes` | Funil do painel conta o anual com livro; "Baixar meus dados" inclui endereço e pausas |
 | `20261206000000_tarot_social` | Aulas de tarô com marcadores e conquistas, companhia e bloqueios, perfil de outras pessoas (`perfil_aberto`), conversas particulares, avisos de atividade com push (`avisos_sociais`) e o mural com curtidas, comentários, denúncias e o bucket `mural` |
+
+### Vídeo da dupla (sessao.html, js/video.js)
+
+A chamada de vídeo da dupla vai direto entre os navegadores (WebRTC), sem servidor de vídeo. Os recados
+para os aparelhos se acharem (oferta, resposta e candidatos de caminho) passam por um canal privado do
+Realtime, `video:<group_id>`, com broadcast e presence. As políticas "vídeo da dupla: ouvir" e "vídeo da
+dupla: falar" em `realtime.messages` só deixam entrar quem `pode_usar_canal_video(topic)`, isto é, quem é da
+dupla (ou trio) atual. Só um lado faz a oferta (o de chave menor); o outro sempre responde. Ainda não há
+servidor de retransmissão (TURN): para medir quantas ligações falham sem ele, cada tentativa vai para
+`video_tentativas` por `registrar_video()`.
+
+```sql
+-- Taxa de falha nos últimos 30 dias, por navegador
+select navegador, count(*) filter (where resultado = 'falhou') as falhas, count(*) as tentativas
+  from video_tentativas where created_at > now() - interval '30 days'
+ group by 1 order by 3 desc;
+```

@@ -483,6 +483,11 @@ export function mockClient() {
       resetPasswordForEmail: async () => ({ error: null }),
       updateUser: async () => ({ error: null }),
     },
+    // Realtime de exemplo (broadcast e presence) entre abas do mesmo navegador, por BroadcastChannel:
+    // dá para abrir a conversa da dupla em duas abas e testar o vídeo de verdade.
+    channel: canalDeExemplo,
+    removeChannel: async (c) => { c?._fechar?.(); return "ok"; },
+    realtime: { setAuth: () => {} },
     rpc: async (name, args = {}) => {
       const fn = RPC[name];
       if (!fn) return { data: null, error: null };
@@ -498,4 +503,48 @@ export function mockClient() {
       }),
     },
   };
+}
+
+/** Canal de exemplo com a forma do Supabase Realtime: on(), subscribe(), track(), send(), presenceState(). */
+function canalDeExemplo(topico, opcoes = {}) {
+  const chave = opcoes.config?.presence?.key ?? Math.random().toString(36).slice(2);
+  const bc = new BroadcastChannel(`agora-mock:${topico}`);
+  const ouvintes = { presence: [], broadcast: [] };
+  const presentes = new Map(); // chave -> { payload, visto }
+  let meu = null, batida = null, varredura = null;
+  const sync = () => ouvintes.presence.forEach((o) => o.cb({ event: "sync" }));
+  const anunciar = () => meu && bc.postMessage({ tipo: "presenca", chave, payload: meu });
+  bc.onmessage = ({ data: m }) => {
+    if (m.tipo === "presenca") {
+      const novo = !presentes.has(m.chave);
+      presentes.set(m.chave, { payload: m.payload, visto: Date.now() });
+      if (novo) { anunciar(); sync(); }
+    } else if (m.tipo === "saiu") {
+      if (presentes.delete(m.chave)) sync();
+    } else if (m.tipo === "broadcast") {
+      ouvintes.broadcast.filter((o) => o.event === m.event).forEach((o) => o.cb({ event: m.event, payload: m.payload }));
+    }
+  };
+  const canal = {
+    on(tipo, filtro, cb) { ouvintes[tipo]?.push({ event: filtro?.event, cb }); return canal; },
+    subscribe(cb) { setTimeout(() => cb?.("SUBSCRIBED"), 50); return canal; },
+    async track(payload) {
+      meu = payload;
+      presentes.set(chave, { payload, visto: Date.now() });
+      anunciar(); sync();
+      batida = setInterval(anunciar, 2000);
+      varredura = setInterval(() => {
+        let mudou = false;
+        for (const [k, v] of presentes) if (k !== chave && Date.now() - v.visto > 7000) { presentes.delete(k); mudou = true; }
+        if (mudou) sync();
+      }, 2000);
+      return "ok";
+    },
+    async untrack() { meu = null; clearInterval(batida); clearInterval(varredura); presentes.delete(chave); bc.postMessage({ tipo: "saiu", chave }); return "ok"; },
+    presenceState() { return Object.fromEntries([...presentes].map(([k, v]) => [k, [v.payload]])); },
+    send({ event, payload }) { bc.postMessage({ tipo: "broadcast", event, payload }); return Promise.resolve("ok"); },
+    unsubscribe() { canal._fechar(); },
+    _fechar() { clearInterval(batida); clearInterval(varredura); if (meu) bc.postMessage({ tipo: "saiu", chave }); bc.close(); },
+  };
+  return canal;
 }

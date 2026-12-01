@@ -1,6 +1,8 @@
-// Tela da conversa da dupla: quem é, a pergunta do mês, um roteiro, cronômetro de 20 minutos
+// Tela da conversa da dupla: quem é, a sala de vídeo (direto entre os aparelhos, ver video.js),
+// a pergunta do mês, um roteiro, cronômetro de 20 minutos (liga sozinho quando a dupla se conecta)
 // e o registro "Conversamos" (uma conversa por semana para a dupla toda).
 import { authMessage, avatar, el, icon, ajustarNavegacao, requireSession, sb, setGradeAccent, toast } from "./sb.js";
+import { salaDeVideo } from "./video.js";
 import { horaCurta, nomeSala, PERGUNTA_PADRAO, proximaConversa, quandoCurto, ROTEIRO, salaAberta, TEXTO_DUPLA } from "./dupla.js";
 import { filete } from "./ui.js";
 
@@ -16,27 +18,56 @@ function render() {
   const nomes = (d.membros ?? []).map((m) => m.nickname || m.name.split(" ")[0]);
   const min = grade?.min_checkins ?? 0;
 
-  app.replaceChildren(el("div", { class: "sessao" },
+  const cronometro = renderTimer();
+  // Quanto tempo a dupla ficou ligada nesta visita (para lembrar do registro ao sair).
+  let ligadosDesde = null, ligadosSeg = 0;
+  const sala = salaDeVideo({
+    grupo: d.group_id,
+    me: { id: me.id, nome: me.nickname || me.name.split(" ")[0] },
+    outros: nomes,
+    planoB: d.call_url
+      ? { href: d.call_url, label: `Usar o link de vocês (${nomeSala(d.call_url)})` }
+      : { href: "https://meet.google.com/new", label: "Abrir uma sala no Google Meet e mandar o link na conversa da dupla" },
+    aoMudar: (n) => {
+      if (n > 0) {
+        ligadosDesde ??= Date.now();
+        cronometro.ligar();
+      } else {
+        if (ligadosDesde) { ligadosSeg += (Date.now() - ligadosDesde) / 1000; ligadosDesde = null; }
+        cronometro.pausar();
+      }
+    },
+  });
+  // Ao sair depois de uma conversa de verdade (3 minutos ou mais), lembra do registro da semana.
+  sala.addEventListener("saiu", () => {
+    if (ligadosSeg >= 180 && !d.checked_this_week) {
+      const fim = document.querySelector(".sessao-fim");
+      fim?.classList.add("chegou");
+      fim?.scrollIntoView({ block: "center", behavior: "smooth" });
+      toast("Conversaram? Registrem a conversa da semana aqui.");
+    }
+  });
+
+  app.replaceChildren(el("div", { class: "sessao com-video" },
     el("header", { class: "sessao-cabeca" },
       el("p", { class: "rotulo" }, "Conversa da dupla"),
       el("h1", { class: "sessao-titulo" }, nomes.length ? `Você e ${nomes.join(" e ")}` : "Sua dupla"),
       el("ul", { class: "dupla-membros sessao-membros" }, (d.membros ?? []).map((m) => el("li", {}, avatar(m, "s"), el("span", {}, m.nickname || m.name))))),
 
-    el("section", { class: "sessao-pergunta", "aria-labelledby": "t-pergunta" },
-      el("p", { class: "rotulo", id: "t-pergunta" }, "Pergunta do mês"),
-      el("p", { class: "sessao-pergunta-texto" }, grade?.journal_question || PERGUNTA_PADRAO)),
+    el("div", { class: `sessao-palco${salaAberta(prox) ? " agora" : ""}` },
+      sala,
+      el("p", { class: "ajuda sessao-sala" },
+        prox ? `Horário combinado: ${quandoCurto(prox)}, ${horaCurta(d.time_local)}. ` : "",
+        d.call_url ? el("a", { class: "link", href: d.call_url, target: "_blank", rel: "noopener" }, `Preferem o link de vocês? Entrar no ${nomeSala(d.call_url)}`) : "")),
 
-    renderTimer(),
-
-    el("section", { class: "sessao-guia", "aria-labelledby": "t-roteiro" },
-      el("p", { class: "rotulo", id: "t-roteiro" }, "Três perguntas para guiar"),
-      el("ol", { class: "sessao-roteiro" }, ROTEIRO.map((q, i) => el("li", {}, el("span", { class: "romano", "aria-hidden": "true" }, ["I", "II", "III"][i]), q)))),
-
-    d.call_url
-      ? el("div", { class: `sessao-sala${salaAberta(prox) ? " agora" : ""}` },
-        el("a", { class: "btn btn-largo", href: d.call_url, target: "_blank", rel: "noopener" }, `Entrar na sala (${nomeSala(d.call_url)})`, icon("seta-fora", "16")),
-        prox && el("p", { class: "ajuda" }, `Horário combinado: ${quandoCurto(prox)}, ${horaCurta(d.time_local)}`))
-      : el("p", { class: "ajuda sessao-sala" }, "A sala ainda não foi combinada. ", el("a", { href: "portal.html#dupla" }, "Combinar no portal")),
+    el("div", { class: "sessao-lado" },
+      el("section", { class: "sessao-pergunta", "aria-labelledby": "t-pergunta" },
+        el("p", { class: "rotulo", id: "t-pergunta" }, "Pergunta do mês"),
+        el("p", { class: "sessao-pergunta-texto" }, grade?.journal_question || PERGUNTA_PADRAO)),
+      cronometro,
+      el("section", { class: "sessao-guia", "aria-labelledby": "t-roteiro" },
+        el("p", { class: "rotulo", id: "t-roteiro" }, "Três perguntas para guiar"),
+        el("ol", { class: "sessao-roteiro" }, ROTEIRO.map((q, i) => el("li", {}, el("span", { class: "romano", "aria-hidden": "true" }, ["I", "II", "III"][i]), q))))),
 
     el("section", { class: "sessao-fim", "aria-live": "polite" }, renderCheckin(min)),
     filete(),
@@ -63,7 +94,8 @@ function renderTimer() {
     mostrador.textContent = fmt(restante);
     anel.setAttribute("stroke-dashoffset", String(C * (1 - restante / DURACAO)));
   };
-  const iniciar = el("button", { type: "button", class: "btn", onclick: () => {
+  const iniciar = el("button", { type: "button", class: "btn", onclick: () => alternar() }, "Começar");
+  const alternar = () => {
     if (timer) {
       clearInterval(timer); timer = null;
       iniciar.textContent = "Continuar"; legenda.textContent = "pausado";
@@ -81,17 +113,22 @@ function renderTimer() {
         roda.classList.add("fim");
         document.querySelector(".sessao-fim")?.classList.add("chegou");
         toast("Vinte minutos. Antes de sair, registrem a conversa.");
-        document.querySelector(".sessao-fim button")?.focus();
+        // Em chamada, não rola a página (o vídeo fica onde está).
+        document.querySelector(".sessao-fim button")?.focus({ preventScroll: Boolean(document.querySelector(".video-sala.dentro")) });
       }
     }, 1000);
-  } }, "Começar");
+  };
   const zerar = el("button", { type: "button", class: "btn btn-linha", onclick: () => {
     clearInterval(timer); timer = null; restante = DURACAO; pinta();
     roda.classList.remove("fim");
     iniciar.textContent = "Começar"; legenda.textContent = "vinte minutos";
   } }, "Zerar");
   const roda = el("div", { class: "cronometro-roda" }, svg, el("div", { class: "cronometro-centro" }, mostrador, legenda));
-  return el("section", { class: "sessao-cronometro", "aria-label": "Cronômetro de 20 minutos" }, roda, el("div", { class: "item-acoes" }, iniciar, zerar));
+  const secao = el("section", { class: "sessao-cronometro", "aria-label": "Cronômetro de 20 minutos" }, roda, el("div", { class: "item-acoes" }, iniciar, zerar));
+  // A sala de vídeo liga o cronômetro quando a dupla se conecta e pausa quando a ligação cai.
+  secao.ligar = () => { if (!timer && restante > 0) alternar(); };
+  secao.pausar = () => { if (timer) alternar(); };
+  return secao;
 }
 
 function renderCheckin(min) {

@@ -623,8 +623,7 @@ function nextActionResto(grade, sub) {
     const nomes = (d.membros ?? []).map((m) => m.nickname || m.name.split(" ")[0]).join(" e ");
     return { rotulo: "Esta semana", texto: `Conversa com ${nomes}, ${quandoCurto(prox)} às ${horaCurta(d.time_local)}.`,
       det: "Vinte minutos sobre a leitura e a prática do mês.",
-      link: d.call_url ? { href: d.call_url, label: "Entrar na sala", ext: true } : { href: `sessao.html?dupla=${d.group_id}`, label: "Abrir a conversa" },
-      link2: d.call_url ? { href: `sessao.html?dupla=${d.group_id}`, label: "Abrir a conversa" } : null };
+      link: { href: `sessao.html?dupla=${d.group_id}`, label: "Entrar na sala" }, link2: null };
   }
   const mono = reqs?.items?.find((i) => i.key === "monografia");
   const prazoMono = reqs?.next_date ? new Date(`${reqs.next_date}T12:00:00-03:00`).getTime() - 14 * 86400000 : null;
@@ -855,7 +854,7 @@ function renderPair(grade) {
   section.append(el("div", { class: "dupla-acoes" },
     d.checked_this_week
       ? el("p", { class: "tag tag-ok" }, icon("check", "16"), `Conversa desta semana registrada${d.checked_by_name ? ` por ${d.checked_by_name}` : ""}`)
-      : el("a", { class: "btn btn-linha btn-pequeno", href: `sessao.html?dupla=${d.group_id}` }, "Abrir a conversa"),
+      : el("a", { class: "btn btn-linha btn-pequeno", href: `sessao.html?dupla=${d.group_id}` }, icon("video", "16"), "Entrar na sala"),
     el("a", { class: "btn btn-linha btn-pequeno", href: "conversa.html#dupla" }, "Mensagens da dupla"),
     d.open_swap
       ? el("p", { class: "ajuda" }, "Pedido de troca enviado à equipe.")
@@ -874,10 +873,8 @@ function renderNextTalk(d) {
   return el("div", { class: `dupla-proxima${aberta ? " agora" : ""}` },
     icon("calendario", "16"),
     el("p", {}, "Próxima conversa: ", el("strong", {}, `${quandoCurto(prox)}, ${horaCurta(d.time_local)}`)),
-    d.call_url
-      ? el("a", { class: `btn btn-pequeno${aberta ? "" : " btn-linha"}`, href: d.call_url, target: "_blank", rel: "noopener" },
-        aberta ? "Entrar na sala agora" : "Entrar na sala", icon("seta-fora", "16"))
-      : el("span", { class: "ajuda" }, "falta combinar a sala"));
+    el("a", { class: `btn btn-pequeno${aberta ? "" : " btn-linha"}`, href: `sessao.html?dupla=${d.group_id}` },
+      icon("video", "16"), aberta ? "Entrar na sala agora" : "Entrar na sala"));
 }
 
 function renderSchedule(d, redraw) {
@@ -918,8 +915,8 @@ function renderRoom(d, redraw) {
   const box = el("div", { class: "dupla-linha" });
   const view = () => box.replaceChildren(
     el("p", {}, el("span", { class: "rotulo" }, "Sala"), " ",
-      d.call_url ? `${nomeSala(d.call_url)}, o mesmo link toda semana` : "ainda sem link"),
-    el("button", { type: "button", class: "link link-ouro", onclick: edit }, d.call_url ? "Trocar sala" : "Combinar sala"));
+      d.call_url ? `aqui no site, ou o link de vocês (${nomeSala(d.call_url)})` : "aqui no site, por vídeo direto entre vocês"),
+    el("button", { type: "button", class: "link link-ouro", onclick: edit }, d.call_url ? "Trocar o link" : "Usar outro serviço"));
   const edit = () => {
     const input = el("input", { id: "dupla-sala", type: "url", inputmode: "url", placeholder: "https://meet.google.com/abc-defg-hij", value: d.call_url ?? "" });
     const msg = el("p", { class: "erro", role: "alert", hidden: true });
@@ -956,7 +953,7 @@ function renderRoom(d, redraw) {
       toast(url ? "Sala salva. O link vale para todas as semanas." : "Link da sala apagado.");
       redraw();
     } },
-    el("p", { class: "ajuda" }, "Um de vocês cria a sala uma vez e cola o link aqui. Ele vale para todas as semanas."),
+    el("p", { class: "ajuda" }, "A dupla já tem uma sala aqui no site. Se preferirem outro serviço (Google Meet, Zoom), um de vocês cria a sala uma vez e cola o link aqui: ele aparece como opção dentro da sala, todas as semanas."),
     el("div", { class: "item-acoes" },
       el("a", { class: "btn btn-linha btn-pequeno", href: "https://meet.google.com/new", target: "_blank", rel: "noopener" }, "Criar sala no Google Meet", icon("seta-fora", "16")),
       auto),
