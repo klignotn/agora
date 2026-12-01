@@ -2,6 +2,7 @@
 // Regras de dia no servidor (fuso de Brasília): today_office, complete_task, my_sky, my_florilegio, recover_day.
 import { authMessage, el, icon, sb, toast } from "./sb.js";
 import { PLANETAS } from "./horas.js";
+import { CONQUISTAS_TARO } from "./social.js";
 
 // Os sete planetas moram em horas.js (as páginas públicas usam sem carregar o Supabase).
 export { PLANETAS };
@@ -11,7 +12,7 @@ export const INSIGNIAS = {
   coroa_lua: { nome: "Coroa da Lua", desc: "As 28 mansões acesas numa mesma lunação. Abre um fragmento raro no Florilégio e a gravura do planeta em alta resolução." },
   tres_luas: { nome: "Três luas", desc: "Três Coroas da Lua no mesmo grau." },
 };
-export const nomeInsignia = (code) => INSIGNIAS[code]?.nome ?? (code.startsWith("etapa_") ? `Etapa ${code.slice(6)}` : code);
+export const nomeInsignia = (code) => INSIGNIAS[code]?.nome ?? CONQUISTAS_TARO[code]?.nome ?? (code.startsWith("etapa_") ? `Etapa ${code.slice(6)}` : code);
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 /** "Segunda-feira, 28 de dezembro" */

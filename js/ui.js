@@ -20,6 +20,9 @@ export function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+/** Filtra filhos condicionais (null/false) antes de append/replaceChildren nativos. */
+export const filhos = (...xs) => xs.flat().filter((c) => c != null && c !== false);
+
 /** Ícone do sprite icons.svg (traço fino, cor do texto). */
 export function icon(name, size = "") {
   const svg = document.createElementNS(NS, "svg");

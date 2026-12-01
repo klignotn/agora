@@ -10,6 +10,7 @@ import { secaoSorte } from "./sorte.js";
 import { secaoNascimento } from "./nascimento.js";
 import { secaoAgendar } from "./agendar.js";
 import { secaoCirculos } from "./circulos.js";
+import { montarTarot } from "./tarot.js";
 
 const app = document.getElementById("app");
 await requireSession();
@@ -147,7 +148,37 @@ function render() {
       doTipo.length ? el("div", { class: "magia-grade" }, doTipo.map(cartao))
         : !doGrau && el("p", { class: "ajuda" }, "Em breve.")));
   }
-  app.replaceChildren(el("div", { class: "magia" }, ...blocos));
+  // Duas abas: a prática de sempre e o curso de tarô (com o selo de novo). O endereço guarda a aba:
+  // #taro (a grade) ou #taro-N (a aula); sem nada, abre a prática.
+  const [cabecaBloco, ...resto] = blocos;
+  const painelPratica = el("div", { class: "magia-painel", id: "painel-pratica", role: "tabpanel", "aria-labelledby": "aba-pratica" }, ...resto);
+  const painelTaro = el("div", { class: "magia-painel", id: "painel-taro", role: "tabpanel", "aria-labelledby": "aba-taro", hidden: true });
+  const aba = (id, rotulo, ...extra) => el("button", { type: "button", role: "tab", id: `aba-${id}`, "aria-controls": `painel-${id}`,
+    "aria-selected": "false", onclick: () => { history.pushState(null, "", id === "taro" ? "#taro" : location.pathname + location.search); mostrarAba(); } },
+    rotulo, ...extra);
+  const abas = el("div", { class: "abas abas-portal magia-abas", role: "tablist", "aria-label": "Partes de Magia na Prática" },
+    aba("pratica", "Prática"),
+    aba("taro", "Tarô", el("span", { class: "tag tag-ouro magia-novo" }, "Novo"), !assinante && icon("cadeado", "16")));
+  app.replaceChildren(el("div", { class: "magia" }, cabecaBloco, abas, painelPratica, painelTaro));
+  let tarot = null;
+  function mostrarAba() {
+    const taro = location.hash.startsWith("#taro");
+    painelPratica.hidden = taro;
+    painelTaro.hidden = !taro;
+    document.getElementById("aba-pratica").setAttribute("aria-selected", String(!taro));
+    document.getElementById("aba-taro").setAttribute("aria-selected", String(taro));
+    if (!taro) return;
+    if (!tarot) tarot = montarTarot(painelTaro, { me, assinante, assinarHref: assinarHref() });
+    else tarot.atualizar();
+  }
+  // Setas do teclado entre as abas (padrão de tablist).
+  abas.addEventListener("keydown", (e) => {
+    if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    const outra = document.getElementById(e.target.id === "aba-taro" ? "aba-pratica" : "aba-taro");
+    outra.focus(); outra.click();
+  });
+  addEventListener("hashchange", mostrarAba);
+  mostrarAba();
 }
 
 try {

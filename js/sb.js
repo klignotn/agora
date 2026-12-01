@@ -219,12 +219,15 @@ export function ajustarNavegacao(me, { avaliar = false } = {}) {
   mostrarNovas();
 }
 
-/** Número de mensagens novas (grau + dupla) ao lado de "Conversa" na navegação. */
+/**
+ * Número de novidades ao lado de "Conversa" na navegação: mensagens novas (grau, dupla e particulares),
+ * pedidos de companhia e a atividade do mural (curtidas, comentários, pedidos aceitos).
+ */
 export async function mostrarNovas() {
   const marca = document.getElementById("nav-novas");
-  if (!marca) return null;
   const { data } = await sb.rpc("mensagens_novas");
-  const n = (data?.grau ?? 0) + (data?.dupla ?? 0);
+  if (!marca) return data ?? null;
+  const n = ["grau", "dupla", "particular", "pedidos", "avisos"].reduce((s, k) => s + Number(data?.[k] ?? 0), 0);
   const pagina = /conversa\.html$/.test(location.pathname);
   marca.hidden = !n || pagina;
   marca.textContent = n > 99 ? "99+" : String(n);

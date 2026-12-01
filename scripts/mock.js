@@ -4,6 +4,7 @@
 
 import { instalarOficio } from "./mock-oficio.js";
 import { instalarAssinantes } from "./mock-assinantes.js";
+import { instalarSocial } from "./mock-social.js";
 
 const dia = 86400000;
 const hojeISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
@@ -460,6 +461,7 @@ export function mockClient() {
   const q = new URLSearchParams(location.search);
   instalarOficio({ RPC, TABLES, state, hojeISO, q });
   instalarAssinantes({ RPC, TABLES, state, hojeISO, q });
+  instalarSocial({ RPC, TABLES, state, hojeISO, q });
   // entrar.html?mock=1&fila=1: o teto de e-mails foi atingido e o cadastro vai para a fila (a posição cai a cada consulta).
   if (q.has("fila")) {
     let pos = 37;
@@ -492,6 +494,7 @@ export function mockClient() {
         createSignedUrl: async () => ({ data: { signedUrl: "img/gravuras/lua.webp" }, error: null }),
         upload: async () => ({ data: {}, error: null }),
         remove: async () => ({ data: {}, error: null }),
+        list: async () => ({ data: [], error: null }),
       }),
     },
   };

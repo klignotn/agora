@@ -1,18 +1,38 @@
-// Conversas do portal: a sala do grau (todos do mesmo grau) e a da dupla (só a dupla ou o trio atual).
-// Lê e escreve pelas funções conversa(), enviar_mensagem() e apagar_mensagem(); o Realtime só avisa
-// que algo mudou na sala, e a página relê. Sem Realtime (ou no modo de exemplo), relê a cada 20 s.
-import { authMessage, avatar, el, ajustarNavegacao, formatDate, formatDateTime, gradeLabel, icon, requireSession, sb, setGradeAccent, toast, todayBR } from "./sb.js";
+// Conversa: o mural (publicações de todos), a sala do grau (todos do mesmo grau), a da dupla (só a dupla
+// ou o trio atual) e as particulares (entre companheiros). Lê e escreve pelas funções conversa(),
+// conversa_particular(), enviar_mensagem(), enviar_particular() e apagar_mensagem(); o Realtime só avisa
+// que algo mudou e a página relê. Sem Realtime (ou no modo de exemplo), relê a cada 20 s.
+// Endereços: #mural, #post-<id>, #grau, #dupla, #particular, #com-<id da pessoa>.
+import { authMessage, avatar, el, ajustarNavegacao, formatDate, formatDateTime, gradeLabel, icon, mostrarNovas, requireSession, sb, setGradeAccent, toast, todayBR } from "./sb.js";
 import { nomeInsignia } from "./oficio.js";
-import { vazio } from "./ui.js";
+import { filhos, vazio } from "./ui.js";
+import { cartaoAnexo, montarMural } from "./mural.js";
+import { abrirCartaoPessoa, arcano, botaoCompanhia, painelAtividade, pessoaHref, quando } from "./social.js";
 
 const app = document.getElementById("app");
 await requireSession();
 document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOut());
 
-let me, dupla = null, sala = location.hash === "#dupla" ? "dupla" : "grau";
-let canal = null, relogio = null, ultimo = null;
+let me, dupla = null, sala = "grau", com = null, comInfo = null, destaque = null;
+let canal = null, relogio = null, ultimo = null, novas = {}, mural = null;
 const lista = el("ol", { class: "conversa-lista", "aria-live": "polite" });
 const abas = el("div", { class: "abas conversa-abas", role: "group", "aria-label": "Salas" });
+const area = el("div", { class: "conversa-area" });
+const intro = el("p", { class: "secundario conversa-intro" });
+const sino = el("button", { type: "button", class: "btn btn-linha btn-pequeno conversa-sino", "aria-expanded": "false" });
+const painel = el("div", { class: "conversa-atividade", hidden: true });
+
+function lerEndereco() {
+  const h = location.hash;
+  destaque = null; com = null;
+  if (h === "#mural") sala = "mural";
+  else if (h.startsWith("#post-")) { sala = "mural"; destaque = h.slice(6); }
+  else if (h === "#dupla") sala = "dupla";
+  else if (h === "#particular") sala = "par";
+  else if (h.startsWith("#com-")) { sala = "par"; com = h.slice(5); }
+  else sala = "grau";
+  if (sala === "dupla" && !dupla) sala = "grau";
+}
 
 const hora = (iso) => {
   const d = new Date(iso);
@@ -20,36 +40,43 @@ const hora = (iso) => {
   return hoje ? d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : formatDateTime(iso);
 };
 
-const ICONE = { oficio: "sol", insignia: "oitava", leitura: "ler", caderno: "texto", magia: "oitava" };
-
-/** Cartão do que foi compartilhado; o link é sempre uma página do próprio portal. */
-function cartaoAnexo(a) {
-  const href = /^[a-z-]+\.html([?#][\w=#:-]*)?$/.test(a.href ?? "") ? a.href : null;
-  return el(href ? "a" : "div", { class: `msg-anexo anexo-${a.tipo}`, ...(href ? { href } : {}) },
-    icon(ICONE[a.tipo] ?? "abrir", "20"),
-    el("span", {}, el("strong", {}, a.titulo), a.detalhe && el("span", { class: "ajuda" }, a.detalhe)));
-}
-
 function linha(m) {
+  const quem = !m.minha && m.autor
+    ? el("button", { type: "button", class: "link msg-nome", onclick: (e) => abrirCartaoPessoa(m.autor, e.currentTarget) }, m.nome)
+    : el("strong", {}, m.minha ? "Você" : m.nome);
+  const foto = !m.minha && (m.autor
+    ? el("button", { type: "button", class: "msg-foto", "aria-label": `Perfil de ${m.nome}`, onclick: (e) => abrirCartaoPessoa(m.autor, e.currentTarget) },
+      avatar({ name: m.nome, avatar_path: m.avatar_path }, "s"))
+    : avatar({ name: m.nome, avatar_path: m.avatar_path }, "s"));
   return el("li", { class: `msg${m.minha ? " msg-minha" : ""}${m.nova ? " msg-nova" : ""}`, "data-id": m.id },
-    !m.minha && avatar({ name: m.nome, avatar_path: m.avatar_path }, "s"),
+    foto,
     el("div", { class: "msg-bolha" },
-      el("p", { class: "msg-cabeca" }, el("strong", {}, m.minha ? "Você" : m.nome), " ", el("time", { datetime: m.criada_em }, hora(m.criada_em))),
+      el("p", { class: "msg-cabeca" }, quem, " ", el("time", { datetime: m.criada_em }, hora(m.criada_em))),
       m.apagada ? el("p", { class: "msg-apagada" }, "Mensagem apagada.") : m.corpo && el("p", { class: "msg-corpo" }, m.corpo),
       !m.apagada && m.anexo && cartaoAnexo(m.anexo),
       m.pode_apagar && el("button", { type: "button", class: "link msg-apagar", onclick: () => apagar(m) }, "Apagar")));
 }
 
 async function carregar({ rolar = false } = {}) {
-  const { data, error } = await sb.rpc("conversa", sala === "dupla" ? { p_dupla: dupla.group_id } : {});
+  if (sala === "mural" || (sala === "par" && !com)) return;
+  const { data, error } = sala === "par"
+    ? await sb.rpc("conversa_particular", { p_com: com })
+    : await sb.rpc("conversa", sala === "dupla" ? { p_dupla: dupla.group_id } : {});
   if (error) return lista.replaceChildren(el("li", { class: "erro" }, authMessage(error)));
+  if (sala === "par") {
+    const antes = comInfo?.pode_escrever;
+    comInfo = { ...data.com, pode_escrever: data.pode_escrever };
+    if (antes !== comInfo.pode_escrever) desenharArea();
+  }
   const msgs = data?.mensagens ?? [];
   const perto = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 80;
   lista.replaceChildren(...(msgs.length ? msgs.map(linha) : [el("li", { class: "conversa-vazia secundario" },
-    sala === "dupla" ? "Ainda não há mensagens. Que tal combinar o dia da conversa?" : "Ainda não há mensagens. Comece a conversa do grau.")]));
+    sala === "dupla" ? "Ainda não há mensagens. Que tal combinar o dia da conversa?"
+      : sala === "par" ? "Ainda não há mensagens entre vocês." : "Ainda não há mensagens. Comece a conversa do grau.")]));
   const novoUltimo = msgs.at(-1)?.id ?? null;
   if (rolar || perto || novoUltimo !== ultimo) lista.scrollTop = lista.scrollHeight;
   ultimo = novoUltimo;
+  atualizarNovas();
 }
 
 async function apagar(m) {
@@ -62,31 +89,122 @@ async function apagar(m) {
 function ouvir() {
   canal?.unsubscribe?.(); canal = null;
   clearInterval(relogio);
-  const filtro = sala === "dupla" ? `dupla=eq.${dupla.group_id}` : `grau=eq.${me.grade_level}`;
+  if (sala === "mural") return;
+  const filtro = sala === "par" ? `para=eq.${me.id}` : sala === "dupla" ? `dupla=eq.${dupla.group_id}` : `grau=eq.${me.grade_level}`;
   if (typeof sb.channel === "function") {
     canal = sb.channel(`conversa-${sala}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "mensagens", filter: filtro }, () => carregar())
+      .on("postgres_changes", { event: "*", schema: "public", table: "mensagens", filter: filtro }, () => (sala === "par" && !com ? desenharArea() : carregar()))
       .subscribe();
   }
   // Rede de segurança: relê de tempos em tempos com a aba visível.
-  relogio = setInterval(() => { if (document.visibilityState === "visible") carregar(); }, 20000);
+  relogio = setInterval(() => { if (document.visibilityState === "visible") (sala === "par" && !com ? atualizarNovas() : carregar()); }, 20000);
 }
 
+// ---------- Abas e contadores ----------
+
+const contador = (n) => n ? el("span", { class: "nav-novas aba-novas", "aria-label": n === 1 ? "1 nova" : `${n} novas` }, n > 99 ? "99+" : String(n)) : null;
+
 function desenharAbas() {
-  const botao = (id, texto) => el("button", { type: "button", "aria-pressed": String(sala === id), onclick: () => trocar(id) }, texto);
-  abas.replaceChildren(botao("grau", gradeLabel(me.grade_level)),
-    dupla ? botao("dupla", "Dupla") : el("button", { type: "button", disabled: true, title: "Sua dupla sai no sorteio da turma." }, "Dupla"));
+  const botao = (id, texto, n, extra = {}) => el("button", { type: "button", "aria-pressed": String(sala === id), onclick: () => trocar(id), ...extra }, texto, contador(n));
+  abas.replaceChildren(
+    botao("mural", "Mural"),
+    botao("grau", gradeLabel(me.grade_level), sala === "grau" ? 0 : novas.grau),
+    dupla ? botao("dupla", "Dupla", sala === "dupla" ? 0 : novas.dupla)
+      : el("button", { type: "button", disabled: true, title: "Sua dupla sai no sorteio da turma." }, "Dupla"),
+    botao("par", "Particular", (novas.particular ?? 0) + (novas.pedidos ?? 0)));
+  const nAvisos = novas.avisos ?? 0;
+  sino.replaceChildren(...filhos(icon("pendente", "16"), "Atividade", contador(nAvisos)));
+  sino.setAttribute("aria-label", nAvisos ? `Atividade, ${nAvisos} ${nAvisos === 1 ? "nova" : "novas"}` : "Atividade");
+}
+
+async function atualizarNovas() {
+  novas = (await mostrarNovas()) ?? novas;
+  desenharAbas();
 }
 
 function trocar(id) {
-  if (id === sala) return;
-  sala = id;
-  history.replaceState(null, "", `#${id}`);
-  desenharAbas();
+  if (id === sala && !(id === "par" && com)) return;
+  history.pushState(null, "", `#${id === "par" ? "particular" : id}`);
+  aoMudarEndereco();
+}
+
+function aoMudarEndereco() {
+  lerEndereco();
   ultimo = null;
   lista.replaceChildren();
+  comInfo = null;
+  desenharAbas();
+  desenharArea();
   carregar({ rolar: true });
   ouvir();
+}
+
+const INTRO = {
+  mural: "Publicações de todos os membros, ou só dos seus companheiros. Curta, comente e leve para a conversa.",
+  grau: "A sala do grau reúne todos do seu grau. O que é dito aqui fica aqui.",
+  dupla: "A sala da dupla é só de vocês.",
+  par: "Conversas a dois, entre companheiros de caminho. Adicione pessoas pelo nome delas na sala do grau, no mural ou na busca abaixo.",
+};
+
+// ---------- Particular: a lista de conversas, os pedidos e a busca ----------
+
+async function listaParticular() {
+  const box = el("div", { class: "particular" });
+  const [pt, cp] = await Promise.all([sb.rpc("particulares"), sb.rpc("companheiros_lista")]);
+  const recebidos = cp.data?.recebidos ?? [];
+  const conversas = pt.data ?? [];
+
+  const busca = el("input", { type: "search", placeholder: "Buscar pessoas pelo nome", "aria-label": "Buscar pessoas pelo nome", autocomplete: "off" });
+  const resultados = el("ul", { class: "pessoas-lista", "aria-live": "polite" });
+  let espera = null;
+  busca.addEventListener("input", () => {
+    clearTimeout(espera);
+    const q = busca.value.trim();
+    if (q.length < 2) return resultados.replaceChildren();
+    espera = setTimeout(async () => {
+      const { data, error } = await sb.rpc("pessoas_buscar", { p_q: q });
+      if (error) return resultados.replaceChildren(el("li", { class: "erro" }, authMessage(error)));
+      resultados.replaceChildren(...((data ?? []).length ? data.map((p) => el("li", { class: "pessoa-linha" },
+        el("a", { href: pessoaHref(p.id), class: "pessoa-linha-nome" }, avatar(p, "s"),
+          el("span", {}, el("strong", {}, p.nome), el("span", { class: "ajuda" }, ` · ${gradeLabel(p.grau)}`))),
+        botaoCompanhia(p, () => atualizarNovas())))
+        : [el("li", { class: "ajuda" }, "Ninguém encontrado com esse nome.")]));
+    }, 300);
+  });
+
+  const responder = async (p, aceitar, li) => {
+    const { error } = await sb.rpc("companheiro_responder", { p_de: p.id, p_aceitar: aceitar });
+    if (error) return toast(authMessage(error), "erro");
+    toast(aceitar ? `Agora você e ${p.nome} são companheiros.` : "Pedido recusado.");
+    li.remove();
+    atualizarNovas();
+    if (aceitar) desenharArea();
+  };
+
+  box.append(...filhos(
+    recebidos.length > 0 && el("section", { class: "particular-pedidos", "aria-labelledby": "t-pedidos" },
+      el("h2", { id: "t-pedidos", class: "rotulo" }, recebidos.length === 1 ? "1 pedido de companhia" : `${recebidos.length} pedidos de companhia`),
+      el("ul", { class: "pessoas-lista" }, recebidos.map((p) => {
+        const li = el("li", { class: "pessoa-linha" },
+          el("a", { href: pessoaHref(p.id), class: "pessoa-linha-nome" }, avatar(p, "s"),
+            el("span", {}, el("strong", {}, p.nome), el("span", { class: "ajuda" }, ` · ${gradeLabel(p.grau)} · ${quando(p.desde)}`))));
+        li.append(el("div", { class: "item-acoes" },
+          el("button", { type: "button", class: "btn btn-pequeno", onclick: () => responder(p, true, li) }, "Aceitar"),
+          el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: () => responder(p, false, li) }, "Recusar")));
+        return li;
+      }))),
+    el("section", { "aria-labelledby": "t-conversas" },
+      el("h2", { id: "t-conversas", class: "rotulo" }, "Conversas"),
+      conversas.length ? el("ul", { class: "particular-lista" }, conversas.map((c) => el("li", {},
+        el("a", { href: `#com-${c.id}`, class: `particular-item${c.novas ? " nova" : ""}` },
+          avatar(c, "m"),
+          el("span", { class: "particular-meio" }, el("strong", {}, c.nome),
+            el("span", { class: "ajuda" }, c.ultima ? c.ultima.slice(0, 80) : c.companheiro ? "Diga olá." : "")),
+          el("span", { class: "particular-fim ajuda" }, c.ultima_em ? quando(c.ultima_em) : "", contador(Number(c.novas)))))))
+        : el("p", { class: "ajuda" }, "Você ainda não tem companheiros. Busque alguém pelo nome ou toque no nome de uma pessoa na sala do grau.")),
+    el("section", { class: "particular-busca", "aria-labelledby": "t-busca" },
+      el("h2", { id: "t-busca", class: "rotulo" }, "Encontrar pessoas"), busca, resultados)));
+  return box;
 }
 
 // ---------- Compartilhar: ofício, insígnias, leituras, cadernos, Magia na Prática ----------
@@ -95,6 +213,7 @@ function trocar(id) {
 let anexo = null; // { tipo, ref, titulo }
 const chip = el("div", { class: "conversa-chip", hidden: true });
 const menu = el("div", { class: "compartilhar", hidden: true, role: "dialog", "aria-label": "Compartilhar na conversa" });
+const ICONE = { oficio: "sol", insignia: "oitava", leitura: "ler", caderno: "texto", magia: "oitava", tarot: "oitava", post: "abrir" };
 
 function anexar(a) {
   anexo = a;
@@ -132,7 +251,7 @@ async function abrirMenu() {
       : [el("p", { class: "ajuda" }, "Nada para compartilhar ainda. Complete o ofício do dia ou ganhe uma insígnia.")]));
 }
 
-function render() {
+function formulario() {
   const texto = el("textarea", { id: "c-texto", rows: "1", maxlength: "2000", placeholder: "Mensagem", "aria-label": "Mensagem" });
   const enviar = el("button", { type: "submit", class: "btn" }, "Enviar");
   const mais = el("button", { type: "button", class: "btn btn-linha conversa-mais", "aria-label": "Compartilhar do portal", title: "Compartilhar do portal", onclick: abrirMenu }, "+");
@@ -141,10 +260,10 @@ function render() {
     const corpo = texto.value.trim();
     if (!corpo && !anexo) return;
     enviar.disabled = true;
-    const args = { p_corpo: corpo };
-    if (sala === "dupla") args.p_dupla = dupla.group_id;
-    if (anexo) args.p_anexo = { tipo: anexo.tipo, ref: anexo.ref };
-    const { error } = await sb.rpc("enviar_mensagem", args);
+    const p_anexo = anexo ? { tipo: anexo.tipo, ref: String(anexo.ref) } : undefined;
+    const { error } = sala === "par"
+      ? await sb.rpc("enviar_particular", { p_com: com, p_corpo: corpo, ...(p_anexo ? { p_anexo } : {}) })
+      : await sb.rpc("enviar_mensagem", { p_corpo: corpo, ...(sala === "dupla" ? { p_dupla: dupla.group_id } : {}), ...(p_anexo ? { p_anexo } : {}) });
     enviar.disabled = false;
     if (error) return toast(authMessage(error), "erro");
     texto.value = "";
@@ -154,22 +273,64 @@ function render() {
   } }, menu, chip, el("div", { class: "conversa-linha" }, mais, texto, enviar));
   // Enter envia; Shift+Enter quebra a linha.
   texto.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
-
-  app.replaceChildren(el("div", { class: "conversa" },
-    el("div", { class: "conversa-topo" },
-      el("h1", {}, "Conversa"),
-      el("p", { class: "secundario conversa-intro" }, "A sala do grau reúne todos do seu grau; a da dupla, só vocês. O que é dito aqui fica aqui.")),
-    abas, lista, form));
-  desenharAbas();
+  return form;
 }
 
-/** Abre a conversa já com um anexo (links "Compartilhar" do portal e do perfil): ?anexo=oficio ou ?anexo=insignia:coroa_lua. */
+async function desenharArea() {
+  intro.textContent = INTRO[sala];
+  if (sala === "mural") {
+    if (!mural) {
+      const pub = new URLSearchParams(location.search).get("publicar");
+      let anexoInicial = null;
+      if (pub?.startsWith("tarot:")) {
+        const n = Number(pub.slice(6));
+        const { data } = await sb.rpc("tarot_lista");
+        const a = data?.aulas?.find((x) => x.numero === n);
+        if (a) anexoInicial = { tipo: "tarot", ref: n, titulo: `${a.nome} · Arcano ${arcano(n)}` };
+      }
+      mural = montarMural({ me, anexoInicial, destaque });
+    } else if (destaque) mural.destacar(destaque);
+    return area.replaceChildren(mural.raiz);
+  }
+  if (sala === "par" && !com) {
+    area.replaceChildren(el("p", { class: "ajuda" }, "Carregando…"));
+    const conteudo = await listaParticular();
+    if (sala === "par" && !com) area.replaceChildren(conteudo);
+    return;
+  }
+  if (sala === "par") {
+    const topo = el("div", { class: "particular-topo" },
+      el("a", { href: "#particular", class: "link" }, "← Conversas"),
+      comInfo && el("a", { href: pessoaHref(com), class: "pessoa-linha-nome" }, avatar(comInfo, "s"), el("strong", {}, comInfo.nome)));
+    const aviso = comInfo && !comInfo.pode_escrever && el("p", { class: "ajuda particular-aviso" },
+      "Só companheiros conversam a dois. ", el("a", { class: "link link-ouro", href: pessoaHref(com) }, "Ver o perfil"));
+    return area.replaceChildren(topo, lista, aviso || formulario());
+  }
+  area.replaceChildren(lista, formulario());
+}
+
+function render() {
+  sino.addEventListener("click", async () => {
+    const abrir = painel.hidden;
+    painel.hidden = !abrir;
+    sino.setAttribute("aria-expanded", String(abrir));
+    if (abrir) painel.replaceChildren(await painelAtividade(() => atualizarNovas()));
+  });
+  app.replaceChildren(el("div", { class: "conversa" },
+    el("div", { class: "conversa-topo" },
+      el("div", {}, el("h1", {}, "Conversa"), intro),
+      sino),
+    painel, abas, area));
+}
+
+/** Abre a conversa já com um anexo: ?anexo=oficio, ?anexo=insignia:coroa_lua ou ?anexo=tarot:5. */
 function anexoDaUrl() {
   const a = new URLSearchParams(location.search).get("anexo");
   if (!a) return;
   const [tipo, ref] = a.split(":");
   if (tipo === "oficio") anexar({ tipo, ref: todayBR(), titulo: "Ofício de hoje, completo" });
   else if (tipo === "insignia" && ref) anexar({ tipo, ref, titulo: nomeInsignia(ref) });
+  else if (tipo === "tarot" && /^\d{1,2}$/.test(ref ?? "")) anexar({ tipo, ref, titulo: `Lâmina ${arcano(Number(ref))} do tarô` });
 }
 
 try {
@@ -177,13 +338,17 @@ try {
   if (p.error) throw p.error;
   me = p.data;
   dupla = r.data?.dupla ?? null;
-  if (sala === "dupla" && !dupla) sala = "grau";
+  lerEndereco();
   setGradeAccent(me.grade_level);
   ajustarNavegacao(me);
   render();
+  desenharAbas();
+  await desenharArea();
   anexoDaUrl();
   await carregar({ rolar: true });
   ouvir();
+  atualizarNovas();
+  addEventListener("hashchange", aoMudarEndereco);
 } catch (err) {
   app.replaceChildren(vazio({ nivel: 1, texto: authMessage(err), acao: { href: "portal.html", label: "Voltar ao portal" } }));
 } finally {

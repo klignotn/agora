@@ -90,16 +90,22 @@ Regras que valem para o projeto todo:
 | `member_monographs` | A monografia de cada membro em cada grau: `rascunho` → `enviada` → `em_leitura` → `passa` / `ainda_nao` |
 | `monograph_reviews` | As avaliações (quatro critérios de sim ou não; empate chama um terceiro) |
 
-### Conversas e Magia na Prática
+### Conversas, mural, companhia e Magia na Prática
 
 | Tabela | Para quê |
 |---|---|
-| `mensagens` | Mensagens da sala do grau e da sala da dupla, com anexo opcional (`{tipo, ref}` montado pelo banco) |
+| `mensagens` | Mensagens da sala do grau e da sala da dupla e das conversas particulares (`para`), com anexo opcional (`{tipo, ref}` montado pelo banco) |
 | `mensagens_lidas` | Até onde cada pessoa leu cada sala |
 | `magia` | Os itens de Magia na Prática: ritual do mês, oficinas, biblioteca, encontro ao vivo. Membros leem só por `magia_lista()` |
 | `sortes` | A sorte do dia de cada pessoa (um parágrafo de uma leitura passada), uma por dia |
 | `praticas_agendadas` | Práticas marcadas para a hora de um planeta: início e fim da hora, planeta, tipo, nota, cidade e quando o aviso saiu. A pessoa lê e apaga as próprias; cria por `agendar_pratica()` |
 | `circulos`, `circulo_membros` | Círculos de leitura por grau (leitura, próximo encontro, link da sala, vagas, aberto) e quem está em cada um. Membros leem só por `circulos_lista()`; a equipe (escada) edita direto |
+| `companheiros` | Pedidos e vínculos de companhia (`de`, `para`, `aceito_em`); um par por dupla de pessoas |
+| `bloqueios` | Quem bloqueou quem. Um bloqueio esconde perfil, mural e conversa nos dois sentidos |
+| `avisos` | Atividade de cada pessoa (curtida, comentário, pedido, aceito, mensagem); vira push pela `push_outbox` se `profiles.avisos_sociais` |
+| `mural_posts`, `mural_curtidas`, `mural_comentarios`, `mural_denuncias` | O mural: publicação (texto até 2.200, foto, anexo, para todos ou só companheiros, apagar suave), curtidas, comentários e denúncias para a equipe. Tudo por RPC |
+| `tarot_aulas` | As 22 aulas dos Arcanos Maiores (texto em markdown; a carga fica fora do repositório). Membros leem só por `tarot_lista()` e `tarot_aula()` |
+| `tarot_estudo` | Marcadores de cada pessoa por lâmina: aberta, estudada, guardada e a nota privada |
 
 ### Equipe, filas e e-mail
 
@@ -133,7 +139,11 @@ exigem papel da equipe.
 | Dupla e padrinho | `my_relationships`, `draw_seal_siblings`, `sortear_duplas_pendentes`, `in_my_seal_group`, `sou_da_dupla`, `seal_checkin`, `set_seal_day`, `set_seal_room`, `set_seal_schedule`, `valid_call_url`, `request_seal_swap`, `set_sponsor_step`, `pair_reminders` |
 | Convites | `can_invite`, `create_invite`, `new_invite_code`, `give_invite_code`, `my_invites`, `redeem_invite`, `set_pending_invite`, `link_invite`, `on_member_active_invite` (gatilho) |
 | Monografias | `monograph_words`, `guard_member_monograph` (gatilho), `on_monograph_submitted` (gatilho), `assign_reviewers`, `on_review_assigned`, `my_reviews`, `submit_review`, `evaluate_monograph`, `criteria_missing`, `set_monograph_status` |
-| Conversas | `conversa`, `enviar_mensagem`, `apagar_mensagem`, `mensagens_novas`, `pode_ler_sala`, `montar_anexo` |
+| Conversas | `conversa`, `enviar_mensagem`, `apagar_mensagem`, `mensagens_novas`, `pode_ler_sala`, `montar_anexo`, `conversa_particular`, `enviar_particular`, `particulares`, `sala_par` |
+| Companhia e perfis | `companheiro_pedir`, `companheiro_responder`, `companheiro_desfazer`, `bloquear`, `relacao_com`, `companheiros_lista`, `companheiros_ids`, `sao_companheiros`, `bloqueio_entre`, `pessoas_buscar`, `perfil_de`, `pessoa_resumo`, `nome_de`, `meus_dados_sociais` |
+| Atividade | `avisar` (interna), `meus_avisos`, `avisos_lidos` |
+| Mural | `mural_feed`, `mural_post`, `mural_publicar`, `mural_apagar`, `mural_curtir`, `mural_comentarios_de`, `mural_comentar`, `mural_apagar_comentario`, `mural_denunciar`, `mural_denuncias_abertas`, `mural_denuncia_resolver`, `posso_ver_post`, `post_json`, `pode_ver_foto_mural` |
+| Tarô | `tarot_lista`, `tarot_aula`, `tarot_marcar`, `conceder_tarot` (insígnias `tarot_primeira`, `tarot_sete`, `tarot_jornada`, `tarot_notas`) |
 | Filas e e-mail | `entrar_na_fila`, `fila_cadastro_status`, `fila_posicao_de`, `posicao_na_fila`, `fila_aguardando`, `fila_prioriza_assinante`, `enviar_fila_cadastro`, `enviar_primeiro_acesso`, `emails_disponiveis`, `queue_email`, `send_pending_emails`, `send_reminders`, `enviar_jornada` |
 | Notificações | `push_inscrever`, `push_cancelar`, `push_meus_aparelhos`, `push_reservar` (a Edge Function), `disparar_push` (o cron) |
 | Equipe | `is_staff`, `has_role`, `require_role`, `claim_founder`, `sync_staff_flag`, `audit_trigger`, `staff_me`, `staff_team`, `staff_set_role`, `staff_members`, `staff_member`, `staff_set_grade`, `staff_set_notes`, `staff_set_sponsor`, `staff_cohorts`, `staff_draw_pairs`, `staff_relations_queue`, `staff_resolve_swap`, `staff_reviews_queue`, `staff_add_reviewer`, `staff_replace_reviewer`, `staff_finance`, `staff_metrics`, `staff_funil`, `staff_audit` |
@@ -177,10 +187,11 @@ Para conferir: `select jobname, schedule, active from cron.job order by jobname;
 | `magia` | Só assinantes e equipe | Arquivos de Magia na Prática |
 | `praticas` | Leitura: assinantes e equipe. Escrita: escada e ritos | Áudios guiados das etapas da prática (até 60 MB) |
 | `livros` | Dono (pasta `{uid}/`) e equipe (membros) | PDFs do livro do grau enviados para impressão (até 40 MB) |
+| `mural` | Dono (pasta `{uid}/`) e quem pode ver a publicação (`pode_ver_foto_mural`) | Fotos do mural, reduzidas no navegador (até 5 MB; jpeg, png, webp) |
 
 ## Realtime
 
-A tabela `mensagens` é publicada no Supabase Realtime: `conversa.js` assina a sala e recebe as
+A tabela `mensagens` é publicada no Supabase Realtime: `conversa.js` assina a sala (ou, na conversa particular, o filtro `para=eq.{uid}`) e recebe as
 mensagens novas na hora. A RLS vale também para o Realtime (`pode_ler_sala`).
 
 ## Migrações
@@ -230,3 +241,5 @@ mensagens novas na hora. A RLS vale também para o Realtime (`pode_ler_sala`).
 | `20261203000600_fase3_bolsas_selo_apoiador` | Bolsa solidária, a pergunta da noite do selo e o plano apoiador |
 | `20261204000000_pausa_estado` | O valor `pausado` em `member_status` (arquivo separado: o Postgres não usa um valor novo de enum na mesma transação) |
 | `20261204000100_assinantes` | Pausa da assinatura, plano anual com livro e pedidos de impressão, arquivo das leituras, sorte do dia, céu do nascimento, práticas marcadas com aviso, áudio das etapas, "Pergunte ao texto" (`journal_analyses.kind` `pergunta`), círculos de leitura e Magia antecipada para o anual |
+| `20261205000000_ajustes_assinantes` | Funil do painel conta o anual com livro; "Baixar meus dados" inclui endereço e pausas |
+| `20261206000000_tarot_social` | Aulas de tarô com marcadores e conquistas, companhia e bloqueios, perfil de outras pessoas (`perfil_aberto`), conversas particulares, avisos de atividade com push (`avisos_sociais`) e o mural com curtidas, comentários, denúncias e o bucket `mural` |

@@ -109,6 +109,7 @@ const TABS = [
   ["assinaturas", "Assinaturas", ["membros"], renderSubscriptions],
   ["livros", "Livros impressos", ["membros"], (area) => import("./painel-assinantes.js").then((m) => m.renderLivrosAdmin(area))],
   ["circulos", "Círculos", ["escada"], (area) => import("./painel-assinantes.js").then((m) => m.renderCirculosAdmin(area))],
+  ["mural", "Mural", ["acolhimento"], (area) => import("./painel-mural.js").then((m) => m.renderMuralAdmin(area))],
   ["financeiro", "Financeiro", [], renderFinance],
   ["equipe", "Equipe", [], renderTeam],
 ];

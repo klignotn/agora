@@ -3,12 +3,13 @@
 import {
   authMessage, avatar, el, formatDate, gradeLabel, icon, milhar, openFile, ajustarNavegacao, praticaLiberada, requireSession, sb, setGradeAccent, signedUrl, textLabel, toast, todayBR, TZ,
 } from "./sb.js";
-import { esqueleto, GRAUS, MOCK, revelar, selo, vazio } from "./ui.js";
+import { esqueleto, filhos, GRAUS, MOCK, revelar, selo, vazio } from "./ui.js";
 import { renderCeuSection, renderFlorilegioSection } from "./perfil-oficio.js";
 import { renderDiario } from "./diario.js";
 import { PLANETAS } from "./horas.js";
 import { botaoIA, renderAnalise } from "./ia.js";
 import { desligarPush, ligarPush, precisaTelaInicio, pushBloqueado, pushDisponivel, sincronizarPush } from "./push.js";
+import { CONQUISTAS_TARO, botaoCompanhia, pessoaHref } from "./social.js";
 
 // Estrutura fixa da monografia, em espelho com a dos Cadernos.
 const MODELO = [
@@ -85,7 +86,7 @@ function feedback(box, message, ok = false) {
 // quem você é e o próximo passo; o que você pratica e escreve; a conta, por último.
 const VISTAS = [
   { id: "voce", titulo: "Você", desc: "O seu cartão, o que falta para o próximo grau e o céu que você acende com a prática.",
-    secoes: [["cartao", "Cartão e próximo grau"], ["ceu", "Céu, vela e insígnias"], ["convites", "Convites"]] },
+    secoes: [["cartao", "Cartão e próximo grau"], ["ceu", "Céu, vela e insígnias"], ["companheiros", "Companheiros e conquistas"], ["convites", "Convites"]] },
   { id: "diario-vista", titulo: "Diário", desc: "O grau, os sonhos e as meditações, dia a dia.",
     secoes: [["diario", "Diário"]] },
   { id: "estudo", titulo: "Estudo", desc: "Os textos que você guardou e o que você escreve para o grau.",
@@ -106,6 +107,7 @@ function render() {
   const blocos = {
     cartao: el("section", { id: "cartao", class: "bloco", "aria-label": "Cartão de membro" }, renderCard(), renderRequirements()),
     ceu: renderVela(),
+    companheiros: renderCompanheiros(),
     convites: renderInvites(),
     diario: renderDiario({ me, grade: grade(me.grade_level), journal, analyses, refresh: async (hash) => { if (hash) history.replaceState(null, "", hash); await refresh(); document.querySelector("#diario")?.scrollIntoView(); } }),
     florilegio: renderFlorilegioSection({ flor, refresh: async () => { await refresh(); document.querySelector("#florilegio")?.scrollIntoView(); } }),
@@ -664,6 +666,87 @@ function renderAgoraTexts() {
 
 // ---------- Convites: padrinho, afilhados e código ----------
 
+/**
+ * Companheiros e conquistas: as conquistas do estudo do tarô, quem caminha com você (com os pedidos
+ * recebidos e enviados e os bloqueios) e duas escolhas: abrir o perfil aos membros e receber os avisos
+ * sociais no celular. A lista carrega depois do resto da página.
+ */
+function renderCompanheiros() {
+  const conquistas = el("ul", { class: "taro-conquistas" });
+  const pessoas = el("div", { class: "companheiros-area" }, el("p", { class: "ajuda" }, "Carregando…"));
+  const tem = new Set(badges.map((b) => b.code));
+
+  const desenharConquistas = (estudadas = 0, notas = 0) => conquistas.replaceChildren(...Object.entries(CONQUISTAS_TARO).map(([code, c]) => {
+    const ganha = tem.has(code);
+    const feito = Math.min(c.meta, c.conta === "notas" ? notas : estudadas);
+    return el("li", { class: `taro-conquista${ganha ? " ganha" : ""}`, title: c.desc },
+      el("span", { class: "taro-conquista-marca", "aria-hidden": "true" }, ganha ? "✶" : "✧"),
+      el("span", {}, el("strong", {}, c.nome), el("span", { class: "ajuda" }, ganha ? "conquistada" : `${feito} de ${c.meta}`)),
+      ganha && el("a", { class: "link", href: `conversa.html?anexo=insignia:${code}` }, "Compartilhar"));
+  }));
+  desenharConquistas();
+
+  const linhaPessoa = (p, ...extra) => el("li", { class: "pessoa-linha" },
+    el("a", { href: pessoaHref(p.id), class: "pessoa-linha-nome" }, avatar(p, "s"),
+      el("span", {}, el("strong", {}, p.nome), el("span", { class: "ajuda" }, ` · ${gradeLabel(p.grau)}`))), ...extra);
+
+  async function carregar() {
+    const [cp, tl] = await Promise.all([sb.rpc("companheiros_lista"), sb.rpc("tarot_lista")]);
+    const aulas = tl.data?.aulas ?? [];
+    desenharConquistas(aulas.filter((a) => a.estudada).length, aulas.filter((a) => a.tem_nota).length);
+    if (cp.error) return pessoas.replaceChildren(el("p", { class: "erro" }, authMessage(cp.error)));
+    const { companheiros = [], recebidos = [], enviados = [], bloqueados = [] } = cp.data ?? {};
+    const responder = async (p, aceitar) => {
+      const { error } = await sb.rpc("companheiro_responder", { p_de: p.id, p_aceitar: aceitar });
+      if (error) return toast(authMessage(error), "erro");
+      carregar();
+    };
+    pessoas.replaceChildren(...filhos(
+      recebidos.length > 0 && el("div", {}, el("p", { class: "rotulo" }, "Pedidos para você"),
+        el("ul", { class: "pessoas-lista" }, recebidos.map((p) => linhaPessoa(p, el("div", { class: "item-acoes" },
+          el("button", { type: "button", class: "btn btn-pequeno", onclick: () => responder(p, true) }, "Aceitar"),
+          el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: () => responder(p, false) }, "Recusar")))))),
+      el("div", {}, el("p", { class: "rotulo" }, companheiros.length ? `${companheiros.length} ${companheiros.length === 1 ? "companheiro" : "companheiros"}` : "Companheiros"),
+        companheiros.length
+          ? el("ul", { class: "pessoas-lista" }, companheiros.map((p) => linhaPessoa(p,
+            el("a", { class: "btn btn-linha btn-pequeno", href: `conversa.html#com-${p.id}` }, icon("conversar", "16"), "Mensagem"))))
+          : el("p", { class: "ajuda" }, "Ainda ninguém. Toque no nome de alguém na sala do grau ou no mural, ou busque pelo nome em Conversa → Particular.")),
+      enviados.length > 0 && el("div", {}, el("p", { class: "rotulo" }, "Pedidos que você enviou"),
+        el("ul", { class: "pessoas-lista" }, enviados.map((p) => linhaPessoa({ ...p }, botaoCompanhia({ ...p, relacao: "enviado" }, () => carregar()))))),
+      bloqueados.length > 0 && el("details", {}, el("summary", { class: "link" }, `Bloqueados (${bloqueados.length})`),
+        el("ul", { class: "pessoas-lista" }, bloqueados.map((p) => linhaPessoa(p, el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async () => {
+          const { error } = await sb.rpc("bloquear", { p_outro: p.id, p_bloquear: false });
+          if (error) return toast(authMessage(error), "erro");
+          carregar();
+        } }, "Desbloquear")))))));
+  }
+  carregar();
+
+  const escolha = (campo, rotulo, ajuda, msgs) => el("label", { class: "check" },
+    el("input", { type: "checkbox", checked: Boolean(me[campo]), onchange: async (e) => {
+      const alvo = e.currentTarget;
+      const { error } = await sb.from("profiles").update({ [campo]: alvo.checked }).eq("id", uid);
+      if (error) { alvo.checked = !alvo.checked; return toast(authMessage(error), "erro"); }
+      me[campo] = alvo.checked;
+      toast(alvo.checked ? msgs[0] : msgs[1]);
+    } }),
+    el("span", {}, rotulo, el("span", { class: "ajuda bloco-ajuda" }, ajuda)));
+
+  return section("companheiros", "Companheiros e conquistas",
+    el("p", { class: "secundario prosa" }, "As conquistas do estudo do tarô e as pessoas que caminham com você. Companheiros conversam a dois, veem as publicações reservadas e aparecem primeiro na busca."),
+    el("h3", {}, "Conquistas do tarô"), conquistas,
+    el("p", {}, el("a", { class: "link link-ouro", href: "magia.html#taro" }, "Ir às lâminas", icon("seta", "16"))),
+    el("h3", {}, "Companheiros"), pessoas,
+    el("h3", {}, "O que os outros veem"),
+    escolha("perfil_aberto", "Abrir meu perfil aos membros",
+      " Foto, bio e cidade aparecem para quem abrir o seu perfil. Fechado, só companheiros veem a foto.",
+      ["Perfil aberto aos membros.", "Perfil reservado."]),
+    escolha("avisos_sociais", "Avisar no celular sobre curtidas, comentários, pedidos e mensagens",
+      " Vale para os aparelhos com notificação ligada (em Conta → Meus dados). A lista de atividade, na Conversa, aparece sempre.",
+      ["Os avisos vão chegar no celular.", "Os avisos ficam só na lista de atividade."]),
+    el("p", {}, el("a", { class: "link", href: pessoaHref(uid) }, "Ver meu perfil como os outros veem", icon("seta", "16"))));
+}
+
 function renderInvites() {
   const parts = [];
 
@@ -946,7 +1029,7 @@ function renderMyData() {
     const botao = e.currentTarget;
     botao.disabled = true;
     try {
-      const [notas, pres, enc, assid, ofi, flo, ses, ins, apar, selo, sortes, praticas, livro, circ, assin] = await Promise.all([
+      const [notas, pres, enc, assid, ofi, flo, ses, ins, apar, selo, sortes, praticas, livro, circ, assin, social] = await Promise.all([
         sb.from("reading_notes").select("reading_id, body, updated_at"),
         sb.from("presencas").select("date, at, no_horario").order("date"),
         sb.from("meeting_presence").select("event_date, kind, created_at").order("event_date"),
@@ -962,6 +1045,7 @@ function renderMyData() {
         sb.rpc("meu_livro_impresso"),
         sb.rpc("circulos_lista"),
         sb.rpc("meus_dados_assinatura"),
+        sb.rpc("meus_dados_sociais"),
       ]);
       const dados = {
         exportado_em: new Date().toISOString(),
@@ -990,6 +1074,7 @@ function renderMyData() {
           .map(({ nome, leitura, proximo_em }) => ({ nome, leitura, proximo_em })),
         endereco_de_entrega: assin.data?.endereco_de_entrega ?? null,
         pausas_da_assinatura: assin.data?.pausas ?? [],
+        ...(social.data ?? {}),
       };
       const url = URL.createObjectURL(new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" }));
       const a = el("a", { href: url, download: `meus-dados-agora-${new Date().toISOString().slice(0, 10)}.json`, hidden: true });
@@ -1102,6 +1187,10 @@ function excluirConta() {
       const arquivos = monos.map((m) => m.file_path).filter(Boolean);
       if (me.avatar_path) await sb.storage.from("avatars").remove([me.avatar_path]).catch(() => {});
       if (arquivos.length) await sb.storage.from("monografias").remove(arquivos).catch(() => {});
+      try {
+        const { data: fotos } = await sb.storage.from("mural").list(uid, { limit: 1000 });
+        if (fotos?.length) await sb.storage.from("mural").remove(fotos.map((f) => `${uid}/${f.name}`));
+      } catch { /* sem fotos no mural */ }
       const { error } = await sb.rpc("delete_my_account", { p_confirm: campo.value });
       if (error) { msg.textContent = authMessage(error); msg.hidden = false; return; }
       dlg.close();
