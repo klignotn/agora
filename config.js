@@ -18,7 +18,7 @@ window.AGORA_CONFIG = {
   googleLogin: false,
   // Chave pública VAPID das notificações no celular (gere com scripts/gerar-chaves-push.ps1).
   // Vazia: o perfil não oferece a notificação, e o lembrete do ofício segue por e-mail.
-  vapidPublicKey: "",
+  vapidPublicKey: "BHxscA5UkLzpC_pK_3oYr6lH6Veg2DzKjK-MGZH7vOF2TR4AhHuNAenmGkZq691q1O-UQ1p_4b0MSBLos2dhWUk",
   // true: mostra o plano apoiador em assinar.html. Só ligue depois de aplicar a migração
   // 20261203000600 e publicar de novo as funções checkout e asaas-webhook.
   planoApoiador: false,
