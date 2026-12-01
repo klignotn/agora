@@ -159,7 +159,7 @@ export async function renderAtividadeAdmin(area, dias = 30) {
   const atividades = a.atividades.filter((x) => ATIVIDADES[x.chave]);
   const emRisco = a.duplas.filter((d) => d.membros.some((m) => situacao(m.visto) !== "semana"));
 
-  area.replaceChildren(
+  area.replaceChildren(...[
     el("div", { class: "linha-acao" },
       el("p", { class: "secundario prosa intro-aba" }, "Quem está entrando no portal e o que está fazendo. Um dia ativo é um dia em que a pessoa abriu o portal, acendeu a vela ou fez o ofício. Só datas e contagens: nunca o diário, as anotações ou as mensagens."),
       periodo),
@@ -208,6 +208,6 @@ export async function renderAtividadeAdmin(area, dias = 30) {
     el("section", { class: "bloco", "aria-labelledby": "t-pessoas" },
       el("h2", { id: "t-pessoas" }, "Pessoas"),
       el("div", { class: "filtros" }, busca, grau, sit),
-      lista));
+      lista)].filter(Boolean));
   filtrar();
 }

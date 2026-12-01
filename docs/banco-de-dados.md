@@ -279,3 +279,19 @@ vela ou ofício (`dias_ativos()`).
 - **Painel**: `staff_atividade(p_dias)` (papéis membros e acolhimento) devolve o resumo, as pessoas ativas
   por dia, o que fizeram (só contagens), as páginas mais abertas, cada pessoa com o último acesso e cada
   dupla com o último acesso dos dois. Não lê diário, anotações, conteúdo de mensagens nem pagamento.
+
+### E-mails do sistema e aba E-mails (js/painel-emails.js)
+
+`send_pending_emails()` roda a cada minuto. Primeiro confere a resposta da Resend aos pedidos anteriores
+(`email_outbox.pedido_id` → `net._http_response`): 2xx grava `entregue_em`; 429, 5xx ou tempo esgotado
+devolvem o e-mail à fila (até 5 tentativas, em `tentativas`); outra recusa num lote marca `sozinho` e o
+e-mail é refeito um a um, para o erro ficar só no endereço com problema. Depois manda **um** pedido a
+`/emails/batch` com até 50 e-mails (a Resend aceita 10 pedidos por segundo; antes, 50 pedidos simultâneos
+perdiam o que passasse de 10). Cada e-mail vai com o texto puro e com `email_html(assunto, texto, tipo)`,
+o mesmo desenho dos modelos do Auth em `supabase/templates`: parágrafo que é só um endereço vira botão.
+
+A aba E-mails (papéis acolhimento e membros) usa `staff_emails(p_busca)`: resumo (contas novas e
+confirmadas, tempo até confirmar, atraso dos avisos), contas sem confirmar, a fila de cadastro, os últimos
+150 avisos com a situação, e a busca por e-mail ou nome. `staff_pedir_email_auth(conta, 'signup' |
+'recover')` pede ao Auth a confirmação de novo ou o link de acesso (registrado em `audit_log`), e
+`staff_resultado_pedido()` mostra a resposta; `staff_reenviar_email()` põe uma cópia de um aviso na fila.

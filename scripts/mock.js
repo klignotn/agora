@@ -276,6 +276,22 @@ const RPC = {
   }),
   staff_registrar_contato: () => null,
   registrar_acesso: () => null,
+  staff_emails: ({ p_busca }) => ({
+    resumo: { contas_7d: 363, confirmadas_7d: 339, pendentes: 24, confirmar_min: 0.3, fila: 0, aguardando: 2, erros_7d: 1, enviados_24h: 41, atraso_min: 0.6 },
+    pendentes: [["Rafaela Pires", "rafaela@exemplo.org", -0.2, -0.2], ["Otávio Lins", "otavio@exemplo.org", -1, -1], ["(sem nome)", "teste@exemplo.org", -3, -3]]
+      .map(([nome, email, c, e], i) => ({ id: `u-${i}`, nome, email, criada: instante(c), enviado: instante(e), acesso_enviado: null })),
+    fila: [],
+    recentes: [
+      { id: "e-1", para: "helena@exemplo.org", nome: "Helena", assunto: "Sua dupla na Ágora", tipo: "dupla:1", criado: instante(-0.01), entregue: instante(-0.0095), tentativas: 0, erro: null, estado: "entregue" },
+      { id: "e-2", para: "marcos@exemplo.org", nome: "Marcos", assunto: "Uma nova dupla a caminho", tipo: "dupla-troca:1", criado: instante(-0.001), entregue: null, tentativas: 1, erro: null, estado: "aguardando" },
+      { id: "e-3", para: "errado@exemplo", nome: null, assunto: "Sua dupla na Ágora", tipo: "dupla:2", criado: instante(-0.3), entregue: null, tentativas: 0, erro: '{"message":"Invalid `to` field."}', estado: "erro" },
+    ],
+    busca: p_busca ? [{ id: "u-0", email: "rafaela@exemplo.org", nome: "Rafaela Pires", criada: instante(-0.2), confirmada: null, ultimo_login: null,
+      confirmacao_enviada: instante(-0.2), acesso_enviado: null, emails: [] }] : null,
+  }),
+  staff_pedir_email_auth: () => 1,
+  staff_resultado_pedido: () => ({ pronto: true, ok: true }),
+  staff_reenviar_email: () => "e-9",
   staff_atividade: ({ p_dias = 30 }) => {
     const dias = Math.min(90, Math.max(7, p_dias));
     const visto = (d) => (d == null ? null : instante(-d));
