@@ -9,7 +9,7 @@ import { renderDiario } from "./diario.js";
 import { PLANETAS } from "./horas.js";
 import { botaoIA, renderAnalise } from "./ia.js";
 import { desligarPush, ligarPush, precisaTelaInicio, pushBloqueado, pushDisponivel, sincronizarPush } from "./push.js";
-import { CONQUISTAS_TARO, botaoCompanhia, pessoaHref } from "./social.js";
+import { CONQUISTAS_TARO, pessoaHref } from "./social.js";
 
 // Estrutura fixa da monografia, em espelho com a dos Cadernos.
 const MODELO = [
@@ -82,18 +82,23 @@ function feedback(box, message, ok = false) {
 
 // ---------- Tela ----------
 
-// O perfil em três vistas, uma de cada vez, em ordem de importância:
-// quem você é e o próximo passo; o que você pratica e escreve; a conta, por último.
+// O perfil em três vistas, uma de cada vez: quem você é e o caminho feito; o arquivo do estudo;
+// a conta, por último. O Diário é uma página à parte (perfil.html#diario), sem as abas do perfil:
+// a barra de baixo já tem "Diário", e ele não aparece duas vezes.
+// O que fazer agora no grau (requisitos do selo, etapas da prática, Caderno do mês) mora no Início;
+// os companheiros e os pedidos de companhia, na Conversa.
 const VISTAS = [
-  { id: "voce", titulo: "Você", desc: "O seu cartão, o que falta para o próximo grau e o céu que você acende com a prática.",
-    secoes: [["cartao", "Cartão e próximo grau"], ["ceu", "Céu, vela e insígnias"], ["companheiros", "Companheiros e conquistas"], ["convites", "Convites"]] },
-  { id: "diario-vista", titulo: "Diário", desc: "O grau, os sonhos e as meditações, dia a dia.",
-    secoes: [["diario", "Diário"]] },
-  { id: "estudo", titulo: "Estudo", desc: "Os textos que você guardou e o que você escreve para o grau.",
+  { id: "voce", titulo: "Você", desc: "O seu cartão e o caminho feito: o céu que você acende com a prática e as conquistas.",
+    secoes: [["cartao", "Cartão"], ["ceu", "Céu, vela e insígnias"], ["conquistas", "Conquistas do tarô"], ["convites", "Convites"]] },
+  { id: "estudo", titulo: "Estudo", desc: "O arquivo do seu estudo: os textos que você guardou, as monografias de cada grau e os Cadernos dos graus já abertos.",
     secoes: [["florilegio", "Florilégio"], ["monografias", "Monografias"], ["textos", "Cadernos"]] },
-  { id: "conta", titulo: "Conta", desc: "Assinatura, dados pessoais, senha e o que a Ágora guarda sobre você.",
-    secoes: [["assinatura", "Assinatura"], ["dados", "Dados pessoais"], ["seguranca", "Segurança"], ["historico", "Histórico"], ["meus-dados", "Meus dados"]] },
+  { id: "conta", titulo: "Conta", desc: "Assinatura, dados pessoais, o que os outros veem, senha e o que a Ágora guarda sobre você.",
+    secoes: [["assinatura", "Assinatura"], ["dados", "Dados pessoais"], ["visibilidade", "O que os outros veem"], ["seguranca", "Segurança"], ["historico", "Histórico"], ["meus-dados", "Meus dados"]] },
 ];
+const DIARIO = { titulo: "Diário", desc: "O grau, os sonhos e as meditações, dia a dia." };
+/** #diario, #diario-sonhos… abrem a página do Diário; o resto, o perfil. */
+const ehDiario = (hash = location.hash) => /^#diario(-|$)/.test(hash);
+let modoDiario = ehDiario();
 const SECOES = VISTAS.flatMap((v) => v.secoes);
 const vistaDe = (id) => VISTAS.find((v) => v.secoes.some(([s]) => s === id)) ?? null;
 let vistaAtual = "voce";
@@ -104,17 +109,21 @@ function renderVela() {
 }
 
 function render() {
+  modoDiario = ehDiario();
+  document.title = modoDiario ? "Diário · Ágora" : "Meu perfil · Ágora";
+  if (modoDiario) return renderPaginaDiario();
+
   const blocos = {
-    cartao: el("section", { id: "cartao", class: "bloco", "aria-label": "Cartão de membro" }, renderCard(), renderRequirements()),
+    cartao: el("section", { id: "cartao", class: "bloco", "aria-label": "Cartão de membro" }, renderCard(), renderProximoGrau()),
     ceu: renderVela(),
-    companheiros: renderCompanheiros(),
+    conquistas: renderConquistas(),
     convites: renderInvites(),
-    diario: renderDiario({ me, grade: grade(me.grade_level), journal, analyses, refresh: async (hash) => { if (hash) history.replaceState(null, "", hash); await refresh(); document.querySelector("#diario")?.scrollIntoView(); } }),
     florilegio: renderFlorilegioSection({ flor, refresh: async () => { await refresh(); document.querySelector("#florilegio")?.scrollIntoView(); } }),
     monografias: renderMonographs(),
     textos: renderAgoraTexts(),
     assinatura: renderSubscription(),
     dados: renderPersonal(),
+    visibilidade: renderVisibilidade(),
     seguranca: renderSecurity(),
     historico: renderHistory(),
     "meus-dados": renderMyData(),
@@ -148,6 +157,20 @@ function render() {
   acompanharSecoes(nav);
 }
 
+/** A página do Diário: título, as abas e o campo de escrever logo no alto. */
+function renderPaginaDiario() {
+  spy?.disconnect();
+  const diario = renderDiario({ me, grade: grade(me.grade_level), journal, analyses, refresh: async (hash) => {
+    if (hash) history.replaceState(null, "", hash);
+    await refresh();
+  } });
+  app.replaceChildren(el("div", { class: "diario-pagina" },
+    el("header", { class: "perfil-vista-cabeca" }, el("h1", {}, DIARIO.titulo), el("p", { class: "secundario" }, DIARIO.desc)),
+    diario));
+  revelar(app);
+  dispatchEvent(new Event("agora:vista")); // a navegação global marca "Diário"
+}
+
 /** Mostra só a vista pedida e marca a aba. topo: volta ao começo da página. */
 function abrirVista(id, { topo = false } = {}) {
   vistaAtual = id;
@@ -164,7 +187,14 @@ function abrirVista(id, { topo = false } = {}) {
 
 /** Abre a vista da seção (ou da sub-âncora, como #diario-sonhos) e rola até ela. */
 function irPara(hash) {
-  const alvo = document.getElementById(hash) ?? (hash.startsWith("diario-") ? document.getElementById("diario") : null);
+  // Trocar entre o Diário e o perfil (pela barra de baixo, na mesma página) redesenha a tela.
+  if (ehDiario(`#${hash}`) !== modoDiario) { render(); window.scrollTo({ top: 0 }); return true; }
+  if (modoDiario) { render(); return true; } // #diario-sonhos etc.: abre a aba pedida
+  // Endereços antigos (e-mails, favoritos) de seções que mudaram de lugar.
+  const LEVADAS = { requisitos: "portal.html#requisitos", "selos-etapa": "portal.html#selos-etapa", companheiros: "#visibilidade" };
+  if (LEVADAS[hash]?.startsWith("portal")) { location.replace(LEVADAS[hash].replace("#", `${location.search}#`)); return true; }
+  if (LEVADAS[hash]) hash = LEVADAS[hash].slice(1);
+  const alvo = document.getElementById(hash);
   if (!alvo) return false;
   const vista = alvo.closest(".perfil-vista");
   if (vista) abrirVista(vista.id.replace(/^vista-/, ""));
@@ -239,7 +269,6 @@ function renderCard() {
       fact("Irmão de selo", rel?.dupla?.membros?.length ? rel.dupla.membros.map((x) => x.nickname || x.name).join(" e ") : "—"),
       fact("Núcleo", me.nucleus || "—"),
       g.office && fact("Ofício do grau", g.office),
-      me.subscribed && fact("Assinatura", "ativa"),
       me.is_staff && fact("Equipe", me.staff_area || "sim")));
 }
 
@@ -366,20 +395,20 @@ async function squareJpeg(file, size) {
 
 // ---------- Requisitos para o próximo grau ----------
 
-function renderRequirements() {
-  if (!reqs.next) {
-    return section("requisitos", "Próximo grau", el("p", { class: "secundario" }, "Você chegou à Oitava, o fim da escada."));
-  }
+/**
+ * Uma linha sobre o próximo grau. A lista dos requisitos mora no Início ("Caminho até o selo"),
+ * junto do que fazer para cumpri-los; aqui fica só o resumo e o caminho até lá.
+ */
+function renderProximoGrau() {
+  if (!reqs?.next) return el("p", { class: "secundario proximo-grau" }, "Você chegou à Oitava, o fim da escada.");
   const n = reqs.next;
-  return section("requisitos", `Rumo ao ${n.level === 8 ? n.name : `${gradeLabel(n.level)} · ${n.name}`}`,
-    el("p", { class: "ajuda" }, `Na data do próximo selo${reqs.next_date ? ` (${formatDate(reqs.next_date)})` : ""}, quem cumpriu tudo sobe de grau automaticamente.`),
-    el("ul", { class: "requisitos" }, reqs.items.map((i) => el("li", { class: i.done === true ? "ok-req" : i.done === null ? "info-req" : "" },
-      el("span", { class: "marca-req" }, i.done === true ? icon("check", "16") : i.done === null ? icon("pendente", "16") : null),
-      el("div", {}, el("div", {}, i.label, i.done === true ? el("span", { class: "sr-only" }, " (cumprido)") : null),
-        i.detail && el("div", { class: "det" }, i.detail))))),
-    el("p", { class: `pronto ${reqs.ready ? "ok" : "ajuda"}` }, reqs.ready
-      ? "Tudo pronto: você sobe na data do selo."
-      : "Os itens sem marca ainda estão pendentes."));
+  const itens = reqs.items ?? []; // mesma conta do Início
+  const feitos = itens.filter((i) => i.done).length;
+  return el("p", { class: "proximo-grau" },
+    el("span", {}, `Rumo ao ${n.level === 8 ? n.name : `${gradeLabel(n.level)} · ${n.name}`}: `,
+      el("strong", {}, reqs.ready ? "tudo pronto" : `${feitos} de ${itens.length} requisitos`),
+      reqs.next_date ? `, selo em ${formatDate(reqs.next_date)}.` : "."),
+    " ", el("a", { class: "link link-ouro", href: "portal.html#requisitos" }, "Ver o que falta", icon("seta", "16")));
 }
 
 // ---------- Minhas monografias ----------
@@ -671,9 +700,9 @@ function renderAgoraTexts() {
  * recebidos e enviados e os bloqueios) e duas escolhas: abrir o perfil aos membros e receber os avisos
  * sociais no celular. A lista carrega depois do resto da página.
  */
-function renderCompanheiros() {
+/** Conquistas do estudo do tarô (o caminho feito nas lâminas). Os companheiros moram na Conversa. */
+function renderConquistas() {
   const conquistas = el("ul", { class: "taro-conquistas" });
-  const pessoas = el("div", { class: "companheiros-area" }, el("p", { class: "ajuda" }, "Carregando…"));
   const tem = new Set(badges.map((b) => b.code));
 
   const desenharConquistas = (estudadas = 0, notas = 0) => conquistas.replaceChildren(...Object.entries(CONQUISTAS_TARO).map(([code, c]) => {
@@ -685,38 +714,38 @@ function renderCompanheiros() {
       ganha && el("a", { class: "link", href: `conversa.html?anexo=insignia:${code}` }, "Compartilhar"));
   }));
   desenharConquistas();
+  sb.rpc("tarot_lista").then(({ data }) => {
+    const aulas = data?.aulas ?? [];
+    desenharConquistas(aulas.filter((a) => a.estudada).length, aulas.filter((a) => a.tem_nota).length);
+  }, () => {});
 
+  return section("conquistas", "Conquistas do tarô",
+    el("p", { class: "secundario prosa" }, "O caminho feito no estudo das lâminas. Compartilhe as conquistas com o grau, se quiser."),
+    conquistas,
+    el("p", {}, el("a", { class: "link link-ouro", href: "magia.html#taro" }, "Ir às lâminas", icon("seta", "16"))),
+    el("p", { class: "ajuda" }, "Seus companheiros e os pedidos de companhia ficam na ",
+      el("a", { class: "link", href: "conversa.html" }, "Conversa"), "."));
+}
+
+/**
+ * Conta → O que os outros veem: perfil aberto, avisos sociais e quem você bloqueou.
+ * (Antes ficava no meio de "Companheiros e conquistas", na vista Você.)
+ */
+function renderVisibilidade() {
+  const bloqueadosArea = el("div", { class: "companheiros-area" });
   const linhaPessoa = (p, ...extra) => el("li", { class: "pessoa-linha" },
     el("a", { href: pessoaHref(p.id), class: "pessoa-linha-nome" }, avatar(p, "s"),
       el("span", {}, el("strong", {}, p.nome), el("span", { class: "ajuda" }, ` · ${gradeLabel(p.grau)}`))), ...extra);
 
   async function carregar() {
-    const [cp, tl] = await Promise.all([sb.rpc("companheiros_lista"), sb.rpc("tarot_lista")]);
-    const aulas = tl.data?.aulas ?? [];
-    desenharConquistas(aulas.filter((a) => a.estudada).length, aulas.filter((a) => a.tem_nota).length);
-    if (cp.error) return pessoas.replaceChildren(el("p", { class: "erro" }, authMessage(cp.error)));
-    const { companheiros = [], recebidos = [], enviados = [], bloqueados = [] } = cp.data ?? {};
-    const responder = async (p, aceitar) => {
-      const { error } = await sb.rpc("companheiro_responder", { p_de: p.id, p_aceitar: aceitar });
-      if (error) return toast(authMessage(error), "erro");
-      carregar();
-    };
-    pessoas.replaceChildren(...filhos(
-      recebidos.length > 0 && el("div", {}, el("p", { class: "rotulo" }, "Pedidos para você"),
-        el("ul", { class: "pessoas-lista" }, recebidos.map((p) => linhaPessoa(p, el("div", { class: "item-acoes" },
-          el("button", { type: "button", class: "btn btn-pequeno", onclick: () => responder(p, true) }, "Aceitar"),
-          el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: () => responder(p, false) }, "Recusar")))))),
-      el("div", {}, el("p", { class: "rotulo" }, companheiros.length ? `${companheiros.length} ${companheiros.length === 1 ? "companheiro" : "companheiros"}` : "Companheiros"),
-        companheiros.length
-          ? el("ul", { class: "pessoas-lista" }, companheiros.map((p) => linhaPessoa(p,
-            el("a", { class: "btn btn-linha btn-pequeno", href: `conversa.html#com-${p.id}` }, icon("conversar", "16"), "Mensagem"))))
-          : el("p", { class: "ajuda" }, "Ainda ninguém. Toque no nome de alguém na sala do grau ou no mural, ou busque pelo nome em Conversa → Particular.")),
-      enviados.length > 0 && el("div", {}, el("p", { class: "rotulo" }, "Pedidos que você enviou"),
-        el("ul", { class: "pessoas-lista" }, enviados.map((p) => linhaPessoa({ ...p }, botaoCompanhia({ ...p, relacao: "enviado" }, () => carregar()))))),
-      bloqueados.length > 0 && el("details", {}, el("summary", { class: "link" }, `Bloqueados (${bloqueados.length})`),
+    const { data, error } = await sb.rpc("companheiros_lista");
+    if (error) return bloqueadosArea.replaceChildren(el("p", { class: "erro" }, authMessage(error)));
+    const bloqueados = data?.bloqueados ?? [];
+    bloqueadosArea.replaceChildren(...filhos(
+      bloqueados.length > 0 && el("details", {}, el("summary", { class: "link" }, `Pessoas bloqueadas (${bloqueados.length})`),
         el("ul", { class: "pessoas-lista" }, bloqueados.map((p) => linhaPessoa(p, el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async () => {
-          const { error } = await sb.rpc("bloquear", { p_outro: p.id, p_bloquear: false });
-          if (error) return toast(authMessage(error), "erro");
+          const { error: e2 } = await sb.rpc("bloquear", { p_outro: p.id, p_bloquear: false });
+          if (e2) return toast(authMessage(e2), "erro");
           carregar();
         } }, "Desbloquear")))))));
   }
@@ -732,18 +761,14 @@ function renderCompanheiros() {
     } }),
     el("span", {}, rotulo, el("span", { class: "ajuda bloco-ajuda" }, ajuda)));
 
-  return section("companheiros", "Companheiros e conquistas",
-    el("p", { class: "secundario prosa" }, "As conquistas do estudo do tarô e as pessoas que caminham com você. Companheiros conversam a dois, veem as publicações reservadas e aparecem primeiro na busca."),
-    el("h3", {}, "Conquistas do tarô"), conquistas,
-    el("p", {}, el("a", { class: "link link-ouro", href: "magia.html#taro" }, "Ir às lâminas", icon("seta", "16"))),
-    el("h3", {}, "Companheiros"), pessoas,
-    el("h3", {}, "O que os outros veem"),
+  return section("visibilidade", "O que os outros veem",
     escolha("perfil_aberto", "Abrir meu perfil aos membros",
       " Foto, bio e cidade aparecem para quem abrir o seu perfil. Fechado, só companheiros veem a foto.",
       ["Perfil aberto aos membros.", "Perfil reservado."]),
     escolha("avisos_sociais", "Avisar no celular sobre curtidas, comentários, pedidos e mensagens",
-      " Vale para os aparelhos com notificação ligada (em Conta → Meus dados). A lista de atividade, na Conversa, aparece sempre.",
+      " Vale para os aparelhos com notificação ligada (em Meus dados, logo abaixo). A lista de atividade, na Conversa, aparece sempre.",
       ["Os avisos vão chegar no celular.", "Os avisos ficam só na lista de atividade."]),
+    bloqueadosArea,
     el("p", {}, el("a", { class: "link", href: pessoaHref(uid) }, "Ver meu perfil como os outros veem", icon("seta", "16"))));
 }
 
@@ -1246,7 +1271,7 @@ function renderSecurity() {
 try {
   await load();
   render();
-  if (location.hash) irPara(decodeURIComponent(location.hash.slice(1)));
+  if (location.hash && !modoDiario) irPara(decodeURIComponent(location.hash.slice(1)));
   // Botão "Abrir o rascunho" do portal: perfil.html?monografia=abrir#monografias
   if (new URLSearchParams(location.search).get("monografia") === "abrir") {
     history.replaceState(null, "", `perfil.html${location.hash}`);

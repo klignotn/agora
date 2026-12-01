@@ -49,12 +49,13 @@ export function renderDiario(ctx) {
     }, label, el("span", { class: "aba-n" }, `${journal.filter((j) => (k === "grau" ? j.kind === "grau" : k === "sonhos" ? j.kind === "sonho" && j.body : k === "meditacao" ? j.kind === "meditacao" : false)).length || ""}`)));
   }
   abrir(inicial);
-  return el("section", { class: "bloco", id: "diario", "aria-labelledby": "t-diario" },
-    el("h2", { id: "t-diario" }, "Diário"),
-    el("p", { class: "ajuda intro-secao" }, "Só você lê o seu diário. Nem a equipe tem acesso, e nada dele entra em nenhuma pontuação. ",
-      "Ao fechar um grau, ", el("a", { class: "link link-ouro", href: "livro.html" }, "monte o livro do grau"),
-      ": o diário, os sonhos, as meditações e as leituras daquele grau, para salvar em PDF ou imprimir."),
-    tabs, area);
+  // O título da página já é "Diário": a seção abre direto nas abas, e o aviso de privacidade
+  // e o livro do grau ficam numa linha no fim, sem ficar entre a pessoa e o campo de escrever.
+  return el("section", { class: "bloco diario-bloco", id: "diario", "aria-label": "Diário" },
+    tabs, area,
+    el("p", { class: "ajuda diario-rodape" }, icon("cadeado", "16"),
+      el("span", {}, "Só você lê o seu diário: nem a equipe tem acesso, e nada dele conta pontos. Ao fechar um grau, ",
+        el("a", { class: "link link-ouro", href: "livro.html" }, "monte o livro do grau"), " para salvar em PDF ou imprimir.")));
 }
 
 
@@ -67,8 +68,8 @@ function cabecaAba(titulo, texto) {
 
 /** Separador de uma parte da aba, com número e título (e um subtítulo curto, se houver). */
 function parte(num, titulo, sub) {
-  return el("div", { class: "diario-parte" },
-    el("span", { class: "diario-parte-num", "aria-hidden": "true" }, num),
+  return el("div", { class: `diario-parte${num ? "" : " sem-num"}` },
+    num && el("span", { class: "diario-parte-num", "aria-hidden": "true" }, num),
     el("div", {}, el("h4", {}, titulo), sub && el("p", { class: "ajuda" }, sub)));
 }
 
@@ -87,12 +88,13 @@ function abaGrau({ me, grade, journal, refresh }) {
   el("label", { for: "diario-novo", class: "sr-only" }, "Nova anotação"), text,
   el("div", { class: "acoes-form" }, el("button", { class: "btn btn-pequeno", type: "submit" }, "Guardar anotação")));
   const itens = journal.filter((j) => j.kind === "grau");
-  return el("div", {},
-    cabecaAba("Anotações do grau", "O que as leituras, a roda do mês e a pergunta do grau despertam em você. Uma frase por dia basta. Estas anotações são a matéria-prima da monografia."),
-    parte("1", "Escrever hoje", grade?.journal_question ? null : "A anotação fica com a data de hoje."),
-    grade?.journal_question && el("p", { class: "nota" }, el("span", { class: "rotulo" }, "Pergunta do grau"), el("br"), grade.journal_question),
+  // Primeiro o campo: a pergunta do grau puxa a escrita; a explicação vem curta, embaixo.
+  return el("div", { class: "diario-grau" },
+    el("p", { class: "diario-pergunta" }, el("span", { class: "rotulo" }, grade?.journal_question ? "Pergunta do grau" : "Hoje"),
+      el("span", { class: "diario-pergunta-texto" }, grade?.journal_question || "O que a leitura ou o encontro de hoje despertou em você?")),
     form,
-    parte("2", `Suas anotações${itens.length ? ` (${itens.length})` : ""}`, "Da mais recente para a mais antiga."),
+    el("p", { class: "ajuda" }, "Uma frase por dia basta. Estas anotações ficam com a data de hoje e são a matéria-prima da monografia."),
+    parte(null, `Suas anotações${itens.length ? ` (${itens.length})` : ""}`, "Da mais recente para a mais antiga."),
     itens.length
       ? el("div", { class: "diario-lista" }, itens.map((j) => el("article", { class: "diario-item" },
         el("time", { datetime: j.date }, `${dataBR(j.date)}${j.grade_level != null ? ` · Grau ${["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"][j.grade_level]}` : ""}`),

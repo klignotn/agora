@@ -40,7 +40,8 @@ export function renderCeuSection({ me, sky, badges, offices, eventos, stage }) {
     el("div", { class: "ceu-e-vela" }, ceu,
       el("div", { id: "constancia" }, renderConstancia({ presencas: presencasDoOficio(offices), meetings: eventos, me }))),
     renderInsignias({ me, badges, offices, sky }),
-    renderSelosEtapa({ sky, badges, stage }));
+    el("p", { class: "ajuda" }, "As etapas da prática do grau estão no Início, em ",
+      el("a", { class: "link", href: "portal.html#selos-etapa" }, "Caminho até o selo"), "."));
 }
 
 /** Dias completos seguidos (sem recuperados) até hoje, ou até ontem se hoje ainda não fechou. */
@@ -93,7 +94,8 @@ function renderInsignias({ me, badges, offices, sky }) {
     toggle);
 }
 
-function renderSelosEtapa({ sky, badges, stage }) {
+/** As etapas da prática do grau, com o selo de cada uma (usado no Início, em "Caminho até o selo"). */
+export function renderSelosEtapa({ sky, badges, stage }) {
   const etapas = sky?.stages ?? [];
   if (!etapas.length) return null;
   const feitas = new Set(badges.filter((b) => b.code.startsWith("etapa_")).map((b) => Number(b.code.slice(6))));

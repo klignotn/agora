@@ -355,9 +355,10 @@ dialog.largo { width: min(46rem, calc(100% - 2rem)); }
   .onde-selo svg, .onde-selo img { width: 56px; height: 56px; }
   .onde-nome { font-size: var(--t-28); line-height: 1.1; }
   /* No celular, as leituras vêm logo abaixo do grau, antes do ofício (são curtas). */
+  /* No celular: o ofício do dia ("Hoje") primeiro, logo abaixo do Caderno; depois as leituras e a semana. */
   .mesa-lado { display: contents; }
-  .mesa-lado .faixa-ler { order: -1; }
-  .mesa-lado .esta-semana { order: 1; }
+  .mesa-lado .faixa-ler { order: 1; }
+  .mesa-lado .esta-semana { order: 2; }
   .lado-bloco + .lado-bloco { padding-top: 0; border-top: 0; }
   .indice-titulo { margin-top: var(--e-5); }
 }

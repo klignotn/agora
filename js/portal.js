@@ -8,6 +8,7 @@ import {
 } from "./dupla.js";
 import { ehGrego, esqueleto, filete, GRAUS, GRAVURAS, imagemGravura, selo, sigilo, transliterar, vazio } from "./ui.js";
 import { renderOficio } from "./oficio.js";
+import { renderSelosEtapa } from "./perfil-oficio.js";
 import { playerLeitura } from "./player.js";
 import { enviarOrigemUmaVez } from "./origem.js";
 
@@ -22,6 +23,7 @@ let grupo = null;
 let oficio = null; // ofício de hoje (Grau I em diante): today_office()  // link do grupo dos assinantes (só vem para quem assina)
 let me, grades, meetings, allMeetings = [], current, rel, reqs, reviews, notas = new Map(), presenca = null, meditacaoHoje = null;
 let perguntaSelo = null; // pergunta_selo(): a nota da noite do selo, se ainda não respondida
+let pratica = { sky: null, badges: [], stage: null }; // etapas da prática do grau (selos de etapa)
 
 // ---------- Utilidades ----------
 
@@ -152,7 +154,7 @@ function render() {
       ...[renderParaLer(sub), renderEstaSemana(grade, sub)].filter(Boolean))));
 
   const caps = [
-    ["grau", "Caminho até o selo", resumoGrau(grade, sub), [renderEscadaSecao(sub), renderTrilha(subs)]],
+    ["grau", "Caminho até o selo", resumoGrau(grade, sub), [renderEscadaSecao(sub), renderTrilha(subs), renderSelosEtapa(pratica)]],
     ["estudo", "Estudo do grau", resumoEstudo(sub), [renderBusca(), renderStudyHead(grade), renderMonth(grade, sub),
       el("div", { class: "estudo-completo" },
         el("h3", { class: "estudo-completo-titulo" }, "Cadernos e leituras, subgrau a subgrau"),
@@ -619,7 +621,7 @@ function nextAction(grade, sub) {
   if (praticaLiberada(me) && !oficio && !presenca?.no_horario && minutosDoHorario() <= 60) {
     return { rotulo: "Seu horário", texto: `É a hora da sua vela (${(me.horario_fixo ?? "21:00").slice(0, 5)}).`,
       det: "A constância é a primeira lição do Grau I: volte ao mesmo horário todos os dias.",
-      botao: { label: "Acender a vela", onclick: acenderVela }, link: { href: "perfil.html#cartao", label: "Ver a vela" } };
+      botao: { label: "Acender a vela", onclick: acenderVela }, link: { href: "perfil.html#ceu", label: "Ver a vela" } };
   }
   // Noite de encontro: marcar presença.
   const enc = encontroDeHoje();
@@ -1464,13 +1466,19 @@ try {
   reqs = q.data ?? null;
   reviews = v.data ?? [];
   // Anotações nas leituras, presença do dia (automática) e meditação de hoje.
-  const [n, pr, md, of, ps] = await Promise.all([
+  const nada = Promise.resolve({ data: null });
+  const [n, pr, md, of, ps, sk, bd, st] = await Promise.all([
     sb.from("reading_notes").select("reading_id, body, updated_at"),
-    praticaLiberada(me) ? sb.rpc("registrar_presenca", { p_vela: false }) : Promise.resolve({ data: null }),
+    praticaLiberada(me) ? sb.rpc("registrar_presenca", { p_vela: false }) : nada,
     praticaLiberada(me) ? sb.from("journal_entries").select("id, duration_min, date").eq("kind", "meditacao").eq("date", todayBR()).limit(1) : Promise.resolve({ data: [] }),
-    praticaLiberada(me) ? sb.rpc("today_office") : Promise.resolve({ data: null }),
+    praticaLiberada(me) ? sb.rpc("today_office") : nada,
     sb.rpc("pergunta_selo"),
+    // Etapas da prática do grau, para os selos de etapa em "Caminho até o selo".
+    praticaLiberada(me) ? sb.rpc("my_sky") : nada,
+    praticaLiberada(me) ? sb.rpc("insignias_de", { p_profile: me.id }) : nada,
+    praticaLiberada(me) ? sb.rpc("current_stage") : nada,
   ]);
+  pratica = { sky: sk.data ?? null, badges: bd.data ?? [], stage: st.data ?? null };
   oficio = of.data ?? null;
   perguntaSelo = ps.error ? null : ps.data ?? null;
   notas = new Map((n.data ?? []).map((x) => [x.reading_id, x]));

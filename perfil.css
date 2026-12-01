@@ -444,10 +444,18 @@ button.cal-dia:hover { border-color: var(--filete-forte); }
 /* Diário: cada aba diz para que serve e se divide em partes numeradas */
 .abas-diario button { display: inline-flex; align-items: center; gap: .4rem; }
 .aba-n:empty { display: none; }
-.aba-n {
-  min-width: 1.4rem; padding: 0 .4rem; border: 1px solid var(--filete-forte); border-radius: 999px;
-  font: 500 .72rem/1.35rem var(--sans); text-align: center; color: var(--marfim-2);
-}
+/* Quantos registros há em cada aba: um número discreto, sem cara de passo numerado. */
+.aba-n { font: 400 var(--t-14) var(--sans); color: var(--marfim-3); }
+.aba-n::before { content: "("; }
+.aba-n::after { content: ")"; }
+/* Página do Diário: abas no alto, o campo logo abaixo, a privacidade numa linha no fim. */
+.diario-bloco { padding-top: 0; }
+.diario-pergunta { display: grid; gap: .25rem; margin: var(--e-3) 0 var(--e-2); }
+.diario-pergunta-texto { font: 400 var(--t-28)/1.2 var(--serif); color: var(--marfim); }
+.diario-grau > .ajuda { margin-top: var(--e-1); }
+.diario-rodape { display: flex; gap: .5rem; align-items: flex-start; margin-top: var(--e-5); padding-top: var(--e-3); border-top: 1px solid var(--filete); }
+.diario-rodape .icon { flex: none; margin-top: .2rem; }
+.diario-parte.sem-num { margin-top: var(--e-5); }
 .diario-cabeca { margin: var(--e-3) 0 var(--e-4); padding: var(--e-3); border-left: 2px solid var(--ouro); background: rgba(201, 164, 90, .05); }
 .diario-cabeca h3 { font-size: var(--t-28); margin-bottom: .25rem; }
 .diario-cabeca .secundario { max-width: 40rem; }

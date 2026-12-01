@@ -17,7 +17,7 @@ function acoes(p, redesenhar) {
   if (p.relacao === "eu") {
     return el("div", { class: "item-acoes" },
       el("p", { class: "ajuda" }, "É assim que os outros membros veem o seu perfil."),
-      el("a", { class: "btn btn-linha btn-pequeno", href: "perfil.html#companheiros" }, "Ajustar o que aparece"));
+      el("a", { class: "btn btn-linha btn-pequeno", href: "perfil.html#visibilidade" }, "Ajustar o que aparece"));
   }
   const menu = el("details", { class: "mural-menu pessoa-menu" },
     el("summary", { "aria-label": "Mais opções" }, "⋯"),
