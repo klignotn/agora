@@ -106,7 +106,7 @@ const TABS = [
   ["oficio", "Ofício", ["escada", "ritos"], (area) => import("./painel-oficio.js").then((m) => m.renderOficioAdmin(area))],
   ["assiduidade", "Assiduidade", ["membros", "acolhimento"], renderAssiduidade],
   ["turmas", "Turmas", ["acolhimento", "ritos"], renderCohorts],
-  ["assinaturas", "Assinaturas", ["membros"], renderSubscriptions],
+  ["assinaturas", "Assinaturas", [], renderSubscriptions], // só o fundador: preços, pagamentos, cupons e bolsas
   ["livros", "Livros impressos", ["membros"], (area) => import("./painel-assinantes.js").then((m) => m.renderLivrosAdmin(area))],
   ["circulos", "Círculos", ["escada"], (area) => import("./painel-assinantes.js").then((m) => m.renderCirculosAdmin(area))],
   ["mural", "Mural", ["acolhimento"], (area) => import("./painel-mural.js").then((m) => m.renderMuralAdmin(area))],
