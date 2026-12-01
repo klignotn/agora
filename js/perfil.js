@@ -5,7 +5,7 @@ import {
 } from "./sb.js";
 import { esqueleto, filhos, GRAUS, MOCK, revelar, selo, vazio } from "./ui.js";
 import { renderCeuSection, renderFlorilegioSection } from "./perfil-oficio.js";
-import { renderDiario } from "./diario.js";
+import { capaDiario, renderDiario } from "./diario.js";
 import { PLANETAS } from "./horas.js";
 import { botaoIA, renderAnalise } from "./ia.js";
 import { desligarPush, ligarPush, precisaTelaInicio, pushBloqueado, pushDisponivel, sincronizarPush } from "./push.js";
@@ -165,7 +165,7 @@ function renderPaginaDiario() {
     await refresh();
   } });
   app.replaceChildren(el("div", { class: "diario-pagina" },
-    el("header", { class: "perfil-vista-cabeca" }, el("h1", {}, DIARIO.titulo), el("p", { class: "secundario" }, DIARIO.desc)),
+    capaDiario({ me }),
     diario));
   revelar(app);
   dispatchEvent(new Event("agora:vista")); // a navegação global marca "Diário"

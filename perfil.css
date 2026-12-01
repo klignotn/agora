@@ -475,3 +475,99 @@ button.cal-dia:hover { border-color: var(--filete-forte); }
 /* Lembrete do ofício: por onde chega (notificação neste aparelho ou e-mail). */
 .lembrete-canal { margin-top: .5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
 .lembrete-canal .ajuda { flex-basis: 100%; margin: 0; }
+
+/* =====================================================================
+   Diário como livro: capa com o dia (planeta e Lua), folha pautada para
+   escrever e as anotações como páginas, com a data na margem.
+   ===================================================================== */
+.diario-pagina { max-width: 46rem; margin-inline: auto; }
+.diario-capa {
+  display: grid; grid-template-columns: auto 1fr; gap: var(--e-3); align-items: center; text-align: left;
+  padding: var(--e-4) 0 var(--e-3); margin-bottom: var(--e-2);
+}
+.diario-capa-selo { color: var(--acento); filter: drop-shadow(0 0 18px rgba(201, 164, 90, .18)); }
+.diario-capa-livro { font: 400 var(--t-16)/1.3 var(--serif); font-style: italic; color: var(--acento-texto); letter-spacing: .02em; }
+.diario-capa h1 { font: 500 var(--t-56)/1 var(--serif); letter-spacing: .01em; margin: .1rem 0 .4rem; }
+.diario-capa-dia { display: flex; flex-wrap: wrap; gap: .15rem .9rem; font-size: var(--t-14); color: var(--marfim-2); }
+.diario-capa-dia > span + span::before { content: "✦"; color: var(--ouro); opacity: .55; font-size: .6em; margin-right: .9rem; vertical-align: .2em; }
+.diario-capa .astro { color: var(--ouro); font-size: 1.1em; }
+
+/* Abas como marcadores do livro */
+.abas-diario { justify-content: flex-start; column-gap: var(--e-3); }
+.aba-simbolo { color: var(--marfim-3); font: 400 1.05rem/1 var(--serif); }
+.abas-diario button[aria-selected="true"] .aba-simbolo { color: var(--ouro); }
+.abas-diario .sigilo.aba-simbolo { opacity: .6; }
+.abas-diario button[aria-selected="true"] .sigilo.aba-simbolo { opacity: 1; }
+.diario-area { max-width: none; }
+
+/* A folha onde se escreve */
+.diario-folha {
+  position: relative; display: grid; gap: var(--e-1);
+  padding: var(--e-4) var(--e-4) var(--e-3); margin: var(--e-3) 0 var(--e-5);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset, 0 18px 40px -18px rgba(0, 0, 0, .7), 0 0 0 1px rgba(201, 164, 90, .35);
+}
+.diario-folha::before {
+  content: ""; position: absolute; inset: 8px; border: 1px solid rgba(110, 81, 25, .28); border-radius: 2px; pointer-events: none;
+}
+.folha-rotulo { font: italic 400 var(--t-16)/1.2 var(--serif); color: var(--folha-ouro); }
+.folha-pergunta { font: 500 var(--t-40)/1.1 var(--serif); color: var(--folha-tinta); margin: 0 0 var(--e-1); }
+.folha-pergunta label { display: block; font: inherit; color: inherit; cursor: text; }
+.diario-folha .folha-escrita {
+  --linha: 2.1rem;
+  min-height: calc(var(--linha) * 5); padding: 0 .25rem; border: 0; border-radius: 0; resize: vertical;
+  background: transparent repeating-linear-gradient(to bottom, transparent 0 calc(var(--linha) - 1px), rgba(13, 14, 24, .16) calc(var(--linha) - 1px) var(--linha));
+  background-attachment: local;
+  font: 400 1.3rem/var(--linha) var(--serif); color: var(--folha-tinta); caret-color: var(--folha-ouro);
+}
+.diario-folha .folha-escrita::placeholder { color: rgba(13, 14, 24, .42); font-style: italic; }
+.diario-folha .folha-escrita:focus { outline: none; }
+.diario-folha:focus-within { box-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset, 0 18px 40px -18px rgba(0, 0, 0, .7), 0 0 0 2px var(--ouro); }
+.folha-pe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-2); margin-top: var(--e-2); }
+.folha-pe .ajuda { max-width: 26rem; }
+
+/* As páginas já escritas */
+.diario-folhear { display: flex; align-items: baseline; gap: .5rem; font: 500 var(--t-28)/1.2 var(--serif); margin-bottom: var(--e-2); }
+.diario-folhear::after { content: ""; flex: 1; height: 1px; align-self: center; background: linear-gradient(to right, var(--ouro), transparent); opacity: .5; }
+.diario-paginas { display: grid; }
+.diario-pagina-item { display: grid; grid-template-columns: 3.5rem 1fr; gap: var(--e-3); padding: var(--e-3) 0; border-top: 1px solid var(--filete); }
+.diario-pagina-item:first-child { border-top: 0; }
+.diario-margem { display: grid; justify-items: center; align-content: start; gap: .1rem; padding-top: .2rem; border-right: 1px solid rgba(201, 164, 90, .3); padding-right: var(--e-2); }
+.margem-dia { font: 500 var(--t-28)/1 var(--serif); color: var(--ouro); font-variant-numeric: lining-nums; }
+.margem-mes { font-size: .75rem; color: var(--marfim-3); }
+.margem-astro { font-family: var(--serif); color: var(--marfim-3); margin-top: .2rem; }
+.diario-pagina-texto { font: 400 var(--t-20)/1.6 var(--serif); color: var(--marfim); white-space: pre-wrap; max-width: var(--medida); }
+.diario-pagina-corpo .item-acoes { margin-top: var(--e-1); opacity: .55; transition: opacity .2s; }
+.diario-pagina-item:hover .item-acoes, .diario-pagina-item:focus-within .item-acoes { opacity: 1; }
+.diario-pagina-corpo .registro-cabeca:empty { display: none; }
+.diario-pagina-corpo .registro-texto { font: 400 var(--t-20)/1.6 var(--serif); }
+.diario-rodape { justify-content: center; text-align: center; }
+
+@media (max-width: 719px) {
+  .diario-capa { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: var(--e-1); padding-top: var(--e-3); }
+  .diario-capa-selo agora-selo svg { width: 56px; height: 56px; }
+  .diario-capa h1 { font-size: var(--t-40); }
+  .diario-capa-dia { justify-content: center; }
+  .diario-folha { padding: var(--e-3) var(--e-2) var(--e-2); margin-inline: calc(var(--e-1) * -1); }
+  .diario-folha::before { inset: 5px; }
+  .folha-pergunta { font-size: var(--t-28); }
+  .folha-pe .btn { width: 100%; }
+  .diario-pagina-item { grid-template-columns: 2.75rem 1fr; gap: var(--e-2); }
+  .diario-pagina-texto { font-size: 1.15rem; }
+  .abas-diario { column-gap: var(--e-2); }
+}
+@media (prefers-reduced-motion: reduce) { .diario-pagina-corpo .item-acoes { transition: none; } }
+@media (max-width: 719px) {
+  .diario-capa { grid-template-columns: auto 1fr; justify-items: start; text-align: left; gap: var(--e-2); padding: var(--e-2) 0 var(--e-1); }
+  .diario-capa-selo agora-selo svg { width: 48px; height: 48px; }
+  .diario-capa h1 { font-size: 2.25rem; margin: 0 0 .2rem; }
+  .diario-capa-dia { justify-content: flex-start; font-size: .8125rem; gap: 0 .6rem; }
+  .diario-capa-dia > span + span::before { margin-right: .6rem; }
+  .abas-diario { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; column-gap: var(--e-2); }
+  .abas-diario button { font-size: .9375rem; gap: .3rem; }
+  .diario-folha { margin-top: var(--e-2); }
+}
+@media (max-width: 719px) {
+  .abas-diario { column-gap: .5rem; justify-content: space-between; }
+  .abas-diario button { font-size: .875rem; gap: .25rem; }
+  .abas-diario .aba-n::before, .abas-diario .aba-n::after { content: none; }
+}

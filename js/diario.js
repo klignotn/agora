@@ -2,7 +2,9 @@
 // Tudo só do dono (RLS); a equipe não tem acesso. Análise por IA trancada para quem não assina.
 import { authMessage, el, icon, praticaLiberada, sb, todayBR, toast } from "./sb.js";
 import { botaoIA, renderAnalise } from "./ia.js";
-import { sigilo, vazio } from "./ui.js";
+import { grau as infoGrau, romano, selo, sigilo, vazio } from "./ui.js";
+import { PLANETAS, REGENTE_DO_DIA } from "./horas.js";
+import { dataLonga } from "./oficio.js";
 
 export const TIPOS_MACROBIO = [
   ["somnium", "Somnium", "o sonho enigmático: imagens que pedem interpretação"],
@@ -13,7 +15,6 @@ export const TIPOS_MACROBIO = [
 ];
 const NOME_TIPO = Object.fromEntries(TIPOS_MACROBIO.map(([k, n]) => [k, n]));
 
-const dataBR = (iso) => { const [y, m, d] = iso.slice(0, 10).split("-"); return `${d}/${m}/${y}`; };
 const horaAgora = () => new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
 const etiquetas = (s) => [...new Set(s.split(/[,;]+/).map((t) => t.trim().toLowerCase()).filter(Boolean))].slice(0, 20);
 
@@ -24,6 +25,7 @@ const etiquetas = (s) => [...new Set(s.split(/[,;]+/).map((t) => t.trim().toLowe
 export function renderDiario(ctx) {
   const { journal } = ctx;
   const abas = [["grau", "Grau"], ["sonhos", "Sonhos"], ["meditacao", "Meditação"], ["visao", "Mês"]];
+  const simbolo = { grau: PLANETAS[REGENTE_GRAU[ctx.me.grade_level ?? 0]].simbolo, sonhos: "☾", visao: "◯" };
   const inicial = abas.find(([k]) => location.hash === `#diario-${k}`)?.[0] ?? "grau";
   const area = el("div", { class: "diario-area", role: "tabpanel", id: "diario-painel" });
   const tabs = el("div", { class: "abas abas-diario", role: "tablist", "aria-label": "Diário" });
@@ -46,7 +48,8 @@ export function renderDiario(ctx) {
         const i = abas.findIndex(([x]) => x === k);
         abrir(abas[(i + (e.key === "ArrowRight" ? 1 : abas.length - 1)) % abas.length][0], true);
       },
-    }, label, el("span", { class: "aba-n" }, `${journal.filter((j) => (k === "grau" ? j.kind === "grau" : k === "sonhos" ? j.kind === "sonho" && j.body : k === "meditacao" ? j.kind === "meditacao" : false)).length || ""}`)));
+    }, k === "meditacao" ? sigilo(14, { classe: "aba-simbolo" }) : el("span", { class: "aba-simbolo", "aria-hidden": "true" }, simbolo[k]),
+    label, el("span", { class: "aba-n" }, `${journal.filter((j) => (k === "grau" ? j.kind === "grau" : k === "sonhos" ? j.kind === "sonho" && j.body : k === "meditacao" ? j.kind === "meditacao" : false)).length || ""}`)));
   }
   abrir(inicial);
   // O título da página já é "Diário": a seção abre direto nas abas, e o aviso de privacidade
@@ -58,6 +61,52 @@ export function renderDiario(ctx) {
         el("a", { class: "link link-ouro", href: "livro.html" }, "monte o livro do grau"), " para salvar em PDF ou imprimir.")));
 }
 
+
+// ---------- Capa: o livro do grau, aberto no dia de hoje ----------
+
+const MESES_CURTOS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const REGENTE_GRAU = ["sol", "lua", "mercurio", "venus", "sol", "marte", "jupiter", "saturno", "sol"];
+
+/** Fase da Lua pela idade da lunação (aproximação de meio dia, suficiente para o diário). */
+export function faseDaLua(data = new Date()) {
+  const lunacao = 29.530588853;
+  const idade = ((((data - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % lunacao) + lunacao) % lunacao;
+  const fases = ["Lua nova", "Lua crescente", "Quarto crescente", "Lua crescente", "Lua cheia", "Lua minguante", "Quarto minguante", "Lua minguante"];
+  return fases[Math.floor((idade / lunacao) * 8 + 0.5) % 8];
+}
+
+const regenteDe = (iso) => {
+  const [a, m, d] = iso.slice(0, 10).split("-").map(Number);
+  return REGENTE_DO_DIA[new Date(Date.UTC(a, m - 1, d)).getUTCDay()];
+};
+
+/** Abertura da página: selo do grau, título e o dia (planeta regente e fase da Lua). */
+export function capaDiario({ me }) {
+  const hoje = todayBR();
+  const p = PLANETAS[regenteDe(hoje)];
+  const n = me.grade_level ?? 0;
+  return el("header", { class: "diario-capa" },
+    el("div", { class: "diario-capa-selo", "aria-hidden": "true" }, selo(n, 72)),
+    el("div", { class: "diario-capa-texto" },
+      el("p", { class: "diario-capa-livro" }, n ? `Livro do Grau ${romano(n)} · ${infoGrau(n).nome}` : "Livro do Átrio"),
+      el("h1", {}, "Diário"),
+      el("p", { class: "diario-capa-dia" },
+        el("span", {}, dataLonga(hoje)),
+        el("span", {}, el("span", { class: "astro", "aria-hidden": "true" }, p.simbolo), ` dia ${p.artigo} ${p.nome}`),
+        el("span", {}, faseDaLua()))));
+}
+
+/** Uma anotação como página: na margem, o dia, o mês e o planeta do dia; ao lado, o texto. */
+function pagina(j, ...resto) {
+  const [, m, d] = j.date.slice(0, 10).split("-");
+  const p = PLANETAS[regenteDe(j.date)];
+  return el("article", { class: "diario-pagina-item" },
+    el("time", { class: "diario-margem", datetime: j.date, title: `${dataLonga(j.date)}, dia ${p.artigo} ${p.nome}` },
+      el("span", { class: "margem-dia" }, String(Number(d))),
+      el("span", { class: "margem-mes" }, MESES_CURTOS[Number(m) - 1]),
+      el("span", { class: "margem-astro", "aria-hidden": "true" }, p.simbolo)),
+    el("div", { class: "diario-pagina-corpo" }, ...resto));
+}
 
 // ---------- Peças comuns: o que é a aba, e as partes dentro dela ----------
 
@@ -76,31 +125,32 @@ function parte(num, titulo, sub) {
 // ---------- Grau ----------
 
 function abaGrau({ me, grade, journal, refresh }) {
-  const text = el("textarea", { id: "diario-novo", maxlength: "20000", placeholder: "O que a leitura ou o encontro de hoje despertou em você?" });
-  const form = el("form", { class: "form-grade", onsubmit: async (e) => {
+  const text = el("textarea", { id: "diario-novo", class: "folha-escrita", maxlength: "20000", rows: "5", placeholder: "Escreva com a mão solta. Uma frase basta." });
+  const form = el("form", { class: "diario-folha folha", onsubmit: async (e) => {
     e.preventDefault();
-    if (!text.value.trim()) return;
+    if (!text.value.trim()) return text.focus();
     const { error } = await sb.from("journal_entries").insert({ kind: "grau", date: todayBR(), body: text.value.trim(), grade_level: me.grade_level, profile_id: me.id });
     if (error) return toast(authMessage(error), "erro");
-    toast("Anotação guardada.");
+    toast("Anotação guardada no livro.");
     await refresh("#diario-grau");
   } },
-  el("label", { for: "diario-novo", class: "sr-only" }, "Nova anotação"), text,
-  el("div", { class: "acoes-form" }, el("button", { class: "btn btn-pequeno", type: "submit" }, "Guardar anotação")));
+  el("p", { class: "folha-rotulo" }, grade?.journal_question ? "A pergunta do grau" : "Para hoje"),
+  el("h2", { class: "folha-pergunta" }, el("label", { for: "diario-novo" }, grade?.journal_question || "O que a leitura ou o encontro de hoje despertou em você?")),
+  text,
+  el("div", { class: "folha-pe" },
+    el("p", { class: "ajuda" }, "Fica com a data de hoje e vira matéria-prima da monografia."),
+    el("button", { class: "btn", type: "submit" }, "Guardar no livro")));
   const itens = journal.filter((j) => j.kind === "grau");
-  // Primeiro o campo: a pergunta do grau puxa a escrita; a explicação vem curta, embaixo.
+  // A folha vem primeiro: a pergunta do grau puxa a escrita. Embaixo, as páginas já escritas.
   return el("div", { class: "diario-grau" },
-    el("p", { class: "diario-pergunta" }, el("span", { class: "rotulo" }, grade?.journal_question ? "Pergunta do grau" : "Hoje"),
-      el("span", { class: "diario-pergunta-texto" }, grade?.journal_question || "O que a leitura ou o encontro de hoje despertou em você?")),
     form,
-    el("p", { class: "ajuda" }, "Uma frase por dia basta. Estas anotações ficam com a data de hoje e são a matéria-prima da monografia."),
-    parte(null, `Suas anotações${itens.length ? ` (${itens.length})` : ""}`, "Da mais recente para a mais antiga."),
     itens.length
-      ? el("div", { class: "diario-lista" }, itens.map((j) => el("article", { class: "diario-item" },
-        el("time", { datetime: j.date }, `${dataBR(j.date)}${j.grade_level != null ? ` · Grau ${["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"][j.grade_level]}` : ""}`),
-        el("p", {}, j.body),
-        apagar(j, refresh, "#diario-grau"))))
-      : el("div", { class: "diario-lista" }, vazio({ nivel: me.grade_level, texto: "Nenhuma anotação ainda. Comece pela pergunta do grau.", acao: { label: "Escrever agora", onclick: () => text.focus() } })));
+      ? [el("h3", { class: "diario-folhear" }, "Páginas escritas", el("span", { class: "aba-n" }, String(itens.length))),
+        el("div", { class: "diario-paginas" }, itens.map((j) => pagina(j,
+          j.grade_level != null && j.grade_level !== me.grade_level && el("p", { class: "rotulo" }, `Grau ${romano(j.grade_level)}`),
+          el("p", { class: "diario-pagina-texto" }, j.body),
+          el("div", { class: "item-acoes" }, apagar(j, refresh, "#diario-grau")))))]
+      : el("div", { class: "diario-paginas" }, vazio({ nivel: me.grade_level, texto: "O livro ainda está em branco. A primeira página é a resposta à pergunta acima." })));
 }
 
 function apagar(j, refresh, aba) {
@@ -177,7 +227,7 @@ function abaSonhos(ctx) {
         onResult: async () => refresh("#diario-sonhos") }),
       el("p", { class: "ajuda" }, "Também dá para pedir a leitura em cada sonho da lista. Exclusiva para assinantes; até 20 por mês.")),
     parte("4", `Seus sonhos${sonhos.length ? ` (${sonhos.length})` : ""}`, "Da mais recente para o mais antigo."),
-    sonhos.length ? el("div", { class: "diario-lista" }, sonhos.map((j) => cartaoRegistro(j, ctx, "#diario-sonhos")))
+    sonhos.length ? el("div", { class: "diario-paginas" }, sonhos.map((j) => cartaoRegistro(j, ctx, "#diario-sonhos")))
       : vazio({ nivel: me.grade_level || 1, texto: "Nenhum sonho registrado ainda.", acao: { label: "Escrever o primeiro", onclick: () => texto.focus() } }));
 }
 
@@ -213,9 +263,9 @@ function abrirIncubacao({ me, grade, refresh }) {
 function cartaoRegistro(j, { me, analyses, refresh }, aba) {
   const minhas = analyses.filter((a) => a.entry_id === j.id);
   const leituras = el("div", { class: "analises" }, minhas.map((a) => renderAnalise(a)));
-  return el("article", { class: "diario-item registro", id: `r-${j.id}` },
+  const art = pagina(j,
     el("p", { class: "registro-cabeca" },
-      el("time", { datetime: j.date }, `${dataBR(j.date)}${j.hour ? ` · ${j.hour.slice(0, 5)}` : ""}`),
+      j.hour && el("span", {}, j.hour.slice(0, 5)),
       j.dream_type && el("span", { class: "tag" }, NOME_TIPO[j.dream_type]),
       j.kind === "meditacao" && j.duration_min != null && el("span", { class: "tag" }, `${String(j.duration_min).replace(".", ",")} min`),
       j.intensity && el("span", { class: "tag", title: "Intensidade" }, `intensidade ${j.intensity}`)),
@@ -230,6 +280,9 @@ function cartaoRegistro(j, { me, analyses, refresh }, aba) {
       botaoIA({ label: "Analisar", me, payload: { kind: "registro", entry_id: j.id },
         onResult: (a) => { leituras.append(renderAnalise(a)); analyses.unshift(a); } }),
       apagar(j, refresh, aba)));
+  art.id = `r-${j.id}`;
+  art.classList.add("registro");
+  return art;
 }
 
 // ---------- Meditação ----------
@@ -242,7 +295,7 @@ function abaMeditacao(ctx) {
     el("div", { class: "item-acoes acoes-topo" },
       el("a", { class: "btn btn-pequeno", href: "meditacao.html" }, "Meditar agora")),
     parte("", `Suas meditações${ms.length ? ` (${ms.length})` : ""}`, "Da mais recente para a mais antiga."),
-    ms.length ? el("div", { class: "diario-lista" }, ms.map((j) => cartaoRegistro(j, ctx, "#diario-meditacao")))
+    ms.length ? el("div", { class: "diario-paginas" }, ms.map((j) => cartaoRegistro(j, ctx, "#diario-meditacao")))
       : vazio({ nivel: me.grade_level || 1, texto: praticaLiberada(me) ? "Nenhuma meditação registrada ainda." : "A meditação com o sigilo começa no Grau I.",
         acao: praticaLiberada(me) ? { href: "meditacao.html", label: "Começar a prática" } : { href: "portal.html", label: "Voltar ao portal" } }));
 }
