@@ -292,6 +292,7 @@ const RPC = {
   staff_pedir_email_auth: () => 1,
   staff_resultado_pedido: () => ({ pronto: true, ok: true }),
   staff_reenviar_email: () => "e-9",
+  staff_trocar_dupla: () => ({ novas: 2, sozinhos: [] }),
   staff_atividade: ({ p_dias = 30 }) => {
     const dias = Math.min(90, Math.max(7, p_dias));
     const visto = (d) => (d == null ? null : instante(-d));

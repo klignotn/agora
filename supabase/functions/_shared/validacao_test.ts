@@ -42,6 +42,7 @@ Deno.test("Formulário: limpa os campos", () => {
     method: "pix",
     coupon: "BOLSA-1",
     whatsappOptin: true,
+    endereco: null,
   });
   assertEquals((parse({ ...ok, coupon: "  " }) as { coupon: string | null }).coupon, null);
 });
