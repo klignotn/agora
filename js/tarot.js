@@ -120,7 +120,7 @@ export function montarTarot(alvo, ctx) {
     const texto = el("div", { class: "taro-texto" },
       el("p", { class: "rotulo" }, `Arcano ${arcano(n)}`),
       el("h2", { tabindex: "-1" }, a.nome),
-      a.palavras_chave?.length && el("ul", { class: "taro-palavras", "aria-label": "Palavras-chave" }, a.palavras_chave.map((p) => el("li", {}, p))));
+      a.palavras_chave?.length > 0 && el("ul", { class: "taro-palavras", "aria-label": "Palavras-chave" }, a.palavras_chave.map((p) => el("li", {}, p))));
     corpo.replaceChildren(voltar, el("article", { class: "taro-aula" }, figura, texto), navegar);
     texto.querySelector("h2").focus({ preventScroll: true });
     corpo.scrollIntoView({ block: "start" });
