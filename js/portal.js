@@ -8,6 +8,7 @@ import {
 } from "./dupla.js";
 import { ehGrego, esqueleto, filete, GRAUS, GRAVURAS, imagemGravura, selo, sigilo, transliterar, vazio } from "./ui.js";
 import { renderOficio } from "./oficio.js";
+import { playerLeitura } from "./player.js";
 import { enviarOrigemUmaVez } from "./origem.js";
 
 const app = document.getElementById("app");
@@ -368,7 +369,8 @@ function renderParaLer(sub) {
     el("span", { class: "faixa-marca", "aria-label": r.read ? "Lida" : "Por ler", role: "img" }, r.read ? icon("check", "16") : null),
     el("a", { class: "faixa-titulo", href: `#leitura-${r.id}` },
       el("span", { class: "item-autor" }, r.author), " · ", el("cite", {}, r.title),
-      r.layer !== "central" && el("span", { class: "faixa-camada" }, r.layer === "complementar" ? " · complementar" : " · aprofundamento")),
+      r.layer !== "central" && el("span", { class: "faixa-camada" }, r.layer === "complementar" ? " · complementar" : " · aprofundamento"),
+      !r.locked && r.audio_path && el("span", { class: "faixa-camada" }, " · em áudio")),
     r.locked
       ? el("a", { class: "link faixa-acao", href: assinarHref() }, icon("cadeado", "16"), "Assinar")
       : r.pdf_path
@@ -1346,6 +1348,7 @@ function renderReading(r) {
       !r.locked && r.pdf_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "textos", r.pdf_path) }, icon("arquivo", "16"), "Abrir PDF"),
       !r.locked && r.url && el("a", { class: "btn btn-linha btn-pequeno", href: r.url, target: "_blank", rel: "noopener" }, icon("seta-fora", "16"), r.pdf_path ? "Link" : "Abrir PDF"),
       readToggle(r)),
+    !r.locked && r.audio_path && playerLeitura({ bucket: "textos", path: r.audio_path, rotulo: "Leitura em voz alta" }),
     !r.locked && renderNotes(r),
     !r.locked && r.file_locked && lockNote("assinatura"),
     lockNote(r.locked));

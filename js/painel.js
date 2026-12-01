@@ -364,7 +364,8 @@ const CONTENT = {
     fields: [["grade_level", "Grau", "grade"], ["subgrade_position", "Subgrau", "sub"],
       ["layer", "Camada", [["central", "Central"], ["complementar", "Complementar"], ["aprofundamento", "Aprofundamento"]]],
       ["author", "Autor", "text"], ["title", "Título", "text"], ["excerpt", "Trecho", "text"], ["note", "Nota", "textarea"],
-      ["url", "Link (só assinantes)", "text"], ["pdf_path", "PDF (só assinantes)", "file"], ["position", "Ordem", "number"]],
+      ["url", "Link (só assinantes)", "text"], ["pdf_path", "PDF (só assinantes)", "file"],
+      ["audio_path", "Áudio da leitura (segue o grau)", "file"], ["position", "Ordem", "number"]],
   },
   lessons: {
     label: "Aulas", role: "escada", order: ["grade_level", "subgrade_position", "position"],

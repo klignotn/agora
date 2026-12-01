@@ -124,7 +124,7 @@ function gradeContent(level) {
     { id: "t-4", subgrade_position: 4, kind: "monografia", code: "I.3", title: "A Lua e a escada dos céus", summary: null, pdf_path: "x.pdf", locked: lock(4) },
   ] : [];
   const readings = level === 1 ? [
-    { id: "l-1", subgrade_position: 1, layer: "central", author: "Apuleio", title: "O asno de ouro", excerpt: "livro XI", url: "https://drive.google.com/", read: true, locked: lock(1) },
+    { id: "l-1", subgrade_position: 1, layer: "central", author: "Apuleio", title: "O asno de ouro", excerpt: "livro XI", url: "https://drive.google.com/", audio_path: "grau-1/exemplo.mp3", read: true, locked: lock(1) },
     { id: "l-2", subgrade_position: 2, layer: "central", author: "Calímaco", title: "Hino a Ártemis", excerpt: null, url: "https://drive.google.com/", read: false, locked: lock(2) },
     { id: "l-3", subgrade_position: 2, layer: "complementar", author: "Walter Burkert", title: "Religião grega", excerpt: "cap. III.3", read: false, locked: lock(2) },
     { id: "l-4", subgrade_position: 3, layer: "central", author: "João", title: "Apocalipse", excerpt: "cap. 12", read: false, locked: lock(3) },
