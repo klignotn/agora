@@ -138,11 +138,18 @@ function render() {
   const of = renderOficio(oficio, { onUpdate: (novo) => { oficio = novo; render(); document.getElementById("oficio")?.scrollIntoView({ block: "nearest" }); } });
   if (of && oficio?.completed_at && !me.subscribed) { const convite = conviteMagia(); if (convite) of.append(convite); }
   const mono = renderMonograph(grade, subs);
+  // O Início em três andares: onde você está (o grau, em destaque) → a mesa do dia (Hoje à esquerda;
+  // Para ler e Esta semana ao lado) → o resto do grau, num índice de capítulos recolhidos.
+  blocos.push(renderOnde(grade, subs, sub));
+  blocos.push(el("div", { class: "mesa" },
+    el("section", { class: "mesa-hoje", "aria-labelledby": "t-hoje" },
+      el("h2", { id: "t-hoje", class: "mesa-titulo" }, "Hoje"),
+      ...[of, welcome, renderPractice(grade), renderPerguntaSelo()].filter(Boolean)),
+    el("aside", { class: "mesa-lado", "aria-label": "Leituras e semana" },
+      ...[renderParaLer(sub), renderEstaSemana(grade, sub)].filter(Boolean))));
+
   const caps = [
-    // Hoje: o ofício, as boas-vindas (só para quem chegou agora), a leitura e a prática da semana e,
-    // por último, a pergunta da noite do selo. A leitura de sonhos mora em Magia.
-    ["hoje", "Hoje", null, [of, welcome, renderNextAction(grade, sub), renderPractice(grade), renderPerguntaSelo()]],
-    ["grau", "Seu grau", resumoGrau(grade, sub), [renderTop(grade, subs, sub), renderTrilha(subs)]],
+    ["grau", "Caminho até o selo", resumoGrau(grade, sub), [renderEscadaSecao(sub), renderTrilha(subs)]],
     ["estudo", "Estudo do grau", resumoEstudo(sub), [renderBusca(), renderStudyHead(grade), renderInstrucao(grade), renderMonth(grade, sub),
       el("div", { class: "estudo-completo" },
         el("h3", { class: "estudo-completo-titulo" }, "Cadernos e leituras, subgrau a subgrau"),
@@ -152,7 +159,7 @@ function render() {
       [el("div", { class: "pessoas-grade" }, [renderPair(grade), renderSponsor(), renderNextMeeting(), renderGrupo(), renderToReview()].filter(Boolean))]],
     ["como", "Como funciona", "Graus, subgraus, etapas, selos, monografia, dupla e padrinho.", [renderHowItWorks()]],
   ].filter(([, , , filhos]) => filhos.some((f) => f && !(f.classList?.contains("pessoas-grade") && !f.childElementCount)));
-  blocos.push(renderFaixaGrau(grade, sub));
+  blocos.push(el("h2", { class: "indice-titulo" }, "Todo o grau"));
   caps.forEach(([id, titulo, resumo, filhos]) => blocos.push(capitulo(id, titulo, resumo, filhos)));
 
   // Sem animação de entrada no portal: a página é redesenhada a cada ofício marcado.
@@ -164,9 +171,8 @@ function render() {
 /** O que a pessoa abriu ou fechou nesta visita (sessionStorage), por capítulo. */
 const CHAVE_CAPS = "agora:portal-capitulos";
 const escolhasCaps = (() => { try { return JSON.parse(sessionStorage.getItem(CHAVE_CAPS) || "{}"); } catch { return {}; } })();
-const celular = () => matchMedia("(max-width: 799px)").matches;
-/** "Monografia" e "Como funciona" começam fechados sempre; os outros, fechados só no celular. */
-const capAberto = (id) => escolhasCaps[id] ?? (id !== "como" && id !== "monografia" && !celular());
+/** O índice do grau começa todo fechado: o Início é a mesa do dia; cada capítulo abre quando a pessoa pede (ou por um link). */
+const capAberto = (id) => escolhasCaps[id] ?? false;
 
 /**
  * Um capítulo do portal: título grande e, nos que recolhem, uma linha do que há dentro.
@@ -324,15 +330,33 @@ function renderWelcome() {
 }
 
 /**
- * Faixa do alto do portal: onde a pessoa está (selo, grau, subgrau, requisitos do selo) e as leituras
- * do subgrau, com o Caderno de Instrução à frente. É a primeira coisa da página, antes do ofício.
+ * O alto do Início: onde a pessoa está. O selo, o nome do grau em destaque, as quatro luas do grau
+ * (uma por subgrau: feita, atual, por vir) e os requisitos do selo, que levam ao caminho completo.
  */
-function renderFaixaGrau(grade, sub) {
+function renderOnde(grade, subs, sub) {
   const g = GRAUS[me.grade_level];
   const nome = me.grade_level === 8 ? grade.name
     : me.grade_level === 0 ? `Grau 0 · ${grade.name}` : `${gradeLabel(me.grade_level)} · ${grade.name} · ${g.planeta}`;
   const itens = reqs?.items ?? [];
   const feitos = itens.filter((i) => i.done).length;
+  const atual = sub?.position ?? 0;
+  const luas = me.grade_level >= 1 && me.grade_level <= 7 && subs.length
+    ? el("ol", { class: "onde-luas", "aria-label": `Subgrau ${atual} de ${subs.length}` }, subs.map((s) => {
+      const estado = s.position < atual ? "feita" : s.position === atual ? "atual" : "por-vir";
+      return el("li", { class: `onde-lua lua-${estado}`, title: `${me.grade_level}.${s.position} · ${s.name}` }, luaSvg(estado === "por-vir" ? "vir" : estado));
+    }))
+    : null;
+  return el("section", { class: "onde", "aria-labelledby": "t-onde" },
+    el("a", { class: "onde-selo", href: "#cap-grau", "aria-label": "Ver o caminho até o selo" }, selo(me.grade_level, 72)),
+    el("div", { class: "onde-texto" },
+      el("h2", { id: "t-onde", class: "onde-nome" }, nome),
+      el("p", { class: "onde-sub" }, ...[luas,
+        sub && el("span", {}, `Subgrau ${me.grade_level}.${sub.position} · ${sub.name}`),
+        itens.length ? el("a", { class: "onde-req", href: "#cap-grau" }, `${feitos} de ${itens.length} requisitos para o selo`) : null].filter(Boolean))));
+}
+
+/** "Para ler": o Caderno de Instrução e as leituras do subgrau (a central primeiro), lidas ou por ler. */
+function renderParaLer(sub) {
   const inSub = (x) => (sub ? x.subgrade_position === sub.position : true);
   const ordem = { central: 0, complementar: 1, aprofundamento: 2 };
   const leituras = current.readings.filter((r) => inSub(r) && r.locked !== "subgrau")
@@ -351,38 +375,40 @@ function renderFaixaGrau(grade, sub) {
         ? el("button", { type: "button", class: "link link-ouro faixa-acao", onclick: (e) => openFile(e, "textos", r.pdf_path) }, "Abrir")
         : r.url && el("a", { class: "link link-ouro faixa-acao", href: r.url, target: "_blank", rel: "noopener" }, "Abrir", icon("seta-fora", "16")));
 
-  return el("section", { class: "faixa-grau", "aria-labelledby": "t-faixa" },
-    el("a", { class: "faixa-selo", href: "#cap-grau", "aria-label": "Ver o seu grau" }, selo(me.grade_level, 64)),
-    el("div", { class: "faixa-onde" },
-      el("h2", { id: "t-faixa", class: "faixa-nome" }, nome),
-      sub && el("p", { class: "faixa-sub" }, `Subgrau ${me.grade_level}.${sub.position} · ${sub.name}`),
-      itens.length ? el("p", { class: "faixa-req" }, el("a", { class: "link", href: "#cap-grau" }, `${feitos} de ${itens.length} requisitos para o selo`)) : null),
-    el("div", { class: "faixa-ler" },
-      el("p", { class: "faixa-rotulo" }, sub ? `Para ler no subgrau ${me.grade_level}.${sub.position}` : "Para ler no grau"),
-      instrucao && el("p", { class: "faixa-caderno" },
-        instrucao.locked === "assinatura"
-          ? el("a", { class: "link", href: assinarHref() }, icon("cadeado", "16"), ` ${textLabel(instrucao)}, para assinantes`)
-          : el("a", { class: "link link-ouro", href: instrucao.has_body ? `caderno.html?id=${instrucao.id}` : "#estudo" }, icon("ler", "16"), ` ${textLabel(instrucao)}`)),
-      leituras.length
-        ? el("ul", { class: "faixa-leituras" }, leituras.map(linhaLeitura))
-        : el("p", { class: "secundario" }, "As leituras deste subgrau aparecem aqui."),
-      el("a", { class: "link faixa-todas", href: ancora }, "Todas as leituras do grau")));
+  return el("section", { class: "lado-bloco faixa-ler", "aria-labelledby": "t-ler" },
+    el("h2", { id: "t-ler", class: "lado-titulo" }, "Para ler"),
+    sub && el("p", { class: "lado-sub" }, `Subgrau ${me.grade_level}.${sub.position}`),
+    instrucao && el("p", { class: "faixa-caderno" },
+      instrucao.locked === "assinatura"
+        ? el("a", { class: "link", href: assinarHref() }, icon("cadeado", "16"), ` ${textLabel(instrucao)}, para assinantes`)
+        : el("a", { class: "link link-ouro", href: instrucao.has_body ? `caderno.html?id=${instrucao.id}` : "#estudo" }, icon("ler", "16"), ` ${textLabel(instrucao)}`)),
+    leituras.length
+      ? el("ul", { class: "faixa-leituras" }, leituras.map(linhaLeitura))
+      : el("p", { class: "secundario" }, "As leituras deste subgrau aparecem aqui."),
+    el("a", { class: "link faixa-todas", href: ancora }, "Todas as leituras do grau"));
 }
 
-/** Topo: selo do grau, "Grau I · Mystes · Lua", subgrau e a barra das 4 luas. */
-function renderTop(grade, subs, sub) {
-  const g = GRAUS[me.grade_level];
-  const nome = me.grade_level === 8 ? grade.name
-    : me.grade_level === 0 ? `Grau 0 · ${grade.name}` : `${gradeLabel(me.grade_level)} · ${grade.name} · ${g.planeta}`;
-  const box = el("section", { class: "portal-topo", "aria-labelledby": "t-aqui" },
-    el("div", { class: "topo-selo" }, selo(me.grade_level, 88),
-      el("span", { class: `tag ${praticaLiberada(me) ? "tag-ouro" : ""} tag-sigilo` }, praticaLiberada(me) ? "Sigilo ativo" : "Sigilo desativado")),
-    el("div", { class: "portal-topo-texto" },
-      el("p", { class: "rotulo" }, "Você está aqui"),
-      el("h3", { id: "t-aqui", class: "aqui-titulo" }, nome),
-      sub && el("p", { class: "aqui-subgrau" }, `Subgrau ${me.grade_level}.${sub.position} · ${sub.name}, ${sub.meaning.toLowerCase()}`)),
-    renderEscada());
-  return box;
+/** "Esta semana": a próxima coisa marcada (conversa da dupla, prazo, encontro), em linha, sem cartão. */
+function renderEstaSemana(grade, sub) {
+  const acao = nextAction(grade, sub);
+  if (!acao) return null;
+  return el("section", { class: "lado-bloco esta-semana", "aria-labelledby": "t-semana" },
+    el("h2", { id: "t-semana", class: "lado-titulo" }, acao.rotulo),
+    el("p", { class: "semana-texto" }, acao.texto),
+    acao.det && el("p", { class: "secundario semana-det" }, acao.det),
+    (acao.link || acao.botao) && el("div", { class: "item-acoes" },
+      acao.botao && el("button", { type: "button", class: "btn btn-pequeno", onclick: acao.botao.onclick }, acao.botao.label),
+      acao.link && el("a", { class: acao.botao ? "btn btn-linha btn-pequeno" : "btn btn-pequeno", href: acao.link.href, target: acao.link.ext ? "_blank" : null, rel: acao.link.ext ? "noopener" : null },
+        acao.link.label, acao.link.ext ? icon("seta-fora", "16") : null),
+      acao.link2 && el("a", { class: "btn btn-linha btn-pequeno", href: acao.link2.href }, acao.link2.label)));
+}
+
+/** No "Caminho até o selo": a escada dos graus, o sentido do subgrau e se o sigilo está ativo. */
+function renderEscadaSecao(sub) {
+  return el("section", { class: "escada-secao", "aria-label": "A escada dos graus" },
+    sub?.meaning && el("p", { class: "secundario" }, `Subgrau ${me.grade_level}.${sub.position}, ${sub.name}: ${sub.meaning.toLowerCase()}.`),
+    renderEscada(),
+    el("p", {}, el("span", { class: `tag ${praticaLiberada(me) ? "tag-ouro" : ""} tag-sigilo` }, praticaLiberada(me) ? "Sigilo ativo" : "Sigilo desativado")));
 }
 
 /**
@@ -546,24 +572,6 @@ function luaSvg(estado) {
   return svg;
 }
 
-/**
- * UMA próxima ação, na folha clara. Ordem de prioridade (a mesma dos avisos):
- * provas para ler → conversa da dupla em até 2 dias → prazo da monografia → encontro de padrinho
- * → leitura central do subgrau → próximo encontro.
- */
-function renderNextAction(grade, sub) {
-  const acao = nextAction(grade, sub);
-  if (!acao) return null;
-  return el("section", { class: "folha proxima-acao", "aria-labelledby": "t-proxima" },
-    el("p", { class: "rotulo", id: "t-proxima" }, acao.rotulo),
-    el("p", { class: "proxima-texto" }, acao.texto),
-    acao.det && el("p", { class: "secundario proxima-det" }, acao.det),
-    (acao.link || acao.botao) && el("div", { class: "proxima-acoes" },
-      acao.botao && el("button", { type: "button", class: "btn", onclick: acao.botao.onclick }, acao.botao.label),
-      acao.link && el("a", { class: acao.botao ? "btn btn-linha" : "btn", href: acao.link.href, target: acao.link.ext ? "_blank" : null, rel: acao.link.ext ? "noopener" : null },
-        acao.link.label, icon(acao.link.ext ? "seta-fora" : "seta", "16")),
-      acao.link2 && el("a", { class: "btn btn-linha", href: acao.link2.href }, acao.link2.label)));
-}
 
 /** Minutos entre agora e o horário fixo (Brasília), pelo caminho mais curto no relógio. */
 function minutosDoHorario() {
@@ -693,7 +701,7 @@ function nextActionResto(grade, sub) {
         det: `Data sugerida: ${longDate(passo.date)}.`, link: { href: "#padrinho", label: "Ver os encontros" } };
     }
   }
-  // A leitura da semana fica na faixa do alto (renderFaixaGrau), não aqui.
+  // A leitura da semana fica em "Para ler" (renderParaLer), não aqui.
   const next = meetings[0];
   if (next) {
     return { rotulo: "Próximo encontro", texto: `${next.name}, ${longDate(next.date)}, ${HORA}.`, det: describeMeeting(next.name) };

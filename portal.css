@@ -286,18 +286,39 @@ dialog.largo { width: min(46rem, calc(100% - 2rem)); }
    Portal com identidade: topo do grau, próxima ação, painel em 2 colunas
    ===================================================================== */
 
-/* Faixa do alto: onde a pessoa está e o que ler agora, antes do ofício */
-.faixa-grau {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.25fr); gap: var(--e-2) var(--e-4);
-  align-items: start; padding: var(--e-3) 0 var(--e-4); margin-bottom: var(--e-4); border-bottom: 1px solid var(--filete);
+/* ---------- Início: onde você está → a mesa do dia → todo o grau ---------- */
+/* Onde você está: o selo e o nome do grau são a peça grande da página; o resto fica quieto. */
+.onde {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--e-3); align-items: center;
+  padding-bottom: var(--e-4); margin-bottom: var(--e-5); border-bottom: 1px solid var(--filete);
 }
-.faixa-selo { display: block; line-height: 0; }
-.faixa-nome { font-size: var(--t-40); margin: 0; }
-.faixa-sub { margin: .35rem 0 0; color: var(--marfim-2); }
-.faixa-req { margin: .5rem 0 0; font-size: var(--t-14); }
-.faixa-req .link { color: var(--marfim-3); text-decoration: underline; text-underline-offset: 3px; }
-.faixa-ler { border-left: 1px solid var(--filete); padding-left: var(--e-4); }
-.faixa-rotulo { font-family: var(--serif); font-size: var(--t-20); margin: 0 0 var(--e-1); color: var(--ouro); }
+.onde-selo { display: block; line-height: 0; }
+.onde-nome { font-size: var(--t-56); line-height: 1; margin: 0; }
+.onde-sub { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem var(--e-2); margin-top: var(--e-1); color: var(--marfim-2); }
+.onde-luas { list-style: none; display: flex; gap: .3rem; }
+.onde-lua { width: 1.1rem; height: 1.1rem; color: var(--ouro); }
+.onde-lua.lua-por-vir { color: var(--marfim-3); }
+.onde-lua svg { width: 100%; height: 100%; }
+.onde-req { font-size: var(--t-14); color: var(--marfim-3); text-decoration: underline; text-underline-offset: 3px; }
+.onde-req:hover { color: var(--ouro); }
+
+/* A mesa do dia: Hoje à esquerda; Para ler e Esta semana ao lado (embaixo, no celular). */
+.mesa { display: grid; gap: var(--e-5); }
+@media (min-width: 960px) {
+  .mesa { grid-template-columns: minmax(0, 1fr) 20rem; gap: var(--e-6); align-items: start; }
+  .mesa-lado { position: sticky; top: var(--e-3); }
+}
+.mesa-titulo { font-size: var(--t-28); margin-bottom: var(--e-2); }
+.mesa-hoje > * + * { margin-top: var(--e-3); }
+.mesa-hoje .boas-vindas, .mesa-hoje .bloco { margin-bottom: 0; }
+.mesa-lado { display: grid; gap: var(--e-4); }
+.lado-bloco + .lado-bloco { padding-top: var(--e-4); border-top: 1px solid var(--filete); }
+.lado-titulo { font-size: var(--t-28); margin: 0; }
+.lado-sub { margin: .15rem 0 var(--e-2); font-size: var(--t-14); color: var(--marfim-3); }
+.esta-semana .lado-titulo { margin-bottom: var(--e-1); }
+.semana-texto { font: 500 var(--t-20)/1.3 var(--serif); margin: 0; }
+.semana-det { margin: .25rem 0 0; font-size: var(--t-14); }
+.esta-semana .item-acoes { margin-top: var(--e-2); }
 .faixa-caderno { margin: 0 0 var(--e-1); }
 .faixa-caderno .link { display: inline-flex; align-items: center; gap: .35rem; }
 .faixa-leituras { list-style: none; margin: 0; padding: 0; }
@@ -308,15 +329,30 @@ dialog.largo { width: min(46rem, calc(100% - 2rem)); }
 .faixa-marca { width: 1rem; height: 1rem; border: 1px solid var(--filete-forte); border-radius: 50%; display: inline-grid; place-items: center; align-self: center; }
 .faixa-leitura.lida .faixa-marca { border-color: var(--ouro); color: var(--ouro); }
 .faixa-leitura.lida .faixa-titulo { color: var(--marfim-3); }
-.faixa-titulo { color: var(--marfim); text-decoration: none; }
+.faixa-titulo { color: var(--marfim); text-decoration: none; overflow-wrap: anywhere; }
 .faixa-titulo:hover cite, .faixa-titulo:focus-visible cite { text-decoration: underline; text-underline-offset: 3px; }
 .faixa-camada { color: var(--marfim-3); font-size: var(--t-14); }
 .faixa-acao { font-size: var(--t-14); white-space: nowrap; display: inline-flex; align-items: center; gap: .25rem; }
 .faixa-todas { display: inline-block; margin-top: var(--e-1); font-size: var(--t-14); color: var(--marfim-2); }
+
+/* Todo o grau: um índice de capítulos fechados, uma linha cada. */
+.indice-titulo { font-size: var(--t-28); margin-top: var(--e-6); padding-top: var(--e-4); border-top: 1px solid var(--filete-forte); }
+.indice-titulo ~ .capitulo { margin-top: 0; padding: var(--e-2) 0; border-top: 0; border-bottom: 1px solid var(--filete); }
+.indice-titulo ~ .capitulo .capitulo-titulo { font-size: var(--t-20); font-family: var(--serif); }
+.indice-titulo ~ .capitulo .capitulo-resumo { font-size: var(--t-14); margin-top: .15rem; }
+.indice-titulo ~ .capitulo .capitulo-corpo { padding-bottom: var(--e-3); }
+.escada-secao > * + * { margin-top: var(--e-2); }
+
 @media (max-width: 799px) {
-  .faixa-grau { grid-template-columns: auto minmax(0, 1fr); gap: var(--e-2); padding-top: var(--e-2); }
-  .faixa-nome { font-size: var(--t-28); }
-  .faixa-ler { grid-column: 1 / -1; border-left: 0; padding-left: 0; }
+  .onde { grid-template-columns: auto minmax(0, 1fr); gap: var(--e-2); }
+  .onde-selo svg, .onde-selo img { width: 56px; height: 56px; }
+  .onde-nome { font-size: var(--t-28); line-height: 1.1; }
+  /* No celular, as leituras vêm logo abaixo do grau, antes do ofício (são curtas). */
+  .mesa-lado { display: contents; }
+  .mesa-lado .faixa-ler { order: -1; }
+  .mesa-lado .esta-semana { order: 1; }
+  .lado-bloco + .lado-bloco { padding-top: 0; border-top: 0; }
+  .indice-titulo { margin-top: var(--e-5); }
 }
 
 /* Topo: selo, nome do grau, subgrau e a escada */
