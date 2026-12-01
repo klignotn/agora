@@ -275,6 +275,36 @@ const RPC = {
     convidar: [{ id: "s-2", name: "Marcos Albuquerque", grade_level: 3, score: 88, sugestao: "padrinho ou madrinha" }],
   }),
   staff_registrar_contato: () => null,
+  registrar_acesso: () => null,
+  staff_atividade: ({ p_dias = 30 }) => {
+    const dias = Math.min(90, Math.max(7, p_dias));
+    const visto = (d) => (d == null ? null : instante(-d));
+    const gente = [
+      ["s-0", "Helena Duarte Vasconcelos", "Helena", 1, 0, 26, { oficio: 22, vela: 25, texto: 6, pratica: 18, conversa: 4, video: 3, mensagem: 31 }, "d-1"],
+      ["s-1", "Ana Clara Ribeiro", null, 1, 1, 21, { oficio: 15, vela: 20, texto: 4, pratica: 9, conversa: 4, video: 3, mensagem: 12 }, "d-1"],
+      ["s-2", "Marcos Albuquerque", null, 3, 0, 29, { oficio: 27, vela: 29, texto: 8, leitura: 3, pratica: 24, conversa: 3, mural: 2, encontro: 1 }, "d-2"],
+      ["s-4", "Beatriz Nogueira", "Bia", 3, 16, 5, { vela: 4, texto: 1 }, "d-2"],
+      ["s-5", "Ícaro Menezes", null, 1, 9, 8, { vela: 7, pratica: 2 }, null],
+      ["s-3", "Joaquim Teles", null, 0, 2, 11, { texto: 3, taro: 2 }, null],
+      ["s-6", "Rita Sampaio", null, 2, null, 0, {}, null],
+    ].map(([id, name, nickname, grade_level, d, dd, feito, dupla]) => ({ id, name, nickname, grade_level, nivel: null, avatar_path: null,
+      visto: visto(d), dias: dd, feito, atividades: Object.values(feito).reduce((s, v) => s + v, 0), dupla }));
+    const membro = (id, ausente = false) => { const p = gente.find((x) => x.id === id); return { id, name: p.nickname || p.name.split(" ")[0], visto: p.visto, dias: p.dias, ausente }; };
+    return {
+      dias,
+      resumo: { contas: 7, hoje: 2, semana: 4, periodo: 6, sumidos: 2, nunca: 1 },
+      por_dia: Array.from({ length: dias }, (_, i) => ({ dia: daqui(i - dias + 1), pessoas: Math.round(118 + 30 * Math.sin(i / 2.3) + i * 0.8 - (i % 7 === 6 ? 25 : 0)) })),
+      paginas: [["portal", 141], ["perfil", 96], ["caderno", 64], ["conversa", 52], ["magia", 33], ["sessao", 21], ["leituras", 18]].map(([pagina, pessoas]) => ({ pagina, pessoas })),
+      atividades: [["vela", 2210, 131], ["oficio", 1630, 104], ["texto", 410, 187], ["pratica", 980, 88], ["conversa", 96, 61], ["mensagem", 720, 74], ["video", 41, 38], ["leitura", 120, 64], ["mural", 35, 19], ["taro", 58, 23], ["encontro", 90, 90]]
+        .map(([chave, vezes, pessoas]) => ({ chave, vezes, pessoas })),
+      pessoas: gente,
+      duplas: [
+        { group_id: "d-2", grade_level: 3, desde: instante(-40), conversas: 3, membros: [membro("s-4", true), membro("s-2")] },
+        { group_id: "d-1", grade_level: 1, desde: instante(-25), conversas: 4, membros: [membro("s-1"), membro("s-0")] },
+      ],
+      trocas: [{ quando: instante(-6), grade_level: 2, nomes: ["Caio", "Lívia"] }],
+    };
+  },
   check_coupon: ({ p_code }) => (/^BOLSA/i.test(p_code ?? "") ? 50 : null),
   // Painel da equipe: só o suficiente para ver a lista de membros.
   staff_me: () => ({ roles: ["fundador"], founder_exists: true }),

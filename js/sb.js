@@ -193,7 +193,22 @@ export async function requireSession() {
   }
   sb.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") location.replace("entrar.html"); });
   marcarNavegacao();
+  registrarAcesso();
   return session;
+}
+
+/**
+ * Marca que a pessoa abriu esta página hoje (só o nome da página, no máximo a cada 15 minutos).
+ * Serve à equipe para ver quem está presente e para formar as duplas entre quem é assíduo.
+ */
+function registrarAcesso() {
+  const pagina = location.pathname.split("/").pop().replace(/\.html$/, "") || "inicio";
+  const chave = `agora:acesso:${pagina}`;
+  try {
+    if (Date.now() - Number(sessionStorage.getItem(chave) || 0) < 15 * 60 * 1000) return;
+    sessionStorage.setItem(chave, String(Date.now()));
+  } catch { /* sem sessionStorage: registra assim mesmo */ }
+  sb.rpc("registrar_acesso", { p_pagina: pagina }).then(() => {}, () => {});
 }
 
 /** No perfil, "Diário" e "Perfil" levam à mesma página: marca o que corresponde ao trecho aberto. */

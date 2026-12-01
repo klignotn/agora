@@ -108,3 +108,11 @@ span.assid { cursor: default; }
 .pedido-livro address { white-space: pre-line; font-style: normal; margin: var(--e-1) 0; }
 .pedido-livro .item-acoes { flex-wrap: wrap; align-items: center; }
 .pedido-livro .item-acoes input { max-width: 14rem; }
+
+/* Atividade: gráfico de pessoas ativas por dia, duas colunas de barras e o último acesso das duplas. */
+.atividade-grafico { width: 100%; height: auto; display: block; }
+.atividade-colunas { display: grid; gap: var(--e-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.barras-largas { max-width: none; }
+.barras-largas li { grid-template-columns: minmax(8rem, 13rem) 1fr auto; }
+.dupla-acessos { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.dupla-acessos .tag { font-size: var(--t-12, .75rem); }

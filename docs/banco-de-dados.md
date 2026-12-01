@@ -76,6 +76,7 @@ Regras que valem para o projeto todo:
 | `journal_analyses` | As leituras da IA (registro, síntese do mês, anotações do grau), com o modelo usado |
 | `presencas` | A vela: presença por dia, no horário fixo ou fora dele |
 | `meeting_presence` | "Estive no encontro" |
+| `acessos` | Um registro por pessoa por dia em que abriu o portal: primeira e última vez, quantas vezes e os nomes das páginas (sem conteúdo). Escrita só por `registrar_acesso()`; lida pela equipe na aba Atividade (`staff_atividade()`) |
 | `assiduidade_hist` | O índice de assiduidade (0 a 100) recalculado todo dia |
 | `staff_contacts` | Os contatos de acolhimento registrados pela equipe |
 
@@ -137,7 +138,7 @@ exigem papel da equipe.
 | Ofício diário | `today_office`, `complete_task`, `recover_day`, `current_stage` / `etapa_atual`, `my_sky`, `my_florilegio`, `award_badges` / `conceder_insignias` / `dar_insignia`, `insignias_de`, `mansao_do_dia`, `mansao_nome`, `planeta_do_dia`, `lua_cheia_ate`, `vigil_open`, `no_horario_fixo`, `enviar_lembretes_oficio`, `staff_oficio_pendencias` |
 | Presença e assiduidade | `registrar_presenca`, `marcar_presenca_encontro`, `assiduidade`, `my_assiduidade`, `nivel_assiduidade`, `nivel_pratica`, `recalcular_assiduidade`, `staff_assiduidade`, `staff_assiduidade_listas`, `staff_registrar_contato` |
 | Diário e IA | `ai_gate`, `my_ai_status`, `set_ai_consent` |
-| Dupla e padrinho | `my_relationships`, `draw_seal_siblings`, `sortear_duplas_pendentes`, `in_my_seal_group`, `sou_da_dupla`, `seal_checkin`, `set_seal_day`, `set_seal_room`, `set_seal_schedule`, `valid_call_url`, `request_seal_swap`, `set_sponsor_step`, `pair_reminders` |
+| Dupla e padrinho | `my_relationships`, `draw_seal_siblings`, `sortear_duplas_pendentes`, `in_my_seal_group`, `sou_da_dupla`, `seal_checkin`, `set_seal_day`, `set_seal_room`, `set_seal_schedule`, `valid_call_url`, `request_seal_swap`, `set_sponsor_step`, `pair_reminders`, `trocar_duplas_inativas`, `apto_para_dupla`, `ausente_da_dupla` |
 | Convites | `can_invite`, `create_invite`, `new_invite_code`, `give_invite_code`, `my_invites`, `redeem_invite`, `set_pending_invite`, `link_invite`, `on_member_active_invite` (gatilho) |
 | Monografias | `monograph_words`, `guard_member_monograph` (gatilho), `on_monograph_submitted` (gatilho), `assign_reviewers`, `on_review_assigned`, `my_reviews`, `submit_review`, `evaluate_monograph`, `criteria_missing`, `set_monograph_status` |
 | Conversas | `conversa`, `enviar_mensagem`, `apagar_mensagem`, `mensagens_novas`, `pode_ler_sala`, `montar_anexo`, `conversa_particular`, `enviar_particular`, `particulares`, `sala_par` |
@@ -162,7 +163,7 @@ O pg_cron roda em UTC. Brasília é UTC−3.
 | `agora-circulos` | `0 * * * *` | de hora em hora | `lembrar_circulos()` | Lembrete do encontro do círculo, um dia antes, para cada participante |
 | `agora-lembretes` | `0 12 * * *` | 9h | `send_reminders()` | Lembretes por e-mail (encontros, prazos) |
 | `agora-bolsas` | `15 9 * * *` | 6h15 | `abrir_bolsas_padrinhos()` | Abre as bolsas solidárias que faltam (uma a cada três afilhados que assinam) |
-| `agora-sortear-duplas` | `0 13 * * *` | 10h | `sortear_duplas_pendentes()` | Forma duplas para quem está sem uma (Grau I a VII) |
+| `agora-sortear-duplas` | `0 13 * * *` | 10h | `sortear_duplas_pendentes()` | Desfaz as duplas com alguém há 14 dias sem entrar (`trocar_duplas_inativas()`) e forma duplas para quem está sem uma (Grau I a VII) entre quem entrou nos últimos 7 dias, juntando ritmos parecidos |
 | `agora-jornada` | `*/30 * * * *` | a cada 30 min | `enviar_jornada()` | E-mails da escola: boas-vindas, resgate e avisos de pagamento |
 | `agora-push` | `*/5 * * * *` | a cada 5 min | `disparar_push()` | Chama a Edge Function `enviar-push` quando há notificação na fila (com o segredo do Vault `push_cron_secret`; sem ele, não chama) |
 | `agora-emails` | `*/10 * * * *` | a cada 10 min | `send_pending_emails()` | Envia a `email_outbox` pela Resend |
@@ -261,3 +262,20 @@ select navegador, count(*) filter (where resultado = 'falhou') as falhas, count(
   from video_tentativas where created_at > now() - interval '30 days'
  group by 1 order by 3 desc;
 ```
+
+### Atividade e duplas entre quem é assíduo (aba Atividade, js/painel-atividade.js)
+
+Cada página logada chama `registrar_acesso(pagina)` ao abrir (no máximo a cada 15 minutos por página),
+que grava em `acessos` o dia e o nome da página. O "último sinal" de uma pessoa (`ultimo_sinal()`) é o
+mais recente entre `acessos`, a vela (`presencas`) e o último login; um "dia ativo" é um dia com acesso,
+vela ou ofício (`dias_ativos()`).
+
+- **Sorteio**: `draw_seal_siblings()` e `sortear_duplas_pendentes()` só põem em dupla quem deu sinal nos
+  últimos 7 dias (`apto_para_dupla()`), ordenando por dias ativos nos últimos 14 para juntar ritmos parecidos.
+- **Troca por ausência**: antes do sorteio diário, `trocar_duplas_inativas()` encerra (`ended_reason =
+  'troca por ausência'`) toda dupla com 14 dias ou mais em que alguém está há 14 dias sem sinal
+  (`ausente_da_dupla()`, contado a partir de 01/12/2026, quando o registro começou). Quem está presente
+  recebe um e-mail e entra no sorteio do mesmo dia; quem sumiu volta ao sorteio quando voltar a entrar.
+- **Painel**: `staff_atividade(p_dias)` (papéis membros e acolhimento) devolve o resumo, as pessoas ativas
+  por dia, o que fizeram (só contagens), as páginas mais abertas, cada pessoa com o último acesso e cada
+  dupla com o último acesso dos dois. Não lê diário, anotações, conteúdo de mensagens nem pagamento.

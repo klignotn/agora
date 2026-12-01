@@ -104,6 +104,7 @@ const TABS = [
   ["provas", "Provas", ["escada"], renderReviews],
   ["conteudo", "Conteúdo", ["escada", "ritos"], renderContent],
   ["oficio", "Ofício", ["escada", "ritos"], (area) => import("./painel-oficio.js").then((m) => m.renderOficioAdmin(area))],
+  ["atividade", "Atividade", ["membros", "acolhimento"], (area) => import("./painel-atividade.js").then((m) => m.renderAtividadeAdmin(area))],
   ["assiduidade", "Assiduidade", ["membros", "acolhimento"], renderAssiduidade],
   ["turmas", "Turmas", ["acolhimento", "ritos"], renderCohorts],
   ["assinaturas", "Assinaturas", [], renderSubscriptions], // só o fundador: preços, pagamentos, cupons e bolsas
