@@ -1,5 +1,6 @@
 import { sb, authMessage } from "./sb.js";
 import { origemParaCadastro, registrarChegada } from "./origem.js";
+import { ligarSugestao } from "./email-sugestao.js";
 
 registrarChegada();
 
@@ -168,6 +169,9 @@ document.getElementById("f-entrar").addEventListener("submit", (e) => {
   });
 });
 
+const conferirCadastro = ligarSugestao(document.getElementById("c-email"));
+const conferirEsqueci = ligarSugestao(document.getElementById("r-email"));
+
 document.getElementById("f-cadastro").addEventListener("submit", (e) => {
   e.preventDefault();
   const form = e.currentTarget;
@@ -176,6 +180,7 @@ document.getElementById("f-cadastro").addEventListener("submit", (e) => {
   const password = form.password.value;
   if (name.length < 2) return fail(form, "Informe seu nome.");
   if (!validEmail(email)) return fail(form, "Informe um e-mail válido.");
+  if (!conferirCadastro()) return;
   if (password.length < 8) return fail(form, "A senha precisa ter pelo menos 8 caracteres.");
   if (!form.age18.checked) return fail(form, "É preciso ter 18 anos ou mais para entrar.");
   const convite = form.querySelector("[name=convite]").value.trim().toUpperCase();
@@ -207,6 +212,7 @@ document.getElementById("f-esqueci").addEventListener("submit", (e) => {
   const form = e.currentTarget;
   const email = form.email.value.trim().toLowerCase();
   if (!validEmail(email)) return fail(form, "Informe um e-mail válido.");
+  if (!conferirEsqueci()) return;
   busy(form, "Enviando…", async () => {
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: new URL("entrar.html", location.href).href });
     if (error) throw error;
