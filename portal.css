@@ -333,6 +333,13 @@ dialog.largo { width: min(46rem, calc(100% - 2rem)); }
 .faixa-titulo:hover cite, .faixa-titulo:focus-visible cite { text-decoration: underline; text-underline-offset: 3px; }
 .faixa-camada { color: var(--marfim-3); font-size: var(--t-14); }
 .faixa-acao { font-size: var(--t-14); white-space: nowrap; display: inline-flex; align-items: center; gap: .25rem; }
+.faixa-acoes { display: inline-flex; align-items: center; gap: var(--e-2); }
+/* Leitura com áudio: um botão de verdade, em pílula dourada, para não passar despercebido. */
+.faixa-ouvir { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .65rem; border: 1px solid var(--ouro);
+  border-radius: 999px; background: transparent; color: var(--ouro); font: 500 var(--t-14)/1.2 inherit; cursor: pointer; white-space: nowrap; }
+.faixa-ouvir:hover, .faixa-ouvir[aria-expanded="true"] { background: var(--ouro); color: var(--noite); }
+.faixa-ouvir:focus-visible { outline: 2px solid var(--ouro-forte); outline-offset: 2px; }
+.faixa-leitura .leitura-voz { grid-column: 1 / -1; max-width: none; margin: var(--e-1) 0 0; }
 .faixa-todas { display: inline-block; margin-top: var(--e-1); font-size: var(--t-14); color: var(--marfim-2); }
 
 /* Todo o grau: um índice de capítulos fechados, uma linha cada. */
@@ -718,6 +725,17 @@ a.msg-anexo:hover { background: var(--noite-3); }
 .instrucao-resumo { font-family: var(--serif); font-size: var(--t-20); line-height: 1.4; color: var(--marfim); max-width: 44rem; }
 .instrucao-destaque .ajuda { margin-top: var(--e-2); max-width: 44rem; }
 .instrucao-destaque .item-acoes { margin-top: var(--e-3); }
+.instrucao-destaque .leitura-voz { margin: var(--e-3) 0 0; }
+/* No topo do Início, no celular, o cartão fica enxuto: sem a gravura, para a mesa do dia aparecer logo. */
+@media (max-width: 719px) {
+  .instrucao-destaque { padding: var(--e-3); margin-bottom: var(--e-4); }
+  .instrucao-destaque .instrucao-gravura, .instrucao-destaque .ajuda, .instrucao-destaque .instrucao-resumo { display: none; }
+  .instrucao-destaque h2 { font-size: var(--t-28, 1.75rem); margin-bottom: 0; }
+  .instrucao-destaque .item-acoes { flex-direction: row; flex-wrap: wrap; margin-top: var(--e-2); }
+  .instrucao-destaque .item-acoes .btn { padding-inline: 1rem; }
+  .instrucao-destaque .leitura-voz { margin-top: var(--e-2); }
+  .instrucao-destaque .leitura-play { width: 2.5rem; height: 2.5rem; }
+}
 .instrucao-destaque.bloqueado .instrucao-gravura img { filter: grayscale(.6) brightness(.8); }
 /* Na lista do Estudo, a Instrução vem primeiro e com filete dourado */
 .itens .item-instrucao { border-left: 2px solid var(--ouro); padding-left: var(--e-2); }

@@ -142,6 +142,8 @@ function render() {
   // O Início em três andares: onde você está (o grau, em destaque) → a mesa do dia (Hoje à esquerda;
   // Para ler e Esta semana ao lado) → o resto do grau, num índice de capítulos recolhidos.
   blocos.push(renderOnde(grade, subs, sub));
+  // O Caderno de Instrução é o texto que funda o grau: fica no topo, antes da mesa do dia.
+  blocos.push(renderInstrucao(grade));
   blocos.push(el("div", { class: "mesa" },
     el("section", { class: "mesa-hoje", "aria-labelledby": "t-hoje" },
       el("h2", { id: "t-hoje", class: "mesa-titulo" }, "Hoje"),
@@ -151,7 +153,7 @@ function render() {
 
   const caps = [
     ["grau", "Caminho até o selo", resumoGrau(grade, sub), [renderEscadaSecao(sub), renderTrilha(subs)]],
-    ["estudo", "Estudo do grau", resumoEstudo(sub), [renderBusca(), renderStudyHead(grade), renderInstrucao(grade), renderMonth(grade, sub),
+    ["estudo", "Estudo do grau", resumoEstudo(sub), [renderBusca(), renderStudyHead(grade), renderMonth(grade, sub),
       el("div", { class: "estudo-completo" },
         el("h3", { class: "estudo-completo-titulo" }, "Cadernos e leituras, subgrau a subgrau"),
         renderStudy())]],
@@ -362,28 +364,42 @@ function renderParaLer(sub) {
   const ordem = { central: 0, complementar: 1, aprofundamento: 2 };
   const leituras = current.readings.filter((r) => inSub(r) && r.locked !== "subgrau")
     .sort((a, b) => (ordem[a.layer] ?? 3) - (ordem[b.layer] ?? 3)).slice(0, 4);
-  const instrucao = (current.texts ?? []).find((t) => t.kind === "instrucao" && t.locked !== "subgrau");
   const ancora = sub ? `#sub-${me.grade_level}-${sub.position}` : "#estudo";
 
-  const linhaLeitura = (r) => el("li", { class: `faixa-leitura${r.read ? " lida" : ""}${r.locked ? " bloqueado" : ""}` },
-    el("span", { class: "faixa-marca", "aria-label": r.read ? "Lida" : "Por ler", role: "img" }, r.read ? icon("check", "16") : null),
-    el("a", { class: "faixa-titulo", href: `#leitura-${r.id}` },
-      el("span", { class: "item-autor" }, r.author), " · ", el("cite", {}, r.title),
-      r.layer !== "central" && el("span", { class: "faixa-camada" }, r.layer === "complementar" ? " · complementar" : " · aprofundamento"),
-      !r.locked && r.audio_path && el("span", { class: "faixa-camada" }, " · em áudio")),
-    r.locked
+  // "Ouvir" abre o player embaixo da linha e já começa a tocar; um segundo toque fecha.
+  const botaoOuvir = (r, li) => {
+    const b = el("button", { type: "button", class: "faixa-ouvir", "aria-expanded": "false", "aria-label": `Ouvir ${r.title} em voz alta` },
+      icon("audio", "16"), "Ouvir");
+    b.addEventListener("click", () => {
+      const aberto = li.querySelector(".leitura-voz");
+      if (aberto) { aberto.parar?.(); aberto.remove(); b.setAttribute("aria-expanded", "false"); return; }
+      const voz = playerLeitura({ bucket: "textos", path: r.audio_path, rotulo: `${r.author} em voz alta` });
+      li.append(voz);
+      b.setAttribute("aria-expanded", "true");
+      voz.querySelector(".leitura-play")?.click();
+    });
+    return b;
+  };
+
+  const linhaLeitura = (r) => {
+    const li = el("li", { class: `faixa-leitura${r.read ? " lida" : ""}${r.locked ? " bloqueado" : ""}` });
+    const abrir = r.locked
       ? el("a", { class: "link faixa-acao", href: assinarHref() }, icon("cadeado", "16"), "Assinar")
       : r.pdf_path
         ? el("button", { type: "button", class: "link link-ouro faixa-acao", onclick: (e) => openFile(e, "textos", r.pdf_path) }, "Abrir")
-        : r.url && el("a", { class: "link link-ouro faixa-acao", href: r.url, target: "_blank", rel: "noopener" }, "Abrir", icon("seta-fora", "16")));
+        : r.url && el("a", { class: "link link-ouro faixa-acao", href: r.url, target: "_blank", rel: "noopener" }, "Abrir", icon("seta-fora", "16"));
+    li.append(
+      el("span", { class: "faixa-marca", "aria-label": r.read ? "Lida" : "Por ler", role: "img" }, r.read ? icon("check", "16") : null),
+      el("a", { class: "faixa-titulo", href: `#leitura-${r.id}` },
+        el("span", { class: "item-autor" }, r.author), " · ", el("cite", {}, r.title),
+        r.layer !== "central" && el("span", { class: "faixa-camada" }, r.layer === "complementar" ? " · complementar" : " · aprofundamento")),
+      el("span", { class: "faixa-acoes" }, !r.locked && r.audio_path && botaoOuvir(r, li), abrir));
+    return li;
+  };
 
   return el("section", { class: "lado-bloco faixa-ler", "aria-labelledby": "t-ler" },
     el("h2", { id: "t-ler", class: "lado-titulo" }, "Para ler"),
     sub && el("p", { class: "lado-sub" }, `Subgrau ${me.grade_level}.${sub.position}`),
-    instrucao && el("p", { class: "faixa-caderno" },
-      instrucao.locked === "assinatura"
-        ? el("a", { class: "link", href: assinarHref() }, icon("cadeado", "16"), ` ${textLabel(instrucao)}, para assinantes`)
-        : el("a", { class: "link link-ouro", href: instrucao.has_body ? `caderno.html?id=${instrucao.id}` : "#estudo" }, icon("ler", "16"), ` ${textLabel(instrucao)}`)),
     leituras.length
       ? el("ul", { class: "faixa-leituras" }, leituras.map(linhaLeitura))
       : el("p", { class: "secundario" }, "As leituras deste subgrau aparecem aqui."),
@@ -424,9 +440,11 @@ function renderInstrucao(grade) {
   if (t.locked && !trancado) return null; // abre num subgrau futuro: fica só na lista do Estudo
   const acoes = trancado
     ? [el("a", { class: "btn", href: assinarHref() }, icon("cadeado", "16"), "Assinar para ler")]
-    : [t.has_body && el("a", { class: "btn", href: `caderno.html?id=${t.id}` }, icon("ler", "16"), "Ler o Caderno de Instrução"),
-      t.pdf_path && el("button", { type: "button", class: "btn btn-linha", onclick: (e) => { openFile(e, "textos", t.pdf_path); logOpen(t.id, "pdf"); } }, icon("arquivo", "16"), "PDF"),
-      t.audio_path && el("button", { type: "button", class: "btn btn-linha", onclick: (e) => { openFile(e, "textos", t.audio_path); logOpen(t.id, "audio"); } }, icon("audio", "16"), "Ouvir")];
+    : [t.has_body && el("a", { class: "btn", href: `caderno.html?id=${t.id}` }, icon("ler", "16"), "Ler o Caderno"),
+      t.pdf_path && el("button", { type: "button", class: "btn btn-linha", onclick: (e) => { openFile(e, "textos", t.pdf_path); logOpen(t.id, "pdf"); } }, icon("arquivo", "16"), "PDF")];
+  // O áudio do Caderno toca aqui mesmo, sem abrir outra aba.
+  const voz = !trancado && t.audio_path
+    && playerLeitura({ bucket: "textos", path: t.audio_path, rotulo: "Ouvir em voz alta", aoAbrir: () => logOpen(t.id, "audio") });
   return el("section", { class: `instrucao-destaque${trancado ? " bloqueado" : ""}`, "aria-labelledby": "t-instrucao" },
     el("figure", { class: "instrucao-gravura" }, imagemGravura(me.grade_level, { decorativa: true })),
     el("div", { class: "instrucao-texto" },
@@ -436,7 +454,8 @@ function renderInstrucao(grade) {
       el("p", { class: "ajuda" }, trancado
         ? "O Caderno de Instrução abre o grau: o que ele pede, o céu que ele rege e por onde começar. É para assinantes."
         : `É a base do ${grade?.name ? `grau de ${grade.name}` : "grau"}: leia antes das leituras do mês e volte a ele ao longo do grau.`),
-      el("div", { class: "item-acoes" }, ...acoes.filter(Boolean))));
+      el("div", { class: "item-acoes" }, ...acoes.filter(Boolean)),
+      voz));
 }
 
 // ---------- Trilha: a escada, o caminho até o selo e o que falta ----------
