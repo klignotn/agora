@@ -197,3 +197,8 @@
   .pessoa-cabeca { flex-direction: column; }
   .pessoa-numeros { gap: var(--e-3); }
 }
+
+/* Tarô: o áudio da aula e o convite da prévia gratuita. */
+.taro-texto .leitura-voz { margin: var(--e-2) 0; }
+.taro-previa { border: 1px solid var(--ouro); border-radius: var(--raio); padding: var(--e-2); background: var(--noite-2); display: grid; gap: var(--e-1); justify-items: start; }
+.taro-previa p { margin: 0; }

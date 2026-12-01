@@ -33,16 +33,16 @@ export function instalarSocial({ RPC, TABLES, state }) {
   const lista = () => NOMES.map((nome, numero) => {
     const e = estudo.get(numero) ?? {};
     return { numero, nome, palavras_chave: ["exemplo", "palavra", "chave"], resumo: `${nome}: resumo de exemplo da aula, para ver a grade sem o conteúdo real.`,
-      novo: true, aberta: Boolean(e.aberta), estudada: Boolean(e.estudada), guardada: Boolean(e.guardada), tem_nota: Boolean(e.nota), companheiros: numero < 3 ? 1 : 0 };
+      novo: true, gratuita: numero === 0, tem_audio: numero < 3, aberta: Boolean(e.aberta), estudada: Boolean(e.estudada), guardada: Boolean(e.guardada), tem_nota: Boolean(e.nota), companheiros: numero < 3 ? 1 : 0 };
   });
   RPC.tarot_lista = () => ({ assinante: Boolean(p.subscribed), aulas: lista() });
   RPC.tarot_aula = ({ p_numero }) => {
-    if (!p.subscribed) throw new Error("As aulas do tarô são para assinantes.");
+    if (!p.subscribed && p_numero !== 0) throw new Error("As aulas do tarô são para assinantes.");
     const e = estudo.get(p_numero) ?? {};
     estudo.set(p_numero, { ...e, aberta: true });
     return { numero: p_numero, nome: NOMES[p_numero], palavras_chave: ["exemplo", "palavra", "chave"],
       corpo: `${NOMES[p_numero]} é o Arcano ${p_numero}. Este é um texto de exemplo para conferir a página.\n\n## A imagem\n\n- **Um símbolo.** A descrição de um detalhe da carta.\n- **Outro símbolo.** Mais um detalhe, com o que ele significa.\n\n## Significado\n\nUm parágrafo de exemplo sobre o sentido da lâmina na posição normal e invertida.\n\n## Em diálogo com outras cartas\n\nComo esta lâmina conversa com a anterior e a seguinte.`,
-      creditos: "Com contribuições de membros do grupo (exemplo)", estudada: Boolean(e.estudada), guardada: Boolean(e.guardada), nota: e.nota ?? "",
+      creditos: "Com contribuições de membros do grupo (exemplo)", audio_path: p_numero < 3 ? `tarot/exemplo-${p_numero}.mp3` : null, gratuita: p_numero === 0, estudada: Boolean(e.estudada), guardada: Boolean(e.guardada), nota: e.nota ?? "",
       companheiros: p_numero < 3 ? [resumo(PESSOAS[0])] : [] };
   };
   RPC.tarot_marcar = ({ p_numero, p_estudada, p_guardada, p_nota }) => {

@@ -2,10 +2,12 @@
 // A grade mostra as lâminas com os marcadores de cada pessoa (estudada, guardada, com nota) e o
 // progresso; a aula abre no lugar da grade (#taro-N), com a imagem, o texto, a nota privada, quem
 // dos companheiros já estudou e o caminho para a anterior e a próxima. Quem não assina vê as cartas,
-// o resumo e as palavras-chave. O texto vem de tarot_aula(), que só responde a quem assina.
+// o resumo e as palavras-chave; a aula marcada como gratuita (o Louco) abre para todos, como prévia.
+// O texto e o áudio vêm de tarot_aula(), que só responde a quem assina (ou na aula gratuita).
 import { authMessage, avatar, el, icon, sb, toast } from "./sb.js";
 import { markdown } from "./markdown.js";
 import { filhos } from "./ui.js";
+import { playerLeitura } from "./player.js";
 import { arcano, CONQUISTAS_TARO, dialogoCompartilhar, pessoaHref } from "./social.js";
 
 const img = (n, mini = false) => `img/tarot/${String(n).padStart(2, "0")}${mini ? "-p" : ""}.jpg`;
@@ -16,7 +18,9 @@ const FILTROS = [["todas", "Todas"], ["estudar", "A estudar"], ["guardadas", "Gu
  * Devolve { abrir(n) } para a página levar o endereço (#taro-N) até a aula.
  */
 export function montarTarot(alvo, ctx) {
-  let aulas = [], assinante = ctx.assinante, filtro = "todas", insignias = new Set();
+  let aulas = [], assinante = ctx.assinante, filtro = "todas", insignias = new Set(), voz = null;
+  // Para o áudio da aula ao trocar de lâmina ou voltar à grade.
+  const calar = () => { voz?.parar(); voz = null; };
   const corpo = el("div", { class: "taro" });
   alvo.replaceChildren(corpo);
 
@@ -47,14 +51,16 @@ export function montarTarot(alvo, ctx) {
   }
 
   function cartaoLamina(a) {
+    const livre = assinante || a.gratuita;
     const estado = [a.estudada && "estudada", a.guardada && "guardada", a.tem_nota && "com nota"].filter(Boolean).join(", ");
     return el("li", {},
-      el("a", { class: `lamina${a.estudada ? " estudada" : ""}${assinante ? "" : " trancada"}`, href: `#taro-${a.numero}`,
-        "aria-label": `Arcano ${arcano(a.numero)}, ${a.nome}${estado ? ` (${estado})` : ""}${a.novo && !a.aberta && assinante ? ", novo" : ""}` },
+      el("a", { class: `lamina${a.estudada ? " estudada" : ""}${livre ? "" : " trancada"}`, href: `#taro-${a.numero}`,
+        "aria-label": `Arcano ${arcano(a.numero)}, ${a.nome}${estado ? ` (${estado})` : ""}${a.novo && !a.aberta && assinante ? ", novo" : ""}${!assinante && a.gratuita ? ", prévia gratuita" : ""}` },
         el("span", { class: "lamina-figura" },
           el("img", { src: img(a.numero, true), alt: "", loading: "lazy", width: "220", height: "377" }),
           a.novo && !a.aberta && assinante && el("span", { class: "tag tag-ouro lamina-novo" }, "Novo"),
-          !assinante && el("span", { class: "lamina-cadeado" }, icon("cadeado", "16"))),
+          !assinante && a.gratuita && el("span", { class: "tag tag-ouro lamina-novo" }, "Prévia gratuita"),
+          !livre && el("span", { class: "lamina-cadeado" }, icon("cadeado", "16"))),
         el("span", { class: "lamina-legenda" },
           el("span", { class: "lamina-numero" }, arcano(a.numero)),
           el("span", { class: "lamina-nome" }, a.nome),
@@ -65,6 +71,8 @@ export function montarTarot(alvo, ctx) {
   }
 
   function grade() {
+    calar();
+    const previa = aulas.find((a) => a.gratuita);
     const n = estudadas();
     const prox = proxima();
     const filtradas = aulas.filter((a) => filtro === "todas" || (filtro === "estudar" && !a.estudada)
@@ -85,6 +93,8 @@ export function montarTarot(alvo, ctx) {
         assinante && conquistas(),
         !assinante && el("p", { class: "magia-trancado" }, icon("cadeado", "16"),
           el("span", {}, "As aulas completas, os marcadores e as conquistas são para assinantes. "),
+          previa && el("a", { class: "link link-ouro", href: `#taro-${previa.numero}` }, `Ouça e leia ${previa.nome}, aberto a todos`),
+          previa && el("span", {}, " · "),
           el("a", { class: "link link-ouro", href: ctx.assinarHref }, "Assinar"))),
       assinante && abas,
       filtradas.length ? el("ol", { class: "taro-grade" }, filtradas.map(cartaoLamina))
@@ -94,6 +104,7 @@ export function montarTarot(alvo, ctx) {
   // ---------- Aula ----------
 
   async function aula(n) {
+    calar();
     const a = aulas.find((x) => x.numero === n);
     if (!a) { history.replaceState(null, "", "#taro"); return grade(); }
     const i = aulas.indexOf(a);
@@ -114,7 +125,7 @@ export function montarTarot(alvo, ctx) {
     texto.querySelector("h2").focus({ preventScroll: true });
     corpo.scrollIntoView({ block: "start" });
 
-    if (!assinante) {
+    if (!assinante && !a.gratuita) {
       texto.append(el("p", { class: "prosa" }, a.resumo),
         el("p", { class: "magia-trancado" }, icon("cadeado", "16"),
           el("span", {}, "A aula completa é para assinantes. "), el("a", { class: "link link-ouro", href: ctx.assinarHref }, "Assinar")));
@@ -126,10 +137,17 @@ export function montarTarot(alvo, ctx) {
     if (error) return carregando.replaceWith(el("p", { class: "erro" }, authMessage(error)));
     if (!location.hash.startsWith(`#taro-${n}`)) return; // a pessoa já foi para outra
     a.aberta = true;
+    if (d.audio_path) {
+      voz = playerLeitura({ bucket: "magia", path: d.audio_path, rotulo: `Aula em voz alta · ${a.nome}` });
+      carregando.before(voz);
+    }
     const md = markdown(d.corpo.replace(/^\*\*Palavras-chave:\*\*.*$/m, ""));
     carregando.replaceWith(el("div", { class: "prosa taro-corpo" }, ...md.nos),
       d.creditos && el("p", { class: "ajuda taro-creditos" }, d.creditos, ". Imagem: Rider-Waite-Smith (Pamela Colman Smith, 1909)."));
-    texto.append(painelEstudo(a, d));
+    texto.append(assinante ? painelEstudo(a, d) : el("aside", { class: "taro-estudo taro-previa" },
+      el("p", { class: "rotulo" }, "Prévia gratuita"),
+      el("p", { class: "prosa" }, `Esta é a primeira das vinte e duas lâminas. As outras ${aulas.length - 1} aulas, com o áudio, as notas privadas, os marcadores e as conquistas, são para assinantes.`),
+      el("a", { class: "btn btn-pequeno", href: ctx.assinarHref }, "Assinar e seguir o caminho")));
   }
 
   function painelEstudo(a, d) {

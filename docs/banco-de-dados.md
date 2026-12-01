@@ -104,7 +104,7 @@ Regras que valem para o projeto todo:
 | `bloqueios` | Quem bloqueou quem. Um bloqueio esconde perfil, mural e conversa nos dois sentidos |
 | `avisos` | Atividade de cada pessoa (curtida, comentário, pedido, aceito, mensagem); vira push pela `push_outbox` se `profiles.avisos_sociais` |
 | `mural_posts`, `mural_curtidas`, `mural_comentarios`, `mural_denuncias` | O mural: publicação (texto até 2.200, foto, anexo, para todos ou só companheiros, apagar suave), curtidas, comentários e denúncias para a equipe. Tudo por RPC |
-| `tarot_aulas` | As 22 aulas dos Arcanos Maiores (texto em markdown; a carga fica fora do repositório). Membros leem só por `tarot_lista()` e `tarot_aula()` |
+| `tarot_aulas` | As 22 aulas dos Arcanos Maiores (texto em markdown; a carga fica fora do repositório). Membros leem só por `tarot_lista()` e `tarot_aula()`. `audio_path` aponta a aula gravada no bucket `magia` (pasta `tarot/`); a aula com `gratuita` (o Louco) abre para todos com conta, como prévia, e o áudio dela é lido pela regra "prévia gratuita do tarô" |
 | `tarot_estudo` | Marcadores de cada pessoa por lâmina: aberta, estudada, guardada e a nota privada |
 
 ### Equipe, filas e e-mail

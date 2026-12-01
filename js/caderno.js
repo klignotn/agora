@@ -1,6 +1,7 @@
 // Leitura de um Caderno no portal (caderno.html?id=…): o texto vem de caderno(id), que só
 // entrega a quem pode abrir o subgrau. Índice das seções, capitular, tabelas e as ações do fim.
-import { authMessage, el, gradeLabel, icon, openFile, ajustarNavegacao, requireSession, sb, setGradeAccent, signedUrl } from "./sb.js";
+import { authMessage, el, gradeLabel, icon, openFile, ajustarNavegacao, requireSession, sb, setGradeAccent } from "./sb.js";
+import { playerLeitura } from "./player.js";
 import { markdown } from "./markdown.js";
 import { caixaPergunta } from "./perguntar.js";
 import { revelar, romano, vazio } from "./ui.js";
@@ -10,65 +11,6 @@ await requireSession();
 document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOut());
 
 const id = new URLSearchParams(location.search).get("id");
-
-// ---------- Leitura em voz alta: o player do topo ----------
-// O arquivo só é pedido no primeiro clique (link temporário de 1 hora), para não gastar dados de
-// quem só quer ler. Botão de tocar/pausar, barra para avançar e o tempo.
-const NS = "http://www.w3.org/2000/svg";
-function simbolo(tocando) {
-  const svg = document.createElementNS(NS, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("focusable", "false");
-  const p = document.createElementNS(NS, "path");
-  p.setAttribute("d", tocando ? "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" : "M8 5.5v13l11-6.5z");
-  p.setAttribute("fill", "currentColor");
-  svg.append(p);
-  return svg;
-}
-const relogio = (s) => Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "–:––";
-
-function playerLeitura(c) {
-  const audio = new Audio();
-  audio.preload = "none";
-  const botao = el("button", { type: "button", class: "leitura-play", "aria-label": "Ouvir a leitura" }, simbolo(false));
-  const barra = el("input", { type: "range", class: "leitura-barra", min: "0", max: "1000", value: "0", step: "1", "aria-label": "Posição na leitura", disabled: true });
-  const tempo = el("span", { class: "leitura-tempo" });
-  let pedido = null;
-
-  const carregar = () => pedido ??= signedUrl("textos", c.audio_path).then((url) => {
-    audio.src = url;
-    sb.rpc("log_text_open", { p_text: c.id, p_kind: "audio" }).then(() => {}, () => {});
-  });
-  const mostrarTempo = () => { tempo.textContent = `${relogio(audio.currentTime)} / ${relogio(audio.duration)}`; };
-
-  botao.addEventListener("click", async () => {
-    if (!audio.paused) return audio.pause();
-    botao.setAttribute("aria-busy", "true");
-    try {
-      await carregar();
-      await audio.play();
-    } catch (err) {
-      pedido = null;
-      audio.removeAttribute("src");
-      botao.replaceChildren(simbolo(false));
-      botao.setAttribute("aria-label", "Ouvir a leitura");
-      tempo.textContent = "Não foi possível abrir o áudio. Tente de novo.";
-    } finally {
-      botao.removeAttribute("aria-busy");
-    }
-  });
-  audio.addEventListener("play", () => { botao.replaceChildren(simbolo(true)); botao.setAttribute("aria-label", "Pausar a leitura"); });
-  audio.addEventListener("pause", () => { botao.replaceChildren(simbolo(false)); botao.setAttribute("aria-label", "Continuar a leitura"); });
-  audio.addEventListener("loadedmetadata", () => { barra.disabled = false; mostrarTempo(); });
-  audio.addEventListener("timeupdate", () => {
-    if (audio.duration) barra.value = String(Math.round((audio.currentTime / audio.duration) * 1000));
-    mostrarTempo();
-  });
-  audio.addEventListener("ended", () => { barra.value = "0"; audio.currentTime = 0; });
-  barra.addEventListener("input", () => { if (audio.duration) audio.currentTime = (Number(barra.value) / 1000) * audio.duration; });
-
-  return el("div", { class: "leitura-voz", role: "group", "aria-label": "Leitura em voz alta" },
-    botao, el("div", { class: "leitura-meio" }, el("span", { class: "rotulo" }, "Leitura em voz alta"), barra), tempo);
-}
 
 function render(c, me) {
   const { nos, secoes } = markdown(c.body ?? "");
@@ -92,7 +34,7 @@ function render(c, me) {
       el("p", { class: "rotulo" }, `${gradeLabel(c.grade_level)}${c.subgrade_position ? ` · subgrau ${c.grade_level}.${c.subgrade_position}` : ""}`),
       el("h1", {}, el("span", { class: "caderno-tipo" }, tipo), c.title),
       abertura && el("p", { class: "caderno-abertura" }, ...abertura.childNodes),
-      c.audio_path && playerLeitura(c),
+      c.audio_path && playerLeitura({ bucket: "textos", path: c.audio_path, aoAbrir: () => sb.rpc("log_text_open", { p_text: c.id, p_kind: "audio" }).then(() => {}, () => {}) }),
       el("div", { class: "filete-ouro", role: "presentation" })),
     el("div", { class: "caderno-grade" },
       el("aside", { class: "caderno-lado" },
