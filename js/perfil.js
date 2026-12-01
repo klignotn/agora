@@ -463,7 +463,7 @@ function painelAnotacoes(level) {
         ? el("ul", { class: "anotacoes-lista" }, rs.map((r) => el("li", {},
           el("p", { class: "anotacao-leitura" }, el("strong", {}, r.author), ` · ${r.title}${r.excerpt ? ` (${r.excerpt})` : ""}`),
           el("p", { class: "anotacao-texto" }, notas.get(r.id).body))))
-        : el("p", { class: "ajuda" }, "Você ainda não anotou nenhuma leitura deste grau. As anotações ficam em “Minhas anotações”, embaixo de cada leitura no portal."));
+        : el("p", { class: "ajuda" }, "Você ainda não anotou nenhuma leitura deste grau. As anotações ficam no Diário, na aba Leituras."));
       for (const a of analyses.filter((x) => x.kind === "anotacoes").slice(0, 1)) leituras.append(renderAnalise(a));
     })
     .catch(() => corpo.replaceChildren(el("p", { class: "erro" }, "Não foi possível carregar as anotações.")));

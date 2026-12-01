@@ -7,7 +7,7 @@ import {
   abrirComoFunciona, baixarIcs, descreveHorario, DIAS, horaCurta, linkGoogleAgenda, nomeSala, PERGUNTA_PADRAO, proximaConversa, quandoCurto, salaAberta, salaValida,
 } from "./dupla.js";
 import { ehGrego, esqueleto, filete, GRAUS, GRAVURAS, imagemGravura, selo, sigilo, transliterar, vazio } from "./ui.js";
-import { editorNota, palavras } from "./notas.js";
+import { palavras } from "./notas.js";
 import { renderOficio } from "./oficio.js";
 import { renderSelosEtapa } from "./perfil-oficio.js";
 import { playerLeitura } from "./player.js";
@@ -674,14 +674,14 @@ function renderPractice(grade) {
 // ---------- Minhas anotações em cada leitura ----------
 
 function renderNotes(r) {
+  // As anotações moram no Diário (aba Leituras): aqui só o atalho, que abre esta leitura lá.
   const nota = notas.get(r.id);
-  const { area, estado } = editorNota({ me, leitura: r, nota,
-    onSalvo: (texto) => notas.set(r.id, { body: texto, updated_at: new Date().toISOString() }) });
-  return el("details", { class: "notas-leitura", open: nota?.body ? false : null },
-    el("summary", {}, "Minhas anotações", nota?.body ? el("span", { class: "ajuda" }, ` · ${palavras(nota.body)} palavras`) : "", icon("abrir", "16")),
-    el("label", { for: area.id, class: "sr-only" }, `Anotações sobre ${r.title}`), area,
-    el("p", { class: "nota-pe" }, estado,
-      el("a", { class: "link link-ouro", href: "perfil.html#diario-leituras" }, "Todas as anotações no Diário")));
+  const n = palavras(nota?.body);
+  const q = new URLSearchParams(location.search);
+  q.set("leitura", r.id);
+  return el("p", { class: "nota-atalho" },
+    el("a", { class: "link link-ouro", href: `perfil.html?${q}#diario-leituras` }, icon("escrever", "16"),
+      n ? `Minha anotação · ${n} ${n === 1 ? "palavra" : "palavras"}` : "Anotar no Diário"));
 }
 
 function nextActionResto(grade, sub) {

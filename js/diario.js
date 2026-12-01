@@ -178,14 +178,17 @@ function apagar(j, refresh, aba) {
   } }, "apagar");
 }
 
-// ---------- Leituras: as anotações feitas em cada leitura do grau ----------
-// É o mesmo texto que fica embaixo de cada leitura no Início: escrever aqui ou lá dá no mesmo.
+// ---------- Leituras: todas as anotações de estudo num lugar só ----------
+// As anotações de cada leitura do grau se escrevem e se leem aqui (o Início só traz um atalho);
+// as notas das lâminas do tarô, escritas na aula, também aparecem aqui para ler.
 
 function abaLeituras({ me }) {
   const box = el("div", { class: "diario-leituras", "aria-busy": "true" }, el("p", { class: "ajuda" }, "Abrindo as leituras…"));
   const nivel = me.grade_level ?? 0;
-  Promise.all([sb.rpc("grade_content", { p_level: nivel }), sb.from("reading_notes").select("reading_id, body, updated_at")])
-    .then(([gc, ns]) => {
+  const semFalha = (p) => Promise.resolve(p).catch(() => ({ data: null }));
+  Promise.all([sb.rpc("grade_content", { p_level: nivel }), sb.from("reading_notes").select("reading_id, body, updated_at"),
+    semFalha(sb.from("tarot_estudo").select("numero, nota, updated_at")), semFalha(sb.rpc("tarot_lista"))])
+    .then(([gc, ns, te, tl]) => {
       if (gc.error) throw gc.error;
       const notas = new Map((ns.data ?? []).map((n) => [n.reading_id, n]));
       const abertas = (gc.data?.readings ?? []).filter((r) => r.locked !== "subgrau");
@@ -203,8 +206,12 @@ function abaLeituras({ me }) {
         return el("div", { class: "leitura-nota-folha folha" },
           el("label", { for: area.id, class: "sr-only" }, `Anotações sobre ${r.title}`), area, estado);
       };
+      // Notas das lâminas do tarô: escritas na aula de cada lâmina, lidas aqui junto com as outras.
+      const nomesTaro = new Map((Array.isArray(tl?.data?.aulas) ? tl.data.aulas : []).map((a) => [a.numero, a.nome]));
+      const notasTaro = (Array.isArray(te?.data) ? te.data : []).filter((t) => t.nota?.trim())
+        .sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? ""));
       box.replaceChildren(...[
-        el("p", { class: "ajuda diario-leituras-intro" }, "O que cada leitura do grau despertou em você. É o mesmo texto de “Minhas anotações”, embaixo de cada leitura no Início: escreva aqui ou lá."),
+        el("p", { class: "ajuda diario-leituras-intro" }, "Tudo o que você anotou ao estudar: as leituras do grau, aqui mesmo, e as notas das lâminas do tarô."),
         anotadas.length
           ? [el("h3", { class: "diario-folhear" }, "Leituras anotadas", el("span", { class: "aba-n" }, String(anotadas.length))),
             el("div", { class: "diario-paginas" }, anotadas.map((r) => {
@@ -224,9 +231,28 @@ function abaLeituras({ me }) {
               det.addEventListener("toggle", () => {
                 if (det.open && !det.querySelector("textarea")) { det.append(caixa(r, false)); det.querySelector("textarea").focus(); }
               });
-              return el("li", {}, det);
+              return el("li", { id: `dleitura-${r.id}` }, det);
             }))]
+          : null,
+        notasTaro.length
+          ? [el("h3", { class: "diario-folhear" }, "Lâminas do tarô", el("span", { class: "aba-n" }, String(notasTaro.length))),
+            el("div", { class: "diario-paginas" }, notasTaro.map((t) => el("article", { class: "diario-pagina-item leitura-nota" },
+              el("div", { class: "diario-margem" },
+                el("span", { class: "margem-dia" }, romano(t.numero) || "0"),
+                el("span", { class: "margem-mes" }, `${palavras(t.nota)} pal.`)),
+              el("div", { class: "diario-pagina-corpo" },
+                el("p", { class: "leitura-nota-titulo" }, nomesTaro.get(t.numero) ?? `Lâmina ${t.numero}`),
+                el("p", { class: "diario-pagina-texto" }, t.nota),
+                el("div", { class: "item-acoes" }, el("a", { class: "link link-ouro", href: `magia.html#taro-${t.numero}` }, "Abrir a aula da lâmina"))))))]
           : null].flat().filter(Boolean));
+      // Vindo do Início (?leitura=…): abre a leitura pedida, com o cursor na folha.
+      const alvo = new URLSearchParams(location.search).get("leitura");
+      const no = alvo && box.querySelector(`#dleitura-${CSS.escape(alvo)}`);
+      if (no) {
+        const det = no.querySelector("details");
+        if (det) det.open = true;
+        setTimeout(() => { no.scrollIntoView({ block: "center" }); no.querySelector("textarea")?.focus({ preventScroll: true }); }, 250);
+      }
     })
     .catch((err) => box.replaceChildren(el("p", { class: "erro" }, `Não foi possível abrir as leituras: ${authMessage(err)}`)))
     .finally(() => box.removeAttribute("aria-busy"));
