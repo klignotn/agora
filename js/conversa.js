@@ -309,6 +309,22 @@ async function desenharArea() {
   area.replaceChildren(lista, formulario());
 }
 
+// A lista vai do seu topo até logo acima da caixa de escrever, que fica presa embaixo (no celular,
+// acima da barra de navegação). Medida, não estimada: o topo muda com as abas, o painel de atividade
+// e a barra do navegador do celular, e uma altura fixa deixava a última mensagem atrás da caixa.
+function ajustarLista() {
+  if (!lista.isConnected) return;
+  const form = area.querySelector(".conversa-form");
+  const alto = window.visualViewport?.height ?? innerHeight;
+  const topo = lista.getBoundingClientRect().top + scrollY;
+  const embaixo = form ? form.offsetHeight + (parseFloat(getComputedStyle(form).bottom) || 0) : 0;
+  const altura = `${Math.max(192, Math.floor(alto - topo - embaixo - 8))}px`;
+  if (lista.style.height === altura) return;
+  const noFim = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 80;
+  lista.style.height = altura;
+  if (noFim) lista.scrollTop = lista.scrollHeight;
+}
+
 function render() {
   sino.addEventListener("click", async () => {
     const abrir = painel.hidden;
@@ -316,11 +332,12 @@ function render() {
     sino.setAttribute("aria-expanded", String(abrir));
     if (abrir) painel.replaceChildren(await painelAtividade(() => atualizarNovas()));
   });
-  app.replaceChildren(el("div", { class: "conversa" },
-    el("div", { class: "conversa-topo" },
-      el("div", {}, el("h1", {}, "Conversa"), intro),
-      sino),
-    painel, abas, area));
+  const topo = el("div", { class: "conversa-topo" }, el("div", {}, el("h1", {}, "Conversa"), intro), sino);
+  app.replaceChildren(el("div", { class: "conversa" }, topo, painel, abas, area));
+  const medir = () => requestAnimationFrame(ajustarLista);
+  if ("ResizeObserver" in window) { const ro = new ResizeObserver(medir); for (const x of [topo, painel, abas, area]) ro.observe(x); }
+  addEventListener("resize", medir);
+  window.visualViewport?.addEventListener("resize", medir);
 }
 
 /** Abre a conversa já com um anexo: ?anexo=oficio, ?anexo=insignia:coroa_lua ou ?anexo=tarot:5. */
