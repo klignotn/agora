@@ -23,6 +23,11 @@ const DISCORD = "https://discord.com/invite/agoraobscur";
 let grupo = null;
 let oficio = null; // ofício de hoje (Grau I em diante): today_office()  // link do grupo dos assinantes (só vem para quem assina)
 let me, grades, meetings, allMeetings = [], current, rel, reqs, reviews, notas = new Map(), presenca = null, meditacaoHoje = null;
+/**
+ * Subgrau em que a pessoa está. grade_content devolve 4 para a equipe (para liberar todo o conteúdo),
+ * então a posição real vem do perfil (my_profile.subgrade); null nos graus sem subgraus.
+ */
+const subAtual = () => (current?.subgrade == null ? null : (me?.subgrade ?? current.subgrade));
 let perguntaSelo = null; // pergunta_selo(): a nota da noite do selo, se ainda não respondida
 let pratica = { sky: null, badges: [], stage: null }; // etapas da prática do grau (selos de etapa)
 
@@ -126,7 +131,7 @@ function lockNote(reason) {
 function render() {
   const grade = current.grade;
   const subs = current.subgrades;
-  const sub = subs.find((s) => s.position === current.subgrade);
+  const sub = subs.find((s) => s.position === subAtual());
 
   const blocos = [];
   const senha = renderSenhaAviso();
@@ -254,7 +259,7 @@ function resumoMonografia(grade) {
   const item = reqs?.items?.find((i) => i.key === "monografia");
   const selo = reqs?.next_date;
   const prazo = selo ? formatDate(new Date(new Date(`${selo}T12:00:00-03:00`).getTime() - 14 * 86400000).toISOString()) : null;
-  const aberta = (current.subgrade ?? 4) >= 3;
+  const aberta = (subAtual() ?? 4) >= 3;
   const quando = aberta ? (prazo ? `Envio aberto até ${prazo}.` : "Envio aberto.") : `Abre no subgrau ${me.grade_level}.3.`;
   return [quando, item?.detail && `${item.detail}.`].filter(Boolean).join(" ").replace(/\.\./g, ".");
 }
@@ -496,7 +501,7 @@ function renderCaminho(subs) {
   const proximo = reqs?.next;
   const passos = [];
   if (subs.length) {
-    const cur = current.subgrade ?? 1;
+    const cur = subAtual() ?? 1;
     for (const s of subs) {
       const estado = s.position < cur ? "feita" : s.position === cur ? "atual" : "por-vir";
       const abre = estado === "por-vir" ? proximas[s.position - cur - 1]?.date : null;
@@ -655,7 +660,7 @@ const MINUTOS_SUBGRAU = [5, 5, 10, 15, 20];
 
 function renderPractice(grade) {
   if (!praticaLiberada(me) || oficio?.stage) return null; // com o ofício, a prática do dia está no cartão do topo
-  const min = MINUTOS_SUBGRAU[current.subgrade ?? 1] ?? 10;
+  const min = MINUTOS_SUBGRAU[subAtual() ?? 1] ?? 10;
   return el("section", { class: "bloco pratica-dia", id: "pratica-dia", "aria-labelledby": "t-pratica-dia" },
     el("h2", { id: "t-pratica-dia", class: "titulo-secao" }, el("span", { class: "romano", "aria-hidden": "true" }, "☾"), "Prática do dia"),
     el("div", { class: "pratica-dia-corpo" },
@@ -701,7 +706,7 @@ function nextActionResto(grade, sub) {
   }
   const mono = reqs?.items?.find((i) => i.key === "monografia");
   const prazoMono = reqs?.next_date ? new Date(`${reqs.next_date}T12:00:00-03:00`).getTime() - 14 * 86400000 : null;
-  if (mono && !mono.done && (current.subgrade ?? 4) >= 3 && prazoMono && !/Enviada|leitura/.test(mono.detail)
+  if (mono && !mono.done && (subAtual() ?? 4) >= 3 && prazoMono && !/Enviada|leitura/.test(mono.detail)
       && prazoMono - Date.now() < 21 * 86400000) {
     const dias = Math.max(0, Math.ceil((prazoMono - Date.now()) / 86400000));
     return { rotulo: "Prazo chegando", texto: `A monografia do grau vence em ${dias} ${dias === 1 ? "dia" : "dias"}.`,
@@ -854,7 +859,7 @@ function renderMonograph(grade, subs) {
   const selo = reqs?.next_date;
   const prazo = selo ? new Date(`${selo}T12:00:00-03:00`).getTime() - 14 * 86400000 : null;
   const prazoTxt = prazo ? formatDate(new Date(prazo).toISOString()) : null;
-  const cur = current.subgrade ?? 4;
+  const cur = subAtual() ?? 4;
   const aberta = cur >= 3;
   const tamanho = `${milhar(grade.monograph_min_words)} a ${milhar(grade.monograph_max_words)} palavras`;
   const fatos = [
