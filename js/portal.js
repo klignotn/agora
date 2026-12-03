@@ -727,12 +727,23 @@ function nextActionResto(grade, sub) {
   return null;
 }
 
-/** Ao lado do ofício, antes das leituras: o objetivo do grau, para o estudo do dia ter um rumo. */
+/**
+ * Ao lado do ofício, antes das leituras: o objetivo do grau e o fio fixo (Dante e Agrippa),
+ * que atravessa o grau inteiro, para o estudo do dia ter um rumo.
+ */
 function renderObjetivo(grade) {
-  if (!(me.grade_level >= 1) || !grade?.description) return null;
+  if (!(me.grade_level >= 1) || !(grade?.description || grade?.dante || grade?.agrippa)) return null;
+  const fio = [
+    grade.dante && ["Dante", grade.dante],
+    grade.agrippa && ["Agrippa, Filosofia Oculta", grade.agrippa],
+  ].filter(Boolean);
   return el("section", { class: "lado-bloco objetivo-grau", "aria-labelledby": "t-objetivo" },
     el("h2", { id: "t-objetivo", class: "lado-titulo" }, "Objetivo do grau"),
-    el("p", { class: "objetivo-texto" }, grade.description));
+    grade.description && el("p", { class: "objetivo-texto" }, grade.description),
+    fio.length > 0 && el("div", { class: "fio-fixo" },
+      el("h3", { class: "fio-titulo" }, "Fio fixo"),
+      el("p", { class: "lado-sub" }, "Leitura que acompanha o grau inteiro, ao lado das leituras de cada lua."),
+      el("dl", { class: "fio-lista" }, fio.map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v))))));
 }
 
 /** Topo da área de estudo: miniatura da gravura do grau e o objetivo. */
