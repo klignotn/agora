@@ -306,9 +306,41 @@ async function openMember(id, reload) {
     el("div", { class: "linha-campos" },
       el("div", {}, el("label", { for: "novo-grau" }, "Novo grau"), newGrade),
       el("div", {}, el("label", { for: "motivo" }, "Motivo (obrigatório, fica no histórico)"), reason)),
-    el("button", { type: "submit", class: "btn btn-pequeno" }, "Mudar grau")));
+    el("button", { type: "submit", class: "btn btn-pequeno" }, "Mudar grau")),
+    can("membros") && (!m.roles?.length || roles.includes("fundador")) && formSenha(m));
 
   const dlg = dialog("Ficha do membro", body);
+}
+
+/** Senha provisória legível (sem 0/O, 1/l/I), para ditar ou colar no WhatsApp. */
+function senhaProvisoria() {
+  const abc = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const n = crypto.getRandomValues(new Uint32Array(10));
+  return Array.from(n, (x) => abc[x % abc.length]).join("");
+}
+
+/** Ficha do membro: redefinir a senha à mão, para quem não recebe o email de "esqueci a senha". */
+function formSenha(m) {
+  const campo = el("input", { id: "nova-senha", type: "text", required: true, minlength: "8", maxlength: "72", autocomplete: "off", spellcheck: "false" });
+  const aviso = el("p", { class: "ajuda", "aria-live": "polite" });
+  const enviar = el("button", { type: "submit", class: "btn btn-linha btn-pequeno" }, "Redefinir senha");
+  return el("form", { class: "formulario redefinir-senha", onsubmit: async (e) => {
+    e.preventDefault();
+    const senha = campo.value;
+    if (!confirm(`Trocar a senha de ${m.name || m.email}? A senha antiga deixa de valer e a pessoa sai de todos os aparelhos.`)) return;
+    enviar.disabled = true;
+    const ok = await run(() => rpc("staff_set_password", { p_id: m.id, p_senha: senha }), "Senha redefinida.");
+    enviar.disabled = false;
+    if (ok) {
+      aviso.textContent = `Pronto. Envie a senha à pessoa por um canal seu (WhatsApp, email): ${senha}. Ao entrar, o portal pede que ela escolha uma senha sua.`;
+    }
+  } },
+  el("h3", { class: "rotulo" }, "Redefinir senha"),
+  el("p", { class: "ajuda" }, "Para quem não recebe o email de \"esqueci a senha\". Confira antes que é mesmo a pessoa pedindo."),
+  el("div", { class: "linha-campos" },
+    el("div", {}, el("label", { for: "nova-senha" }, "Nova senha (mínimo 8 caracteres)"), campo),
+    el("div", {}, el("button", { type: "button", class: "link link-ouro", onclick: () => { campo.value = senhaProvisoria(); campo.select(); } }, "Gerar uma senha"))),
+  enviar, aviso);
 }
 
 // ---------- Provas ----------
@@ -550,7 +582,7 @@ async function renderCohorts(area) {
           el("p", { class: "fila-titulo" }, `${gradeLabel(c.grade_level)} · turma de ${formatDate(c.cohort)}`),
           el("span", { class: "ajuda" }, `${c.membros.length} ${c.membros.length === 1 ? "pessoa" : "pessoas"}`)),
         el("p", { class: "turma-nomes" }, c.membros.map((m) => m.name || "(sem nome)").join(", ")),
-        c.grade_level >= 1 && c.grade_level <= 7 && semDupla >= 2 && el("div", { class: "item-acoes" },
+        c.grade_level >= 0 && c.grade_level <= 7 && semDupla >= 2 && el("div", { class: "item-acoes" },
           el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async () => {
             const n = await run(() => rpc("staff_draw_pairs", { p_level: c.grade_level, p_cohort: c.cohort }));
             if (n !== false) { toast(`${n} dupla(s) sorteada(s).`); renderCohorts(area); }

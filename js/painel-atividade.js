@@ -211,7 +211,7 @@ export async function renderAtividadeAdmin(area, dias = 30) {
           : "—") },
         { label: "Dupla", render: (p) => {
           const outros = (nomeDupla.get(p.dupla) ?? []).filter((m) => m.id !== p.id);
-          if (!(p.grade_level >= 1 && p.grade_level <= 7)) return "—";
+          if (!(p.grade_level >= 0 && p.grade_level <= 7)) return "—";
           return el("span", {}, outros.length ? outros.map((m) => `${m.name} (${quando(m.visto)})`).join(", ") : "sem dupla", " ",
             el("button", { type: "button", class: "link link-ouro", onclick: () => abrirTroca(a, { pessoa: p.id }, recarregar) }, outros.length ? "trocar" : "formar dupla"));
         } },

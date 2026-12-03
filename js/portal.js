@@ -556,12 +556,11 @@ function renderMetas() {
     })));
 }
 
-/** Grau 0: o que a Porta de Prata abre (a vela, a meditação, a dupla...), para nada sumir sem explicação. */
+/** Grau 0: o que a Porta de Prata abre (a vela, a meditação, o padrinho...), para nada sumir sem explicação. */
 function renderAbreNoGrauI() {
   const itens = [
     !praticaLiberada(me) && ["lua", "Sigilo ativo e a vela", "Você escolhe um horário fixo; a vela mostra a sua constância nos últimos 14 dias."],
     !praticaLiberada(me) && ["praticar", "Meditação com o sigilo", "De 5 a 20 minutos por dia, com sino e registro no diário."],
-    ["conversar", "Uma dupla", "Alguém do seu grau para 20 minutos de conversa por semana."],
     ["grupo", "Um padrinho", "Três encontros para acompanhar os primeiros passos."],
     ["escrever", "Diário de sonhos e de meditação", "Com incubação, os tipos de Macróbio e a leitura opcional pela IA."],
     ["ler", "Cadernos, leituras e a monografia", "O estudo do céu da Lua, liberado lua a lua."],
@@ -906,7 +905,7 @@ function renderPair(grade) {
     section.append(vazio({
       nivel: Math.max(1, me.grade_level),
       texto: me.grade_level === 0
-        ? "A dupla começa no Grau I, sorteada entre quem entra com você."
+        ? "Sua dupla sai no sorteio de quem entrou junto com você e aparece aqui."
         : "Sua dupla sai no sorteio da turma e aparece aqui.",
       acao: { label: "Como funciona", onclick: abrirComoFunciona },
     }));
