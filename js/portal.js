@@ -156,8 +156,8 @@ function render() {
     el("section", { class: "mesa-hoje", "aria-labelledby": "t-hoje" },
       el("h2", { id: "t-hoje", class: "mesa-titulo" }, "Hoje"),
       ...[of, welcome, renderPractice(grade), renderPerguntaSelo()].filter(Boolean)),
-    el("aside", { class: "mesa-lado", "aria-label": "Leituras e semana" },
-      ...[renderParaLer(sub), renderEstaSemana(grade, sub)].filter(Boolean))));
+    el("aside", { class: "mesa-lado", "aria-label": "Objetivo, leituras e semana" },
+      ...[renderObjetivo(grade), renderParaLer(sub), renderEstaSemana(grade, sub)].filter(Boolean))));
 
   const caps = [
     ["grau", "Caminho até o selo", resumoGrau(grade, sub), [renderEscadaSecao(sub), renderTrilha(subs), renderSelosEtapa(pratica)]],
@@ -725,6 +725,14 @@ function nextActionResto(grade, sub) {
     return { rotulo: "Próximo encontro", texto: `${next.name}, ${longDate(next.date)}, ${HORA}.`, det: describeMeeting(next.name) };
   }
   return null;
+}
+
+/** Ao lado do ofício, antes das leituras: o objetivo do grau, para o estudo do dia ter um rumo. */
+function renderObjetivo(grade) {
+  if (!(me.grade_level >= 1) || !grade?.description) return null;
+  return el("section", { class: "lado-bloco objetivo-grau", "aria-labelledby": "t-objetivo" },
+    el("h2", { id: "t-objetivo", class: "lado-titulo" }, "Objetivo do grau"),
+    el("p", { class: "objetivo-texto" }, grade.description));
 }
 
 /** Topo da área de estudo: miniatura da gravura do grau e o objetivo. */
