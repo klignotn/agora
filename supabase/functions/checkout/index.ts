@@ -84,6 +84,12 @@ Deno.serve(async (req) => {
   if (existing?.status === "ativo") {
     return json(req, { error: "Sua conta já tem uma assinatura ativa." }, 409);
   }
+  // O token da fila não prova que a pessoa é dona do e-mail (qualquer um entra na fila com qualquer
+  // e-mail). Sem login, não mexe numa assinatura que já está ligada a uma conta: senão alguém poderia
+  // trocar o nome e o WhatsApp de outra pessoa e cancelar a assinatura dela no Asaas.
+  if (!user && existing && (existing as unknown as { profile_id: string | null }).profile_id) {
+    return json(req, { error: "Este e-mail já tem uma conta. Entre nela para assinar." }, 401);
+  }
 
   // Cupom: reserva um uso agora e devolve se algo der errado adiante. Uma tentativa anterior
   // que ficou pendente com o mesmo cupom já reservou o uso: não conta de novo.
