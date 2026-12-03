@@ -170,7 +170,9 @@ form.addEventListener("submit", async (e) => {
   if (!window.agoraPronto) return;
   erro.hidden = true;
   const f = new FormData(form);
-  const missing = [...form.querySelectorAll("[required]")].find((el) => el.type === "checkbox" ? !el.checked : !el.value.trim());
+  // Só os campos em uso: o endereço do livro fica escondido e desligado (fieldset disabled) nos outros planos.
+  const missing = [...form.querySelectorAll("[required]")].filter((el) => !el.matches(":disabled"))
+    .find((el) => el.type === "checkbox" ? !el.checked : !el.value.trim());
   if (missing) {
     if (missing.closest("#passo-1")) { passo(1); fail("Preencha todos os seus dados."); missing.focus(); return; }
     erro.textContent = missing.type === "checkbox" ? "Marque as duas caixas de confirmação para continuar." : "Preencha todos os campos.";
