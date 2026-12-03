@@ -15,7 +15,7 @@ window.AGORA_CONFIG = {
   dailyRooms: false,
   // true: mostra "Continuar com o Google" em entrar.html. Só ligue depois de configurar o provedor
   // Google no Supabase (Authentication → Providers) e o endereço de volta (portal.html).
-  googleLogin: false,
+  googleLogin: true,
   // Chave pública VAPID das notificações no celular (gere com scripts/gerar-chaves-push.ps1).
   // Vazia: o perfil não oferece a notificação, e o lembrete do ofício segue por e-mail.
   vapidPublicKey: "BHxscA5UkLzpC_pK_3oYr6lH6Veg2DzKjK-MGZH7vOF2TR4AhHuNAenmGkZq691q1O-UQ1p_4b0MSBLos2dhWUk",
