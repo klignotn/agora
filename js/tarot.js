@@ -98,7 +98,18 @@ export function montarTarot(alvo, ctx) {
           el("a", { class: "link link-ouro", href: ctx.assinarHref }, "Assinar"))),
       assinante && abas,
       filtradas.length ? el("ol", { class: "taro-grade" }, filtradas.map(cartaoLamina))
-        : el("p", { class: "ajuda taro-vazio" }, filtro === "guardadas" ? "Nenhuma lâmina guardada. Use “Guardar” numa aula para voltar a ela depois." : "Nada aqui por enquanto.")));
+        : el("p", { class: "ajuda taro-vazio" }, filtro === "guardadas" ? "Nenhuma lâmina guardada. Use “Guardar” numa aula para voltar a ela depois." : "Nada aqui por enquanto."),
+      dedicatoria()));
+  }
+
+  /** Carta aberta ao idealizador do manual que deu origem às aulas. */
+  function dedicatoria() {
+    return el("aside", { class: "taro-dedicatoria folha", "aria-labelledby": "t-dedicatoria" },
+      el("p", { class: "rotulo", id: "t-dedicatoria" }, "Dedicatória"),
+      el("p", { class: "taro-dedicatoria-a" }, "A Lúcio Schlinz Bruxo,"),
+      el("p", {}, "Este caminho pelas vinte e duas lâminas nasceu do manual que você idealizou. Por trás de cada aula estão anos de estudo, de prática e de paciência com as cartas, e a generosidade de pôr tudo isso em palavras para quem vem depois."),
+      el("p", {}, "Quem abre o Louco aqui e chega ao Mundo caminha por uma trilha que você abriu. Obrigado pelo trabalho, pelo cuidado com cada imagem e pela confiança de entregá-lo a nós."),
+      el("p", { class: "taro-dedicatoria-assina" }, "Com gratidão,", el("br"), "a Ágora"));
   }
 
   // ---------- Aula ----------
