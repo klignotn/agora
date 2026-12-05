@@ -125,12 +125,68 @@ export function renderSubscription() {
   return section("assinatura", "Assinatura",
     el("dl", { class: "fatos intro-secao" },
       fact("Situação", SUB_STATUS[s.status] ?? s.status),
-      fact("Plano", { mensal: "Mensal", anual: "Anual", anual_livro: "Anual com o livro impresso", apoiador: "Apoiador" }[s.plan] ?? s.plan),
-      fact("Pagamento", s.payment_method === "cartao" ? "Cartão" : s.payment_method === "bolsa" ? "Bolsa" : "Pix"),
+      fact("Plano", NOME_PLANO[s.plan] ?? s.plan),
+      fact("Pagamento", { cartao: "Cartão", bolsa: "Bolsa", presente: "Presente", pix: "Pix" }[s.payment_method] ?? "Pix"),
       fact("Pago até", s.paid_until ? formatDate(s.paid_until) : "—")),
     s.status !== "ativo" && s.status !== "pausado" && el("a", { class: "btn btn-pequeno", href: assinarHref(me) }, "Voltar a assinar"),
     renderPausa(s),
-    el("p", { class: "ajuda nota-fim" }, "Para trocar de plano, pedir bolsa ou cancelar, fale com o staff. Cancelar não apaga o seu progresso na escada."));
+    renderCancelar(s),
+    el("p", { class: "ajuda nota-fim" }, "Para pedir bolsa, fale com a equipe. Cancelar não apaga o seu progresso na escada."));
+}
+
+const NOME_PLANO = {
+  mensal: "Mensal", anual: "Anual", anual_livro: "Anual com o livro impresso", apoiador: "Mecenas",
+  circulo: "Círculo", circulo_anual: "Círculo anual", vip: "Tutoria Individual VIP",
+};
+
+// ---------- Trocar de plano e cancelar ----------
+// Trocar: assinar.html?trocar=1 (o plano novo começa no fim do período pago). Cancelar: a Edge
+// Function pausar (ação "cancelar") tira a assinatura do Asaas; o acesso fica até o fim do período pago.
+function renderCancelar(s) {
+  const caixa = el("div", { class: "acoes-assinatura" });
+  if (s.status !== "ativo" && s.status !== "pausado") return caixa;
+  if (!["pix", "cartao"].includes(s.payment_method)) return caixa;
+  const aviso = el("p", { class: "ajuda" });
+  const trocar = el("a", { class: "btn btn-linha btn-pequeno", href: "assinar.html?trocar=1" }, "Trocar de plano");
+  const cancelar = el("button", { type: "button", class: "btn btn-linha btn-pequeno" }, "Cancelar assinatura");
+  cancelar.addEventListener("click", () => {
+    const dlg = el("dialog", { class: "dialogo" },
+      el("h2", {}, "Cancelar a assinatura?"),
+      el("p", {}, s.status === "pausado"
+        ? "A assinatura está em pausa: o cancelamento vale agora, e nada mais é cobrado."
+        : `Nada mais será cobrado. O acesso de assinante continua até ${s.paid_until ? formatDate(s.paid_until) : "o fim do período pago"}. Sua conta, o diário e o progresso na escada ficam.`),
+      el("p", { class: "ajuda" }, "Até 7 dias depois do pagamento, você pode pedir o reembolso integral à equipe."),
+      el("div", { class: "acoes" },
+        el("button", { type: "button", class: "btn btn-linha", onclick: () => dlg.close() }, "Voltar"),
+        el("button", { type: "button", class: "btn", onclick: async (ev) => {
+          ev.target.disabled = true;
+          try {
+            const r = await chamarPausa("cancelar");
+            dlg.close();
+            cancelar.remove();
+            trocar.remove();
+            aviso.textContent = r?.ate ? `Assinatura cancelada. O acesso continua até ${formatDate(r.ate)}.` : "Assinatura cancelada.";
+            toast("Assinatura cancelada.");
+          } catch (err) {
+            ev.target.disabled = false;
+            toast(err.message, "erro");
+          }
+        } }, "Cancelar a assinatura")));
+    document.body.append(dlg);
+    dlg.addEventListener("close", () => dlg.remove());
+    dlg.showModal();
+  });
+  caixa.append(el("p", {}, el("a", { href: "beneficios.html" }, "Ver o que o seu plano inclui")), trocar, " ", cancelar, aviso);
+  if (!MOCK) {
+    sb.rpc("meu_nivel").then(({ data }) => {
+      if (data?.cancelamento_pedido_em) {
+        cancelar.remove();
+        trocar.remove();
+        aviso.textContent = `Cancelamento pedido. O acesso continua até ${data.paid_until ? formatDate(data.paid_until) : "o fim do período pago"}; para voltar, assine de novo depois dessa data.`;
+      }
+    }, () => {});
+  }
+  return caixa;
 }
 
 // ---------- Pausa da assinatura ----------
@@ -143,6 +199,7 @@ async function chamarPausa(acao, meses) {
     const s = me.subscription;
     const soma = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10); };
     if (acao === "retomar") { Object.assign(s, { pausa_ate: null, pausa_inicio: null, status: "ativo" }); return { ok: true, volta: todayBR() }; }
+    if (acao === "cancelar") return { ok: true, ate: s.paid_until };
     const inicio = s.paid_until && s.paid_until > todayBR() ? s.paid_until : todayBR();
     if (acao === "pausar") Object.assign(s, { pausa_inicio: inicio, pausa_ate: soma(inicio, meses), ultima_pausa: new Date().toISOString() });
     return { ok: true, inicio, ate: soma(inicio, meses) };

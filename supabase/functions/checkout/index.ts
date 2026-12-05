@@ -10,11 +10,14 @@
 //   { kind: "pendente" }               assinatura criada, mas a fatura ainda não saiu: o link vai por e-mail
 //   { kind: "pix", payload, image }    Pix Automático: QR Code para autorizar e pagar
 //   { kind: "bolsa" }                  cupom de 100%: membro ativado na hora
+//   { kind: "trocado", a_partir }      troca de plano de quem já assina: o plano novo começa a cobrar no fim do período pago
+// Com { tipo: "curso" | "presente" } no corpo, é uma compra avulsa (avulso.ts), só com login.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 import { asaas, AsaasError } from "../_shared/asaas.ts";
 import { activate, type Member } from "../_shared/members.ts";
 import { addMonths, db, json, planosPublicos, PLANS, preflight, today } from "../_shared/util.ts";
 import { parse } from "../_shared/validacao.ts";
+import { compraAvulsa } from "./avulso.ts";
 
 /**
  * Cancela no Asaas a assinatura (e a autorização de Pix Automático) que o membro ainda tiver,
@@ -43,6 +46,42 @@ async function cancelPrevious(sb: SupabaseClient, member: Member): Promise<void>
   }
 }
 
+/**
+ * Troca de plano de quem já assina (cartão ou Pix): cancela a assinatura atual no Asaas e abre a do
+ * plano novo com a primeira cobrança no fim do período já pago. Até lá, o acesso continua.
+ */
+async function trocarPlano(req: Request, sb: SupabaseClient, member: Member, plano: keyof typeof PLANS): Promise<Response> {
+  if (member.plan === plano) return json(req, { error: "Esse já é o seu plano." }, 400);
+  if (member.payment_method !== "pix" && member.payment_method !== "cartao") {
+    return json(req, { error: "Bolsas e presentes não trocam de plano por aqui. Fale com a equipe." }, 400);
+  }
+  if (!member.asaas_customer_id) return json(req, { error: "Não achamos sua assinatura no Asaas. Fale com a equipe." }, 409);
+  const plan = PLANS[plano];
+  const inicio = member.paid_until && member.paid_until > today() ? member.paid_until : today();
+  try {
+    await cancelPrevious(sb, member);
+    const sub = await asaas("POST", "/subscriptions", {
+      customer: member.asaas_customer_id,
+      billingType: member.payment_method === "cartao" ? "CREDIT_CARD" : "PIX",
+      value: plan.price,
+      nextDueDate: inicio,
+      cycle: plan.asaasCycle,
+      description: `Ágora ${plano}`,
+      externalReference: member.id,
+    });
+    await sb.from("members").update({
+      plan: plano, price: plan.price, coupon_code: null, asaas_subscription_id: sub.id, asaas_pix_authorization_id: null,
+      cancelamento_pedido_em: null,
+      updated_at: new Date().toISOString(),
+    }).eq("id", member.id);
+    return json(req, { kind: "trocado", a_partir: inicio });
+  } catch (err) {
+    console.error("troca de plano falhou:", err);
+    if (err instanceof AsaasError && err.status === 400) return json(req, { error: err.message }, 400);
+    return json(req, { error: "Não foi possível trocar o plano agora. Tente de novo em alguns minutos." }, 502);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return preflight(req);
   if (req.method === "GET") {
@@ -66,9 +105,16 @@ Deno.serve(async (req) => {
   const user = auth?.user ?? null;
   // deno-lint-ignore no-explicit-any
   const fila = String((body as any)?.fila ?? "");
+  // deno-lint-ignore no-explicit-any
+  const tipo = (body as any)?.tipo;
+  if (tipo === "curso" || tipo === "presente") {
+    if (!user) return json(req, { error: "Entre na sua conta para comprar." }, 401);
+    return compraAvulsa(req, sb, user, body);
+  }
   let email: string;
+  // O e-mail sem confirmar não bloqueia o pagamento; só não mexe numa assinatura de outra conta (abaixo).
+  const confirmado = Boolean(user?.email_confirmed_at);
   if (user?.email) {
-    if (!user.email_confirmed_at) return json(req, { error: "Confirme o e-mail da sua conta antes de assinar." }, 403);
     email = user.email;
   } else if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(fila)) {
     const { data: lugar } = await sb.from("fila_cadastro").select("email").eq("token", fila).maybeSingle();
@@ -76,6 +122,17 @@ Deno.serve(async (req) => {
     email = lugar.email as string;
   } else {
     return json(req, { error: "Entre na sua conta para assinar." }, 401);
+  }
+  // Troca de plano de quem já assina: só o plano novo, sem os dados de novo.
+  // deno-lint-ignore no-explicit-any
+  if ((body as any)?.trocar === true) {
+    // deno-lint-ignore no-explicit-any
+    const plano = (body as any)?.plan;
+    if (!user) return json(req, { error: "Entre na sua conta para trocar de plano." }, 401);
+    if (!Object.hasOwn(PLANS, plano) || plano === "anual_livro") return json(req, { error: "Escolha o plano." }, 400);
+    const { data: atual } = await sb.from("members").select("*").eq("profile_id", user.id).maybeSingle();
+    if (atual?.status !== "ativo") return json(req, { error: "Sua conta não tem assinatura ativa para trocar." }, 409);
+    return trocarPlano(req, sb, atual as Member, plano as keyof typeof PLANS);
   }
   // deno-lint-ignore no-explicit-any
   const input = parse({ ...(body as any), email });
@@ -89,6 +146,9 @@ Deno.serve(async (req) => {
   const existing = (byProfile ?? byEmail) as (Member & { coupon_code: string | null }) | null;
   if (existing?.status === "ativo") {
     return json(req, { error: "Sua conta já tem uma assinatura ativa." }, 409);
+  }
+  if (user && !confirmado && existing && (existing as unknown as { profile_id: string | null }).profile_id !== user.id) {
+    return json(req, { error: "Confirme o e-mail da sua conta antes de assinar: este e-mail já tem uma assinatura." }, 403);
   }
   // O token da fila não prova que a pessoa é dona do e-mail (qualquer um entra na fila com qualquer
   // e-mail). Sem login, não mexe numa assinatura que já está ligada a uma conta: senão alguém poderia
@@ -136,6 +196,7 @@ Deno.serve(async (req) => {
       whatsapp_optin_at: input.whatsappOptin ? now : null,
       // Só o plano com livro guarda o endereço de entrega; nos outros planos ele é apagado.
       endereco: input.endereco,
+      cancelamento_pedido_em: null,
       updated_at: now,
     };
     const { data: saved, error } = existing

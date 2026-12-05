@@ -6,7 +6,7 @@ mexer no código. A documentação para pessoas continua em [`docs/`](../README.
 | Ordem | Arquivo | Responde |
 |---|---|---|
 | 1 | [ARCHITECTURE.md](ARCHITECTURE.md) | Como o sistema é montado: padrão arquitetural, diagramas (módulos, requisição, pagamento, filas de e-mail, IA, push, vídeo), decisões críticas, estado no cliente, autenticação e autorização |
-| 2 | [CODEBASE_MAP.md](CODEBASE_MAP.md) | Onde está cada coisa: árvore, as 27 páginas, os 59 módulos JS, CSS, Edge Functions, migrations, scripts, convenções, armadilhas e o guia "onde mexer para alterar X" |
+| 2 | [CODEBASE_MAP.md](CODEBASE_MAP.md) | Onde está cada coisa: árvore, as 34 páginas, os 86 módulos JS, CSS, Edge Functions, migrations, scripts, convenções, armadilhas e o guia "onde mexer para alterar X" |
 | 3 | [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) | O que é o produto: escada de graus, planos, funcionalidades, glossário, entidades e relações (64 tabelas), regras de negócio, configuração (flags, variáveis, segredos) e como rodar, testar e publicar |
 
 ## Origem e confiabilidade

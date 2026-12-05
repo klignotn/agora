@@ -25,6 +25,14 @@ comum está em `_shared/`:
 - Plano `anual_livro`: exige o endereço de entrega (`endereco`), que fica em `members.endereco`.
 - Cupom de 100%: ativa na hora, sem Asaas. Caso contrário, devolve o link da fatura ou o QR do Pix
   Automático para `pagamento.html`.
+- Planos `circulo`, `circulo_anual` e `vip`: como os outros, sem cupom.
+- O e-mail ainda não confirmado não impede o pagamento; só é recusado se já houver assinatura com esse
+  e-mail ligada a outra conta.
+- `{ trocar: true, plan }`: troca o plano de quem já assina (cancela a assinatura atual no Asaas e cria a
+  nova com a primeira cobrança em `paid_until`). Não vale para `anual_livro`.
+- `{ tipo: "curso" | "presente" }` (`checkout/avulso.ts`): cobrança única no Asaas (`/payments`), com
+  `externalReference` `curso:<id>` ou `presente:<id>`. Usa o cliente do Asaas da assinatura, o de
+  `clientes_asaas` ou cria um (pede nome e CPF). Preços dos presentes em `PRESENTES` (1, 3, 6 meses ou 1 ano).
 
 ## asaas-webhook
 
@@ -39,6 +47,11 @@ comum está em `_shared/`:
 | `SUBSCRIPTION_DELETED`, `SUBSCRIPTION_INACTIVATED` | `cancelado` e "remover do grupo" |
 | `PIX_AUTOMATIC_RECURRING_AUTHORIZATION_ACTIVATED` | Autorização do Pix Automático registrada |
 | `PIX_AUTOMATIC_RECURRING_AUTHORIZATION_CANCELLED` | `cancelado` e "remover do grupo" |
+
+Cobranças avulsas (`externalReference` `curso:` ou `presente:`) vão antes de tudo para `confirmar_compra_curso`
+/ `confirmar_presente` (pagamento) ou `estornar_compra_curso` / `estornar_presente` (estorno). A venda de
+curso lança a parte de quem criou em `lancamentos_criador`. Se o membro pediu o cancelamento
+(`cancelamento_pedido_em`), `SUBSCRIPTION_DELETED` não encerra o acesso antes de `paid_until`.
 
 A ativação também dispara os gatilhos do banco: o convite vira padrinho (`on_member_active_invite`) e a
 fila de cadastro põe quem pagou na frente.
@@ -64,9 +77,12 @@ fila de cadastro põe quem pagou na frente.
 
 ## pausar
 
-`POST /functions/v1/pausar`. Pausa a assinatura mensal (ou apoiador) por 1 ou 2 meses, ou volta antes.
+`POST /functions/v1/pausar`. Pausa a assinatura mensal (apoiador, Círculo mensal ou VIP) por 1 ou 2 meses, volta antes, ou cancela.
 
-- Exige a pessoa logada. Corpo: `{ acao: "consultar" | "pausar" | "retomar", meses: 1 | 2 }`.
+- Exige a pessoa logada. Corpo: `{ acao: "consultar" | "pausar" | "retomar" | "cancelar", meses: 1 | 2 }`.
+- `cancelar`: status `ativo` ou `pausado`, Pix ou cartão. Grava `cancelamento_pedido_em`, apaga a assinatura
+  (e a autorização do Pix) no Asaas; o acesso continua até `paid_until` e `daily_check_members` encerra depois.
+  Se estava pausado, encerra na hora.
 - As regras ficam no banco (`registrar_pausa`): status `ativo`, plano mensal ou apoiador, preço acima de
   zero, sem Pix Automático, uma pausa a cada 12 meses. A pausa começa quando acaba o período pago.
 - Ordem: o banco confere, o Asaas apaga as cobranças pendentes que venceriam na pausa e passa a próxima

@@ -30,14 +30,33 @@ Regras que valem para o projeto todo:
 
 | Tabela | Para quê |
 |---|---|
-| `members` | Uma linha por assinatura: nome, e-mail, WhatsApp, CPF, plano (`mensal` R$ 29,90 / `anual` R$ 299 / `apoiador`, mensal / `anual_livro` R$ 449, preço em `PLANS`), forma de pagamento, `status` (`pendente`, `ativo`, `pausado`, `inadimplente`, `cancelado`), `paid_until`, ids do Asaas, `profile_id` (a conta ligada), `whatsapp_optin_at`, convite usado |
+| `members` | Uma linha por assinatura: nome, e-mail, WhatsApp, CPF, plano (`mensal` R$ 29,90 / `anual` R$ 299 / `apoiador`, mensal / `anual_livro` R$ 449 / `circulo` R$ 79,90 / `circulo_anual` R$ 799 / `vip` R$ 899,90, preço em `PLANS`), forma de pagamento, `status` (`pendente`, `ativo`, `pausado`, `inadimplente`, `cancelado`), `paid_until`, ids do Asaas, `profile_id` (a conta ligada), `whatsapp_optin_at`, convite usado |
 | `coupons` | Cupons (percentual, limite de usos, validade). Reserva em `redeem_coupon`, devolução em `release_coupon` |
 | `bolsas_padrinho` | As bolsas solidárias: padrinho, ordem e o cupom de 100% criado para ela. Sem política: só pelas funções |
 | `removal_queue` | "Remover do grupo": quem foi pausado ou cancelou e ainda está no WhatsApp |
 | `pausas` | Histórico das pausas da assinatura (início, fim, 1 ou 2 meses, quando voltou). A pausa em curso fica em `members.pausa_inicio` e `members.pausa_ate`. Sem política: só pelas funções |
 | `pedidos_livro` | Pedidos do livro do grau impresso (plano `anual_livro`): grau, PDF no bucket `livros`, situação (`recebido`, `em_impressao`, `enviado`, `cancelado`) e rastreio. O endereço de entrega fica em `members.endereco` |
 | `webhook_events` | Os eventos do Asaas já processados (idempotência) |
-| `settings` | Chave e valor: `email_from`, `group_link`, `founder_claim_code` e outros ajustes |
+| `settings` | Chave e valor: `email_from`, `group_link`, `founder_claim_code`, `fontes_grau1_url` (PDF das fontes do Grau I) e outros ajustes |
+| `presentes` | Assinaturas de presente: comprador, meses, valor, código (gerado quando paga), quem resgatou |
+| `clientes_asaas` | Cliente do Asaas de quem compra avulso sem assinatura (o CPF fica só no Asaas) |
+| `recompensas_indicacao` | Um mês para o padrinho quando o afilhado paga a primeira vez; a equipe aplica no Asaas |
+
+### Níveis, cursos e captação
+
+Todas com RLS e sem policies: o acesso é só pelas funções (`nivel_assinatura`, `meu_nivel`, `curso_publico`, `staff_*`...).
+
+| Tabela | Para quê |
+|---|---|
+| `tutorias` | Encontros da Tutoria VIP (4 por mês): aluno, tutor, início, link, situação, pedido de remarcar |
+| `rodas_circulo` | Rodas mensais do Círculo (Círculo e VIP veem o link) |
+| `devolutivas_equipe` | Devolutiva escrita da equipe na monografia de quem é Círculo ou VIP |
+| `criadores`, `candidaturas_criador` | Quem cria cursos e as propostas que chegam pela vitrine |
+| `cursos`, `curso_aulas` | Cursos e oficinas (rascunho, em revisão, publicado, arquivado) e as aulas (vídeo do YouTube; `aberta` = amostra) |
+| `compras_curso` | Compras (vitrine, link do criador, crédito do trimestre, cortesia), com a parte de quem criou |
+| `lancamentos_criador` | Livro-razão de cada criador: venda, estorno, repasse (feito por fora do Asaas) e ajuste |
+| `leads` | E-mails de quem pediu as fontes do Grau I (consentimento, token de descadastro, etapa da sequência) |
+| `eventos_funil` | Contagem diária de eventos do funil por origem, sem cookie nem dado pessoal |
 
 ### Escada, conteúdo e estudo
 
@@ -157,6 +176,8 @@ O pg_cron roda em UTC. Brasília é UTC−3.
 
 | Rotina | Agenda (UTC) | Em Brasília | Função | O que faz |
 |---|---|---|---|---|
+| `agora-fontes` | `40 * * * *` | de hora em hora | `enviar_sequencia_leads()` | Sequência de 3 e-mails das fontes do Grau I (só com `settings.fontes_grau1_url`) |
+| `agora-renovacao` | `0 13 * * *` | 10h | `avisar_renovacao_anual()` | Aviso 7 dias antes de renovar um plano anual |
 | `agora-promocao` | `30 0 * * *` | 21h30 | `promote_due()` | Sobe de grau quem cumpriu `requirements_for()` na data do selo (Grau 0: qualquer Porta de Prata) |
 | `agora-daily-check` | `0 12 * * *` | 9h | `daily_check_members()` | Suspende quem passou 7 dias do período pago (`inadimplente`), começa as pausas marcadas (`pausado`) e recalcula a assiduidade |
 | `agora-praticas` | `*/5 * * * *` | a cada 5 min | `avisar_praticas()` | Aviso (notificação ou e-mail) uns 6 minutos antes de cada prática marcada |
@@ -176,7 +197,7 @@ O pg_cron roda em UTC. Brasília é UTC−3.
 Em produção, em 05/12/2026, havia 13 rotinas agendadas:
 
 - `agora-primeiro-acesso` já tinha se desagendado, porque a fila acabou;
-- `agora-jornada` está com `active = false` (desligada pelo painel; nenhuma migration faz isso). Para ligar, use `supabase/rascunhos/ligar_jornada.sql`: o comentário dele diz o que muda e quando ligar.
+- `agora-jornada` está ligado desde dezembro de 2026 (`20261216000400_ligar_jornada.sql`; o comentário dele diz o que muda e como desligar).
 
 As duas filas começaram a cada 5 minutos e passaram a rodar a cada minuto com lotes pequenos em
 `20261202000200_envio_espacado.sql`, para ficar abaixo de 10 e-mails por segundo (SMTP da Resend) e de

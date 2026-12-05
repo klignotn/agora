@@ -8,7 +8,7 @@ export type Member = {
   email: string;
   whatsapp: string;
   plan: Plan;
-  payment_method: "pix" | "cartao" | "bolsa";
+  payment_method: "pix" | "cartao" | "bolsa" | "presente";
   price: number;
   status: "pendente" | "ativo" | "cancelado" | "inadimplente" | "pausado";
   joined_at: string | null;

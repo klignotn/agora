@@ -55,6 +55,11 @@ const TABS = [
   ["livros", "Livros impressos", ["membros"], (area) => import("./painel-assinantes.js").then((m) => m.renderLivrosAdmin(area))],
   ["circulos", "Círculos", ["escada"], (area) => import("./painel-assinantes.js").then((m) => m.renderCirculosAdmin(area))],
   ["mural", "Mural", ["acolhimento"], (area) => import("./painel-mural.js").then((m) => m.renderMuralAdmin(area))],
+  // Níveis: tutorias VIP, rodas do Círculo e devolutivas. Cursos: candidaturas, revisão e vendas.
+  ["niveis", "Níveis", ["acolhimento", "escada"], (area) => import("./painel-niveis.js").then((m) => m.renderNiveisAdmin(area))],
+  ["cursos", "Cursos", ["escada"], (area) => import("./painel-cursos.js").then((m) => m.renderCursosAdmin(area))],
+  // Só o fundador: indicações, presentes, e-mails das fontes e o funil por evento.
+  ["captacao", "Captação", [], (area) => import("./painel-niveis.js").then((m) => m.renderCaptacaoAdmin(area))],
   ["financeiro", "Financeiro", [], (area) => import("./painel-financeiro.js").then((m) => m.renderFinanceiroAdmin(area))],
   ["equipe", "Equipe", [], (area) => import("./painel-equipe.js").then((m) => m.renderEquipeAdmin(area))],
 ];

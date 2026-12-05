@@ -103,7 +103,22 @@
       },
       "offers": [
         { "@type": "Offer", "category": "Subscription", "name": "Assinatura mensal", "price": "29.90", "priceCurrency": "BRL", "url": "https://novaagora.org/assinar.html", "availability": "https://schema.org/InStock" },
-        { "@type": "Offer", "category": "Subscription", "name": "Assinatura anual", "price": "299.00", "priceCurrency": "BRL", "url": "https://novaagora.org/assinar.html", "availability": "https://schema.org/InStock" }
+        { "@type": "Offer", "category": "Subscription", "name": "Assinatura anual", "price": "299.00", "priceCurrency": "BRL", "url": "https://novaagora.org/assinar.html", "availability": "https://schema.org/InStock" },
+        { "@type": "Offer", "category": "Subscription", "name": "Tutoria Individual VIP (mensal)", "price": "899.90", "priceCurrency": "BRL", "url": "https://novaagora.org/assinar.html?plano=vip", "availability": "https://schema.org/InStock" }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://novaagora.org/#perguntas",
+      "mainEntity": [
+        { "@type": "Question", "name": "Preciso acreditar em alguma coisa para entrar?", "acceptedAnswer": { "@type": "Answer", "text": "Não. A Ágora é uma escola: lê as fontes da filosofia, das religiões e do esoterismo com referência pública, que qualquer pessoa pode conferir. Cada pessoa responde pelo próprio caminho." } },
+        { "@type": "Question", "name": "Como funcionam os graus e a monografia?", "acceptedAnswer": { "@type": "Answer", "text": "O percurso tem o Grau 0, a porta, e oito graus, da Lua a Saturno e à Oitava. Cada grau pede um tempo mínimo, contado em luas, e termina com uma monografia lida por outros membros. Quem cumpre o que o grau pede sobe ao seguinte na passagem de selo." } },
+        { "@type": "Question", "name": "O que é grátis e o que é pago?", "acceptedAnswer": { "@type": "Answer", "text": "A conta gratuita dá os graus 0 e I, com as leituras indicadas, o ofício diário e as ferramentas abertas. A assinatura abre a escada do grau II em diante, os Cadernos de Instrução, os textos de cada lua cheia, as aulas de assinantes, a prática do mês e o grupo dos assinantes." } },
+        { "@type": "Question", "name": "Como pago?", "acceptedAnswer": { "@type": "Answer", "text": "Por Pix ou cartão de crédito, pelo Asaas. A assinatura renova sozinha a cada mês ou a cada ano, conforme o plano." } },
+        { "@type": "Question", "name": "Como cancelo?", "acceptedAnswer": { "@type": "Answer", "text": "Na sua conta, em Perfil, sem falar com ninguém. Nada mais é cobrado, e o acesso continua até o fim do período já pago." } },
+        { "@type": "Question", "name": "E se eu me arrepender?", "acceptedAnswer": { "@type": "Answer", "text": "Até 7 dias depois do pagamento, você pede o reembolso integral." } },
+        { "@type": "Question", "name": "Existem bolsas?", "acceptedAnswer": { "@type": "Answer", "text": "Sim, integrais e parciais, para quem não pode pagar. O pedido é feito no Discord da Ágora." } },
+        { "@type": "Question", "name": "Posso pausar a assinatura?", "acceptedAnswer": { "@type": "Answer", "text": "Sim. A assinatura mensal pode ser pausada por um ou dois meses, uma vez a cada doze meses, na sua conta. O tempo pausado não conta para o grau." } }
       ]
     },
     {
@@ -127,103 +142,100 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="base.css">
 <style>
-  /* Topo: o único bloco centralizado do site */
-  .topo { padding: var(--e-7) 0 var(--e-6); text-align: center; }
+  /* Seções: uma faixa por assunto, alternando o fundo para separar */
+  .secao { padding: var(--e-6) 0; }
+  .secao-alt { background: var(--noite-2); border-top-color: transparent; }
+  .secao-cabeca.centro { margin-left: auto; margin-right: auto; text-align: center; }
+  .secao-cabeca { margin-bottom: var(--e-4); }
+
+  /* Topo: o essencial na primeira tela */
+  .topo { padding: var(--e-6) 0 var(--e-5); }
+  .topo-grade { display: grid; gap: var(--e-5); align-items: center; }
+  .topo-texto { text-align: center; }
   .topo h1 { font-size: var(--t-56); font-weight: 400; }
+  .topo .rotulo { margin-bottom: var(--e-2); letter-spacing: .08em; text-transform: uppercase; }
   .topo .subtitulo { font-family: var(--serif); font-size: var(--t-28); line-height: 1.25; margin-top: var(--e-2); }
-  .topo .missao { max-width: 36rem; margin: var(--e-3) auto 0; color: var(--marfim-2); }
-  .topo .acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--e-2); margin-top: var(--e-5); }
-  /* Como no site no ar: o rótulo em versais espaçadas acima do nome */
-  .topo .rotulo { margin-bottom: var(--e-3); letter-spacing: .08em; text-transform: uppercase; }
-  .gravura-topo { max-width: 34rem; margin: var(--e-6) auto 0; }
+  .topo .ponte { max-width: 34rem; margin: var(--e-2) auto 0; color: var(--marfim-2); }
+  .topo .acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--e-2); margin-top: var(--e-4); }
+  .topo .confianca { margin-top: var(--e-2); font-size: var(--t-14); color: var(--marfim-3); }
+  .gravura-topo { max-width: 22rem; margin: 0 auto; }
   .gravura-topo figcaption { text-align: center; }
-
-  /* O que fazemos */
-  .frentes { list-style: none; display: grid; gap: var(--e-4); }
-  @media (min-width: 640px) { .frentes { grid-template-columns: 1fr 1fr; gap: var(--e-5) var(--e-4); } }
-  .frentes .icon { color: var(--marfim-2); margin-bottom: var(--e-2); }
-  .frentes h3 { margin-bottom: var(--e-1); }
-  .frentes p { color: var(--marfim-2); max-width: 34ch; }
-
-  /* Como estudamos */
-  .metodo { display: grid; gap: var(--e-3); margin: var(--e-4) 0 var(--e-5); }
-  @media (min-width: 640px) { .metodo { grid-template-columns: repeat(3, 1fr); } }
-  .metodo dt { margin-bottom: var(--e-1); }
-  .metodo dd { color: var(--marfim-2); font-size: var(--t-14); }
-  .percurso { list-style: none; border-top: 1px solid var(--filete); }
-  .percurso li {
-    display: grid; grid-template-columns: 2.5rem 1fr; gap: 0 var(--e-2); align-items: baseline;
-    padding: var(--e-2) 0; border-bottom: 1px solid var(--filete);
+  @media (max-width: 639px) { .gravura-topo { display: none; } .topo h1 { font-size: var(--t-40); } }
+  @media (min-width: 900px) {
+    .topo-grade { grid-template-columns: 1.3fr 1fr; }
+    .topo-texto { text-align: left; }
+    .topo .ponte { margin-left: 0; }
+    .topo .acoes { justify-content: flex-start; }
   }
-  .percurso .icon { color: var(--marfim-2); align-self: center; grid-row: span 2; }
-  .percurso .etapa { display: flex; flex-direction: column-reverse; font-family: var(--serif); font-size: var(--t-20); line-height: 1.3; }
-  .percurso .etapa span { color: var(--marfim-3); font-family: var(--sans); font-size: var(--t-14); }
-  .percurso .autores { color: var(--marfim-2); font-size: var(--t-14); }
-  @media (min-width: 800px) {
-    .percurso li { grid-template-columns: 2.5rem 18rem 1fr; }
-    .percurso .icon { grid-row: auto; }
-  }
+  .numeros { list-style: none; display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--e-3); margin: var(--e-5) 0 0; padding: var(--e-3) 0; border-top: 1px solid var(--filete); border-bottom: 1px solid var(--filete); color: var(--marfim-2); font-size: var(--t-14); text-align: center; }
+  @media (min-width: 800px) { .numeros { grid-template-columns: repeat(4, 1fr); } }
+  .numeros strong { display: block; font: 400 var(--t-28)/1.2 var(--serif); color: var(--ouro); }
+  .atalhos { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--e-1); margin-top: var(--e-3); }
+  .atalhos a { padding: .4rem .9rem; border: 1px solid var(--filete-forte); border-radius: 999px; color: var(--marfim); text-decoration: none; font-size: var(--t-14); }
+  .atalhos a:hover { border-color: var(--ouro); color: var(--ouro); }
 
-  /* Acesso: grátis e assinatura lado a lado; a assinatura leva o filete de ouro */
+  /* Planos: quatro cartões lado a lado; a VIP em ouro */
   .planos { display: grid; gap: var(--e-3); }
-  @media (min-width: 800px) { .planos { grid-template-columns: 1fr 1fr; } }
-  .plano { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-4) var(--e-3); border: 1px solid var(--filete-forte); border-radius: var(--raio); }
+  @media (min-width: 700px) { .planos { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1100px) { .planos { grid-template-columns: repeat(4, 1fr); } }
+  .plano { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-4) var(--e-3); border: 1px solid var(--filete-forte); border-radius: var(--raio); background: var(--noite); }
   .plano-assinatura { border-color: var(--ouro); }
   .plano h3 { font-size: var(--t-20); }
-  .plano ul { list-style: none; display: grid; gap: var(--e-1); color: var(--marfim-2); flex: 1; }
+  .plano ul { list-style: none; display: grid; gap: var(--e-1); color: var(--marfim-2); flex: 1; font-size: var(--t-14); }
   .plano li { padding-left: 1.1rem; position: relative; }
-  .plano li::before { content: ""; position: absolute; left: 0; top: .65em; width: .4rem; height: .4rem; border-radius: 50%; background: var(--ouro); }
-  .plano .btn { align-self: flex-start; }
-  .acesso-nota { margin-top: var(--e-3); max-width: var(--medida); }
-  .conduz p + p { margin-top: var(--e-2); }
-  .conduz p:last-child { color: var(--marfim-2); }
-  .agenda-proximo { margin-top: var(--e-3); display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-2); }
-  .agenda-proximo p { flex-basis: 100%; color: var(--marfim-2); }
+  .plano li::before { content: ""; position: absolute; left: 0; top: .6em; width: .4rem; height: .4rem; border-radius: 50%; background: var(--ouro); }
+  .plano .btn { align-self: stretch; text-align: center; justify-content: center; }
   .preco { font-family: var(--serif); font-size: var(--t-40); line-height: 1.1; font-variant-numeric: lining-nums; }
-  .preco + p { margin-top: var(--e-2); }
-  .preco small { display: block; margin-top: var(--e-1); font-family: var(--sans); font-size: var(--t-16); color: var(--marfim-2); }
+  .preco small { display: block; margin-top: .25rem; font-family: var(--sans); font-size: var(--t-14); color: var(--marfim-2); }
+  .selo-plano { display: inline-block; font: 500 .75rem/1.6 var(--sans); color: var(--noite); background: var(--ouro); border-radius: 999px; padding: 0 .55rem; vertical-align: middle; margin-left: .25rem; white-space: nowrap; }
+  .plano-vip { border: 2px solid var(--ouro); background: linear-gradient(180deg, color-mix(in srgb, var(--ouro) 14%, var(--noite)), var(--noite)); }
+  @media (min-width: 1100px) { .plano-vip { transform: translateY(-.5rem); box-shadow: 0 12px 32px rgba(0,0,0,.35); } }
+  .plano-vip .preco { color: var(--ouro-forte); }
+  .condicoes-gerais { margin-top: var(--e-3); text-align: center; font-size: var(--t-14); color: var(--marfim-3); }
+  .outras { margin-top: var(--e-5); padding-top: var(--e-4); border-top: 1px solid var(--filete); }
+  .outras h3 { font-size: var(--t-20); text-align: center; margin-bottom: var(--e-3); }
+  .outras-opcoes { list-style: none; display: grid; gap: var(--e-2); padding: 0; }
+  @media (min-width: 640px) { .outras-opcoes { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1000px) { .outras-opcoes { grid-template-columns: repeat(4, 1fr); } }
+  .outras-opcoes a { display: flex; flex-direction: column; gap: .2rem; height: 100%; padding: var(--e-2) var(--e-3); border: 1px solid var(--filete); border-radius: var(--raio); color: var(--marfim); text-decoration: none; transition: border-color .2s; }
+  .outras-opcoes a:hover { border-color: var(--ouro); color: var(--marfim); }
+  .outras-opcoes strong { font: 400 var(--t-20)/1.3 var(--serif); }
+  .outras-opcoes .outras-preco { color: var(--ouro); font-size: var(--t-14); }
+  .outras-opcoes span:last-child { margin-top: .25rem; color: var(--marfim-2); font-size: var(--t-14); }
 
-  /* Calendário */
-  .calendario li { display: grid; grid-template-columns: 4.5rem 1fr; gap: var(--e-2); align-items: baseline; }
-  .calendario .data { font-family: var(--serif); font-size: var(--t-28); line-height: 1; font-variant-numeric: lining-nums; }
-  .calendario .data small { display: block; font-family: var(--sans); font-size: var(--t-14); color: var(--marfim-3); margin-top: .25rem; }
-  .calendario .nome { font-size: var(--t-16); font-weight: 500; }
-  .calendario .desc { color: var(--marfim-2); font-size: var(--t-14); margin-top: .25rem; }
+  /* Ferramentas: cartões que são o próprio link */
+  .ferramentas { list-style: none; display: grid; gap: var(--e-2); padding: 0; }
+  @media (min-width: 640px) { .ferramentas { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1000px) { .ferramentas { grid-template-columns: repeat(4, 1fr); } }
+  .ferramentas a { display: flex; flex-direction: column; gap: .35rem; height: 100%; padding: var(--e-3); border: 1px solid var(--filete-forte); border-radius: var(--raio); color: var(--marfim); text-decoration: none; transition: border-color .2s; }
+  .ferramentas a:hover { border-color: var(--ouro); color: var(--marfim); }
+  .ferramentas .icon { color: var(--ouro); margin-bottom: .25rem; }
+  .ferramentas span { color: var(--marfim-2); font-size: var(--t-14); }
+  .nota-linha { margin-top: var(--e-3); color: var(--marfim-2); }
 
-  .topo .filete-ouro { max-width: 18rem; margin: var(--e-4) auto 0; }
+  /* A escada: oito blocos em grade */
+  .percurso { list-style: none; display: grid; gap: var(--e-2); padding: 0; }
+  @media (min-width: 640px) { .percurso { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1000px) { .percurso { grid-template-columns: repeat(4, 1fr); } }
+  .percurso li { display: flex; flex-direction: column; gap: .25rem; padding: var(--e-3); border: 1px solid var(--filete); border-radius: var(--raio); background: var(--noite); }
+  .percurso .icon { color: var(--ouro); margin-bottom: .25rem; }
+  .percurso .grau { font-size: var(--t-14); color: var(--marfim-3); }
+  .percurso strong { font: 400 var(--t-20)/1.3 var(--serif); }
+  .percurso .autores { color: var(--marfim-2); font-size: var(--t-14); }
+  .metodo { list-style: none; display: grid; gap: var(--e-2); margin-top: var(--e-4); padding: 0; color: var(--marfim-2); }
+  @media (min-width: 800px) { .metodo { grid-template-columns: repeat(3, 1fr); } }
+  .metodo li { display: flex; gap: var(--e-2); align-items: flex-start; }
+  .metodo .icon { flex: none; color: var(--ouro); }
+  .metodo strong { color: var(--marfim); font-weight: 500; }
 
-  /* Cabeçalho preso no alto: depois do topo, o "Criar conta grátis" aparece ao lado do "Entrar" */
-  html { scroll-padding-top: 5rem; }
-  .cabecalho { position: sticky; top: 0; z-index: 10; background: rgba(13, 14, 24, .94); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-  .cta-topo { transition: opacity .25s, visibility .25s; }
-  .js-topo:not(.passou-topo) .cta-topo { opacity: 0; visibility: hidden; }
-  @media (min-width: 800px) and (max-width: 1099px) { .navegacao .so-medio { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .cta-topo { transition: none; } }
-
-  /* Convite no meio da página, depois dos relatos */
-  .convite-meio { display: grid; gap: var(--e-2); justify-items: start; max-width: 46rem; margin-top: var(--e-6); padding: var(--e-4) var(--e-3); border: 1px solid var(--ouro); border-radius: var(--raio); }
-  .convite-meio h3 { font-size: var(--t-28); }
-  .convite-meio p { color: var(--marfim-2); max-width: var(--medida); }
-  @media (min-width: 960px) { .selo-grade > .convite-meio { grid-column: 2; margin-top: 0; } }
-
-  /* Rodapé: a linha legal e, embaixo, os links */
-  .rodape .rodape-legal { display: flex; flex-wrap: wrap; gap: 0 var(--e-3); margin-top: var(--e-1); }
-  /* A noite do Primeiro Selo: altares e relatos */
-  /* Mesma grade das outras seções: título à esquerda; os altares ocupam a largura toda */
-  .selo-intro > p { color: var(--marfim-2); margin-bottom: var(--e-4); max-width: var(--medida); }
-  .selo-intro .video-selo { margin: 0; }
-  @media (min-width: 960px) {
-    .selo-grade { row-gap: var(--e-5); }
-    .selo-grade > .altares-carrossel, .selo-grade > .altares-dica { grid-column: 1 / -1; }
-    .selo-grade > .altares-carrossel { margin: var(--e-2) 0 0; }
-    .selo-grade > .altares-dica { margin: calc(-1 * var(--e-4)) 0 var(--e-3); }
-    .selo-grade > .relatos-cabeca { margin-bottom: 0; }
-  }
-  .altares-carrossel { position: relative; margin: var(--e-5) 0 var(--e-6); }
-  /* Uma faixa só, todas as fotos na mesma altura, que desliza para o lado (setas no computador) */
-  .altares { list-style: none; display: flex; gap: var(--e-2); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: var(--e-2); scrollbar-width: thin; scrollbar-color: var(--filete-forte) transparent; }
+  /* Primeiro Selo */
+  .selo-topo { display: grid; gap: var(--e-4); align-items: center; }
+  @media (min-width: 900px) { .selo-topo { grid-template-columns: 1fr 1fr; } .selo-topo .secao-cabeca { margin-bottom: 0; } }
+  .video-selo { margin: 0; }
+  .altares-carrossel { position: relative; margin: var(--e-5) 0 0; }
+  .altares { list-style: none; display: flex; gap: var(--e-2); overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 0 var(--e-2); scrollbar-width: thin; scrollbar-color: var(--filete-forte) transparent; }
   .altares li { flex: 0 0 auto; scroll-snap-align: start; }
-  .altares img { height: 420px; width: auto; max-width: none; display: block; border-radius: var(--raio); border: 1px solid var(--filete); filter: saturate(.82) brightness(.95); transition: filter .4s; }
+  .altares img { height: 320px; width: auto; max-width: none; display: block; border-radius: var(--raio); border: 1px solid var(--filete); filter: saturate(.82) brightness(.95); transition: filter .4s; }
   .altares li:hover img { filter: none; }
   @media (prefers-reduced-motion: reduce) { .altares img { transition: none; } }
   .altares-seta {
@@ -236,25 +248,67 @@
   .altares-seta[data-dir="prev"] { left: calc(-1 * var(--e-2)); }
   .altares-seta[data-dir="next"] { right: calc(-1 * var(--e-2)); }
   @media (min-width: 640px) and (hover: hover) { .altares-seta { display: grid; } }
-  /* Celular: a faixa vai de borda a borda e as fotos ficam um pouco menores */
   @media (max-width: 639px) {
     .altares { gap: var(--e-1); margin-left: calc(-1 * var(--e-2)); margin-right: calc(-1 * var(--e-2)); padding: 0 var(--e-2) var(--e-1); scroll-padding-left: var(--e-2); }
-    .altares img { height: 320px; }
+    .altares img { height: 260px; }
   }
-  .altares-dica { font-size: var(--t-14); color: var(--marfim-3); margin-top: calc(-1 * var(--e-5)); margin-bottom: var(--e-5); }
-  .relatos-cabeca { max-width: 46rem; margin-bottom: var(--e-4); }
-  .relatos-cabeca h3 { font-size: var(--t-28); margin-bottom: var(--e-1); }
-  .relatos { display: grid; gap: var(--e-5) var(--e-6); }
-  @media (min-width: 800px) { .relatos { grid-template-columns: 1fr 1fr; } }
-  .relatos h4 { font: 500 var(--t-14)/1.4 var(--sans); letter-spacing: .01em; color: var(--ouro); padding-bottom: var(--e-1); border-bottom: 1px solid var(--filete); margin-bottom: var(--e-2); }
-  .relatos figure { margin: 0 0 var(--e-3); }
-  .relatos blockquote p { font: italic 400 var(--t-20)/1.45 var(--serif); color: var(--marfim); }
-  .relatos blockquote p::before { content: "“"; color: var(--ouro); margin-right: .05em; }
-  .relatos blockquote p::after { content: "”"; color: var(--ouro); margin-left: .05em; }
-  .relatos figcaption { margin-top: .25rem; font-size: var(--t-14); color: var(--marfim-3); }
+  .altares-dica { font-size: var(--t-14); color: var(--marfim-3); margin-top: var(--e-1); }
+  .relatos-titulo { margin-top: var(--e-5); font-size: var(--t-20); }
+  .relatos-titulo span { display: block; margin-top: .25rem; font: 400 var(--t-14)/1.4 var(--sans); color: var(--marfim-3); }
+  .relatos { display: grid; gap: var(--e-3); margin-top: var(--e-3); }
+  @media (min-width: 640px) { .relatos { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1000px) { .relatos { grid-template-columns: repeat(4, 1fr); } }
+  .relatos figure { margin: 0; padding-left: var(--e-2); border-left: 2px solid var(--ouro); }
+  .relatos blockquote p { font: italic 400 var(--t-20)/1.4 var(--serif); color: var(--marfim); }
+  .relatos figcaption { margin-top: .35rem; font-size: var(--t-14); color: var(--marfim-3); }
   .relatos figcaption::before { content: "— "; }
-  /* Apoio */
-  .apoio p { color: var(--marfim-2); }
+  .convite-meio { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-2) var(--e-4); margin-top: var(--e-5); padding: var(--e-3); border: 1px solid var(--ouro); border-radius: var(--raio); }
+  .convite-meio p { color: var(--marfim-2); max-width: 46rem; }
+
+  /* Calendário: quatro datas lado a lado */
+  .calendario { list-style: none; display: grid; gap: var(--e-2); padding: 0; }
+  @media (min-width: 640px) { .calendario { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1000px) { .calendario { grid-template-columns: repeat(4, 1fr); } }
+  .calendario li { display: grid; grid-template-columns: 3.5rem 1fr; gap: var(--e-2); align-items: baseline; padding: var(--e-2); border: 1px solid var(--filete); border-radius: var(--raio); background: var(--noite); }
+  .calendario .data { font-family: var(--serif); font-size: var(--t-28); line-height: 1; font-variant-numeric: lining-nums; }
+  .calendario .data small { display: block; font-family: var(--sans); font-size: var(--t-14); color: var(--marfim-3); margin-top: .25rem; }
+  .calendario .nome { font-weight: 500; }
+  .calendario .desc { color: var(--marfim-2); font-size: var(--t-14); margin-top: .25rem; }
+  .agenda-proximo { margin-top: var(--e-3); display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-2); }
+  .agenda-proximo p { flex-basis: 100%; color: var(--marfim-2); }
+
+  /* Perguntas: duas colunas no computador */
+  .faq { display: grid; gap: 0 var(--e-5); }
+  @media (min-width: 900px) { .faq { grid-template-columns: 1fr 1fr; } }
+  .faq details { border-bottom: 1px solid var(--filete-forte); padding: var(--e-2) 0; }
+  .faq summary { cursor: pointer; font-weight: 500; }
+  .faq summary:focus-visible { outline: 2px solid var(--ouro); outline-offset: 3px; }
+  .faq details p { margin-top: var(--e-1); color: var(--marfim-2); }
+
+  /* Quem conduz */
+  .conduz { max-width: var(--medida); text-align: center; }
+  .conduz h2 { margin-bottom: var(--e-2); }
+  .conduz p { color: var(--marfim-2); }
+  .conduz-links { margin-top: var(--e-2); }
+
+  /* Celular: menos rolagem; graus e ferramentas em duas colunas */
+  @media (max-width: 639px) {
+    .secao { padding: var(--e-5) 0; }
+    .percurso, .ferramentas { grid-template-columns: 1fr 1fr; gap: var(--e-1); }
+    .percurso li, .ferramentas a { padding: var(--e-2); }
+    .percurso strong { font-size: var(--t-16); }
+    .percurso .autores, .ferramentas span { display: none; }
+    .plano { padding: var(--e-3) var(--e-2); }
+    .relatos figure:nth-child(n+3) { display: none; }
+  }
+  /* Cabeçalho preso no alto: depois do topo, o "Criar conta grátis" aparece ao lado do "Entrar" */
+  html { scroll-padding-top: 5rem; }
+  .cabecalho { position: sticky; top: 0; z-index: 10; background: rgba(13, 14, 24, .94); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .cta-topo { transition: opacity .25s, visibility .25s; }
+  .js-topo:not(.passou-topo) .cta-topo { opacity: 0; visibility: hidden; }
+  @media (min-width: 800px) and (max-width: 1099px) { .navegacao .so-medio { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .cta-topo { transition: none; } }
+  .rodape .rodape-legal { display: flex; flex-wrap: wrap; gap: 0 var(--e-3); margin-top: var(--e-1); }
 </style>
 <script src="config.js"></script>
 </head>
@@ -264,11 +318,11 @@
   <div class="wrap">
     <a class="marca" href="index.html">Ágora</a>
     <nav class="navegacao" aria-label="Seções">
-      <a class="so-largo so-medio" href="#o-que-fazemos">A casa</a>
+      <a class="so-largo" href="#acesso">Planos</a>
+      <a class="so-largo so-medio" href="#abertas">Ferramentas</a>
       <a class="so-largo" href="#como-estudamos">A escada</a>
-      <a class="so-largo" href="#primeiro-selo">Primeiro Selo</a>
-      <a class="so-largo" href="#acesso">Entrada</a>
-      <a class="so-largo so-medio" href="#calendario">Calendário</a>
+      <a class="so-largo so-medio" href="#calendario">Encontros</a>
+      <a class="so-largo" href="#perguntas">Perguntas</a>
       <a class="btn btn-pequeno cta-topo" href="entrar.html#cadastro">Criar conta grátis</a>
       <a class="btn btn-linha btn-pequeno" href="entrar.html">Entrar</a>
     </nav>
@@ -277,94 +331,155 @@
 
 <main id="conteudo">
   <section class="topo" aria-labelledby="t-topo">
-    <div class="wrap">
-      <p class="rotulo">Escola livre</p>
-      <h1 id="t-topo">Ágora</h1>
-      <p class="subtitulo">Escola livre de filosofia, religiões e esoterismo</p>
-      <p class="missao">Uma escada de oito graus, subida devagar, de lua cheia em lua cheia. Os textos são os que formaram o pensamento do Ocidente, lidos direto nas fontes, e toda leitura tem referência pública que qualquer pessoa pode conferir. As fontes são abertas. O caminho se mostra a quem o percorre.</p>
-      <div class="acoes">
-        <a class="btn" href="entrar.html#cadastro">Bater à porta</a>
-        <a class="btn btn-linha" href="#como-estudamos">Ver a escada</a>
+    <div class="wrap topo-grade">
+      <div class="topo-texto">
+        <p class="rotulo">Escola livre</p>
+        <h1 id="t-topo">Ágora</h1>
+        <p class="subtitulo">Filosofia, religiões e esoterismo, lidos direto nas fontes.</p>
+        <p class="ponte">Nos vídeos, a investigação. Aqui, a caminhada: uma escada de oito graus, subida de lua cheia em lua cheia.</p>
+        <div class="acoes">
+          <a class="btn" href="entrar.html#cadastro" data-evento="cta_hero">Criar conta grátis</a>
+          <a class="btn btn-linha" href="#acesso" data-evento="cta_hero">Assinar por R$ 29,90/mês</a>
+        </div>
+        <p class="confianca">Graus 0 e I gratuitos · Pix ou cartão · Cancele quando quiser · 7 dias de arrependimento</p>
       </div>
-      <div class="filete-ouro" role="presentation"></div>
       <figure class="gravura gravura-topo">
         <picture><source srcset="img/gravuras/fludd.webp" type="image/webp"><img src="img/gravuras/fludd.jpg" alt="Gravura do século XVII: a Natureza, entre os céus e a Terra, ligada por uma corrente à mão divina; em volta, as esferas dos planetas e das artes humanas." width="1200" height="1207" decoding="async" fetchpriority="high"></picture>
-        <figcaption>Robert Fludd, <em lang="la">Integrae Naturae Speculum Artisque Imago</em>, em <em lang="la">Utriusque Cosmi Historia</em>, 1617. Domínio público.</figcaption>
+        <figcaption>Robert Fludd, <em lang="la">Utriusque Cosmi Historia</em>, 1617. Domínio público.</figcaption>
       </figure>
+    </div>
+    <div class="wrap">
+      <ul class="numeros" aria-label="A Ágora em números">
+        <li><strong>20 mil+</strong> pessoas no Discord</li>
+        <li><strong>8</strong> graus, da Lua à Oitava</li>
+        <li><strong>13</strong> altares no Primeiro Selo</li>
+        <li><strong>R$ 0</strong> para os graus 0 e I</li>
+      </ul>
+      <nav class="atalhos" aria-label="Atalhos da página">
+        <a href="#acesso">Planos e preços</a>
+        <a href="#abertas">Ferramentas grátis</a>
+        <a href="#como-estudamos">Os oito graus</a>
+        <a href="#calendario">Próximos encontros</a>
+        <a href="#perguntas">Perguntas</a>
+      </nav>
     </div>
   </section>
 
-  <section class="secao revela" id="o-que-fazemos" aria-labelledby="t-fazemos">
-    <div class="wrap grade-editorial">
-      <div class="secao-cabeca">
-        <h2 id="t-fazemos">A casa</h2>
+  <section class="secao secao-alt revela" id="acesso" aria-labelledby="t-acesso">
+    <div class="wrap">
+      <div class="secao-cabeca centro">
+        <h2 id="t-acesso">Planos</h2>
+        <p>Comece de graça. Assine quando quiser subir do Grau II em diante.</p>
       </div>
-      <ul class="frentes">
-        <li>
-          <svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#calendario"/></svg>
-          <h3>A escada</h3>
-          <p>Oito graus, de Platão a Agrippa, com leituras indicadas trecho por trecho. Cada grau abre o que o anterior não mostra.</p>
-        </li>
-        <li>
-          <svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#texto"/></svg>
-          <h3>O texto da lua cheia</h3>
-          <p>A cada lua cheia, um texto escrito pela própria casa, em PDF e em áudio, que situa as leituras do mês.</p>
-        </li>
-        <li>
-          <svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#grupo"/></svg>
-          <h3>Rodas de conversa</h3>
-          <p>Encontros mensais em diálogo, com até doze pessoas por roda, conduzidos por quem as frequenta. O que se diz na roda fica na roda.</p>
-        </li>
-        <li>
-          <svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#aula"/></svg>
-          <h3>Aulas abertas</h3>
-          <p>Aulas em vídeo sobre os autores e os temas do percurso, algumas abertas a qualquer pessoa com conta.</p>
-        </li>
+      <div class="planos">
+        <div class="plano">
+          <h3>Gratuito</h3>
+          <p class="preco">R$ 0</p>
+          <ul>
+            <li>Graus 0 e I, com as leituras</li>
+            <li>O ofício diário</li>
+            <li>Ferramentas abertas e Discord</li>
+          </ul>
+          <a class="btn btn-linha" href="entrar.html#cadastro">Criar conta grátis</a>
+        </div>
+        <div class="plano plano-assinatura">
+          <h3>Mensal</h3>
+          <p class="preco">R$ 29,90 <small>por mês</small></p>
+          <ul>
+            <li>A escada do Grau II em diante</li>
+            <li>Cadernos, textos da lua cheia e aulas</li>
+            <li>O rito do mês e o grupo dos assinantes</li>
+          </ul>
+          <a class="btn" href="assinar.html?plano=mensal">Assinar o mensal</a>
+        </div>
+        <div class="plano plano-assinatura">
+          <h3>Anual <span class="selo-plano">Melhor custo</span></h3>
+          <p class="preco">R$ 299 <small>por ano: dois meses de graça</small></p>
+          <ul>
+            <li>Tudo do mensal</li>
+            <li>Lugar garantido nos círculos de leitura</li>
+            <li>Acesso antecipado à prática do mês</li>
+          </ul>
+          <a class="btn" href="assinar.html?plano=anual">Assinar o anual</a>
+        </div>
+        <div class="plano plano-vip">
+          <h3>Tutoria Individual VIP <span class="selo-plano">Em destaque</span></h3>
+          <p class="preco">R$ 899,90 <small>por mês</small></p>
+          <ul>
+            <li>4 encontros individuais de 1 hora por mês, um por semana</li>
+            <li>Roda do Círculo e devolutiva da monografia</li>
+            <li>Um curso por trimestre; tudo do anual</li>
+          </ul>
+          <a class="btn" href="assinar.html?plano=vip">Quero a tutoria</a>
+        </div>
+      </div>
+      <p class="condicoes-gerais">Pix ou cartão · Renovação automática · Cancele na sua conta, sem falar com ninguém · 7 dias de arrependimento, com reembolso integral</p>
+      <div class="outras">
+        <h3>Outras formas de participar</h3>
+        <ul class="outras-opcoes">
+          <li><a href="assinar.html?plano=circulo"><strong>Círculo</strong><span class="outras-preco">R$ 79,90 por mês</span><span>Roda mensal com a equipe e devolutiva escrita da monografia.</span></a></li>
+          <li><a href="https://discord.com/invite/agoraobscur" target="_blank" rel="noopener"><strong>Bolsas</strong><span class="outras-preco">Integrais e parciais</span><span>Para quem não pode pagar. O pedido é feito no Discord.</span></a></li>
+          <li><a href="presente.html"><strong>Dar de presente</strong><span class="outras-preco">De 1 mês a 1 ano</span><span>Uma compra só, sem renovação. Quem recebe resgata com um código.</span></a></li>
+          <li><a href="cursos.html"><strong>Cursos avulsos</strong><span class="outras-preco">Em construção</span><span>Oficinas da equipe e de quem é da comunidade. Quer ensinar? Proponha.</span></a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao revela" id="abertas" aria-labelledby="t-abertas">
+    <div class="wrap">
+      <div class="secao-cabeca">
+        <h2 id="t-abertas">Abertas a todos</h2>
+        <p>Sem conta e sem custo.</p>
+      </div>
+      <ul class="ferramentas">
+        <li><a href="horas-planetarias.html"><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#calendario"/></svg><strong>Horas planetárias</strong><span>As horas de cada planeta, hoje, onde você está.</span></a></li>
+        <li><a href="leitura-do-dia.html"><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#ler"/></svg><strong>Leitura do dia</strong><span>Um trecho das fontes, escolhido para hoje.</span></a></li>
+        <li><a href="sigilo.html"><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#escrever"/></svg><strong>Gerador de sigilo</strong><span>Uma intenção escrita vira sigilo.</span></a></li>
+        <li><a href="glossario.html"><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#texto"/></svg><strong>Glossário</strong><span>Graus, selos, ofício, lunação.</span></a></li>
+      </ul>
+      <p class="nota-linha">As fontes do Grau I, comentadas, no seu e-mail: <a href="fontes-do-grau-i.html">receber o PDF</a>.</p>
+    </div>
+  </section>
+
+  <section class="secao secao-alt revela" id="como-estudamos" aria-labelledby="t-estudamos">
+    <div class="wrap">
+      <div class="secao-cabeca">
+        <h2 id="t-estudamos">A escada</h2>
+        <p>Oito graus, ordenados como as esferas da cosmologia antiga. Cada um leva cerca de três meses e se abre só para quem chegou a ele. Antes, o Grau 0: a porta, aberta a todos.</p>
+      </div>
+      <ol class="percurso">
+        <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#lua"/></svg><span class="grau">I · Lua</span><strong>Mito e narrativa</strong><span class="autores">Apuleio, Calímaco, Cícero</span></li>
+        <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#mercurio"/></svg><span class="grau">II · Mercúrio</span><strong>Leitura crítica de fontes</strong><span class="autores">Platão, <em>Fedro</em>; Corpus Hermeticum</span></li>
+        <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#venus"/></svg><span class="grau">III · Vênus</span><strong>Amor e amizade</strong><span class="autores">Platão, <em>Banquete</em>; Aristóteles</span></li>
+        <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#sol"/></svg><span class="grau">IV · Sol</span><strong>Conhecimento de si</strong><span class="autores">Versos Áureos; <em>República</em></span></li>
+        <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#marte"/></svg><span class="grau">V · Marte</span><strong>Ética e disciplina</strong><span class="autores"><em>Bhagavad Gita</em>; Epicteto</span></li>
+        <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#jupiter"/></svg><span class="grau">VI · Júpiter</span><strong>Dádiva e vida em comum</strong><span class="autores">Sêneca, Mauss, Marco Aurélio</span></li>
+        <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#saturno"/></svg><span class="grau">VII · Saturno</span><strong>Silêncio, morte e crítica</strong><span class="autores">Jâmblico; <em>Fédon</em>; Agrippa</span></li>
+        <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#oitava"/></svg><span class="grau">VIII · Oitava</span><strong>Síntese</strong><span class="autores">Dante, Attar, Jung, Pessoa</span></li>
+      </ol>
+      <ul class="metodo">
+        <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#ler"/></svg><p><strong>Todo dia</strong> uma leitura, uma prática e uma linha no diário</p></li>
+        <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#conversar"/></svg><p><strong>Todo mês</strong> o texto da lua cheia e uma roda de conversa</p></li>
+        <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#escrever"/></svg><p><strong>Todo grau</strong> uma monografia, lida por dois colegas</p></li>
       </ul>
     </div>
   </section>
 
-  <section class="secao revela" id="como-estudamos" aria-labelledby="t-estudamos">
-    <div class="wrap grade-editorial">
-      <div class="secao-cabeca">
-        <h2 id="t-estudamos">A escada</h2>
-      </div>
-      <div>
-        <p class="prosa secundario">O percurso sobe por oito graus, ordenados como as esferas da cosmologia antiga: da Lua a Saturno e, por fim, a Oitava, no esquema que aparece no <em>Sonho de Cipião</em> de Cícero e no <em>Poimandres</em>. Cada grau dura cerca de três meses e se divide em quatro módulos mensais, os subgraus. Antes de tudo fica o Grau 0, a porta, aberta a qualquer pessoa. Daí em diante, as leituras, a prática e a palavra de cada grau só se abrem para quem chegou a ele, e a passagem acontece em noite marcada, no Selo.</p>
-        <dl class="metodo">
-          <div><dt class="rotulo">Ritmo</dt><dd>Um módulo por mês, com um texto de apoio e uma roda de conversa.</dd></div>
-          <div><dt class="rotulo">Leitura</dt><dd>Uma leitura central para todos; leituras complementares e de aprofundamento, opcionais.</dd></div>
-          <div><dt class="rotulo">Avaliação</dt><dd>Uma monografia por grau, do I ao VII, lida por dois colegas sorteados que respondem a quatro perguntas.</dd></div>
-        </dl>
-        <ol class="percurso">
-          <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#lua"/></svg><p class="etapa">Mito e narrativa <span>Grau I, a Lua</span></p><p class="autores">Apuleio, Calímaco, Cícero</p></li>
-          <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#mercurio"/></svg><p class="etapa">Leitura crítica de fontes <span>Grau II, Mercúrio</span></p><p class="autores">Platão, <em>Fedro</em>; Corpus Hermeticum</p></li>
-          <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#venus"/></svg><p class="etapa">Amor e amizade <span>Grau III, Vênus</span></p><p class="autores">Platão, <em>Banquete</em>; Aristóteles; Eurípides</p></li>
-          <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#sol"/></svg><p class="etapa">Conhecimento de si <span>Grau IV, o Sol</span></p><p class="autores">Versos Áureos; Platão, <em>Apologia</em> e <em>República</em></p></li>
-          <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#marte"/></svg><p class="etapa">Ética e disciplina <span>Grau V, Marte</span></p><p class="autores"><em>Bhagavad Gita</em>; Epicteto</p></li>
-          <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#jupiter"/></svg><p class="etapa">Dádiva e vida em comum <span>Grau VI, Júpiter</span></p><p class="autores">Sêneca, Mauss, Marco Aurélio</p></li>
-          <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#saturno"/></svg><p class="etapa">Silêncio, morte e crítica <span>Grau VII, Saturno</span></p><p class="autores">Jâmblico; Platão, <em>Fédon</em>; Agrippa</p></li>
-          <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#oitava"/></svg><p class="etapa">Síntese <span>Grau VIII, a Oitava</span></p><p class="autores">Dante, Attar, Jung, Fernando Pessoa</p></li>
-        </ol>
-      </div>
-    </div>
-  </section>
-
   <section class="secao revela" id="primeiro-selo" aria-labelledby="t-selo">
-    <div class="wrap grade-editorial selo-grade">
-      <div class="secao-cabeca">
-        <h2 id="t-selo">A noite do Primeiro Selo</h2>
-      </div>
-
-      <div class="selo-intro">
-        <p>Na abertura do Primeiro Selo, cada pessoa montou o seu altar em casa, com o que tinha e com a tradição que já trazia: búzios e alguidares, cristais, uma imagem de Anúbis, caldeirão, conchas, um anel de pentagrama, dados de RPG. No centro de todos, o mesmo sigilo, desenhado à mão, pirografado na madeira, riscado na ardósia. Muitos caminhos, uma mesma noite.</p>
-      <figure class="video-selo" id="primeiro-selo-video">
-        <button type="button" class="video-capa" data-video="uWoyawOVRWA" data-titulo="Como aconteceu o primeiro ritual" aria-label="Assistir ao vídeo: como aconteceu o primeiro ritual (abre o player do YouTube aqui)">
-          <img src="https://i.ytimg.com/vi/uWoyawOVRWA/hqdefault.jpg" width="480" height="360" loading="lazy" decoding="async" alt="">
-          <span class="video-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span>
-        </button>
-        <figcaption>Como aconteceu o primeiro ritual: o relato em vídeo. <a href="https://youtu.be/uWoyawOVRWA" target="_blank" rel="noopener">Abrir no YouTube</a></figcaption>
-      </figure>
+    <div class="wrap">
+      <div class="selo-topo">
+        <div class="secao-cabeca">
+          <h2 id="t-selo">A noite do Primeiro Selo</h2>
+          <p>Cada pessoa montou o altar em casa, com a tradição que já trazia. No centro de todos, o mesmo sigilo. Muitos caminhos, uma mesma noite.</p>
+        </div>
+        <figure class="video-selo" id="primeiro-selo-video">
+          <button type="button" class="video-capa" data-video="uWoyawOVRWA" data-titulo="Como aconteceu o primeiro ritual" aria-label="Assistir ao vídeo: como aconteceu o primeiro ritual (abre o player do YouTube aqui)">
+            <img src="https://i.ytimg.com/vi/uWoyawOVRWA/hqdefault.jpg" width="480" height="360" loading="lazy" decoding="async" alt="">
+            <span class="video-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span>
+          </button>
+          <figcaption>Como aconteceu o primeiro ritual. <a href="https://youtu.be/uWoyawOVRWA" target="_blank" rel="noopener">Abrir no YouTube</a></figcaption>
+        </figure>
       </div>
 
       <div class="altares-carrossel">
@@ -386,102 +501,64 @@
         <li><img src="img/altares/altar-03.webp" width="506" height="900" loading="lazy" decoding="async" alt="Vela branca num pires amarelo e o sigilo impresso sobre um tecido estampado em dourado."></li>
       </ul>
       </div>
+      <p class="altares-dica" aria-hidden="true">Deslize para ver os 13 altares →</p>
 
-      <p class="altares-dica" aria-hidden="true">Deslize para o lado para ver os 13 altares →</p>
-
-      <div class="relatos-cabeca">
-        <h3>O que contaram no dia seguinte</h3>
-        <p class="ajuda">Relatos de membros sobre a noite do Primeiro Selo, com os nomes trocados para preservar quem escreveu. São experiências pessoais, não promessas.</p>
-      </div>
+      <h3 class="relatos-titulo">No dia seguinte <span>relatos de membros, nomes trocados; experiências pessoais, não promessas</span></h3>
       <div class="relatos">
-        <section aria-labelledby="t-r-paz">
-          <h4 id="t-r-paz">Paz e leveza</h4>
-          <figure><blockquote><p>Fiquei incrivelmente mais calma após o ritual. Gratidão imensa.</p></blockquote><figcaption>Marina</figcaption></figure>
-          <figure><blockquote><p>Senti uma sensação de bem-estar e de leveza no corpo, parecia que eu havia acabado de sair de uma aula de pilates.</p></blockquote><figcaption>Teresa</figcaption></figure>
-          <figure><blockquote><p>Meu coração está em paz…</p></blockquote><figcaption>Caio</figcaption></figure>
-        </section>
-        <section aria-labelledby="t-r-sono">
-          <h4 id="t-r-sono">Sono</h4>
-          <figure><blockquote><p>Dormi 8 horas seguidas, algo que não acontecia há muito tempo.</p></blockquote><figcaption>Lívia</figcaption></figure>
-          <figure><blockquote><p>Cada vez que deito pra dormir, desde o ritual, eu tombo feito pedra. Estou tendo a maior sequência de sonos reparadores desde que comecei a pagar boleto.</p></blockquote><figcaption>Rafael</figcaption></figure>
-          <figure><blockquote><p>Eu não sonhei com nada e dormi bem. É isso.</p></blockquote><figcaption>Otávio</figcaption></figure>
-        </section>
-        <section aria-labelledby="t-r-forca">
-          <h4 id="t-r-forca">Força e disposição</h4>
-          <figure><blockquote><p>Durante o ritual fui me sentindo cada vez mais segura, forte (há meses eu estava me sentindo insegura), com a autoestima se elevando. Quando terminou, estava feliz.</p></blockquote><figcaption>Beatriz</figcaption></figure>
-          <figure><blockquote><p>Fiz o ritual e me senti extremamente cansado depois, como se tivesse depositado muita energia nisso. No dia seguinte acordei com muita disposição. Me senti mais conectado ao momento presente.</p></blockquote><figcaption>Davi</figcaption></figure>
-        </section>
-        <section aria-labelledby="t-r-visoes">
-          <h4 id="t-r-visoes">Visões e conexão</h4>
-          <figure><blockquote><p>Pude ver as linhas do sigilo se conectando com a luz no meu peito, e se estendendo até os céus e a lua.</p></blockquote><figcaption>Joana</figcaption></figure>
-          <figure><blockquote><p>Senti uma energia forte, calafrios e luzes, e quando entoava o mantra, do nada, surgiu uma mariposa pequena e pousou no meu relógio.</p></blockquote><figcaption>Luísa</figcaption></figure>
-          <figure><blockquote><p>Senti a conexão com outras pessoas e, em um momento, foi como se eu ouvisse muitas vozes ao mesmo tempo, mas de certa forma não era barulhento.</p></blockquote><figcaption>Henrique</figcaption></figure>
-        </section>
+        <figure><blockquote><p>Fiquei incrivelmente mais calma após o ritual.</p></blockquote><figcaption>Marina</figcaption></figure>
+        <figure><blockquote><p>Dormi 8 horas seguidas, algo que não acontecia há muito tempo.</p></blockquote><figcaption>Lívia</figcaption></figure>
+        <figure><blockquote><p>Fui me sentindo cada vez mais segura, forte, com a autoestima se elevando.</p></blockquote><figcaption>Beatriz</figcaption></figure>
+        <figure><blockquote><p>Senti a conexão com outras pessoas, como se ouvisse muitas vozes ao mesmo tempo.</p></blockquote><figcaption>Henrique</figcaption></figure>
       </div>
 
-      <div class="convite-meio" aria-labelledby="t-convite-meio">
-        <h3 id="t-convite-meio">A próxima Porta de Prata</h3>
-        <p id="convite-porta">Quem bate à porta agora começa no Grau 0 e passa ao Grau I na próxima Porta de Prata, na lua cheia, às 21h. Os graus 0 e I são gratuitos.</p>
+      <div class="convite-meio">
+        <p id="convite-porta">Quem chega agora começa no Grau 0 e passa ao Grau I na próxima Porta de Prata, na lua cheia, às 21h.</p>
         <a class="btn" href="entrar.html#cadastro">Criar conta grátis</a>
       </div>
     </div>
   </section>
 
-  <section class="secao revela" id="quem-conduz" aria-labelledby="t-conduz">
-    <div class="wrap grade-editorial">
+  <section class="secao secao-alt revela" id="calendario" aria-labelledby="t-calendario">
+    <div class="wrap">
       <div class="secao-cabeca">
-        <h2 id="t-conduz">Quem conduz</h2>
+        <h2 id="t-calendario">Próximos encontros</h2>
+        <p>Sempre às 21h, horário de Brasília.</p>
       </div>
-      <div class="prosa conduz">
-        <p>A casa não tem um rosto na frente. Uma equipe cuida do acolhimento, da escada e dos ritos; as rodas são conduzidas por quem as frequenta, e quem já subiu um degrau apadrinha quem vem atrás. Aqui ninguém fala de cima: cada pessoa responde pelo próprio caminho.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="secao revela" id="acesso" aria-labelledby="t-acesso">
-    <div class="wrap grade-editorial">
-      <div class="secao-cabeca">
-        <h2 id="t-acesso">Entrada</h2>
-      </div>
-      <div class="planos">
-        <div class="plano">
-          <h3>Conta gratuita</h3>
-          <p class="preco">R$ 0</p>
-          <ul>
-            <li>Os graus 0 e I, com as leituras indicadas</li>
-            <li>O ofício diário: uma leitura, uma prática e uma linha no diário</li>
-          </ul>
-          <a class="btn btn-linha" href="entrar.html#cadastro">Criar conta grátis</a>
-        </div>
-        <div class="plano plano-assinatura">
-          <h3>Assinatura</h3>
-          <p class="preco">R$ 29,90 <small>por mês, ou R$ 299 por ano: dois meses de graça</small></p>
-          <ul>
-            <li>A escada inteira, do grau II em diante, com os Cadernos de Instrução</li>
-            <li>Os textos de apoio de cada lua cheia, em PDF e em áudio, e as aulas para assinantes</li>
-            <li>A prática do mês: o rito com áudio guiado, as oficinas e a biblioteca</li>
-            <li>O grupo dos assinantes no WhatsApp: o grupo principal está lotado, e este ainda tem vagas</li>
-          </ul>
-          <a class="btn" href="assinar.html">Assinar</a>
-        </div>
-      </div>
-      <p class="secundario acesso-nota">Há bolsas integrais e parciais para quem não pode pagar: <a href="https://discord.com/invite/agoraobscur" target="_blank" rel="noopener">peça no Discord</a>. O cancelamento é livre.</p>
-    </div>
-  </section>
-
-  <section class="secao revela" id="calendario" aria-labelledby="t-calendario">
-    <div class="wrap grade-editorial">
-      <div class="secao-cabeca">
-        <h2 id="t-calendario">Calendário</h2>
-        <p>Todos os encontros às 21h, horário de Brasília.</p>
-      </div>
-      <ul class="lista-filetes calendario" id="lista-encontros">
-        <li><p class="data">23<small>dez</small></p><div><p class="nome">Porta de Prata</p><p class="desc">Lua cheia: acolhida de novos participantes e início do módulo do mês.</p></div></li>
-        <li><p class="data">22<small>jan</small></p><div><p class="nome">Porta de Prata</p><p class="desc">Lua cheia: acolhida de novos participantes e início do módulo do mês.</p></div></li>
-        <li><p class="data">20<small>fev</small></p><div><p class="nome">Porta de Prata</p><p class="desc">Lua cheia: acolhida de novos participantes e início do módulo do mês.</p></div></li>
-        <li><p class="data">20<small>mar</small></p><div><p class="nome">Segundo Selo</p><p class="desc">Passagem de grau: quem cumpriu o que o grau pede sobe ao seguinte.</p></div></li>
+      <ul class="calendario" id="lista-encontros">
+        <li><p class="data">23<small>dez</small></p><div><p class="nome">Porta de Prata</p><p class="desc">Lua cheia: acolhida de quem chega e início do módulo.</p></div></li>
+        <li><p class="data">22<small>jan</small></p><div><p class="nome">Porta de Prata</p><p class="desc">Lua cheia: acolhida de quem chega e início do módulo.</p></div></li>
+        <li><p class="data">20<small>fev</small></p><div><p class="nome">Porta de Prata</p><p class="desc">Lua cheia: acolhida de quem chega e início do módulo.</p></div></li>
+        <li><p class="data">20<small>mar</small></p><div><p class="nome">Segundo Selo</p><p class="desc">Passagem de grau.</p></div></li>
       </ul>
       <div class="agenda-proximo" id="agenda-proximo" hidden></div>
+    </div>
+  </section>
+
+  <section class="secao revela" id="perguntas" aria-labelledby="t-perguntas">
+    <div class="wrap">
+      <div class="secao-cabeca">
+        <h2 id="t-perguntas">Perguntas</h2>
+      </div>
+      <div class="faq">
+        <details><summary>Quanto tempo por semana preciso dedicar?</summary><p>O ritmo é diário e curto: o ofício pede uma leitura, uma prática e uma linha no diário. Além disso, há uma roda por lua cheia e as leituras do grau, no seu ritmo.</p></details>
+        <details><summary>Preciso acreditar em alguma coisa para entrar?</summary><p>Não. A Ágora é uma escola: lê as fontes da filosofia, das religiões e do esoterismo com referência pública, que qualquer pessoa pode conferir. Cada pessoa responde pelo próprio caminho.</p></details>
+        <details><summary>Como funcionam os graus e a monografia?</summary><p>O percurso tem o Grau 0, a porta, e oito graus, da Lua a Saturno e à Oitava. Cada grau pede um tempo mínimo, contado em luas, e termina com uma monografia lida por outros membros. Quem cumpre o que o grau pede sobe ao seguinte na passagem de selo.</p></details>
+        <details><summary>O que é grátis e o que é pago?</summary><p>A conta gratuita dá os graus 0 e I, com as leituras indicadas, o ofício diário e as ferramentas abertas. A assinatura abre a escada do grau II em diante, os Cadernos de Instrução, os textos de cada lua cheia, as aulas de assinantes, a prática do mês e o grupo dos assinantes.</p></details>
+        <details><summary>Como pago?</summary><p>Por Pix ou cartão de crédito, pelo Asaas. A assinatura renova sozinha a cada mês ou a cada ano, conforme o plano.</p></details>
+        <details><summary>Como cancelo?</summary><p>Na sua conta, em Perfil, sem falar com ninguém. Nada mais é cobrado, e o acesso continua até o fim do período já pago.</p></details>
+        <details><summary>E se eu me arrepender?</summary><p>Até 7 dias depois do pagamento, você pede o reembolso integral.</p></details>
+        <details><summary>Existem bolsas?</summary><p>Sim, integrais e parciais, para quem não pode pagar. O pedido é feito no <a href="https://discord.com/invite/agoraobscur" target="_blank" rel="noopener">Discord</a>.</p></details>
+        <details><summary>Quem ensina?</summary><p>Uma equipe cuida do acolhimento, da escada e dos ritos, com o fundador, Iuri Piragibe. As rodas são conduzidas por quem as frequenta, e quem já subiu um degrau apadrinha quem chega.</p></details>
+        <details><summary>Posso pausar a assinatura?</summary><p>Sim. A assinatura mensal pode ser pausada por um ou dois meses, uma vez a cada doze meses, na sua conta. O tempo pausado não conta para o grau.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao secao-alt revela" id="quem-conduz" aria-labelledby="t-conduz">
+    <div class="wrap conduz">
+      <h2 id="t-conduz">Quem conduz</h2>
+      <p>Uma equipe cuida do acolhimento, da escada e dos ritos, com o fundador, Iuri Piragibe. As rodas são conduzidas por quem as frequenta, e quem já subiu um degrau apadrinha quem chega.</p>
+      <p class="conduz-links"><a href="https://instagram.com/iuripiragibe" target="_blank" rel="noopener">Instagram @iuripiragibe</a> · <a href="https://www.youtube.com/@iuripiragibe" target="_blank" rel="noopener">YouTube</a> · <a href="https://discord.com/invite/agoraobscur" target="_blank" rel="noopener">Discord</a></p>
     </div>
   </section>
 </main>
@@ -498,6 +575,10 @@
         <ul>
           <li><a href="#como-estudamos">Percurso</a></li>
           <li><a href="#calendario">Calendário</a></li>
+          <li><a href="#acesso">Planos</a></li>
+          <li><a href="#perguntas">Perguntas frequentes</a></li>
+          <li><a href="cursos.html">Cursos</a></li>
+          <li><a href="presente.html">Dar de presente</a></li>
           <li><a href="entrar.html">Entrar</a></li>
         </ul>
       </div>
@@ -508,6 +589,7 @@
           <li><a href="leitura-do-dia.html">Leitura do dia</a></li>
           <li><a href="sigilo.html">Gerador de sigilo</a></li>
           <li><a href="glossario.html">Glossário</a></li>
+          <li><a href="fontes-do-grau-i.html">Fontes do Grau I</a></li>
         </ul>
       </div>
       <div>
@@ -516,10 +598,6 @@
           <li><a href="https://discord.com/invite/agoraobscur" target="_blank" rel="noopener">Discord</a></li>
           <li><a href="https://instagram.com/iuripiragibe" target="_blank" rel="noopener">Instagram @iuripiragibe</a></li>
         </ul>
-      </div>
-      <div class="apoio">
-        <h2>Apoio</h2>
-        <p>Este espaço vai reunir as instituições parceiras e apoiadoras da Ágora. Para apoiar a escola, fale com a gente pelo Discord.</p>
       </div>
     </div>
     <div class="rodape-fim">

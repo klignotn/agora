@@ -25,7 +25,7 @@ Para detalhes, use a documentação humana em [`docs/`](docs/README.md). Se um d
 - **Banco:**
   - Toda mudança vira uma migration nova em `supabase/migrations/`, com o próximo número da sequência.
   - O histórico de produção (`supabase_migrations.schema_migrations`) tem todas as migrations do repositório. Aplique pelo workflow **Migrations** (Actions; sem marcar "aplicar", só mostra o que faria). Enquanto os segredos do GitHub não existirem, cole no SQL Editor e registre a versão no histórico; senão o próximo `db push` tenta aplicá-la de novo.
-  - `supabase/rascunhos/` guarda SQL que ainda não deve ir para produção (por exemplo, ligar a jornada). Só sai de lá com pedido da equipe.
+  - `supabase/rascunhos/` guarda SQL que ainda não deve ir para produção (hoje vazio). Só sai de lá com pedido da equipe.
   - Tabela nova: RLS, policies com `(select auth.uid())` e grants explícitos. O projeto não dá grant automático.
   - Função nova:
     - `security definer set search_path = public`;
@@ -37,7 +37,7 @@ Para detalhes, use a documentação humana em [`docs/`](docs/README.md). Se um d
 - **Front:**
   - Sem build e sem framework: ES modules em `js/`, DOM com `el()`.
   - Nunca `innerHTML` com dado de usuário.
-  - A CSP `<meta>` precisa continuar idêntica nas 27 páginas; nada de script nem `on*` inline.
+  - A CSP `<meta>` precisa continuar idêntica nas 34 páginas; nada de script nem `on*` inline.
   - Mudou a forma de uma RPC? Atualize `scripts/mock*.js`.
   - Páginas grandes ficam divididas por seção (`portal-*.js`, `perfil-*.js`, `painel-*.js`). O que a página carregou mora em `portal-estado.js` e `perfil-comum.js`: só eles escrevem, os outros módulos importam (a importação é viva).
   - Rode `deno lint --config js/deno.json js/` e `deno check --config js/deno.json js/*.js`. O check só confere arquivos com `// @ts-check` na primeira linha; arquivo novo já nasce com ela.

@@ -16,10 +16,10 @@ function brl(v: number): string {
   return `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas })}`;
 }
 
-// Valores que podem aparecer: o de cada plano, o anual dividido por 12 e o "R$ 0" do plano livre.
+// Valores que podem aparecer: o de cada plano, cada plano anual dividido por 12 e o "R$ 0" do plano livre.
 const permitidos = new Set([
   ...Object.values(PLANS).map((p) => brl(p.price)),
-  brl(Math.round((PLANS.anual.price / 12) * 100) / 100),
+  ...Object.values(PLANS).filter((p) => p.months === 12).map((p) => brl(Math.round((p.price / 12) * 100) / 100)),
   "R$ 0",
 ]);
 const permitidosLd = new Set(Object.values(PLANS).map((p) => p.price.toFixed(2)));
@@ -64,4 +64,12 @@ Deno.test("assinar.html: o valor de reserva de cada plano é o de PLANS", () => 
     assert(input, `assinar.html não tem a opção do plano ${nome}`);
     assertEquals(input.match(/data-preco="([\d.]+)"/)?.[1], p.price.toFixed(2), `data-preco do plano ${nome}`);
   }
+});
+
+Deno.test("presentes: o preço sai de PLANS (meses do mensal ou um ano do anual)", async () => {
+  const { precoPresente } = await import("../checkout/avulso.ts");
+  assertEquals(precoPresente("mensal-1"), PLANS.mensal.price);
+  assertEquals(precoPresente("mensal-3"), Math.round(PLANS.mensal.price * 3 * 100) / 100);
+  assertEquals(precoPresente("anual-12"), PLANS.anual.price);
+  assertEquals(precoPresente("anual-3"), null);
 });

@@ -87,8 +87,8 @@ export async function renderFinanceiroAdmin(area) {
   const brl = (n) => Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const cards = [
     ["Assinaturas ativas", f.ativos, `${f.ativos_pagantes} pagantes · ${f.bolsistas} bolsistas`],
-    ["Receita recorrente (mês)", brl(f.receita_recorrente), `${f.mensais} mensais · ${f.anuais} anuais${f.apoiadores ? ` · ${f.apoiadores} apoiadores` : ""}`],
-    ["Recebido neste mês", brl(f.receita_mes), "cobranças confirmadas"],
+    ["Receita recorrente (mês)", brl(f.receita_recorrente), `${f.mensais} mensais · ${f.anuais} anuais${f.apoiadores ? ` · ${f.apoiadores} mecenas` : ""}${f.circulos ? ` · ${f.circulos} Círculo` : ""}${f.vips ? ` · ${f.vips} VIP` : ""}`],
+    ["Recebido neste mês", brl(f.receita_mes), `cobranças confirmadas${f.cursos_mes ? ` · ${brl(f.cursos_mes)} em cursos` : ""}${f.presentes_mes ? ` · ${brl(f.presentes_mes)} em presentes` : ""}`],
     ["Fora", f.cancelados + f.inadimplentes, `${f.cancelados} cancelados · ${f.inadimplentes} inadimplentes · ${f.pendentes} pendentes`],
   ];
   area.replaceChildren(...[

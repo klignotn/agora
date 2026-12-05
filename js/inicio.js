@@ -1,8 +1,10 @@
 import { dateParts, describeMeeting, fetchMeetings, proximoEncontro } from "./agenda.js";
 import { ligarVideos, revelar } from "./ui.js";
 import { registrarChegada } from "./origem.js";
+import { ligarEventos } from "./funil.js";
 
 registrarChegada();
+ligarEventos();
 revelar();
 document.getElementById("ano").textContent = new Date().getFullYear();
 

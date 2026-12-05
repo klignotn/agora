@@ -44,8 +44,7 @@ insert into supabase_migrations.schema_migrations (version, name)
 values ('AAAAMMDDHHMMSS', 'nome');
 ```
 
-O que ainda não deve ir para produção fica em `supabase/rascunhos/` (hoje, `ligar_jornada.sql`, que liga
-os e-mails da jornada). O workflow nunca aplica nada dali.
+O que ainda não deve ir para produção fica em `supabase/rascunhos/` (hoje vazio). O workflow nunca aplica nada dali.
 
 ## Segredos do GitHub
 
@@ -109,14 +108,27 @@ select min(date), max(date), count(*) from daily_readings where kind = 'dia';
   arquivo novo.
 - Magia na Prática: painel → Conteúdo → tipo "Magia na Prática"; arquivos no bucket `magia`.
 
+## Níveis, cursos, presentes e captação
+
+- **Tutoria VIP:** na aba Níveis do painel, a equipe marca as 4 tutorias do mês de cada VIP (primeira data + semanas),
+  atende pedidos de remarcar, cria as rodas do Círculo e escreve as devolutivas das monografias de Círculo e VIP.
+- **Cursos:** candidaturas chegam pela vitrine (`cursos.html`). Na aba Cursos, a equipe aprova (a conta vira criadora),
+  revisa e publica. O repasse aos criadores é feito por fora do Asaas (Pix ou transferência); registre cada um no
+  painel (só o fundador) para o extrato bater.
+- **Presentes:** compra única pelo `checkout` (`tipo: "presente"`); o código sai por e-mail quando o pagamento confirma.
+- **Fontes do Grau I:** a sequência de 3 e-mails (job `agora-fontes`, de hora em hora) só começa quando
+  `settings.fontes_grau1_url` tiver o link do PDF (aba Captação). Descadastro em `sair.html?t=<token>`.
+- **Renovação anual:** `agora-renovacao` avisa por e-mail 7 dias antes de renovar um plano anual.
+- **Cancelamento:** a pessoa cancela no perfil (`pausar`, ação `cancelar`): a assinatura sai do Asaas na hora e o
+  acesso fica até `paid_until`; o `daily_check_members` encerra depois.
+
 ## E-mails
 
 - **Modelos do Auth** (confirmação, recuperação, link de acesso): `powershell -File scripts/gerar-emails.ps1`
   gera `supabase/templates/*.html` a partir de um layout único; cole cada um em Authentication → Emails
   (os assuntos estão em `ASSUNTOS.md`).
 - **E-mails do sistema:** entram em `email_outbox` (`queue_email`) e saem a cada minuto.
-- **E-mails da escola** (boas-vindas, resgate, avisos de pagamento): `enviar_jornada()`, a cada 30 min (o job `agora-jornada` está desligado; para ligar, veja
-  `supabase/rascunhos/ligar_jornada.sql`). As
+- **E-mails da escola** (boas-vindas, resgate, avisos de pagamento): `enviar_jornada()`, a cada 30 min (o job `agora-jornada` está ligado desde dezembro de 2026). As
   boas-vindas só vão para contas confirmadas depois de `settings.jornada_desde`.
 
 ```sql

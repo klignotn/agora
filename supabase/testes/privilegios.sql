@@ -16,7 +16,10 @@ begin;
 do $$
 declare
   anon_funcoes text[] := array[
-    'entrar_na_fila', 'fila_cadastro_status', 'leitura_publica', 'posicao_na_fila', 'today_br'];
+    'entrar_na_fila', 'fila_cadastro_status', 'leitura_publica', 'posicao_na_fila', 'today_br',
+    -- Níveis, cursos e captação (20261216000300)
+    'candidatar_criador', 'curso_publico', 'descadastrar_lead', 'pedir_fontes',
+    'registrar_evento', 'vitrine_cursos'];
   -- Tudo o que o navegador chama (js/), mais as funções usadas dentro de policies (has_role,
   -- is_staff, can_*, pode_*...), que precisam ser executáveis por quem consulta.
   auth_funcoes text[] := array[
@@ -51,7 +54,17 @@ declare
     'staff_set_grade', 'staff_set_notes', 'staff_set_password', 'staff_set_pratica_grau0',
     'staff_set_role', 'staff_set_sponsor', 'staff_team', 'staff_trocar_dupla', 'submit_review',
     'tarot_audio_gratuito', 'tarot_aula', 'tarot_lista', 'tarot_marcar', 'tirar_sorte', 'today_br',
-    'today_office'];
+    'today_office',
+    -- Níveis, cursos e captação (20261216000300)
+    'candidatar_criador', 'curso_publico', 'descadastrar_lead', 'pedir_fontes',
+    'registrar_evento', 'vitrine_cursos',
+    'criador_apagar_aula', 'criador_enviar_revisao', 'criador_salvar_aula', 'criador_salvar_curso',
+    'meu_nivel', 'meu_painel_criador', 'meus_cursos', 'meus_presentes', 'minhas_devolutivas',
+    'minhas_tutorias', 'pedir_remarcar_tutoria', 'resgatar_curso_com_credito', 'resgatar_presente',
+    'rodas_do_circulo', 'staff_apagar_roda', 'staff_candidatura', 'staff_captacao', 'staff_conceder_curso',
+    'staff_curso', 'staff_cursos', 'staff_devolutiva', 'staff_indicacao', 'staff_lancamento_criador',
+    'staff_marcar_tutorias', 'staff_niveis', 'staff_novo_curso', 'staff_salvar_aula',
+    'staff_salvar_devolutiva', 'staff_salvar_roda', 'staff_tutoria'];
   anon_leitura text[] := array['meetings', 'subgrades'];
   auth_escrita text[] := array[
     'circulo_membros', 'circulos', 'coupons', 'daily_readings', 'debates', 'journal_analyses',

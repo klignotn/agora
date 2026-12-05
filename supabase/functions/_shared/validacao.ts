@@ -1,6 +1,8 @@
 // Validação do formulário de assinatura (sem acesso a banco nem rede, para poder testar).
 import type { Plan } from "./util.ts";
 
+const PLANOS: unknown[] = ["mensal", "anual", "apoiador", "anual_livro", "circulo", "circulo_anual", "vip"];
+
 export type Input = {
   name: string;
   email: string;
@@ -72,8 +74,11 @@ export function parse(body: any): Input | { error: string } {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return { error: "Informe um e-mail válido." };
   if (!whatsapp) return { error: "Informe um WhatsApp com DDD, por exemplo (11) 98765-4321." };
   if (!validCpf(cpf)) return { error: "Informe um CPF válido." };
-  if (plan !== "mensal" && plan !== "anual" && plan !== "apoiador" && plan !== "anual_livro") return { error: "Escolha o plano." };
-  if (plan === "apoiador" && coupon) return { error: "O plano apoiador não aceita cupom, porque ele existe para pagar bolsas. Tire o cupom ou escolha outro plano." };
+  if (!PLANOS.includes(plan)) return { error: "Escolha o plano." };
+  if (plan === "apoiador" && coupon) return { error: "O plano Mecenas não aceita cupom, porque ele existe para pagar bolsas. Tire o cupom ou escolha outro plano." };
+  if ((plan === "circulo" || plan === "circulo_anual" || plan === "vip") && coupon) {
+    return { error: "O Círculo e a Tutoria VIP não aceitam cupom. Tire o cupom ou escolha outro plano." };
+  }
   if (plan === "anual_livro" && coupon) return { error: "O plano com livro não aceita cupom. Tire o cupom ou escolha o plano anual." };
   if (method !== "pix" && method !== "cartao") return { error: "Escolha a forma de pagamento." };
   let endereco: Endereco | null = null;

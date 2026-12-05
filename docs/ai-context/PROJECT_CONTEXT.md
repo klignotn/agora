@@ -263,7 +263,9 @@ erDiagram
 | `agora-sortear-duplas` | `0 13 * * *` | `sortear_duplas_pendentes()` | ativo |
 | `agora-bolsas` | `15 9 * * *` | `abrir_bolsas_padrinhos()` | ativo |
 | `agora-circulos` | `0 * * * *` | `lembrar_circulos()` | ativo |
-| `agora-jornada` | `*/30 * * * *` | `enviar_jornada()` | **inativo** (`active = false`; nenhuma migration desliga, então foi pelo painel; para ligar, `supabase/rascunhos/ligar_jornada.sql`) |
+| `agora-jornada` | `*/30 * * * *` | `enviar_jornada()` | ativo desde dezembro de 2026 (`20261216000400_ligar_jornada.sql`; para desligar, a mesma chamada com `active := false`) |
+| `agora-fontes` | `40 * * * *` | `enviar_sequencia_leads()` | ativo; só envia com `settings.fontes_grau1_url` |
+| `agora-renovacao` | `0 13 * * *` | `avisar_renovacao_anual()` | ativo |
 | `agora-saude` | `20 12 * * *` | `verificar_saude()` | ativo; manda e-mail ao fundador só quando acha problema |
 | `agora-lembrete-oficio` | `*/15 * * * *` | `enviar_lembretes_oficio()` | ativo |
 | `agora-dupla` | `*/10 * * * *` | `pair_reminders()` | ativo |

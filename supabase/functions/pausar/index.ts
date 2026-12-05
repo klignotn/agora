@@ -1,7 +1,9 @@
 // POST /pausar: pausa a assinatura por 1 ou 2 meses, ou volta antes do fim da pausa.
 // Exige a pessoa logada (Authorization: Bearer <sessão do Supabase>).
 //
-// Corpo: { acao: "consultar" | "pausar" | "retomar", meses?: 1 | 2 }
+// Corpo: { acao: "consultar" | "pausar" | "retomar" | "cancelar", meses?: 1 | 2 }
+// "cancelar": tira a assinatura do Asaas (nada mais é cobrado) e o acesso fica até o fim do período
+// pago; daily_check_members() encerra depois. Em pausa, o cancelamento é na hora.
 // Respostas:
 //   consultar → { ok, reason, inicio, ate }   (o que aconteceria, sem mudar nada)
 //   pausar    → { ok: true, inicio, ate }     (a próxima cobrança passa para "ate")
@@ -11,6 +13,7 @@
 // registrar_pausa(). A ordem protege a cobrança: primeiro o banco confere, depois o Asaas adia a
 // cobrança, e só então o banco grava a pausa. Se o Asaas falhar, nada fica gravado.
 import { asaas, AsaasError } from "../_shared/asaas.ts";
+import { type Member, pause } from "../_shared/members.ts";
 import { db, json, preflight } from "../_shared/util.ts";
 
 Deno.serve(async (req) => {
@@ -24,14 +27,31 @@ Deno.serve(async (req) => {
   if (!uid) return json(req, { error: "Entre na sua conta de novo." }, 401);
 
   const input = await req.json().catch(() => ({}));
-  const acao = ["consultar", "pausar", "retomar"].includes(input?.acao) ? input.acao as string : null;
+  const acao = ["consultar", "pausar", "retomar", "cancelar"].includes(input?.acao) ? input.acao as string : null;
   const meses = input?.meses === 2 ? 2 : 1;
   if (!acao) return json(req, { error: "Pedido inválido." }, 400);
 
-  const { data: member } = await sb.from("members").select("id").eq("profile_id", uid).maybeSingle();
+  const { data: member } = await sb.from("members").select("*").eq("profile_id", uid).maybeSingle();
   if (!member) return json(req, { error: "Sua conta não tem assinatura." }, 404);
 
   try {
+    if (acao === "cancelar") {
+      if (member.status !== "ativo" && member.status !== "pausado") return json(req, { error: "A assinatura já não está ativa." }, 409);
+      if (member.payment_method !== "pix" && member.payment_method !== "cartao") {
+        return json(req, { error: "Bolsas e presentes acabam sozinhos no fim do período. Para encerrar antes, fale com a equipe." }, 409);
+      }
+      // Marca antes de apagar no Asaas: o aviso SUBSCRIPTION_DELETED que vem em seguida não tira o acesso.
+      await sb.from("members").update({ cancelamento_pedido_em: new Date().toISOString() }).eq("id", member.id);
+      const gone = (err: unknown) => {
+        if (!(err instanceof AsaasError && (err.status === 404 || err.status === 400))) throw err;
+      };
+      if (member.asaas_pix_authorization_id) {
+        await asaas("DELETE", `/pix/automatic/authorizations/${member.asaas_pix_authorization_id}`).catch(gone);
+      }
+      if (member.asaas_subscription_id) await asaas("DELETE", `/subscriptions/${member.asaas_subscription_id}`).catch(gone);
+      if (member.status === "pausado") await pause(sb, member as Member, "cancelado");
+      return json(req, { ok: true, ate: member.status === "pausado" ? null : member.paid_until });
+    }
     if (acao === "retomar") {
       const { data: r, error } = await sb.rpc("registrar_retomada", { p_member: member.id });
       if (error) throw error;

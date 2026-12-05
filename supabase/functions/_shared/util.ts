@@ -53,6 +53,13 @@ export const PLANS = {
   // Anual com o livro do grau impresso e entregue (gráfica e frete por conta da Ágora). Só aparece em
   // assinar.html com planoLivro: true no config.js.
   anual_livro: { price: 449, months: 12, asaasCycle: "YEARLY", pixFrequency: "ANNUALLY" },
+  // Círculo: roda mensal com a equipe, devolutiva escrita da monografia, 1 curso por trimestre e 25%
+  // de desconto nos cursos. Sem cupom (validacao.ts).
+  circulo: { price: 79.9, months: 1, asaasCycle: "MONTHLY", pixFrequency: "MONTHLY" },
+  circulo_anual: { price: 799, months: 12, asaasCycle: "YEARLY", pixFrequency: "ANNUALLY" },
+  // Tutoria Individual VIP: tudo do Círculo e 4 encontros individuais de 1 hora por mês com alguém
+  // da equipe. Sem cupom.
+  vip: { price: 899.9, months: 1, asaasCycle: "MONTHLY", pixFrequency: "MONTHLY" },
 } as const;
 export type Plan = keyof typeof PLANS;
 

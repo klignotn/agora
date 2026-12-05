@@ -1,4 +1,5 @@
 import { requireSession, sb } from "./sb.js";
+import { evento } from "./funil.js";
 import "./ui.js";
 
 await requireSession();
@@ -57,6 +58,7 @@ async function verificar() {
   const { acesso, whats } = acender(data);
   if (acesso && !boasVindas) {
     boasVindas = true;
+    evento("assinatura_concluida");
     const nome = (data?.nickname || data?.name || "").trim().split(/\s+/)[0];
     const porta = await primeiraPorta();
     $("boas-vindas-final").textContent = `Boas-vindas${nome ? `, ${nome}` : ""}.${porta ? ` Sua primeira Porta de Prata é em ${porta}, 21h.` : ""}`;

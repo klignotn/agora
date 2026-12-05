@@ -237,6 +237,145 @@ begin
   if not has_role(array['ritos']) then raise exception 'has_role: o fundador não passou em ritos'; end if;
 end $$;
 
+-- 9. Níveis, cursos e criadores (20261216000300) ------------------------------------------------
+-- A assina a Tutoria VIP; B (que sai da equipe) é criador, com um curso publicado de uma aula
+-- fechada e uma aberta.
+reset role;
+select set_config('request.jwt.claims', '', true);
+delete from staff_roles where profile_id = 'b0000000-0000-4000-8000-0000000000bb';
+insert into members (name, email, whatsapp, plan, payment_method, price, status, age_confirmed_at, profile_id, paid_until)
+values ('Teste A', 'teste-a@example.invalid', '5511987654321', 'vip', 'cartao', 899.90, 'ativo', now(),
+        'a0000000-0000-4000-8000-0000000000aa', today_br() + 30);
+insert into criadores (profile_id, nome_publico) values ('b0000000-0000-4000-8000-0000000000bb', 'Teste B');
+insert into cursos (id, slug, titulo, criador_id, preco, status, publicado_em, ordem_criador)
+values ('d0000000-0000-4000-8000-0000000000dd', 'teste-curso', 'Curso de teste', 'b0000000-0000-4000-8000-0000000000bb',
+        100, 'publicado', now(), 1);
+insert into curso_aulas (curso_id, posicao, titulo, youtube_id, aberta) values
+  ('d0000000-0000-4000-8000-0000000000dd', 1, 'Aula aberta', 'aaaaaaaaaaa', true),
+  ('d0000000-0000-4000-8000-0000000000dd', 2, 'Aula fechada', 'bbbbbbbbbbb', false);
+
+-- Sem login: vê a vitrine e o curso (só o vídeo da aula aberta), pede as fontes; não lê as tabelas.
+set local role anon;
+do $$
+declare
+  v jsonb;
+begin
+  v := curso_publico('teste-curso');
+  if v is null then raise exception 'curso_publico: o anon não viu o curso publicado'; end if;
+  if (select count(*) from jsonb_array_elements(v -> 'aulas') a where a ->> 'youtube_id' is not null) <> 1 then
+    raise exception 'curso_publico: o anon viu o vídeo de uma aula fechada';
+  end if;
+  if jsonb_array_length(vitrine_cursos()) < 1 then raise exception 'vitrine_cursos: o curso publicado não apareceu'; end if;
+  perform pedir_fontes('teste-lead@example.invalid', true, 'teste');
+  begin
+    perform pedir_fontes('teste-lead2@example.invalid', false, 'teste');
+    raise exception 'pedir_fontes: aceitou sem consentimento';
+  exception when sqlstate '22023' then null;
+  end;
+  begin
+    perform meu_nivel();
+    raise exception 'meu_nivel: o anon chamou';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform 1 from cursos;
+    raise exception 'cursos: o anon leu a tabela direto';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- A (VIP): nível vip, 25% de desconto e o curso do trimestre; depois do crédito, vê as duas aulas.
+select set_config('request.jwt.claims', '{"sub": "a0000000-0000-4000-8000-0000000000aa", "role": "authenticated"}', true);
+set local role authenticated;
+do $$
+declare
+  v jsonb;
+begin
+  v := meu_nivel();
+  if v ->> 'nivel' <> 'vip' or (v ->> 'desconto_cursos')::int <> 25 or not (v ->> 'credito_curso')::boolean then
+    raise exception 'meu_nivel: o VIP não veio com nível, desconto e crédito (%)', v;
+  end if;
+  perform resgatar_curso_com_credito('teste-curso');
+  v := curso_publico('teste-curso');
+  if not (v ->> 'acesso')::boolean
+     or (select count(*) from jsonb_array_elements(v -> 'aulas') a where a ->> 'youtube_id' is not null) <> 2 then
+    raise exception 'curso_publico: depois do crédito, o VIP não viu as aulas';
+  end if;
+  if (meu_nivel() ->> 'credito_curso')::boolean then raise exception 'meu_nivel: o crédito do trimestre continuou livre'; end if;
+  begin
+    perform criador_salvar_curso(null, 'Curso alheio', '', '', 'curso', 50);
+    raise exception 'criador_salvar_curso: quem não é criador criou um curso';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform staff_cursos();
+    raise exception 'staff_cursos: quem não é da equipe abriu';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- B (criador): cria e envia um rascunho, mas não mexe no curso publicado.
+select set_config('request.jwt.claims', '{"sub": "b0000000-0000-4000-8000-0000000000bb", "role": "authenticated"}', true);
+do $$
+declare
+  novo uuid;
+begin
+  novo := criador_salvar_curso(null, 'Outro curso', 'Resumo', 'Descrição', 'oficina', 40);
+  perform criador_salvar_aula(novo, null, 1, 'Aula 1', '', null, 30, false);
+  perform criador_enviar_revisao(novo);
+  begin
+    perform criador_salvar_curso('d0000000-0000-4000-8000-0000000000dd', 'Mudou', '', '', 'curso', 1000);
+    raise exception 'criador_salvar_curso: o criador mudou um curso publicado';
+  exception when sqlstate '22023' then null;
+  end;
+  if jsonb_array_length(meu_painel_criador() -> 'cursos') <> 2 then raise exception 'meu_painel_criador: faltou curso'; end if;
+  if meu_nivel() ->> 'nivel' <> 'aberto' then raise exception 'meu_nivel: B (sem assinatura) não ficou aberto'; end if;
+end $$;
+
+-- A divisão: C (fundador, 25%) compra pelo link do criador: 75,00, dos quais 85% (63,75) para B.
+-- Confirmar duas vezes não lança duas vezes; o estorno zera o saldo.
+reset role;
+select set_config('request.jwt.claims', '', true);
+do $$
+declare
+  v jsonb;
+  k uuid;
+begin
+  v := iniciar_compra_curso('c0000000-0000-4000-8000-0000000000cc', 'teste-curso', 'link_criador');
+  k := (v ->> 'compra')::uuid;
+  if (v ->> 'valor')::numeric <> 75 then raise exception 'iniciar_compra_curso: valor % (esperado 75)', v ->> 'valor'; end if;
+  perform confirmar_compra_curso(k, 'pay_teste');
+  perform confirmar_compra_curso(k, 'pay_teste');
+  if (select valor_criador from compras_curso where id = k) <> 63.75 then raise exception 'confirmar_compra_curso: divisão errada'; end if;
+  if (select count(*) from lancamentos_criador where compra_id = k) <> 1 then raise exception 'confirmar_compra_curso: lançou duas vezes'; end if;
+  perform estornar_compra_curso(k);
+  if (select sum(valor) from lancamentos_criador where criador_id = 'b0000000-0000-4000-8000-0000000000bb') <> 0 then
+    raise exception 'estornar_compra_curso: o saldo do criador não voltou a zero';
+  end if;
+end $$;
+
+-- Presente: C compra 3 meses; B resgata e vira assinante; o código não serve duas vezes.
+do $$
+declare
+  g uuid;
+begin
+  g := iniciar_presente('c0000000-0000-4000-8000-0000000000cc', 'mensal', 3, 89.70, 'B', null);
+  perform confirmar_presente(g, 'pay_presente');
+  perform set_config('agora.teste_codigo', (select codigo from presentes where id = g), true);
+end $$;
+select set_config('request.jwt.claims', '{"sub": "b0000000-0000-4000-8000-0000000000bb", "role": "authenticated"}', true);
+set local role authenticated;
+do $$
+begin
+  perform resgatar_presente(current_setting('agora.teste_codigo'), '(11) 98765-4321');
+  if meu_nivel() ->> 'nivel' <> 'assinante' then raise exception 'resgatar_presente: B não virou assinante'; end if;
+  begin
+    perform resgatar_presente(current_setting('agora.teste_codigo'), '(11) 98765-4321');
+    raise exception 'resgatar_presente: o código serviu duas vezes';
+  exception when sqlstate '22023' then null;
+  end;
+end $$;
+
 reset role;
 select 'rls.sql: ok' as resultado;
 

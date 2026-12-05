@@ -309,6 +309,12 @@ Também para assinantes (quem não assina vê cada seção com o cadeado e o con
 | Plano apoiador (desligado por padrão) | Mensal, acima do plano mensal; a diferença paga bolsas. Não aceita cupom. Aparece com `planoApoiador: true` no `config.js` |
 | Anual com o livro impresso (desligado por padrão) | R$ 449 por ano. Tudo do anual mais um livro do grau impresso e enviado por ano de assinatura. Pede o endereço de entrega no checkout, não aceita cupom. Aparece com `planoLivro: true` no `config.js` |
 | Pausa (mensal e apoiador) | No perfil, uma vez a cada 12 meses, 1 ou 2 meses sem cobrança (não vale para Pix Automático nem bolsa). Começa quando acaba o período pago; o status vira `pausado`, o conteúdo de assinante fecha e o tempo pausado não conta para o grau. A pessoa pode voltar antes. Edge Function `pausar` |
+| Círculo | R$ 79,90/mês ou R$ 799/ano: roda mensal com a equipe, devolutiva da monografia, um curso por trimestre e 25% nos cursos, tudo do anual |
+| Tutoria Individual VIP | R$ 899,90/mês: 4 encontros individuais de 1 hora por mês com alguém da equipe, mais tudo do Círculo |
+| Trocar de plano | No perfil (`assinar.html?trocar=1`): a nova assinatura começa a cobrar no fim do período pago |
+| Cancelar | No perfil, sem falar com ninguém: nada mais é cobrado e o acesso continua até o fim do período pago |
+| Presente | `presente.html`: compra única de 1, 3, 6 meses ou 1 ano; quem recebe resgata com o código |
+| Cursos avulsos | `cursos.html` (vitrine), `curso.html?c=<slug>`: compra única; assinante tem 10% de desconto, Círculo e VIP 25%. Quem cria acompanha em `criador.html` |
 | Cupom de 100% | Ativa na hora, sem Asaas |
 | Cupom de 50% | R$ 14,95/mês ou R$ 149,50/ano |
 | Vencimento sem pagamento | E-mail 2 dias depois do vencimento e outro quando a assinatura pausa |
@@ -335,6 +341,9 @@ a tela só esconde o que o papel não pode usar. O primeiro fundador entra com u
 | Assinaturas | membros | Status, "remover do grupo", reenviar boas-vindas e as bolsas solidárias (padrinhos, afilhados que assinam, cupons abertos e se já foram usados) |
 | Livros impressos | membros | Pedidos do plano anual com livro: PDF, endereço, situação (recebido, em impressão, enviado, cancelado) e rastreio; ao marcar enviado, a pessoa recebe um e-mail |
 | Círculos | escada | Criar e editar os círculos de leitura de cada grau (leitura, próximo encontro, link da sala, vagas, aberto) e tirar participantes |
+| Níveis | acolhimento, escada | VIPs e as tutorias do mês, pedidos de remarcar, rodas do Círculo e devolutivas |
+| Cursos | escada | Candidaturas de criadores, revisão e publicação de cursos, vendas e saldos dos criadores (repasse: só o fundador) |
+| Captação | fundador | Leads das fontes do Grau I, link do PDF, eventos do funil e recompensas de indicação |
 | Financeiro | fundador | Receita, planos (mensais, anuais, apoiadores), métricas de engajamento e o funil dos últimos 90 dias: cadastros e assinaturas por origem e a estrela-guia (quem completa o ofício em 3 ou mais dias da semana) |
 | Equipe | fundador | Papéis da equipe, histórico (`audit_log`) |
 

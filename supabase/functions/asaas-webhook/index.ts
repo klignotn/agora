@@ -12,8 +12,23 @@ async function memberByCustomer(sb: SupabaseClient, customerId: string | undefin
   return data as Member | null;
 }
 
+/**
+ * Compras avulsas (curso ou presente) vêm com externalReference "curso:<id>" ou "presente:<id>".
+ * Devolve true se o pagamento era de uma delas (aí não mexe na assinatura).
+ */
+async function avulso(sb: SupabaseClient, ref: unknown, paymentId: string, pago: boolean): Promise<boolean> {
+  const m = /^(curso|presente):([0-9a-f-]{36})$/.exec(String(ref ?? ""));
+  if (!m) return false;
+  const fn = m[1] === "curso" ? (pago ? "confirmar_compra_curso" : "estornar_compra_curso") : (pago ? "confirmar_presente" : "estornar_presente");
+  const args = m[1] === "curso" ? { p_compra: m[2] } : { p_id: m[2] };
+  const { error } = await sb.rpc(fn, pago ? { ...args, p_payment: paymentId } : args);
+  if (error) throw error;
+  return true;
+}
+
 // deno-lint-ignore no-explicit-any
 async function onPaymentPaid(sb: SupabaseClient, payment: any) {
+  if (await avulso(sb, payment.externalReference, payment.id, true)) return;
   const member = await memberByCustomer(sb, payment.customer);
   if (!member) return;
   const due = (payment.dueDate as string | undefined) ?? today();
@@ -31,6 +46,7 @@ async function onPaymentPaid(sb: SupabaseClient, payment: any) {
  */
 // deno-lint-ignore no-explicit-any
 async function onPaymentReversed(sb: SupabaseClient, payment: any) {
+  if (await avulso(sb, payment.externalReference, payment.id, false)) return;
   const member = await memberByCustomer(sb, payment.customer);
   if (!member || member.status !== "ativo") return;
   // Pagamento de uma assinatura que já não é a do membro: ignora.
@@ -46,6 +62,8 @@ async function onSubscriptionEnded(sb: SupabaseClient, subscription: any) {
   if (!member) return;
   // Ignora o fim de uma assinatura antiga quando a pessoa já tem outra.
   if (member.asaas_subscription_id && member.asaas_subscription_id !== subscription.id) return;
+  // Cancelou pela conta: o acesso fica até o fim do período pago (daily_check_members encerra).
+  if ((member as Member & { cancelamento_pedido_em?: string | null }).cancelamento_pedido_em) return;
   await pause(sb, member, "cancelado");
 }
 

@@ -6,7 +6,7 @@
 ## 1. Resumo
 
 - **Produto:** escola livre de filosofia, religiões e esoterismo (novaagora.org). Tem site público, portal do membro (estudo por graus), painel da equipe e assinatura paga.
-- **Front:** 27 páginas HTML estáticas, 59 módulos ES em `js/` (~11,9 mil linhas) e 10 CSS na raiz.
+- **Front:** 34 páginas HTML estáticas, 86 módulos ES em `js/` (~13 mil linhas) e 10 CSS na raiz.
   - Sem build, framework, TypeScript no navegador ou `package.json`.
 - **Back:** um projeto Supabase (Postgres 17), com as regras de negócio no banco:
   - 64 tabelas, todas com RLS;
@@ -55,7 +55,7 @@ Padrões de apoio:
 ```mermaid
 flowchart LR
   subgraph NAV["Navegador"]
-    HTML["27 páginas HTML (CSP em cada uma)"] --> ENTRY["js/(página).js: módulo de entrada"]
+    HTML["34 páginas HTML (CSP em cada uma)"] --> ENTRY["js/(página).js: módulo de entrada"]
     ENTRY --> FEAT["módulos de recurso: oficio, social, mural, dupla, video, horas..."]
     ENTRY --> UI["js/ui.js: el, icon, toast, GRAUS"]
     ENTRY --> SBJS["js/sb.js: cliente, requireSession, datas"]
@@ -220,7 +220,7 @@ flowchart TB
 | pg_cron + outbox com tetos | Respeitar os limites de envio do Auth e do Resend | Latência de minutos; nenhum alerta de falha de job |
 | Migrations pela CLI no GitHub Actions (workflow Migrations, disparado à mão) | Histórico completo; o `db push` aplica só o que falta, com dry run antes | Depende dos segredos `SUPABASE_ACCESS_TOKEN` e `SUPABASE_DB_PASSWORD` no ambiente `producao` |
 | Edge Function publicada colando `supabase/.dist/<nome>.ts` | Sem CLI nem token no CI | Passo manual; `verify_jwt` acertado à mão no painel |
-| CSP igual nas 27 páginas | Scripts só de `'self'` e `cdn.jsdelivr.net`, sem `unsafe-inline` em scripts | Nada de script ou `on*` inline (estilo inline pode); mudar uma origem exige editar as 27 páginas |
+| CSP igual nas 34 páginas | Scripts só de `'self'` e `cdn.jsdelivr.net`, sem `unsafe-inline` em scripts | Nada de script ou `on*` inline (estilo inline pode); mudar uma origem exige editar as 34 páginas |
 | supabase-js pelo CDN (versão fixada) | Sem bundler | Top-level await em toda página do membro; dependência do jsDelivr |
 | Vídeo P2P sem servidor de mídia | Custo zero | Alguns pares de rede (NAT simétrico) não conectam; os IPs ficam visíveis entre os dois aparelhos |
 | Conteúdo pago fora do repo | O repositório é público | Os Cadernos ficam no banco/Storage e são servidos por `caderno(id)` com checagem de grau |
@@ -298,5 +298,5 @@ flowchart TB
   - `X-Frame-Options: DENY` e `frame-ancestors 'none'`;
   - `nosniff` e `Referrer-Policy`;
   - `noindex` em `/supabase/*`, `/scripts/*`, `/docs/*`, `/README.md` e `/CLAUDE.md`.
-- **CSP:** a meta tag de CSP é a mesma nas 27 páginas.
+- **CSP:** a meta tag de CSP é a mesma nas 34 páginas.
 - **`_redirects`:** os links curtos (`/ig`, `/stories`, `/reels`, `/yt`, `/discord`) levam a `comecar.html` com UTM (302).

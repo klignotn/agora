@@ -16,7 +16,7 @@
 ├─ scripts/               mocks, empacotador de Edge Function, geradores (§7)
 ├─ supabase/
 │  ├─ migrations/ (61)    SQL em ordem; aplicado pelo workflow Migrations (§6)
-│  ├─ rascunhos/          SQL que ainda não vai para produção (ligar a jornada)
+│  ├─ rascunhos/          SQL que ainda não vai para produção (hoje vazio)
 │  ├─ testes/             privilegios.sql e rls.sql (psql; terminam em rollback)
 │  ├─ functions/ (6)      Edge Functions Deno + _shared/ (§5)
 │  ├─ config.toml         verify_jwt por função; versão do Postgres local ([db])
@@ -54,6 +54,12 @@ Ficam fora do git (`.gitignore`) e nunca entram no repositório:
 | `leitura-do-dia.html` | aberta | `leitura-do-dia.js` | publico | Leitura do dia (só durante o dia) |
 | `sigilo.html` | aberta | `sigilo.js` | publico | Gerador de sigilo |
 | `privacidade.html`, `termos.html` | aberta | (nenhum) | (só base) | Textos legais |
+| `cursos.html`, `curso.html` | aberta | `cursos.js`, `curso.js` (+ `compra.js`) | publico | Vitrine (em construção), convite a criadores, página e compra de cada curso |
+| `presente.html` | aberta (comprar e resgatar pedem login) | `presente.js` (+ `compra.js`) | publico | Assinatura de presente |
+| `fontes-do-grau-i.html`, `sair.html` | aberta | `fontes.js`, `sair.js` | publico | Captura das fontes do Grau I e descadastro em um clique |
+| `beneficios.html`, `criador.html` | login | `beneficios.js`, `criador.js` | publico | O que o plano inclui (tutorias, rodas, devolutivas, cursos); espaço de quem cria cursos |
+
+Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e rodapé iguais às outras); `js/funil.js` registra os eventos do funil.
 | `404.html` | aberta | (nenhum) | (nenhum) | Erro |
 | `portal.html` | membro | `portal.js` + `portal-*.js` | portal, oficio | Início do membro: onde estou, "Neste mês", encontros, estudo do grau |
 | `perfil.html` | membro | `perfil.js` + `perfil-*.js` | portal, social, perfil, oficio | Cartão, requisitos, monografias, Cadernos, diário, convites, dados, exportação/exclusão |
@@ -288,7 +294,7 @@ Mapa por tema (para achar onde algo nasceu):
 | Pagamento e webhook | `checkout`, `asaas-webhook`, `pausar`, `_shared/{asaas,members,validacao}.ts`, `js/assinar.js`, `js/pagamento.js` | Rode os testes Deno; o push na `main` republica (sem o segredo, empacote e cole) |
 | IA | `analisar-diario/index.ts` (prompts, `MODEL`), `ai_gate` (cotas, consentimento), `js/ia.js`, `perguntar.js`, `oniromante.js` | Prompts com cuidado emocional (CVV 188) |
 | Vídeo da dupla | `js/video.js` (`ICE`), `sessao.js`, policies de `realtime.messages` (`20261208000000_video_dupla`) | Sem TURN hoje |
-| CSP e cabeçalhos | `<meta http-equiv="Content-Security-Policy">` nas 27 páginas + `_headers` | As 27 precisam ficar iguais |
+| CSP e cabeçalhos | `<meta http-equiv="Content-Security-Policy">` nas 34 páginas + `_headers` | As 34 precisam ficar iguais |
 | Links curtos | `_redirects` | — |
 | Visual (cores, fontes, graus) | `base.css`, `js/ui.js` (`GRAUS`, gravuras), `icons.svg`, `img/` | — |
 | Doutrina e nomes dos graus | Tabela `grades` (migrations `…lms`, `…doutrina_por_grau`) e `GRAUS` em `ui.js` | — |
@@ -304,9 +310,9 @@ Mapa por tema (para achar onde algo nasceu):
 5. **CSP.**
    - Sem `<script>` inline e sem `onclick=` no HTML.
    - Estilos inline são permitidos (`style-src 'unsafe-inline'`), assim como as fontes do Google.
-   - Uma origem nova (API, imagem, mídia) exige editar a `<meta>` das 27 páginas, que hoje são idênticas.
+   - Uma origem nova (API, imagem, mídia) exige editar a `<meta>` das 34 páginas, que hoje são idênticas.
 6. **Valores fixos em vários lugares.**
-   - A ref do projeto e a URL do Supabase estão em `config.js`, nas CSP das 27 páginas e em algumas funções SQL (chamadas pg_net ao Auth).
+   - A ref do projeto e a URL do Supabase estão em `config.js`, nas CSP das 34 páginas e em algumas funções SQL (chamadas pg_net ao Auth).
    - O domínio `novaagora.org` aparece em várias funções SQL.
    - Trocar de projeto ou domínio exige uma busca global.
 7. **Edge Functions.** Editar em `supabase/functions/`, nunca em `supabase/.dist/`. O workflow Publicar funções publica a cada push na `main`; sem o segredo, `bash scripts/empacotar-funcao.sh <nome>` e colar no painel.

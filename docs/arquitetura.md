@@ -61,7 +61,7 @@
 │  └─ oficio/        gerador do SQL das práticas e das leituras (gerar.ts, *.ts, CSV)
 ├─ supabase/
 │  ├─ migrations/    o histórico do banco (como aplicar: operacao.md)
-│  ├─ rascunhos/     SQL que ainda não vai para produção (ligar a jornada)
+│  ├─ rascunhos/     SQL que ainda não vai para produção (hoje vazio)
 │  ├─ testes/        testes de privilégios e de RLS (psql; terminam em rollback)
 │  ├─ functions/     Edge Functions + _shared (asaas, members, util, validacao, webpush e testes)
 │  └─ templates/     modelos de e-mail do Auth gerados por gerar-emails.ps1

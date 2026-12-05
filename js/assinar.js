@@ -1,6 +1,7 @@
 import { authMessage, sb } from "./sb.js";
 import { GRAUS, GRAVURAS, MOCK } from "./ui.js";
 import { registrarChegada } from "./origem.js";
+import { evento } from "./funil.js";
 
 registrarChegada();
 
@@ -39,7 +40,16 @@ document.getElementById("editar").addEventListener("click", () => passo(1));
 // O preço de cada plano vem do servidor: GET /checkout devolve os valores de PLANS
 // (supabase/functions/_shared/util.ts), os mesmos que a cobrança usa. O data-preco e os textos de
 // assinar.html são a reserva, se a função não responder; precos_test.ts confere que batem com PLANS.
-const NOME_PLANO = { mensal: "Mensal", anual: "Anual", apoiador: "Apoiador", anual_livro: "Anual com o livro impresso" };
+const NOME_PLANO = {
+  mensal: "Mensal", anual: "Anual", apoiador: "Mecenas", anual_livro: "Anual com o livro impresso",
+  circulo: "Círculo", circulo_anual: "Círculo anual", vip: "Tutoria Individual VIP",
+};
+// Planos sem cupom: Mecenas (existe para pagar bolsas), o anual com livro, o Círculo e a Tutoria VIP.
+const SEM_CUPOM = ["apoiador", "anual_livro", "circulo", "circulo_anual", "vip"];
+const ANUAIS = ["anual", "anual_livro", "circulo_anual"];
+// ?plano=vip (ou outro) chega com o plano já escolhido; ?trocar=1 troca o plano de quem já assina.
+const pedido = new URLSearchParams(location.search);
+const trocando = pedido.get("trocar") === "1";
 const opcaoPlano = (plano) => form.querySelector(`[name=plan][value="${plano}"]`);
 const precoDe = (plano) => Number(opcaoPlano(plano).dataset.preco);
 // Anual com o livro do grau impresso (mais caro: impressão e frete): só com planoLivro no config.js.
@@ -63,9 +73,10 @@ function resumo() {
   const plano = form.querySelector("[name=plan]:checked").value;
   const apoiador = plano === "apoiador";
   const livro = plano === "anual_livro";
-  const d = apoiador || livro ? 0 : desconto;
+  const semCupom = SEM_CUPOM.includes(plano) || trocando;
+  const d = semCupom ? 0 : desconto;
   const preco = precoDe(plano);
-  caixaCupom.hidden = apoiador || livro;
+  caixaCupom.hidden = semCupom;
   enderecoLivro.hidden = !livro;
   enderecoLivro.disabled = !livro;
   document.getElementById("r-plano").textContent = NOME_PLANO[plano];
@@ -74,12 +85,19 @@ function resumo() {
   document.getElementById("r-desconto").textContent = d ? `− ${d}%` : "";
   document.getElementById("r-total").textContent = d === 100 ? "Bolsa integral" : brl(Math.round(preco * (100 - d)) / 100);
   document.getElementById("r-ciclo").textContent = d === 100 ? "Sem cobrança enquanto durar a bolsa."
+    : plano === "vip" ? "por mês, no Pix ou no cartão: tudo do Círculo e quatro encontros individuais de 1 hora por mês, marcados com a equipe."
+    : plano === "circulo" ? "por mês, no Pix ou no cartão, com a roda mensal do Círculo, a devolutiva da monografia e 1 curso por trimestre."
+    : plano === "circulo_anual" ? "por ano, no Pix ou no cartão, com tudo do Círculo."
     : plano === "anual" ? "por ano, no Pix ou no cartão."
     : livro ? "por ano, no Pix ou no cartão, com o livro do grau impresso e enviado pelo correio uma vez por ano."
     : apoiador ? "por mês, no Pix ou no cartão. A diferença para o plano mensal paga bolsas de quem não pode pagar."
     : "por mês, no Pix ou no cartão.";
 }
 form.addEventListener("change", (e) => { if (e.target.name === "plan") resumo(); });
+{
+  const escolhido = opcaoPlano(pedido.get("plano") ?? "");
+  if (escolhido && !escolhido.disabled) escolhido.checked = true;
+}
 let cupomTimer;
 document.getElementById("coupon").addEventListener("input", (e) => {
   clearTimeout(cupomTimer);
@@ -111,6 +129,11 @@ async function precosDoServidor() {
       const valor = input.closest("label").querySelector(".valor");
       valor.firstChild.textContent = valor.querySelector("small") ? `${brl(preco)} ` : brl(preco);
     }
+    for (const nome of ANUAIS) {
+      const p = planos?.[nome]?.preco;
+      const small = opcaoPlano(nome)?.closest("label").querySelector(".valor small");
+      if (valido(p) && small && /por mês/.test(small.textContent)) small.textContent = `${brl(Math.round((p / 12) * 100) / 100)} por mês`;
+    }
     const mensal = planos?.mensal?.preco, anual = planos?.anual?.preco;
     if (valido(mensal) && valido(anual)) {
       const opcao = opcaoPlano("anual").closest("label");
@@ -129,6 +152,7 @@ precosDoServidor();
 
 // ---------- Dados da conta ----------
 let session, perfil;
+let visitante = false;
 // Quem está na fila de cadastro pode assinar antes de ter a conta (assinar.html?fila=TOKEN):
 // o e-mail vem da fila e, com o pagamento confirmado, a pessoa passa para a frente.
 const filaToken = /^[0-9a-f-]{36}$/i.test(new URLSearchParams(location.search).get("fila") ?? "")
@@ -151,7 +175,17 @@ try {
     }
   }
   if (!session) {
-    location.replace(`entrar.html?volta=${encodeURIComponent("assinar.html" + location.search)}#cadastro`);
+    // Sem conta: mostra os planos, o preço e as condições; o botão leva ao cadastro e volta para cá.
+    visitante = true;
+    document.getElementById("passo-1").hidden = true;
+    document.getElementById("passo-2").hidden = false;
+    document.querySelector(".passos").hidden = true;
+    document.querySelector(".dados-resumo").hidden = true;
+    for (const c of form.querySelectorAll("[name=age18], [name=whatsappOptin]")) c.closest("label").hidden = true;
+    window.agoraPronto = true;
+    erro1.hidden = true;
+    button.disabled = false;
+    button.textContent = "Criar conta para continuar";
     throw null;
   }
   const res = await sb.rpc("my_profile");
@@ -163,7 +197,21 @@ try {
     const w = perfil.whatsapp.replace(/^55/, "");
     document.getElementById("whatsapp").value = `(${w.slice(0, 2)}) ${w.slice(2, -4)}-${w.slice(-4)}`;
   }
-  if (perfil?.subscribed) { location.replace("pagamento.html"); throw null; }
+  if (perfil?.subscribed && !trocando) { location.replace("pagamento.html"); throw null; }
+  if (trocando) {
+    // Troca de plano: só o plano; o novo valor começa no fim do período já pago.
+    document.getElementById("passo-1").hidden = true;
+    document.getElementById("passo-2").hidden = false;
+    document.querySelector(".passos").hidden = true;
+    document.querySelector(".dados-resumo").hidden = true;
+    form.querySelector("fieldset:has([name=method])").hidden = true;
+    for (const c of form.querySelectorAll("[name=whatsappOptin]")) c.closest("label").hidden = true;
+    document.querySelector("#assinar-cabeca h1").textContent = "Trocar de plano";
+    document.querySelector("#assinar-cabeca .introducao").textContent =
+      "O plano novo começa no fim do período que você já pagou. Até lá, nada muda.";
+    const atual = perfil?.subscription?.plan;
+    if (atual && opcaoPlano(atual)) opcaoPlano(atual).disabled = true;
+  }
   // Gravura da próxima etapa da pessoa.
   const prox = Math.min(8, Math.max(1, (perfil?.grade_level ?? 0) + 1));
   const g = GRAVURAS[prox], gr = GRAUS[prox];
@@ -205,6 +253,37 @@ form.addEventListener("submit", async (e) => {
   if (!window.agoraPronto) return;
   erro.hidden = true;
   const f = new FormData(form);
+  if (visitante) {
+    evento("cadastro_inicio");
+    const volta = `assinar.html?${new URLSearchParams({ plano: String(f.get("plan") ?? "mensal") })}`;
+    location.href = `entrar.html?volta=${encodeURIComponent(volta)}#cadastro`;
+    return;
+  }
+  if (trocando) {
+    button.disabled = true;
+    try {
+      const { data: { session: atual } } = await sb.auth.getSession();
+      if (!atual) throw new Error("Sua sessão expirou. Entre de novo.");
+      if (!form.querySelector("[name=age18]").checked) throw new Error("Marque a caixa de confirmação para continuar.");
+      const res = await fetch(`${window.AGORA_CONFIG.functionsUrl}/checkout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${atual.access_token}` },
+        body: JSON.stringify({ trocar: true, plan: f.get("plan") }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Não foi possível trocar o plano.");
+      const [a, m, d] = String(data.a_partir).split("-");
+      document.querySelector("#assinar-cabeca .introducao").textContent = `Pronto: o plano ${NOME_PLANO[f.get("plan")]} começa em ${d}/${m}/${a}.`;
+      document.getElementById("etapa-form").hidden = true;
+    } catch (err) {
+      erro.textContent = err.message;
+      erro.hidden = false;
+    } finally {
+      button.disabled = false;
+    }
+    return;
+  }
+  evento("checkout_inicio");
   // Só os campos em uso: o endereço do livro fica escondido e desligado (fieldset disabled) nos outros planos.
   const missing = [...form.querySelectorAll("[required]")].filter((el) => !el.matches(":disabled"))
     .find((el) => el.type === "checkbox" ? !el.checked : !el.value.trim());
@@ -233,7 +312,7 @@ form.addEventListener("submit", async (e) => {
       headers,
       body: JSON.stringify({
         name: f.get("name"), whatsapp: f.get("whatsapp"), cpf: f.get("cpf"),
-        plan: f.get("plan"), method: f.get("method"), coupon: ["apoiador", "anual_livro"].includes(f.get("plan")) ? "" : f.get("coupon"),
+        plan: f.get("plan"), method: f.get("method"), coupon: SEM_CUPOM.includes(f.get("plan")) ? "" : f.get("coupon"),
         ...(f.get("plan") === "anual_livro" ? { endereco: {
           cep: f.get("cep"), logradouro: f.get("logradouro"), numero: f.get("numero"), complemento: f.get("complemento"),
           bairro: f.get("bairro"), cidade: f.get("cidade"), uf: f.get("uf"),

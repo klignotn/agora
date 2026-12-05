@@ -1,5 +1,6 @@
 import { sb, authMessage } from "./sb.js";
 import { origemParaCadastro, registrarChegada } from "./origem.js";
+import { evento } from "./funil.js";
 import { ligarSugestao } from "./email-sugestao.js";
 
 registrarChegada();
@@ -187,6 +188,7 @@ document.getElementById("f-cadastro").addEventListener("submit", (e) => {
   busy(form, "Criando…", async () => {
     // Se já há gente esperando ou o teto de e-mails está perto, vai direto para a fila (por ordem de chegada).
     // Se a consulta falhar, tenta o cadastro normal.
+    evento("cadastro_inicio");
     const status = await sb.rpc("fila_cadastro_status").then((r) => r.data, () => null);
     if (status && !status.livre) return entraNaFila({ name, email, convite });
     const { data, error } = await sb.auth.signUp({
@@ -198,6 +200,7 @@ document.getElementById("f-cadastro").addEventListener("submit", (e) => {
     });
     if (error && limiteDeEnvio(error)) return entraNaFila({ name, email, convite });
     if (error) throw error;
+    evento("conta_criada");
     // Sem confirmação de e-mail ligada, a sessão já vem pronta.
     if (data.session) return location.replace(portal);
     document.getElementById("confira-email").textContent = email;
