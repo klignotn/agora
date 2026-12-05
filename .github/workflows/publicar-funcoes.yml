@@ -50,7 +50,6 @@ jobs:
     needs: verificar
     runs-on: ubuntu-latest
     environment: producao
-    env:
     steps:
       # Sem o segredo: no push, só avisa e pula o resto (a publicação continua pelo painel);
       # rodado à mão, falha. Este passo só fica sabendo se o segredo existe, não o valor.
