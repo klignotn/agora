@@ -5,16 +5,16 @@ comum está em `_shared/`:
 
 | Arquivo | Papel |
 |---|---|
-| `util.ts` | Variáveis de ambiente, HTTP e CORS, planos (`PLANS`: mensal R$ 29,90, anual R$ 299, apoiador mensal, anual com livro R$ 449), datas em Brasília, limpeza de texto para o WhatsApp |
+| `util.ts` | Variáveis de ambiente, HTTP e CORS, planos (`PLANS`: mensal R$ 29,90, anual R$ 299, apoiador mensal, anual com livro R$ 449; `planosPublicos()` para o GET do checkout), datas em Brasília, limpeza de texto para o WhatsApp |
 | `asaas.ts` | Cliente mínimo da API v3 do Asaas |
 | `members.ts` | Regras de entrada e saída de membros (ativar, pausar, fila de remoção) e as mensagens do WhatsApp |
 | `validacao.ts` | Validação do formulário de assinatura (telefone, CPF, plano, endereço de entrega do plano com livro; o apoiador e o plano com livro não aceitam cupom), sem banco nem rede, para ser testada |
 | `webpush.ts` | Web Push só com WebCrypto: assinatura VAPID (RFC 8292) e conteúdo cifrado em aes128gcm (RFC 8291), testado contra o exemplo da RFC |
-| `*_test.ts` | Testes (`deno test supabase/functions`) |
+| `*_test.ts` | Testes (`deno test --allow-read supabase/functions`); `precos_test.ts` confere os `data-preco` de `assinar.html` com `PLANS` |
 
 ## checkout
 
-`POST /functions/v1/checkout`. Recebe o formulário de assinatura e abre o pagamento no Asaas.
+`POST /functions/v1/checkout`. Recebe o formulário de assinatura e abre o pagamento no Asaas. `GET` devolve os preços públicos (`planosPublicos()`, a partir de `PLANS`, com cache de 5 min), que `assinar.html` mostra; a página só usa os `data-preco` dela se o GET falhar.
 
 - Exige a pessoa logada (`Authorization: Bearer <sessão do Supabase>`) ou o token da fila de cadastro no
   corpo (`{ fila }`). Com conta, a assinatura fica ligada a ela (`members.profile_id`); pela fila, ela se
@@ -132,6 +132,15 @@ Os valores nunca vão para o repositório nem para o chat. A chave da Resend fic
 | Google Drive | Links das leituras centrais (só assinantes) | `readings.url` |
 
 ## Publicar uma função
+
+O workflow **Publicar funções** (`.github/workflows/publicar-funcoes.yml`) publica sozinho a cada push na
+`main` que mexa em `supabase/functions/` ou em `supabase/config.toml` (de onde vem o `verify_jwt` de cada
+função), depois de rodar o lint, os tipos e os testes. Também roda à mão (Actions → Publicar funções),
+com o nome de uma função ou em branco para todas. Precisa do segredo `SUPABASE_ACCESS_TOKEN` (veja
+`operacao.md`).
+
+Sem o segredo, o push não publica nada (só deixa um aviso no Actions) e a execução à mão falha.
+Nesse caso, empacote e cole no painel:
 
 ```bash
 scripts/empacotar-funcao.sh checkout

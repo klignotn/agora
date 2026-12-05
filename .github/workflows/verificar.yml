@@ -1,4 +1,5 @@
-# Verifica as Edge Functions a cada push e pull request: lint, tipos e testes.
+# Verifica a cada push e pull request: as Edge Functions (lint, tipos e testes), o js/ das páginas
+# (lint e tipos) e o banco (migrations do zero e os testes de supabase/testes/).
 # Também barra a volta, por engano, do texto integral dos Cadernos e de arquivos de contas.
 name: Verificar
 
@@ -22,7 +23,7 @@ jobs:
       - name: Tipos
         run: deno check supabase/functions/*/index.ts
       - name: Testes
-        run: deno test supabase/functions
+        run: deno test --allow-read supabase/functions
       - name: Pacotes para o painel
         run: |
           for f in supabase/functions/*/index.ts; do
@@ -30,6 +31,42 @@ jobs:
             [ "$nome" = "_shared" ] || bash scripts/empacotar-funcao.sh "$nome"
           done
           deno check supabase/.dist/*.ts
+
+  paginas:
+    # O js/ das páginas: lint e tipos (configuração em js/deno.json). O deno check só confere os
+    # arquivos que começam com // @ts-check; ao mexer num arquivo sem a linha, corrija os erros
+    # dele e acrescente-a (como achar os erros: docs/ai-context/CODEBASE_MAP.md).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.5.6
+      - name: Lint
+        run: deno lint --config js/deno.json js/
+      - name: Tipos (arquivos com // @ts-check)
+        run: deno check --config js/deno.json js/*.js
+
+  banco:
+    # Sobe o Postgres local do Supabase (a mesma versão de produção, em supabase/config.toml),
+    # aplica todas as migrations do zero e roda os testes de supabase/testes/. Fica em observação
+    # (não barra o push) até passar limpo algumas vezes seguidas; depois, tire o continue-on-error.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.5.0
+      - name: Banco local com as migrations
+        run: supabase db start
+      - name: Testes do banco
+        run: |
+          for f in supabase/testes/*.sql; do
+            echo "::group::$f"
+            psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f "$f"
+            echo "::endgroup::"
+          done
 
   arquivos-proibidos:
     runs-on: ubuntu-latest

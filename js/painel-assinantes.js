@@ -1,3 +1,4 @@
+// @ts-check
 // Painel: as abas das funções de assinantes. "Livros impressos" (papel membros): os pedidos do plano
 // anual com livro, com o PDF, o endereço e o rastreio. "Círculos" (papel escada): criar e editar os
 // círculos de leitura de cada grau, ver quem está em cada um e tirar alguém, se preciso.

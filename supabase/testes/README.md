@@ -1,0 +1,35 @@
+# Testes do banco
+
+Arquivos SQL que conferem as regras de acesso. Cada um roda dentro de uma transação que termina em
+`rollback`, então não deixa nada gravado.
+
+| Arquivo | O que confere |
+|---|---|
+| `privilegios.sql` | Quais funções o `anon` e quem está logado podem chamar, quem escreve direto em cada tabela, RLS em todas as tabelas e `search_path` fixo nas funções `security definer`. Falha quando aparece uma função exposta nova. |
+| `rls.sql` | Cria três pessoas de teste e confere o diário, o estudo do tarô, os perfis, a trava da monografia, as mensagens e os papéis da equipe. |
+
+Não são testes pgTAP: `supabase test db` não roda estes arquivos. Use o `psql`.
+
+## Rodar
+
+No banco local, com a CLI do Supabase (é o que o CI faz no job `banco`):
+
+```bash
+supabase db start
+for f in supabase/testes/*.sql; do
+  psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f "$f"
+done
+```
+
+Em produção: cole o arquivo inteiro no SQL Editor e rode. Como termina em `rollback`, as pessoas de
+teste e tudo o que os testes escrevem somem no fim. Se uma regra quebrar, o editor mostra o erro
+com a mensagem do teste. Rode em produção só depois de uma migration que mexa em policy, grant ou
+função exposta.
+
+## Quando mudar
+
+- **RPC nova para o navegador:** acrescente o nome em `auth_funcoes` (ou `anon_funcoes`) de
+  `privilegios.sql`, no mesmo commit da migration.
+- **Função interna:** `revoke execute ... from public, anon, authenticated` na migration, e ela não
+  entra na lista.
+- **Regra de acesso nova ou mudada:** acrescente um bloco em `rls.sql` que prove a regra.

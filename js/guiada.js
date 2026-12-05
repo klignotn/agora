@@ -1,3 +1,4 @@
+// @ts-check
 // Sessão guiada do ofício diário (meditacao.html?oficio=1): a etapa atual, um passo de cada vez.
 // Contagem regressiva por passo, sino suave na troca de passo e mais longo no fim, barra de progresso
 // da sessão inteira, pausar e pular. Nos passos de Fixação e Imagem a tela escurece com o sigilo.

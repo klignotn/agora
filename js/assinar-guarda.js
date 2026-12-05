@@ -1,3 +1,4 @@
+// deno-lint-ignore-file no-var -- script clássico (sem módulo) de propósito: segura o formulário mesmo se o módulo falhar.
 // Antes de qualquer espera: o formulário nunca é enviado pelo navegador (CPF e WhatsApp
 // não podem ir para a URL). O envio de verdade é ligado pelo módulo abaixo.
 (function () {

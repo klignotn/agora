@@ -29,12 +29,12 @@ As correções de 29/11/2026 estão no código, mas algumas peças só mudam for
 ## Plataforma de estudo (LMS)
 
 - `entrar.html`: entrar, criar conta (e-mail e senha), esqueci a senha.
-- `portal.html` + `js/portal.js`: cartão de selos, grau e subgrau, "Neste mês" (passo, prática, pergunta, prova), encontros, e o estudo de cada grau (palavra do selo, fios fixos de Dante e Agrippa, textos da Ágora, aulas e leituras com "marcar como lida").
-- `perfil.html` + `js/perfil.js`: cartão de membro (foto, nº, grau, padrinho, irmão de selo, núcleo, ofício), requisitos para o próximo grau, monografias (uma por grau, com estrutura em quatro partes), Cadernos, diário privado, convites, dados pessoais, assinatura, histórico e segurança.
+- `portal.html` + `js/portal.js` (seções em `js/portal-*.js`): cartão de selos, grau e subgrau, "Neste mês" (passo, prática, pergunta, prova), encontros, e o estudo de cada grau (palavra do selo, fios fixos de Dante e Agrippa, textos da Ágora, aulas e leituras com "marcar como lida").
+- `perfil.html` + `js/perfil.js` (seções em `js/perfil-*.js`): cartão de membro (foto, nº, grau, padrinho, irmão de selo, núcleo, ofício), requisitos para o próximo grau, monografias (uma por grau, com estrutura em quatro partes), Cadernos, diário privado, convites, dados pessoais, assinatura, histórico e segurança.
 - `sessao.html` + `js/sessao.js`: a conversa semanal da dupla. `js/dupla.js`: horário, sala, agenda e os textos de padrinho e dupla.
 - `js/ui.js`: o sistema visual reaproveitado por todas as páginas: `<agora-selo nivel="3">` (metal, planeta e quadrado mágico), esqueletos de carregamento, estados vazios, avisos (toast), revelação ao rolar, romanos e gravuras (WebP com JPEG de reserva; miniaturas `*-240.webp`). Estilos no fim do `base.css`.
 - **Modo de exemplo:** qualquer página do membro com `?mock=1` (ex.: `portal.html?mock=1`) usa os dados de `scripts/mock.js` (Grau I, subgrau 2, dupla, padrinho, monografia em rascunho, duas monografias para ler), sem login e sem tocar no banco.
-- Migrações (em `supabase/migrations/`, aplicadas em 28/11/2026 pelo SQL Editor, não pela CLI):
+- Migrações (em `supabase/migrations/`; o histórico do banco registra todas, e o workflow Migrations aplica só as novas):
   - `…100000_lms.sql`: graus (com a doutrina dos selos), subgraus, perfis, conteúdo e regras de acesso.
   - `…100100_conteudo.sql`: as 28 monografias da Ágora e as leituras de cada grau.
   - `…100200_perfil.sql`: leituras feitas, monografias do membro, diário, fotos e requisitos.
@@ -59,7 +59,7 @@ Em `lessons.youtube_id` vai só o código do vídeo (os 11 caracteres depois de 
 | Peça | Onde | Observação |
 |---|---|---|
 | Assinatura | `assinar.html` → `checkout` → `pagamento.html` | Exige login. A assinatura fica em `members.profile_id`; o acesso de assinante depende desse vínculo. Exceção: quem está na fila de cadastro assina com `assinar.html?fila=TOKEN`, sem conta; a assinatura se liga à conta quando a pessoa confirma o e-mail. |
-| Fila de cadastro | `fila_cadastro`, `entrar.html#fila`, `enviar_fila_cadastro()` no pg_cron a cada 5 min | Quando já há gente esperando ou os e-mails estão perto do teto (Auth 30/h, Resend 100/dia, contados em `emails_disponiveis()`), o cadastro entra na fila: a tela mostra "Você é o número X", atualizada a cada 20 s, e oferece pular assinando. O cron manda o link de acesso (`/auth/v1/otp`, que cria a conta com `criar_senha`); ao abrir, a pessoa escolhe a senha. Pagamento confirmado põe a pessoa na frente. Teste: `entrar.html?mock=1&fila=1#cadastro` e `entrar.html?mock=1&criar=1`. |
+| Fila de cadastro | `fila_cadastro`, `entrar.html#fila`, `enviar_fila_cadastro()` no pg_cron a cada minuto | Quando já há gente esperando ou os e-mails estão perto do teto (Auth 30/h, Resend 100/dia, contados em `emails_disponiveis()`), o cadastro entra na fila: a tela mostra "Você é o número X", atualizada a cada 20 s, e oferece pular assinando. O cron manda o link de acesso (`/auth/v1/otp`, que cria a conta com `criar_senha`); ao abrir, a pessoa escolhe a senha. Pagamento confirmado põe a pessoa na frente. Teste: `entrar.html?mock=1&fila=1#cadastro` e `entrar.html?mock=1&criar=1`. |
 | Convites | `invites`, `perfil.html#convites` | Grau III+ (ou equipe): até 3 convites abertos, válidos por 30 dias. Quem assina com o código vira afilhado quando o pagamento é confirmado (gatilho em `members`); o padrinho recebe e-mail. |
 | Padrinho | `relationships` (kind `padrinho`), `seal_checkins` (kind `padrinho`, step 1–3) | Card "Seu padrinho" no portal enquanto o afilhado está no Grau 0 ou I: três encontros com data sugerida pelo calendário e "Feito". |
 | Dupla | `relationships` (kind `irmao_selo`: `weekday`, `time_local`, `call_url`), `seal_checkins`, `swap_requests`, `sessao.html` | Dia fixo (terça ou sábado, sempre às 21h; a dupla escolhe), sala fixa, agenda (Google e .ics), tela da conversa com cronômetro de 20 min. Uma conversa por semana ISO por dupla. Troca sem motivo. |
@@ -68,7 +68,7 @@ Em `lessons.youtube_id` vai só o código do vídeo (os 11 caracteres depois de 
 | Cadernos | `texts` | Os textos que a Ágora escreve: "Caderno de Instrução" (`kind = instrucao`) e "Caderno I.1"… (`kind = monografia`, nome interno). |
 | Inadimplência | `daily_check_members()` no pg_cron às 9h | Pausa quem passou 7 dias do período pago (substitui a função daily-check). |
 | Subida de grau | `promote_due()` no pg_cron às 21h30 de Brasília | Promove quem cumpriu `requirements_for()` na data do selo (Grau 0: qualquer Porta de Prata). |
-| E-mails | `email_outbox` → `send_pending_emails()` a cada 10 min; `send_reminders()` às 9h | Só saem com a chave da Resend no Vault (abaixo). |
+| E-mails | `email_outbox` → `send_pending_emails()` a cada minuto; `send_reminders()` às 9h | Só saem com a chave da Resend no Vault (abaixo). |
 | Painel | `admin.html` | Login da equipe com papéis em `staff_roles`; histórico em `audit_log`. A equipe tem acesso de assinante e vê todos os graus. |
 
 **Primeiro acesso ao painel:** entre com a sua conta em `admin.html` e use o código de uso único de fundador (guardado fora do git, em `supabase/conta-teste.local.txt`). Depois, dê os papéis da equipe na aba Equipe.
@@ -77,7 +77,7 @@ Em `lessons.youtube_id` vai só o código do vídeo (os 11 caracteres depois de 
 `select vault.create_secret('re_…', 'resend_api_key');` e, se quiser outro remetente,
 `insert into settings (key, value) values ('email_from', 'Ágora <contato@novaagora.org>');`.
 
-**Publicar uma Edge Function sem a CLI:** `scripts/empacotar-funcao.sh checkout` gera `supabase/.dist/checkout.ts`; cole no painel do Supabase (Edge Functions → checkout → Code) e clique em Deploy updates.
+**Publicar as Edge Functions:** o workflow Publicar funções publica a cada push na `main` que mexa em `supabase/functions/` (precisa do segredo `SUPABASE_ACCESS_TOKEN`; veja `docs/operacao.md`). **Sem o segredo:** `scripts/empacotar-funcao.sh checkout` gera `supabase/.dist/checkout.ts`; cole no painel do Supabase (Edge Functions → checkout → Code) e clique em Deploy updates.
 
 **Permissões:** este projeto não concede acesso automático às tabelas novas. Toda tabela nova precisa de `grant` para `authenticated` (o `service_role` já recebe por padrão desde a Fase 1).
 
@@ -218,10 +218,11 @@ Entre com a sua conta em `admin.html` (o primeiro fundador usa o código de uso 
 
 ## Testes e CI
 
-O GitHub Actions (`.github/workflows/verificar.yml`) roda a cada push: `deno lint`, `deno check` e `deno test` nas Edge Functions, a checagem dos arquivos que `scripts/empacotar-funcao.sh` gera e um bloqueio que falha se `conteudo/`, `*.local.txt`, `.env` ou `supabase/.dist/` entrarem no git. Para rodar na sua máquina (com o [Deno](https://deno.com) instalado):
+O GitHub Actions (`.github/workflows/verificar.yml`) roda a cada push: `deno lint`, `deno check` e `deno test` nas Edge Functions, o lint e os tipos do `js/` (arquivos com `// @ts-check`), as migrações do zero num banco local com os testes de `supabase/testes/`, a checagem dos arquivos que `scripts/empacotar-funcao.sh` gera e um bloqueio que falha se `conteudo/`, `*.local.txt`, `.env` ou `supabase/.dist/` entrarem no git. Para rodar na sua máquina (com o [Deno](https://deno.com) instalado):
 
 ```bash
-deno lint supabase/functions && deno check supabase/functions/*/index.ts && deno test supabase/functions
+deno lint supabase/functions && deno check supabase/functions/*/index.ts && deno test --allow-read supabase/functions
+deno lint --config js/deno.json js/ && deno check --config js/deno.json js/*.js
 ```
 
 A validação do formulário de assinatura fica em `supabase/functions/_shared/validacao.ts`, separada do `checkout`, para poder ser testada.

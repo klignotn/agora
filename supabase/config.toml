@@ -11,3 +11,7 @@ verify_jwt = false
 # enviar-push é chamada pelo pg_cron com o segredo PUSH_CRON_SECRET, que a própria função confere.
 [functions.enviar-push]
 verify_jwt = false
+
+# Banco local (supabase db start, usado pelo job "banco" do CI): a mesma versão de produção.
+[db]
+major_version = 17

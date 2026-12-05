@@ -1,3 +1,4 @@
+// @ts-check
 // Perfil: céu do grau (ao lado da vela), insígnias, selos de etapa e o Florilégio.
 import { authMessage, el, icon, nivelPratica, praticaLiberada, sb, toast, todayBR } from "./sb.js";
 import { GRAVURAS } from "./ui.js";
@@ -15,7 +16,7 @@ function section(id, title, ...children) {
 
 // ---------- Céu do grau + vela ----------
 
-export function renderCeuSection({ me, sky, badges, offices, eventos, stage }) {
+export function renderCeuSection({ me, sky, badges, offices, eventos }) {
   if (!praticaLiberada(me)) {
     return section("ceu", "Céu e vela", el("div", { id: "constancia" }, renderVelaApagada()));
   }

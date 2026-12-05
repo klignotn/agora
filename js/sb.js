@@ -1,3 +1,4 @@
+// @ts-check
 // Cliente do Supabase para as páginas do membro, e utilidades de tela.
 // Com ?mock=1 o cliente é trocado por dados de exemplo (scripts/mock.js), para testar sem login.
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
@@ -5,7 +6,9 @@ import { el, GRAVURAS, gravura, icon, MOCK, toast } from "./ui.js";
 
 export { el, GRAVURAS, gravura, icon, toast };
 
+/** @type {Partial<AgoraConfig>} */
 const cfg = window.AGORA_CONFIG ?? {};
+/** @type {any} O cliente vem da CDN, sem tipos; com ?mock=1, é o de exemplo. */
 export const sb = MOCK
   ? (await import("../scripts/mock.js")).mockClient()
   : createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
@@ -94,8 +97,8 @@ export function sealCard(grades, level, size = 136) {
 
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 0 120 120");
-  svg.setAttribute("width", size);
-  svg.setAttribute("height", size);
+  svg.setAttribute("width", String(size));
+  svg.setAttribute("height", String(size));
   svg.setAttribute("role", "group");
   svg.setAttribute("aria-label", `Cartão de selos: ${resumo}`);
   const add = (parent, tag, attrs) => {
@@ -217,7 +220,7 @@ function marcarNavegacao() {
   const marcar = () => {
     const atual = /^#diario(-|$)/.test(location.hash) ? "diario" : "perfil";
     for (const a of document.querySelectorAll(".nav-links a[data-nav]")) {
-      if (a.dataset.nav === atual) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+      if (a.getAttribute("data-nav") === atual) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     }
   };
   marcar();
@@ -257,3 +260,6 @@ export async function mostrarNovas() {
  */
 export const nivelPratica = (me) => (me?.pratica ? Math.max(1, me?.grade_level ?? 0) : (me?.grade_level ?? 0));
 export const praticaLiberada = (me) => nivelPratica(me) >= 1;
+
+/** Link para a página de assinatura, já com o nome e o e-mail da pessoa. */
+export const assinarHref = (me) => `assinar.html?${new URLSearchParams({ email: me.email ?? "", name: me.name ?? "" })}`;

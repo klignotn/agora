@@ -1,3 +1,4 @@
+// @ts-check
 // Perfil de outra pessoa (pessoa.html?id=...): foto, grau, bio e cidade (se o perfil for aberto),
 // insígnias (se a pessoa mostra), o estudo do tarô, companheiros em comum, as publicações do mural e
 // os botões de companhia (adicionar, aceitar, conversar, desfazer, bloquear). Vem de perfil_de().

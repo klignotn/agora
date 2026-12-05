@@ -1,3 +1,4 @@
+// @ts-check
 // Markdown simples dos Cadernos, montado como DOM (nunca innerHTML com o texto).
 // Suporta: ## e ### títulos, parágrafos, > citação (linha "— " vira a fonte), listas "- " e "1. ",
 // tabelas com cabeçalho, "---" (filete dourado), **negrito** e *itálico*.

@@ -1,3 +1,4 @@
+// @ts-check
 // Livro do grau: o diário, os sonhos, as meditações e as leituras guardadas de um grau, numa página
 // de impressão (salvar em PDF pelo navegador). livro.html?grau=N abre um grau já vivido (nunca acima
 // do atual); sem o parâmetro, abre o grau atual, ainda em curso. Tudo vem do próprio dono (RLS).

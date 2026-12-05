@@ -1,3 +1,4 @@
+// @ts-check
 // Leitura do dia aberta: o texto de hoje do ofício, para qualquer pessoa, só durante o dia.
 // Vem de leitura_publica() (sem login). Com ?mock=1 usa as leituras de exemplo.
 import "./publico.js";

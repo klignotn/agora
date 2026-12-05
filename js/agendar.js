@@ -4,6 +4,7 @@
 // prática para a agenda do aparelho, com um alarme de dez minutos.
 import { DIA_MS, diaValido, hm, horasDoDia, PLANETAS } from "./horas.js";
 import { lerLocal } from "./horas-quadro.js";
+import { icsEscape } from "./agenda.js";
 import { authMessage, el, icon, sb, toast } from "./sb.js";
 
 const TIPOS = { etapa: "A etapa da prática do grau", sigilo: "Um sigilo ou talismã", ritual: "Um ritual", livre: "Prática livre" };
@@ -25,7 +26,6 @@ export function proximasHoras(planeta, local, n = 5, agora = new Date()) {
 
 const dataHora = (d, tz) => `${d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: tz || undefined })}, ${hm(d, tz)}`;
 
-const icsEscape = (s) => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 const fold = (line) => line.length <= 74 ? line : line.match(/.{1,73}/g).join("\r\n ");
 const utc = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
 

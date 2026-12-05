@@ -23,6 +23,15 @@ export async function fetchMeetings(limit = 4) {
   return res.json();
 }
 
+/** Onde a Ágora combina a roda do mês e avisa as datas que ainda não estão marcadas. */
+export const DISCORD = "https://discord.com/invite/agoraobscur";
+
+/** "qua., 23 de dezembro" */
+export function longDate(iso) {
+  return new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short", day: "numeric", month: "long" })
+    .format(new Date(`${iso}T12:00:00-03:00`));
+}
+
 /** "2026-12-23" → { dia: "23", mes: "dez", semana: "quarta-feira", curta: "23/12" } */
 export function dateParts(iso) {
   const d = new Date(`${iso.slice(0, 10)}T12:00:00-03:00`);
@@ -69,13 +78,15 @@ function dobrar(linha) {
   return [...partes, atual].join("\r\n ");
 }
 
+/** Texto de um campo do .ics (RFC 5545): barra, ponto e vírgula, vírgula e quebra de linha escapados. */
+export const icsEscape = (s) => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+
 export function baixarIcsEncontro(m) {
   const [ini, fim] = intervaloUtc(m.date);
-  const esc = (s) => s.replace(/[\;,]/g, (c) => `\${c}`).replace(/\n/g, "\n");
   const ics = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Agora//Encontros//PT-BR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
     "BEGIN:VEVENT", `UID:encontro-${m.date.slice(0, 10)}@novaagora.org`, `DTSTAMP:${carimbo(new Date())}`,
-    `DTSTART:${ini}`, `DTEND:${fim}`, `SUMMARY:${esc(`${m.name} · Ágora`)}`, `DESCRIPTION:${esc(detalhes(m))}`, `URL:${ENTRADA}`,
+    `DTSTART:${ini}`, `DTEND:${fim}`, `SUMMARY:${icsEscape(`${m.name} · Ágora`)}`, `DESCRIPTION:${icsEscape(detalhes(m))}`, `URL:${ENTRADA}`,
     "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Encontro da Ágora em 1 hora", "TRIGGER:-PT1H", "END:VALARM",
     "END:VEVENT", "END:VCALENDAR",
   ].map(dobrar).join("\r\n");

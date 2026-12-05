@@ -1,3 +1,4 @@
+// @ts-check
 // Painel: aba "Mural" (papel acolhimento). As denúncias abertas de publicações e comentários, com o
 // texto, a foto e o motivo. A equipe apaga o que fere a convivência ou mantém, e a denúncia sai da fila.
 import { authMessage, el, formatDateTime, sb, signedUrl, toast } from "./sb.js";

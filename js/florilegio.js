@@ -1,3 +1,4 @@
+// @ts-check
 // "Baixar meu Florilégio": página de impressão (salvar em PDF pelo navegador), com o nome do membro
 // na capa e um fragmento por página.
 import { authMessage, el, gradeLabel, icon, requireSession, sb } from "./sb.js";

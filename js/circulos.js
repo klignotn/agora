@@ -1,3 +1,4 @@
+// @ts-check
 // Círculos de leitura (Magia na Prática, assinantes): grupos pequenos do mesmo grau que leem juntos
 // e se encontram uma vez por mês por vídeo. O link da sala e os nomes só aparecem para quem está
 // dentro. As duas últimas vagas de cada círculo são garantidas para o plano anual.

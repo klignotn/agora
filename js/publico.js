@@ -1,3 +1,4 @@
+// @ts-check
 // Páginas abertas: guarda a origem de quem chega (links curtos, buscadores) e acerta o ano do rodapé.
 import { registrarChegada } from "./origem.js";
 

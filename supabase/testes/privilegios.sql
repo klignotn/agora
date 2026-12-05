@@ -1,0 +1,142 @@
+-- Quem pode chamar o quê. Falha com uma mensagem clara se:
+-- * aparecer função chamável pelo anon ou por quem está logado que não está na lista abaixo, ou
+--   se uma da lista deixar de ser chamável;
+-- * o anon ganhar leitura de alguma tabela fora de meetings e subgrades, ou qualquer escrita;
+-- * quem está logado ganhar escrita direta (insert, update ou delete) numa tabela fora da lista;
+-- * alguma tabela de public ficar sem RLS, ou alguma função security definer sem search_path fixo.
+--
+-- Criou uma RPC para o navegador, ou deu grant de escrita numa tabela? Acrescente o nome aqui no
+-- mesmo commit. Função que não é para o navegador leva
+-- `revoke execute ... from public, anon, authenticated`.
+--
+-- Só lê o catálogo e termina em rollback. Rodar: veja supabase/testes/README.md.
+
+begin;
+
+do $$
+declare
+  anon_funcoes text[] := array[
+    'entrar_na_fila', 'fila_cadastro_status', 'leitura_publica', 'posicao_na_fila', 'today_br'];
+  -- Tudo o que o navegador chama (js/), mais as funções usadas dentro de policies (has_role,
+  -- is_staff, can_*, pode_*...), que precisam ser executáveis por quem consulta.
+  auth_funcoes text[] := array[
+    'agendar_pratica', 'apagar_mensagem', 'avisos_lidos', 'bloquear', 'buscar_portal', 'caderno',
+    'can_read_text_file', 'can_review_file', 'can_see_avatar', 'check_coupon', 'circulos_lista',
+    'claim_founder', 'companheiro_desfazer', 'companheiro_pedir', 'companheiro_responder',
+    'companheiros_lista', 'complete_task', 'confirmar_idade', 'conversa', 'conversa_particular',
+    'create_invite', 'current_stage', 'delete_my_account', 'entrar_circulo', 'entrar_na_fila',
+    'enviar_mensagem', 'enviar_particular', 'fila_cadastro_status', 'grade_content', 'graus_visiveis',
+    'grupo_assinantes', 'has_active_subscription', 'has_role', 'in_my_seal_group', 'insignias_de',
+    'is_staff', 'leitura_arquivo', 'leitura_publica', 'leituras_arquivo', 'log_text_open',
+    'magia_lista', 'marcar_presenca_encontro', 'mensagens_novas', 'meu_grau', 'meu_livro_impresso',
+    'meus_avisos', 'meus_dados_assinatura', 'meus_dados_sociais', 'minha_bolsa_padrinho',
+    'minhas_respostas_selo', 'mural_apagar', 'mural_apagar_comentario', 'mural_comentar',
+    'mural_comentarios_de', 'mural_curtir', 'mural_denuncia_resolver', 'mural_denunciar',
+    'mural_denuncias_abertas', 'mural_feed', 'mural_post', 'mural_publicar', 'my_ai_status',
+    'my_assiduidade', 'my_florilegio', 'my_invites', 'my_profile', 'my_relationships',
+    'my_requirements', 'my_reviews', 'my_sky', 'nivel_pratica', 'particulares', 'pedir_livro',
+    'perfil_de', 'pergunta_selo', 'pessoas_buscar', 'pode_ler_sala', 'pode_usar_canal_video',
+    'pode_ver_foto_mural', 'posicao_na_fila', 'push_cancelar', 'push_inscrever',
+    'push_meus_aparelhos', 'reading_allowed', 'recover_day', 'redeem_invite', 'registrar_acesso',
+    'registrar_origem', 'registrar_presenca', 'registrar_video', 'request_seal_swap',
+    'responder_selo', 'sair_circulo', 'salvar_nascimento', 'seal_checkin', 'set_ai_consent',
+    'set_pending_invite', 'set_seal_room', 'set_seal_schedule', 'set_sponsor_step',
+    'staff_add_reviewer', 'staff_assiduidade', 'staff_assiduidade_listas', 'staff_atividade',
+    'staff_audit', 'staff_bolsas_padrinhos', 'staff_circulos', 'staff_cohorts', 'staff_draw_pairs',
+    'staff_emails', 'staff_finance', 'staff_funil', 'staff_me', 'staff_member', 'staff_members',
+    'staff_metrics', 'staff_oficio_pendencias', 'staff_pedido_livro', 'staff_pedidos_livro',
+    'staff_pedir_email_auth', 'staff_pratica_grau0', 'staff_reenviar_email',
+    'staff_registrar_contato', 'staff_relations_queue', 'staff_replace_reviewer',
+    'staff_resolve_swap', 'staff_resultado_pedido', 'staff_reviews_queue', 'staff_satisfacao',
+    'staff_set_grade', 'staff_set_notes', 'staff_set_password', 'staff_set_pratica_grau0',
+    'staff_set_role', 'staff_set_sponsor', 'staff_team', 'staff_trocar_dupla', 'submit_review',
+    'tarot_audio_gratuito', 'tarot_aula', 'tarot_lista', 'tarot_marcar', 'tirar_sorte', 'today_br',
+    'today_office'];
+  anon_leitura text[] := array['meetings', 'subgrades'];
+  auth_escrita text[] := array[
+    'circulo_membros', 'circulos', 'coupons', 'daily_readings', 'debates', 'journal_analyses',
+    'journal_entries', 'lessons', 'magia', 'meetings', 'member_monographs', 'members',
+    'practice_stages', 'praticas_agendadas', 'reading_notes', 'reading_progress', 'readings',
+    'removal_queue', 'settings', 'staff_roles', 'swap_requests', 'texts'];
+  atual   text[];
+  novas   text[];
+  sumiram text[];
+  erros   text[] := '{}';
+begin
+  -- Funções chamáveis (as de trigger ficam de fora: não dá para chamá-las direto).
+  select coalesce(array_agg(distinct p.proname), '{}') into atual
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prorettype <> 'trigger'::regtype
+     and has_function_privilege('anon', p.oid, 'execute');
+  novas   := array(select unnest(atual) except select unnest(anon_funcoes) order by 1);
+  sumiram := array(select unnest(anon_funcoes) except select unnest(atual) order by 1);
+  if cardinality(novas) + cardinality(sumiram) > 0 then
+    erros := erros || format('funções do anon: novas %s, sumiram %s', novas, sumiram);
+  end if;
+
+  select coalesce(array_agg(distinct p.proname), '{}') into atual
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prorettype <> 'trigger'::regtype
+     and has_function_privilege('authenticated', p.oid, 'execute');
+  novas   := array(select unnest(atual) except select unnest(auth_funcoes) order by 1);
+  sumiram := array(select unnest(auth_funcoes) except select unnest(atual) order by 1);
+  if cardinality(novas) + cardinality(sumiram) > 0 then
+    erros := erros || format('funções de authenticated: novas %s, sumiram %s', novas, sumiram);
+  end if;
+
+  -- Tabelas: leitura e escrita do anon.
+  select coalesce(array_agg(c.relname order by c.relname), '{}') into atual
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm')
+     and has_table_privilege('anon', c.oid, 'select');
+  novas   := array(select unnest(atual) except select unnest(anon_leitura) order by 1);
+  sumiram := array(select unnest(anon_leitura) except select unnest(atual) order by 1);
+  if cardinality(novas) + cardinality(sumiram) > 0 then
+    erros := erros || format('leitura do anon: novas %s, sumiram %s', novas, sumiram);
+  end if;
+
+  select coalesce(array_agg(c.relname order by c.relname), '{}') into atual
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind in ('r', 'p')
+     and (has_table_privilege('anon', c.oid, 'insert') or has_table_privilege('anon', c.oid, 'update')
+          or has_table_privilege('anon', c.oid, 'delete'));
+  if cardinality(atual) > 0 then
+    erros := erros || format('o anon pode escrever em %s', atual);
+  end if;
+
+  -- Escrita direta de quem está logado (grant por coluna, como em profiles, não entra aqui).
+  select coalesce(array_agg(c.relname order by c.relname), '{}') into atual
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind in ('r', 'p')
+     and (has_table_privilege('authenticated', c.oid, 'insert') or has_table_privilege('authenticated', c.oid, 'update')
+          or has_table_privilege('authenticated', c.oid, 'delete'));
+  novas   := array(select unnest(atual) except select unnest(auth_escrita) order by 1);
+  sumiram := array(select unnest(auth_escrita) except select unnest(atual) order by 1);
+  if cardinality(novas) + cardinality(sumiram) > 0 then
+    erros := erros || format('escrita de authenticated: novas %s, sumiram %s', novas, sumiram);
+  end if;
+
+  -- RLS em todas as tabelas de public.
+  select coalesce(array_agg(c.relname order by c.relname), '{}') into atual
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relrowsecurity;
+  if cardinality(atual) > 0 then
+    erros := erros || format('tabelas sem RLS: %s', atual);
+  end if;
+
+  -- Toda função security definer com search_path fixo.
+  select coalesce(array_agg(p.proname order by p.proname), '{}') into atual
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prosecdef
+     and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%');
+  if cardinality(atual) > 0 then
+    erros := erros || format('security definer sem search_path: %s', atual);
+  end if;
+
+  if cardinality(erros) > 0 then
+    raise exception E'Privilégios fora do esperado:\n- %', array_to_string(erros, E'\n- ');
+  end if;
+  raise notice 'privilegios.sql: ok';
+end $$;
+
+rollback;

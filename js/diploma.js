@@ -1,3 +1,4 @@
+// @ts-check
 // Diploma do grau (diploma.html?grau=N): o registro de que a pessoa chegou a um grau da escada, com
 // nome, número de membro, a data da passagem e o selo. Imprime (ou salva em PDF pelo navegador) e
 // baixa uma imagem para compartilhar. Só graus já alcançados (pelo histórico de my_profile()).

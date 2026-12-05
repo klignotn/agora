@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Primeiro contato: de onde a pessoa chegou (link da bio, stories, YouTube...).
  *

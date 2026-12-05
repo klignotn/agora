@@ -1,3 +1,6 @@
+// GET /checkout — os preços dos planos ({ planos: { mensal: { preco, meses }, ... } }), para a página
+// de assinatura mostrar. Público e sem dados de ninguém; quem cobra continua sendo o POST abaixo.
+//
 // POST /checkout — recebe o formulário de assinatura e abre o pagamento no Asaas.
 // Exige a pessoa logada (cabeçalho "Authorization: Bearer <token da sessão do Supabase>") ou o
 // token da fila de cadastro no corpo ({ fila }). Com conta, a assinatura fica ligada a ela
@@ -10,7 +13,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 import { asaas, AsaasError } from "../_shared/asaas.ts";
 import { activate, type Member } from "../_shared/members.ts";
-import { addMonths, db, json, PLANS, preflight, today } from "../_shared/util.ts";
+import { addMonths, db, json, planosPublicos, PLANS, preflight, today } from "../_shared/util.ts";
 import { parse } from "../_shared/validacao.ts";
 
 /**
@@ -42,6 +45,9 @@ async function cancelPrevious(sb: SupabaseClient, member: Member): Promise<void>
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return preflight(req);
+  if (req.method === "GET") {
+    return json(req, { planos: planosPublicos() }, 200, { "Cache-Control": "public, max-age=300" });
+  }
   if (req.method !== "POST") return json(req, { error: "Método não permitido." }, 405);
 
   let body: unknown;

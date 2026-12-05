@@ -1,3 +1,4 @@
+// @ts-check
 // Sugere a correção de um e-mail digitado com erro no domínio ("gmsil.com" → "gmail.com"), para o
 // link de confirmação não se perder num endereço que não existe. Só sugere: a pessoa decide.
 const DOMINIOS = [

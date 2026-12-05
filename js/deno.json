@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "strict": false,
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "types": ["./globais.d.ts"]
+  },
+  "lint": {
+    "rules": { "exclude": ["no-window", "no-window-prefix", "no-import-prefix"] }
+  },
+  "lock": false
+}

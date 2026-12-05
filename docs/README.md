@@ -12,6 +12,9 @@ assinatura. Tudo roda em páginas estáticas e no Supabase. Não existe servidor
 | [funcoes-edge.md](funcoes-edge.md) | As Edge Functions (checkout, asaas-webhook, analisar-diario, enviar-push, criar-sala), os segredos e as integrações (Asaas, Resend, WhatsApp, Anthropic, Daily.co, serviços de push, Google) |
 | [operacao.md](operacao.md) | O dia a dia: publicar o site e as funções, aplicar migrações, ligar o que vem desligado, cadastrar leituras, testes e CI, e problemas comuns |
 
+Para agentes de IA (Claude Code, Cursor etc.) há um resumo denso em [`ai-context/`](ai-context/README.md)
+(arquitetura, mapa do código e contexto do projeto), que o [`CLAUDE.md`](../CLAUDE.md) da raiz manda ler antes de qualquer tarefa.
+
 O [README da raiz](../README.md) continua sendo o guia de configuração e de pendências de segurança.
 Estes documentos explicam o sistema inteiro e apontam para lá quando o passo a passo já está escrito.
 
@@ -25,7 +28,7 @@ Estes documentos explicam o sistema inteiro e apontam para lá quando o passo a 
  ├─ Auth (e-mail e senha;          ├─ checkout ──────────► Asaas (Pix, cartão)
  │   Google, quando ligado)        ├─ asaas-webhook ◄───── Asaas (eventos)
  ├─ Postgres + RLS + RPCs          ├─ analisar-diario ───► API da Anthropic
- ├─ pg_cron (12 rotinas) ─────────►├─ enviar-push ───────► serviços de push dos navegadores
+ ├─ pg_cron (13 rotinas) ─────────►├─ enviar-push ───────► serviços de push dos navegadores
  ├─ pg_net + Vault ───────────────────────────────────► Resend (e-mails)
  ├─ Storage (textos, avatars,      └─ criar-sala ────────► Daily.co (opcional)
  │   magia, monografias)

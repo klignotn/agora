@@ -185,9 +185,13 @@ function apagar(j, refresh, aba) {
 function abaLeituras({ me }) {
   const box = el("div", { class: "diario-leituras", "aria-busy": "true" }, el("p", { class: "ajuda" }, "Abrindo as leituras…"));
   const nivel = me.grade_level ?? 0;
-  const semFalha = (p) => Promise.resolve(p).catch(() => ({ data: null }));
+  // O tarô é extra nesta aba: se a consulta falhar, a aba abre sem as notas das lâminas, mas o
+  // erro vai para o console (antes sumia calado, e a falta de grant em tarot_estudo passou sem ninguém ver).
+  const semFalha = (p, nome) => Promise.resolve(p)
+    .then((r) => { if (r?.error) console.warn(`diário: ${nome} falhou`, r.error); return r; })
+    .catch((e) => { console.warn(`diário: ${nome} falhou`, e); return { data: null }; });
   Promise.all([sb.rpc("grade_content", { p_level: nivel }), sb.from("reading_notes").select("reading_id, body, updated_at"),
-    semFalha(sb.from("tarot_estudo").select("numero, nota, updated_at")), semFalha(sb.rpc("tarot_lista"))])
+    semFalha(sb.from("tarot_estudo").select("numero, nota, updated_at"), "tarot_estudo"), semFalha(sb.rpc("tarot_lista"), "tarot_lista")])
     .then(([gc, ns, te, tl]) => {
       if (gc.error) throw gc.error;
       const notas = new Map((ns.data ?? []).map((n) => [n.reading_id, n]));
@@ -262,7 +266,7 @@ function abaLeituras({ me }) {
 // ---------- Sonhos ----------
 
 function abaSonhos(ctx) {
-  const { me, grade, journal, refresh } = ctx;
+  const { me, journal, refresh } = ctx;
   // Incubação aberta: intenção gravada nas últimas 36 horas, sonho ainda não escrito.
   const aberta = journal.find((j) => j.kind === "sonho" && j.intention && !j.body && Date.now() - new Date(j.created_at) < 36 * 3600e3);
   const sonhos = journal.filter((j) => j.kind === "sonho" && j.body);
@@ -327,7 +331,7 @@ function abaSonhos(ctx) {
     parte("3", "Leitura do sonho", "O oniromante da Ágora lê o sonho pela tradição do grau e devolve uma pergunta para o diário."),
     el("div", { class: "ia-aviso" },
       botaoIA({ label: "Analisar o último sonho", me, payload: sonhos[0] ? { kind: "registro", entry_id: sonhos[0].id } : null,
-        onResult: async () => refresh("#diario-sonhos") }),
+        onResult: () => refresh("#diario-sonhos") }),
       el("p", { class: "ajuda" }, "Também dá para pedir a leitura em cada sonho da lista. Exclusiva para assinantes; até 20 por mês.")),
     parte("4", `Seus sonhos${sonhos.length ? ` (${sonhos.length})` : ""}`, "Da mais recente para o mais antigo."),
     sonhos.length ? el("div", { class: "diario-paginas" }, sonhos.map((j) => cartaoRegistro(j, ctx, "#diario-sonhos")))

@@ -1,3 +1,4 @@
+// @ts-check
 // Anotações nas leituras: o mesmo editor no Início (embaixo de cada leitura) e no Diário (aba Leituras).
 // Grava sozinho enquanto a pessoa escreve, guarda rascunho no aparelho até o servidor confirmar,
 // grava na hora ao sair do campo ou da página e põe as gravações em fila.

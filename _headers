@@ -18,6 +18,8 @@
   X-Robots-Tag: noindex, nofollow
 /README.md
   X-Robots-Tag: noindex, nofollow
+/CLAUDE.md
+  X-Robots-Tag: noindex, nofollow
 
 # Imagens e fontes mudam pouco: uma semana de cache no navegador.
 /img/*

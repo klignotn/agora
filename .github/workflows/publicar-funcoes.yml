@@ -1,0 +1,99 @@
+# Publica as Edge Functions no Supabase quando algo em supabase/functions/ muda na main, ou à mão
+# (Actions → Publicar funções → Run workflow, com o nome de uma função ou em branco para todas).
+# Antes de publicar, roda as mesmas verificações do workflow Verificar. A configuração de cada
+# função (verify_jwt) vem de supabase/config.toml.
+#
+# Precisa do segredo SUPABASE_ACCESS_TOKEN: um token do Supabase com escopo só neste projeto e só
+# com a permissão de publicar funções. Passo a passo em docs/operacao.md. Sem o segredo, o push
+# não publica nem falha: deixa um aviso, e a publicação continua pelo painel. Rodado à mão sem o
+# segredo, o workflow falha dizendo o que falta.
+name: Publicar funções
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/**"
+      - "supabase/config.toml"
+  workflow_dispatch:
+    inputs:
+      funcao:
+        description: "Nome de uma função (em branco: todas)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-funcoes
+  cancel-in-progress: false
+
+env:
+  SUPABASE_PROJECT_REF: okjqibsdatyozuqwqpxg
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.5.6
+      - run: deno lint supabase/functions
+      - run: deno check supabase/functions/*/index.ts
+      - run: deno test --allow-read supabase/functions
+
+  publicar:
+    needs: verificar
+    runs-on: ubuntu-latest
+    environment: producao
+    env:
+    steps:
+      # Sem o segredo: no push, só avisa e pula o resto (a publicação continua pelo painel);
+      # rodado à mão, falha. Este passo só fica sabendo se o segredo existe, não o valor.
+      - name: Conferir o segredo
+        id: segredo
+        env:
+          TEM_SEGREDO: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' }}
+        run: |
+          if [ "$TEM_SEGREDO" = "true" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "::error::Falta o segredo SUPABASE_ACCESS_TOKEN (veja docs/operacao.md)."
+            exit 1
+          else
+            echo "::warning::Nada foi publicado: falta o segredo SUPABASE_ACCESS_TOKEN. Publique pelo painel (bash scripts/empacotar-funcao.sh <nome>) ou crie o segredo (docs/operacao.md)."
+          fi
+      - if: steps.segredo.outputs.ok == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: steps.segredo.outputs.ok == 'true'
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.5.0
+      # O token só entra no passo que publica.
+      - name: Publicar
+        if: steps.segredo.outputs.ok == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          FUNCAO: ${{ inputs.funcao }}
+        run: |
+          if [ -n "$FUNCAO" ]; then
+            if ! printf '%s' "$FUNCAO" | grep -qE '^[a-z0-9-]+$' || [ ! -f "supabase/functions/$FUNCAO/index.ts" ]; then
+              echo "::error::Não existe a função \"$FUNCAO\"."
+              exit 1
+            fi
+            nomes="$FUNCAO"
+          else
+            # Todas as pastas com index.ts, menos _shared (código comum, não é função).
+            nomes=$(for f in supabase/functions/*/index.ts; do n=$(basename "$(dirname "$f")"); [ "${n#_}" = "$n" ] && echo "$n"; done)
+          fi
+          for n in $nomes; do
+            echo "::group::$n"
+            supabase functions deploy "$n" --project-ref "$SUPABASE_PROJECT_REF"
+            echo "::endgroup::"
+          done

@@ -1,3 +1,4 @@
+// @ts-check
 // Página aberta das horas planetárias: o mesmo quadro de Magia, para qualquer pessoa, com a cidade
 // na URL (?cidade=recife) para quem compartilhar o link.
 import "./publico.js";

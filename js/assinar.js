@@ -1,5 +1,5 @@
 import { authMessage, sb } from "./sb.js";
-import { GRAUS, GRAVURAS } from "./ui.js";
+import { GRAUS, GRAVURAS, MOCK } from "./ui.js";
 import { registrarChegada } from "./origem.js";
 
 registrarChegada();
@@ -36,9 +36,12 @@ document.getElementById("continuar").addEventListener("click", () => {
 document.getElementById("editar").addEventListener("click", () => passo(1));
 
 // ---------- Resumo do pedido ----------
-// Os mesmos valores de PLANS em supabase/functions/_shared/util.ts (o servidor é quem cobra).
-const PRECO = { mensal: 29.9, anual: 299, apoiador: 59.9, anual_livro: 449 };
+// O preço de cada plano vem do servidor: GET /checkout devolve os valores de PLANS
+// (supabase/functions/_shared/util.ts), os mesmos que a cobrança usa. O data-preco e os textos de
+// assinar.html são a reserva, se a função não responder; precos_test.ts confere que batem com PLANS.
 const NOME_PLANO = { mensal: "Mensal", anual: "Anual", apoiador: "Apoiador", anual_livro: "Anual com o livro impresso" };
+const opcaoPlano = (plano) => form.querySelector(`[name=plan][value="${plano}"]`);
+const precoDe = (plano) => Number(opcaoPlano(plano).dataset.preco);
 // Anual com o livro do grau impresso (mais caro: impressão e frete): só com planoLivro no config.js.
 const enderecoLivro = document.getElementById("endereco-livro");
 if (window.AGORA_CONFIG?.planoLivro) {
@@ -61,7 +64,7 @@ function resumo() {
   const apoiador = plano === "apoiador";
   const livro = plano === "anual_livro";
   const d = apoiador || livro ? 0 : desconto;
-  const preco = PRECO[plano];
+  const preco = precoDe(plano);
   caixaCupom.hidden = apoiador || livro;
   enderecoLivro.hidden = !livro;
   enderecoLivro.disabled = !livro;
@@ -91,6 +94,38 @@ document.getElementById("coupon").addEventListener("input", (e) => {
   }, 400);
 });
 resumo();
+
+/** Troca os valores de reserva pelos do servidor. Se a função não responder, fica o que está no HTML. */
+async function precosDoServidor() {
+  if (MOCK) return;
+  try {
+    const res = await fetch(`${window.AGORA_CONFIG.functionsUrl}/checkout`);
+    if (!res.ok) return;
+    const { planos } = await res.json();
+    const valido = (v) => typeof v === "number" && v > 0;
+    for (const input of form.querySelectorAll("[name=plan]")) {
+      const preco = planos?.[input.value]?.preco;
+      if (!valido(preco)) continue;
+      input.dataset.preco = preco.toFixed(2);
+      // O valor é o primeiro texto de .valor; o <small> ao lado continua (no anual, é o preço por mês).
+      const valor = input.closest("label").querySelector(".valor");
+      valor.firstChild.textContent = valor.querySelector("small") ? `${brl(preco)} ` : brl(preco);
+    }
+    const mensal = planos?.mensal?.preco, anual = planos?.anual?.preco;
+    if (valido(mensal) && valido(anual)) {
+      const opcao = opcaoPlano("anual").closest("label");
+      opcao.querySelector(".valor small").textContent = `${brl(Math.round((anual / 12) * 100) / 100)} por mês`;
+      const gratis = Math.round((mensal * 12 - anual) / mensal);
+      const selo = opcao.querySelector(".selo-economia");
+      selo.textContent = gratis === 1 ? "1 mês de graça" : `${gratis} meses de graça`;
+      selo.hidden = gratis < 1;
+    }
+    resumo();
+  } catch {
+    // Sem conexão ou sem CORS (no site local): ficam os valores escritos no HTML.
+  }
+}
+precosDoServidor();
 
 // ---------- Dados da conta ----------
 let session, perfil;

@@ -1,5 +1,7 @@
+// @ts-check
 // Dupla (irmão de selo) e padrinho: horário semanal, sala, agenda (.ics e Google) e os textos
 // que explicam cada vínculo. Usado pelo portal e pela tela da conversa (sessao.html).
+import { icsEscape } from "./agenda.js";
 import { el } from "./sb.js";
 
 export const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
@@ -36,7 +38,7 @@ export function proximaConversa(d, agora = new Date()) {
   if (d.weekday == null || !d.time_local) return null;
   const [h, m] = d.time_local.split(":").map(Number);
   const sp = new Date(agora.getTime() - OFFSET_MS); // relógio de Brasília em campos UTC
-  let dias = (d.weekday - sp.getUTCDay() + 7) % 7;
+  const dias = (d.weekday - sp.getUTCDay() + 7) % 7;
   let inicio = new Date(Date.UTC(sp.getUTCFullYear(), sp.getUTCMonth(), sp.getUTCDate() + dias, h, m) + OFFSET_MS);
   if (inicio.getTime() + 30 * 60000 < agora.getTime()) inicio = new Date(inicio.getTime() + 7 * 86400000);
   const local = new Date(inicio.getTime() - OFFSET_MS);
@@ -103,7 +105,6 @@ export function linkGoogleAgenda(d, pergunta) {
   return `https://calendar.google.com/calendar/render?${q}`;
 }
 
-const icsEscape = (s) => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 /** Quebra linhas longas do .ics em 75 octetos (aprox.), como pede a RFC 5545. */
 const fold = (line) => line.length <= 74 ? line : line.match(/.{1,73}/g).join("\r\n ");
 

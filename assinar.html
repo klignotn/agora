@@ -179,12 +179,12 @@
         <div class="dados-resumo"><span id="dados-texto"></span> <button class="link link-ouro" type="button" id="editar">Editar dados</button></div>
         <fieldset>
           <legend>Plano</legend>
-          <label class="opcao"><input type="radio" name="plan" value="mensal" checked> Mensal <span class="valor">R$ 29,90</span></label>
-          <label class="opcao opcao-anual"><input type="radio" name="plan" value="anual"> Anual <span class="selo-economia">2 meses de graça</span> <span class="valor">R$ 299 <small>R$ 24,92 por mês</small></span></label>
+          <label class="opcao"><input type="radio" name="plan" value="mensal" data-preco="29.90" checked> Mensal <span class="valor">R$ 29,90</span></label>
+          <label class="opcao opcao-anual"><input type="radio" name="plan" value="anual" data-preco="299.00"> Anual <span class="selo-economia">2 meses de graça</span> <span class="valor">R$ 299 <small>R$ 24,92 por mês</small></span></label>
           <!-- Plano apoiador: aparece só com planoApoiador: true no config.js -->
-          <label class="opcao" id="opcao-apoiador" hidden><input type="radio" name="plan" value="apoiador" disabled> Apoiador <span class="valor">R$ 59,90 <small>a diferença paga bolsas</small></span></label>
+          <label class="opcao" id="opcao-apoiador" hidden><input type="radio" name="plan" value="apoiador" data-preco="59.90" disabled> Apoiador <span class="valor">R$ 59,90 <small>a diferença paga bolsas</small></span></label>
           <!-- Anual com o livro impresso: aparece só com planoLivro: true no config.js -->
-          <label class="opcao" id="opcao-livro" hidden><input type="radio" name="plan" value="anual_livro" disabled> Anual com o livro do grau impresso <span class="valor">R$ 449 <small>por ano, com um livro impresso</small></span></label>
+          <label class="opcao" id="opcao-livro" hidden><input type="radio" name="plan" value="anual_livro" data-preco="449.00" disabled> Anual com o livro do grau impresso <span class="valor">R$ 449 <small>por ano, com um livro impresso</small></span></label>
         </fieldset>
         <fieldset id="endereco-livro" hidden disabled>
           <legend>Endereço de entrega do livro</legend>

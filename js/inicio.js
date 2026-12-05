@@ -60,7 +60,7 @@ try {
       convite.textContent = `Quem bate à porta agora começa no Grau 0 e passa ao Grau I na Porta de Prata de ${quando}, na lua cheia, às 21h. Os graus 0 e I são gratuitos.`;
     }
   }
-} catch {}
+} catch { /* sem o calendário, a página segue sem as datas */ }
 
 /** Dados estruturados (schema.org Event) dos próximos encontros, para os buscadores. */
 function marcarEventos(meetings) {

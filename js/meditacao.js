@@ -1,3 +1,4 @@
+// @ts-check
 // Meditação com o sigilo: roteiro, duração por subgrau (editável), tela escura com o sigilo,
 // sino no início e no fim, e o registro logo depois (vai para o diário, aba Meditação).
 // Com ?oficio=1: a sessão guiada da etapa do ofício diário, um passo de cada vez (js/guiada.js).

@@ -1,3 +1,4 @@
+// @ts-check
 // "Pergunte ao texto": uma pergunta sobre a leitura aberta (do arquivo das leituras ou de um Caderno),
 // respondida pela IA a partir do próprio texto. Usa a Edge Function analisar-diario (kind "pergunta"),
 // com o mesmo consentimento e a mesma cota mensal da análise do diário. A resposta fica guardada só

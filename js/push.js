@@ -1,3 +1,4 @@
+// @ts-check
 // Notificações no celular (Web Push). O navegador inscreve o aparelho com a chave pública VAPID de
 // config.js e a inscrição vai para o banco (push_inscrever); a Edge Function enviar-push manda o
 // lembrete do ofício. O service worker (sw.js) só mostra a notificação e abre o portal no toque.

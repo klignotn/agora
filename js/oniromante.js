@@ -1,3 +1,4 @@
+// @ts-check
 // Cartão "Leitura de sonhos" (o oniromante da Ágora), usado no portal e em Magia na Prática.
 // Para quem assina: atalho para registrar o sonho e quantas leituras ainda restam no mês.
 // Para quem não assina: um exemplo de leitura e o convite para assinar.

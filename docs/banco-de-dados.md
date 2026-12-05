@@ -1,7 +1,7 @@
 # Banco de dados
 
 Postgres do Supabase (projeto `okjqibsdatyozuqwqpxg`). O esquema é a soma das migrações em
-`supabase/migrations/`, aplicadas em ordem pelo SQL Editor. As datas da Ágora usam o fuso de Brasília
+`supabase/migrations/`, aplicadas em ordem e registradas em `supabase_migrations.schema_migrations` (como aplicar: `operacao.md`). Os testes de privilégios e de RLS ficam em `supabase/testes/`. As datas da Ágora usam o fuso de Brasília
 (`today_br()`, `week_start_br()`).
 
 ## Modelo de acesso (RLS)
@@ -166,11 +166,17 @@ O pg_cron roda em UTC. Brasília é UTC−3.
 | `agora-sortear-duplas` | `0 13 * * *` | 10h | `sortear_duplas_pendentes()` | Desfaz as duplas com alguém há 14 dias sem entrar (`trocar_duplas_inativas()`) e forma duplas para quem está sem uma (Grau I a VII) entre quem entrou nos últimos 7 dias, juntando ritmos parecidos |
 | `agora-jornada` | `*/30 * * * *` | a cada 30 min | `enviar_jornada()` | E-mails da escola: boas-vindas, resgate e avisos de pagamento |
 | `agora-push` | `*/5 * * * *` | a cada 5 min | `disparar_push()` | Chama a Edge Function `enviar-push` quando há notificação na fila (com o segredo do Vault `push_cron_secret`; sem ele, não chama) |
-| `agora-emails` | `*/10 * * * *` | a cada 10 min | `send_pending_emails()` | Envia a `email_outbox` pela Resend |
+| `agora-emails` | `* * * * *` | a cada minuto | `send_pending_emails()` | Envia a `email_outbox` pela Resend (era a cada 10 min até `20261211000000_emails.sql`) |
+| `agora-saude` | `20 12 * * *` | 9h20 | `verificar_saude()` | Confere as rotinas (cron, fila de e-mails, convites, notificações, pg_net) e manda e-mail ao fundador só se achar problema |
 | `agora-dupla` | `*/10 * * * *` | a cada 10 min | `pair_reminders()` | E-mail 1 h antes da conversa e convite para trocar depois de 2 semanas sem conversa |
 | `agora-lembrete-oficio` | `*/15 * * * *` | a cada 15 min | `enviar_lembretes_oficio()` | Lembrete do ofício perto do horário fixo: notificação para quem tem aparelho inscrito, e-mail para os demais |
 | `agora-fila-cadastro` | `* * * * *` | a cada minuto | `enviar_fila_cadastro()` | Manda o link de acesso a quem chegou a vez (lotes de 2) |
-| `agora-primeiro-acesso` | `* * * * *` | a cada minuto | `enviar_primeiro_acesso()` | Manda o link aos importados do Primeiro Selo (lotes de 3) |
+| `agora-primeiro-acesso` | `* * * * *` | a cada minuto | `enviar_primeiro_acesso()` | Manda o link aos importados do Primeiro Selo (lotes de 3). Temporária: se desagenda sozinha quando `primeiro_acesso_fila` esvazia |
+
+Em produção, em 05/12/2026, havia 13 rotinas agendadas:
+
+- `agora-primeiro-acesso` já tinha se desagendado, porque a fila acabou;
+- `agora-jornada` está com `active = false` (desligada pelo painel; nenhuma migration faz isso). Para ligar, use `supabase/rascunhos/ligar_jornada.sql`: o comentário dele diz o que muda e quando ligar.
 
 As duas filas começaram a cada 5 minutos e passaram a rodar a cada minuto com lotes pequenos em
 `20261202000200_envio_espacado.sql`, para ficar abaixo de 10 e-mails por segundo (SMTP da Resend) e de

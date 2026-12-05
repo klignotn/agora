@@ -1,3 +1,4 @@
+// @ts-check
 // Painel, aba Ofício: calendário editorial das leituras do dia (grade do mês, editor do dia com
 // prévia, importação de CSV), aviso das lacunas dos próximos 30 dias e editor das etapas da prática.
 import { authMessage, el, icon, sb, toast, todayBR } from "./sb.js";

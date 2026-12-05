@@ -1,3 +1,4 @@
+// @ts-check
 // A sorte do dia (Magia na Prática): como nas sortes antigas, em que se abria Virgílio ou um livro
 // sagrado ao acaso e se lia o primeiro verso, uma passagem tirada das leituras da escola. Uma por dia:
 // abrir de novo devolve a mesma. A passagem pode ir para o diário do grau, com uma linha da pessoa.

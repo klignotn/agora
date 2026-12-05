@@ -5,7 +5,7 @@
 | Camada | Tecnologia | Observação |
 |---|---|---|
 | Páginas | HTML, CSS e ES modules puros | Sem build, sem framework, sem bundler. Cada página carrega o próprio módulo de `js/` |
-| Cliente do banco | `@supabase/supabase-js@2.45.4` | Importado do jsDelivr (ESM) em `js/sb.js` e `js/painel.js` |
+| Cliente do banco | `@supabase/supabase-js@2.45.4` | Importado do jsDelivr (ESM) em `js/sb.js` |
 | Banco e login | Supabase (projeto `okjqibsdatyozuqwqpxg`) | Postgres com RLS, funções `SECURITY DEFINER`, Auth, Storage, Realtime |
 | Rotinas | `pg_cron` + `pg_net` + Vault | Promoção de grau, e-mails, lembretes, filas, sorteio de duplas (ver [banco-de-dados.md](banco-de-dados.md#rotinas-pg_cron)) |
 | Lógica com segredos | Supabase Edge Functions (Deno) | `checkout`, `asaas-webhook`, `analisar-diario`, `enviar-push`, `criar-sala` |
@@ -53,17 +53,20 @@
 ```
 /                    páginas HTML, CSS por área, config.js, _headers, _redirects, sw.js, sitemap,
 │                    robots, manifest
-├─ js/               um módulo por página + módulos compartilhados
+├─ js/               um módulo por página (as grandes divididas em portal-*, perfil-*, painel-*) +
+│                    módulos compartilhados; deno.json e globais.d.ts para o lint e os tipos
 ├─ img/              gravuras (WebP com JPEG de reserva, miniaturas *-240.webp), sigilo, ícones
 ├─ scripts/          mock.js e mock-oficio.js (modo de exemplo), empacotar-funcao.sh,
 │  │                 gerar-emails.ps1 (modelos de e-mail do Auth), gerar-chaves-push.ps1 (chaves VAPID)
 │  └─ oficio/        gerador do SQL das práticas e das leituras (gerar.ts, *.ts, CSV)
 ├─ supabase/
-│  ├─ migrations/    o histórico do banco, aplicado pelo SQL Editor (ver operacao.md)
+│  ├─ migrations/    o histórico do banco (como aplicar: operacao.md)
+│  ├─ rascunhos/     SQL que ainda não vai para produção (ligar a jornada)
+│  ├─ testes/        testes de privilégios e de RLS (psql; terminam em rollback)
 │  ├─ functions/     Edge Functions + _shared (asaas, members, util, validacao, webpush e testes)
 │  └─ templates/     modelos de e-mail do Auth gerados por gerar-emails.ps1
 ├─ conteudo/         (fora do git) texto integral dos Cadernos
-└─ .github/workflows/verificar.yml   CI
+└─ .github/workflows/  verificar.yml (CI), publicar-funcoes.yml, migracoes.yml
 ```
 
 ## Páginas e módulos
@@ -79,8 +82,8 @@
 | `entrar.html` | `entrar.js` | Entrar, criar conta (também com Google, quando ligado), esqueci a senha, fila de cadastro (`#fila`) |
 | `assinar.html` | `assinar-guarda.js`, `assinar.js` | Formulário de assinatura (também `?convite=` e `?fila=`) |
 | `pagamento.html` | `pagamento.js` | Estado do pagamento (em análise, QR do Pix Automático, ativa) |
-| `portal.html` | `portal.js` | O portal do membro, em capítulos numerados |
-| `perfil.html` | `perfil.js`, `perfil-oficio.js`, `diario.js`, `constancia.js`, `ia.js` | Perfil em três vistas: Você, Estudo, Conta |
+| `portal.html` | `portal.js`, `portal-*.js` (estado, pessoas, trilha, estudo, monografia) | O portal do membro, em capítulos numerados |
+| `perfil.html` | `perfil.js`, `perfil-*.js` (comum, você, estudo, conta, ofício), `diario.js`, `constancia.js`, `ia.js` | Perfil em três vistas: Você, Estudo, Conta |
 | `meditacao.html` | `meditacao.js`, `guiada.js` | Meditação com o sigilo; com `?oficio=1`, a prática guiada da etapa |
 | `caderno.html` | `caderno.js`, `markdown.js` | Leitura de um Caderno (`?id=`) |
 | `florilegio.html` | `florilegio.js` | O Florilégio para imprimir ou salvar em PDF |
@@ -92,7 +95,7 @@
 | `conversa.html` | `conversa.js` | Sala do grau e sala da dupla (Realtime) |
 | `sessao.html` | `sessao.js`, `dupla.js` | A conversa semanal da dupla, com cronômetro |
 | `avaliar.html` | `avaliar.js` | Avaliadores: leitura anônima das monografias |
-| `admin.html` | `painel.js`, `painel-oficio.js`, `painel-assinantes.js` | Painel da equipe (as abas Livros impressos e Círculos ficam em `painel-assinantes.js`) |
+| `admin.html` | `painel.js` e um `painel-*.js` por aba, carregado quando a aba abre (o comum em `painel-comum.js`) | Painel da equipe (Livros impressos e Círculos ficam juntos em `painel-assinantes.js`) |
 | `privacidade.html`, `termos.html`, `404.html` | (nenhum) | Texto |
 
 Módulos compartilhados:
@@ -143,8 +146,8 @@ fluxos. Exemplos: `portal.html?mock=1`, `perfil.html?mock=1#diario`, `entrar.htm
 | O quê | Como |
 |---|---|
 | Site | `git push` em `main`: o Netlify publica em ~1 min |
-| Banco | Colar a migração no SQL Editor do Supabase (não usamos a CLI) |
-| Edge Function | `scripts/empacotar-funcao.sh <nome>` → colar `supabase/.dist/<nome>.ts` em Edge Functions → Code → Deploy |
+| Banco | Workflow Migrations (Actions), que aplica só o que falta no histórico; ou o SQL Editor, registrando a versão |
+| Edge Function | Workflow Publicar funções, a cada push na `main` que mexa em `supabase/functions/`; sem o segredo, `scripts/empacotar-funcao.sh <nome>` → colar `supabase/.dist/<nome>.ts` em Edge Functions → Code → Deploy |
 | Modelos de e-mail do Auth | `powershell -File scripts/gerar-emails.ps1` → colar cada HTML em Authentication → Emails |
 
 O passo a passo está em [operacao.md](operacao.md).

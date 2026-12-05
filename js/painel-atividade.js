@@ -1,3 +1,4 @@
+// @ts-check
 // Painel: aba Atividade (papéis membros e acolhimento). Quem está entrando no portal e o que está
 // fazendo, cada pessoa com o último acesso e cada dupla com o último acesso dos dois. As duplas são
 // formadas só entre quem deu sinal nos últimos 7 dias e desfeitas quando alguém fica 14 dias sem

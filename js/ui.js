@@ -1,10 +1,19 @@
+// @ts-check
 // Sistema visual da Ágora: tudo o que as páginas reaproveitam nasce aqui.
 // Elementos (el, icon), selo do grau (<agora-selo>), esqueletos de carregamento, estados vazios,
 // avisos (toast), revelação ao rolar, algarismos romanos e as gravuras.
 
 const NS = "http://www.w3.org/2000/svg";
 
-/** Cria um elemento. Filhos em texto viram nós de texto (nunca HTML). */
+/**
+ * Cria um elemento. Filhos em texto viram nós de texto (nunca HTML).
+ * O tipo de volta segue a tag: el("input") é um HTMLInputElement (para o deno check).
+ * @template {string} K
+ * @param {K} tag
+ * @param {Record<string, any> | null} [attrs]
+ * @param {...any} children
+ * @returns {K extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[K] : HTMLElement}
+ */
 export function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs ?? {})) {
@@ -17,7 +26,7 @@ export function el(tag, attrs = {}, ...children) {
     if (c == null || c === false) continue;
     node.append(c instanceof Node ? c : document.createTextNode(String(c)));
   }
-  return node;
+  return /** @type {any} */ (node);
 }
 
 /** Filtra filhos condicionais (null/false) antes de append/replaceChildren nativos. */
@@ -46,6 +55,7 @@ const svgEl = (tag, attrs = {}) => {
 export const ROMANOS = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
 export function romano(n) {
   if (n === 0) return "0";
+  /** @type {[number, string][]} */
   const t = [[1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"], [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
   let s = "";
   for (const [v, r] of t) while (n >= v) { s += r; n -= v; }
@@ -201,6 +211,7 @@ export function esqueleto(tipo = "texto") {
 /**
  * Miniatura de gravura + uma frase + uma ação.
  * acao: { href, label } ou { onclick, label }.
+ * @param {{ texto?: string, acao?: { href?: string, onclick?: Function, label: string }, nivel?: number }} [opcoes]
  */
 export function vazio({ texto, acao, nivel = 0 } = {}) {
   return el("div", { class: "vazio" },
@@ -330,8 +341,8 @@ export function ligarVideos(root = document) {
   for (const capa of root.querySelectorAll(".video-capa[data-video]")) {
     capa.addEventListener("click", () => {
       const iframe = document.createElement("iframe");
-      iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(capa.dataset.video)}?autoplay=1&rel=0`;
-      iframe.title = capa.dataset.titulo || "Vídeo da Ágora";
+      iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(capa.getAttribute("data-video"))}?autoplay=1&rel=0`;
+      iframe.title = capa.getAttribute("data-titulo") || "Vídeo da Ágora";
       iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
       iframe.allowFullscreen = true;
       iframe.className = "video-player";

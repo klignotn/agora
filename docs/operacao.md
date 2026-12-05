@@ -22,16 +22,47 @@ Para servir localmente, qualquer servidor estático na raiz serve (ex.: `deno ru
 
 ## Aplicar uma migração
 
-As migrações são aplicadas pelo **SQL Editor** do Supabase, não pela CLI.
+O banco guarda em `supabase_migrations.schema_migrations` a lista do que já foi aplicado, e ela tem
+todas as migrações do repositório. Por isso o workflow **Migrations** (e a CLI, com `supabase db push`)
+aplica só as que faltam.
 
 1. Crie o arquivo em `supabase/migrations/AAAAMMDDHHMMSS_nome.sql`, depois do último da lista.
 2. Comece com um comentário que diga o que muda e por quê (é a documentação do banco).
 3. Toda tabela nova precisa de `grant` para `authenticated` e de política de RLS. Funções que o site
-   chama precisam de `grant execute`.
+   chama precisam de `grant execute`, e o nome delas entra em `supabase/testes/privilegios.sql`.
 4. Use `create or replace` e `on conflict … do update` para que rodar duas vezes não quebre nada.
-5. Cole no SQL Editor e rode. Se o editor responder com um erro estranho logo depois de colar, espere o
-   texto terminar de aparecer e rode de novo.
-6. Confira o resultado com um `select` e só então faça o commit do arquivo.
+5. Faça o push. O job `banco` do CI aplica todas as migrações num banco vazio e roda os testes.
+6. Aplique em produção: GitHub → Actions → **Migrations** → Run workflow. Sem marcar "aplicar", ele só
+   mostra o histórico e o que seria aplicado; confira e rode de novo marcando "aplicar".
+7. Confira o resultado com um `select`.
+
+Sem os segredos do GitHub (abaixo), cole o arquivo no SQL Editor, rode e registre a versão, para o
+histórico continuar completo:
+
+```sql
+insert into supabase_migrations.schema_migrations (version, name)
+values ('AAAAMMDDHHMMSS', 'nome');
+```
+
+O que ainda não deve ir para produção fica em `supabase/rascunhos/` (hoje, `ligar_jornada.sql`, que liga
+os e-mails da jornada). O workflow nunca aplica nada dali.
+
+## Segredos do GitHub
+
+Os workflows **Migrations** e **Publicar funções** rodam no ambiente `producao` do repositório
+(Settings → Environments) e leem dois segredos dele:
+
+| Segredo | O que é | Onde se cria |
+|---|---|---|
+| `SUPABASE_ACCESS_TOKEN` | Token pessoal do Supabase com escopo só neste projeto e só com as permissões de publicar funções e aplicar migrações | Supabase → Account → Access Tokens |
+| `SUPABASE_DB_PASSWORD` | A senha do banco (só o workflow Migrations usa) | Supabase → Project Settings → Database |
+
+Quem cria os dois é uma pessoa da equipe, direto no GitHub: eles nunca passam pelo chat nem pelo
+repositório. Proteja o ambiente `producao` com aprovação obrigatória.
+
+Sem o `SUPABASE_ACCESS_TOKEN`, o push que mexe em funções não publica nem falha: o workflow Publicar
+funções deixa um aviso, e a publicação continua pelo painel (veja `funcoes-edge.md`). Rodado à mão,
+ele falha dizendo o que falta. Criado o segredo, o push passa a publicar sozinho.
 
 ## Ligar o que vem desligado
 
@@ -42,7 +73,7 @@ migrações de que dependem.
 |---|---|
 | Notificações no celular | 1. `powershell -ExecutionPolicy Bypass -File scripts\gerar-chaves-push.ps1` (gera as chaves na sua máquina). 2. Segredos da função `enviar-push`: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `PUSH_CRON_SECRET`. 3. No SQL Editor: `select vault.create_secret('<PUSH_CRON_SECRET>', 'push_cron_secret');`. 4. Publique `enviar-push` com "Verify JWT" desligado. 5. A chave pública em `vapidPublicKey` no `config.js` |
 | Login com Google | Authentication → Providers → Google (com as credenciais do Google Cloud), os endereços de volta do portal em Authentication → URL Configuration e `googleLogin: true` no `config.js` |
-| Plano apoiador | O preço fica em três lugares que precisam bater: `PLANS.apoiador` em `supabase/functions/_shared/util.ts`, `PRECO` em `js/assinar.js` e o rótulo em `assinar.html`. Publique de novo `checkout` e `asaas-webhook` e então `planoApoiador: true` no `config.js` |
+| Plano apoiador | O preço vale em `PLANS.apoiador` (`supabase/functions/_shared/util.ts`): `assinar.html` busca os preços no `checkout`, e o `data-preco` da opção é só a reserva (`precos_test.ts` confere que bate). Publique de novo `checkout` e `asaas-webhook` e então `planoApoiador: true` no `config.js` |
 | Salas do Daily.co | `DAILY_API_KEY` nos segredos e `dailyRooms: true` |
 | Pix Automático | Recurso liberado pelo Asaas, `PIX_AUTOMATIC_ENABLED=true` nos segredos e `pixAutomatic: true` |
 
@@ -83,8 +114,9 @@ select min(date), max(date), count(*) from daily_readings where kind = 'dia';
 - **Modelos do Auth** (confirmação, recuperação, link de acesso): `powershell -File scripts/gerar-emails.ps1`
   gera `supabase/templates/*.html` a partir de um layout único; cole cada um em Authentication → Emails
   (os assuntos estão em `ASSUNTOS.md`).
-- **E-mails do sistema:** entram em `email_outbox` (`queue_email`) e saem a cada 10 min.
-- **E-mails da escola** (boas-vindas, resgate, avisos de pagamento): `enviar_jornada()`, a cada 30 min. As
+- **E-mails do sistema:** entram em `email_outbox` (`queue_email`) e saem a cada minuto.
+- **E-mails da escola** (boas-vindas, resgate, avisos de pagamento): `enviar_jornada()`, a cada 30 min (o job `agora-jornada` está desligado; para ligar, veja
+  `supabase/rascunhos/ligar_jornada.sql`). As
   boas-vindas só vão para contas confirmadas depois de `settings.jornada_desde`.
 
 ```sql
@@ -98,20 +130,38 @@ select to_email, subject, kind, error, created_at from email_outbox
 
 `.github/workflows/verificar.yml` roda a cada push:
 
-- `deno lint supabase/functions`
-- `deno check supabase/functions/*/index.ts`
-- `deno test supabase/functions`
-- a checagem do empacotamento das funções
-- o bloqueio de `conteudo/`, `*.local.txt`, `.env` e `supabase/.dist/`
+- nas Edge Functions: `deno lint`, `deno check` e `deno test --allow-read` (os testes leem `assinar.html`
+  para conferir os preços), mais a checagem do empacotamento;
+- no `js/` das páginas: `deno lint` e `deno check` com `js/deno.json`. O check só confere os arquivos que
+  começam com `// @ts-check`; os outros ganham a linha quando forem corrigidos;
+- o job `banco`: sobe o Postgres local do Supabase, aplica todas as migrações do zero e roda
+  `supabase/testes/*.sql` (privilégios e RLS). Ele ainda não barra o push (`continue-on-error`): tire
+  essa linha depois de algumas rodadas limpas;
+- o bloqueio de `conteudo/`, `*.local.txt`, `.env` e `supabase/.dist/`.
 
 Para rodar na máquina (com o Deno instalado):
 
 ```bash
-deno lint supabase/functions && deno check supabase/functions/*/index.ts && deno test supabase/functions
+deno lint supabase/functions && deno check supabase/functions/*/index.ts && deno test --allow-read supabase/functions
+deno lint --config js/deno.json js/ && deno check --config js/deno.json js/*.js
 ```
+
+Para ver os erros de tipo de um arquivo que ainda não tem `// @ts-check`, rode o `deno check` com uma
+cópia do `js/deno.json` que tenha `"checkJs": true`.
+
+Os testes do banco (`supabase/testes/`) rodam com o `psql` num banco local, ou colados no SQL Editor de
+produção (terminam em `rollback`, não gravam nada). Veja `supabase/testes/README.md`.
 
 O fluxo de pagamento se testa no sandbox do Asaas (roteiro no README da raiz). Convite, padrinho e dupla
 têm um roteiro manual no README da raiz.
+
+## Alertas das rotinas
+
+Todo dia às 9h20 (Brasília), o job `agora-saude` roda `verificar_saude()`, que confere o que funciona
+sozinho: jobs do pg_cron que falharam ou pararam, e-mails recusados ou parados na fila, convites da fila
+de cadastro com erro, notificações presas e chamadas HTTP do pg_net com erro. Se achar algum problema,
+manda um e-mail a quem tem o papel `fundador`; dia sem problema não gera e-mail. Para ver o relatório na
+hora, sem enviar nada: `select verificar_saude(false);`.
 
 ## Problemas comuns
 
