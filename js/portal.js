@@ -13,6 +13,7 @@ import { renderGrupo, renderNextMeeting, renderNextTalk, renderPair, renderSpons
 import { current, definirEstado, futureMeetings, me, meetings, reqs, subAtual } from "./portal-estado.js";
 import { logOpen, renderBusca, renderMonth, renderStudy, renderStudyHead } from "./portal-estudo.js";
 import { renderMonograph } from "./portal-monografia.js";
+import { renderBannerPlanos } from "./portal-planos.js";
 import { luaSvg, renderEscadaSecao, renderTrilha } from "./portal-trilha.js";
 
 const app = document.getElementById("app");
@@ -124,7 +125,7 @@ function render() {
   blocos.push(el("div", { class: "mesa" },
     el("section", { class: "mesa-hoje", "aria-labelledby": "t-hoje" },
       el("h2", { id: "t-hoje", class: "mesa-titulo" }, "Hoje"),
-      ...[of, welcome, renderPractice(grade), renderPerguntaSelo()].filter(Boolean)),
+      ...[of, renderPractice(grade), renderBannerPlanos(me), welcome, renderPerguntaSelo()].filter(Boolean)),
     el("aside", { class: "mesa-lado", "aria-label": "Objetivo, leituras e semana" },
       ...[renderObjetivo(grade), renderParaLer(sub), renderEstaSemana(grade)].filter(Boolean))));
 

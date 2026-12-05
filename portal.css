@@ -929,3 +929,11 @@ a.msg-anexo:hover { background: var(--noite-3); }
   /* No celular o estado (ligado/desligado) fica só para leitores de tela; a cor do botão já mostra. */
   .video-trilha-estado { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+
+/* Banner de planos no Início, abaixo da prática do dia (js/portal-planos.js) */
+.banner-planos { margin-top: var(--e-3); padding: var(--e-3); border: 1px solid var(--ouro); border-radius: var(--raio);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ouro) 12%, var(--noite)), var(--noite)); }
+.banner-planos-rotulo { font-size: var(--t-14); letter-spacing: .06em; text-transform: uppercase; color: var(--ouro); }
+.banner-planos-titulo { font: 400 var(--t-28)/1.2 var(--serif); margin: .25rem 0 var(--e-1); }
+.banner-planos .secundario { max-width: 52ch; }
+.banner-planos-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-2); margin-top: var(--e-2); }

@@ -70,8 +70,11 @@
   /* Formulário (420 px) e resumo do pedido, fixo à direita no desktop */
   .assinar-grade { width: 100%; display: grid; gap: var(--e-4); justify-content: center; }
   .assinar-grade > .entrada-form { justify-self: center; }
+  /* Na assinatura a gravura fica estreita: o espaço vai para os planos e o resumo */
+  @media (min-width: 960px) { .entrada { grid-template-columns: minmax(0, 2fr) minmax(0, 5fr); } }
   @media (min-width: 1200px) {
-    .assinar-grade { grid-template-columns: minmax(0, 420px) 17rem; align-items: start; gap: var(--e-5); }
+    .assinar-grade { grid-template-columns: minmax(0, 480px) 17rem; align-items: start; gap: var(--e-5); }
+    .assinar-grade > .entrada-form { max-width: 480px; }
     .resumo { position: sticky; top: var(--e-4); }
   }
   /* Passos: "1 Seus dados · 2 Plano e pagamento" com barra de progresso */
@@ -102,14 +105,25 @@
   .resumo .desconto dd { color: var(--ok); }
   /* Cabeça (título e introdução) acima da grade; no celular o resumo vem antes do formulário */
   .assinar-cabeca { width: 100%; max-width: 420px; margin: 0 auto var(--e-3); }
-  @media (min-width: 1200px) { .assinar-cabeca { max-width: calc(420px + 17rem + var(--e-5)); } }
+  @media (min-width: 1200px) { .assinar-cabeca { max-width: calc(480px + 17rem + var(--e-5)); } }
   @media (max-width: 1199px) { .resumo { order: -1; } }
   /* Plano anual: o selo de economia e o valor por mês */
   .selo-economia { font-size: var(--t-14); color: var(--noite); background: var(--ouro); border-radius: 999px; padding: 0 .55rem; line-height: 1.5; white-space: nowrap; }
   .opcao .valor small { display: block; font-size: var(--t-14); color: var(--marfim-2); text-align: right; }
   .opcao-vip { border-color: var(--ouro); background: color-mix(in srgb, var(--ouro) 8%, transparent); }
-  .opcao .dica { flex-basis: 100%; order: 3; margin-left: 0; }
-  .opcao { flex-wrap: wrap; }
+  /* Cada plano numa grade: rádio | nome e selo, com a descrição embaixo | preço à direita */
+  .opcao-plano { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "radio nome valor" "radio dica valor"; column-gap: var(--e-2); row-gap: .2rem; align-items: center; padding: var(--e-2); }
+  .opcao-plano[hidden] { display: none; }
+  .opcao-plano input { grid-area: radio; align-self: start; margin-top: .2rem; }
+  .opcao-plano .nome { grid-area: nome; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; font-weight: 500; }
+  .opcao-plano .dica { grid-area: dica; margin: 0; line-height: 1.4; }
+  .opcao-plano .valor { grid-area: valor; margin: 0; text-align: right; white-space: nowrap; line-height: 1.2; }
+  .opcao-plano .valor small { margin-top: .15rem; }
+  @media (max-width: 420px) {
+    .opcao-plano { grid-template-columns: auto 1fr; grid-template-areas: "radio nome" "radio valor" "radio dica"; }
+    .opcao-plano .valor { text-align: left; }
+    .opcao-plano .valor small { display: inline; margin-left: .35rem; }
+  }
 </style>
 </head>
 <body>
@@ -182,15 +196,15 @@
         <div class="dados-resumo"><span id="dados-texto"></span> <button class="link link-ouro" type="button" id="editar">Editar dados</button></div>
         <fieldset>
           <legend>Plano</legend>
-          <label class="opcao"><input type="radio" name="plan" value="mensal" data-preco="29.90" checked> Mensal <span class="valor">R$ 29,90</span></label>
-          <label class="opcao opcao-anual"><input type="radio" name="plan" value="anual" data-preco="299.00"> Anual <span class="selo-economia">2 meses de graça</span> <span class="valor">R$ 299 <small>R$ 24,92 por mês</small></span></label>
+          <label class="opcao opcao-plano"><input type="radio" name="plan" value="mensal" data-preco="29.90" checked><span class="nome">Mensal</span><span class="dica">O percurso completo, do Grau II em diante</span><span class="valor">R$ 29,90 <small>por mês</small></span></label>
+          <label class="opcao opcao-plano opcao-anual"><input type="radio" name="plan" value="anual" data-preco="299.00"><span class="nome">Anual <span class="selo-economia">2 meses de graça</span></span><span class="dica">Tudo do mensal, com lugar garantido nos círculos de leitura</span><span class="valor">R$ 299 <small>R$ 24,92 por mês</small></span></label>
           <!-- Plano Mecenas (chave apoiador): aparece só com planoApoiador: true no config.js -->
-          <label class="opcao" id="opcao-apoiador" hidden><input type="radio" name="plan" value="apoiador" data-preco="59.90" disabled> Mecenas <span class="valor">R$ 59,90 <small>por mês: a diferença paga bolsas</small></span></label>
-          <label class="opcao"><input type="radio" name="plan" value="circulo" data-preco="79.90"> Círculo <span class="dica">roda mensal com a equipe, devolutiva da monografia e 1 curso por trimestre</span> <span class="valor">R$ 79,90 <small>por mês</small></span></label>
-          <label class="opcao"><input type="radio" name="plan" value="circulo_anual" data-preco="799.00"> Círculo anual <span class="valor">R$ 799 <small>R$ 66,58 por mês</small></span></label>
-          <label class="opcao opcao-vip"><input type="radio" name="plan" value="vip" data-preco="899.90"> Tutoria Individual VIP <span class="selo-economia">Em destaque</span> <span class="dica">tudo do Círculo e 4 encontros individuais de 1 hora por mês com alguém da equipe</span> <span class="valor">R$ 899,90 <small>por mês</small></span></label>
+          <label class="opcao opcao-plano" id="opcao-apoiador" hidden><input type="radio" name="plan" value="apoiador" data-preco="59.90" disabled><span class="nome">Mecenas</span><span class="dica">A diferença para o mensal paga bolsas</span><span class="valor">R$ 59,90 <small>por mês</small></span></label>
+          <label class="opcao opcao-plano"><input type="radio" name="plan" value="circulo" data-preco="79.90"><span class="nome">Círculo</span><span class="dica">Roda mensal com a equipe, devolutiva da monografia e 1 curso por trimestre</span><span class="valor">R$ 79,90 <small>por mês</small></span></label>
+          <label class="opcao opcao-plano"><input type="radio" name="plan" value="circulo_anual" data-preco="799.00"><span class="nome">Círculo anual</span><span class="dica">Tudo do Círculo, pago uma vez por ano</span><span class="valor">R$ 799 <small>R$ 66,58 por mês</small></span></label>
+          <label class="opcao opcao-plano opcao-vip"><input type="radio" name="plan" value="vip" data-preco="899.90"><span class="nome">Tutoria Individual VIP <span class="selo-economia">Em destaque</span></span><span class="dica">4 encontros individuais de 1 hora por mês com alguém da equipe, e tudo do Círculo</span><span class="valor">R$ 899,90 <small>por mês</small></span></label>
           <!-- Anual com o livro impresso: aparece só com planoLivro: true no config.js -->
-          <label class="opcao" id="opcao-livro" hidden><input type="radio" name="plan" value="anual_livro" data-preco="449.00" disabled> Anual com o livro do grau impresso <span class="valor">R$ 449 <small>por ano, com um livro impresso</small></span></label>
+          <label class="opcao opcao-plano" id="opcao-livro" hidden><input type="radio" name="plan" value="anual_livro" data-preco="449.00" disabled><span class="nome">Anual com o livro impresso</span><span class="dica">Tudo do anual e o livro do grau impresso, entregue em casa</span><span class="valor">R$ 449 <small>por ano</small></span></label>
         </fieldset>
         <fieldset id="endereco-livro" hidden disabled>
           <legend>Endereço de entrega do livro</legend>
