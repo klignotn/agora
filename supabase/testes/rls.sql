@@ -376,6 +376,33 @@ begin
   end;
 end $$;
 
+-- Ranking: C (fundador) tem pontos e fica de fora; B entra e, ao sair, some do top mas vê a posição.
+-- (O banco tem membros reais: o teste olha só "eu", não quem está no top.)
+reset role;
+select set_config('request.jwt.claims', '', true);
+update profiles set grade_level = 1 where id in ('b0000000-0000-4000-8000-0000000000bb', 'c0000000-0000-4000-8000-0000000000cc');
+insert into presencas (profile_id, date) values
+  ('b0000000-0000-4000-8000-0000000000bb', today_br()), ('c0000000-0000-4000-8000-0000000000cc', today_br())
+on conflict do nothing;
+select set_config('request.jwt.claims', '{"sub": "c0000000-0000-4000-8000-0000000000cc", "role": "authenticated"}', true);
+set local role authenticated;
+do $$
+begin
+  if ranking_membros() -> 'eu' <> 'null'::jsonb then raise exception 'ranking_membros: o fundador entrou no ranking'; end if;
+end $$;
+select set_config('request.jwt.claims', '{"sub": "b0000000-0000-4000-8000-0000000000bb", "role": "authenticated"}', true);
+do $$
+declare
+  r jsonb;
+begin
+  r := ranking_membros();
+  if (r -> 'eu' ->> 'pontos')::int < 1 then raise exception 'ranking_membros: B ficou sem pontos'; end if;
+  update profiles set aparece_no_ranking = false where id = auth.uid();
+  r := ranking_membros();
+  if r -> 'top' @> '[{"eu": true}]' then raise exception 'ranking_membros: B saiu e continuou no top'; end if;
+  if (r -> 'eu' ->> 'pos') is null then raise exception 'ranking_membros: B perdeu a própria posição'; end if;
+end $$;
+
 reset role;
 select 'rls.sql: ok' as resultado;
 

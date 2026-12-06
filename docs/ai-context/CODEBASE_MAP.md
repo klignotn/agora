@@ -12,7 +12,7 @@
 ├─ config.js              window.AGORA_CONFIG: URLs do Supabase, chave anon (pública), flags
 ├─ icons.svg              sprite de ícones (icon(nome) em js/ui.js)
 ├─ img/                   gravuras dos graus, fotos dos altares, ícones do PWA
-├─ js/ (75)               módulos ES do navegador (§3); deno.json e globais.d.ts (lint e tipos)
+├─ js/ (88)               módulos ES do navegador (§3); deno.json e globais.d.ts (lint e tipos)
 ├─ scripts/               mocks, empacotador de Edge Function, geradores (§7)
 ├─ supabase/
 │  ├─ migrations/ (61)    SQL em ordem; aplicado pelo workflow Migrations (§6)
@@ -87,6 +87,7 @@ Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e
 | `portal.js` | 705 | Portal do membro: a carga, `render()`, "Hoje", "Onde você está" e o índice de capítulos | agenda, dupla, oficio, origem, perfil-oficio, player, portal-*, sb, ui |
 | `portal-estado.js` | 34 | O que o portal carregou (`me`, `current`, `reqs`, encontros, notas); só `portal.js` escreve, com `definirEstado()` | sb |
 | `portal-pessoas.js` | 323 | Capítulo "Pessoas e encontros": dupla, padrinho, próximo encontro, grupo, provas para ler | agenda, dupla, sb, ui |
+| `portal-ranking.js` | 50 | Ranking dos mais constantes no fim do Início (RPC `ranking_membros`; sem a equipe; "Não quero aparecer") | sb |
 | `portal-estudo.js` | 254 | Capítulo "Estudo do grau": busca, gravura, o mês e o estudo completo, grau a grau | agenda, notas, player, portal-estado, sb, ui |
 | `portal-trilha.js` | 147 | Capítulo "Caminho até o selo": escada, caminho lua a lua, metas | agenda, portal-estado, sb, ui |
 | `portal-monografia.js` | 68 | Capítulo "Monografia do grau" | portal-estado, sb |

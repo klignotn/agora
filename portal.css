@@ -929,7 +929,7 @@ a.msg-anexo:hover { background: var(--noite-3); }
   /* No celular o estado (ligado/desligado) fica só para leitores de tela; a cor do botão já mostra. */
   .video-trilha-estado { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
-
+
 /* Banner de planos no Início, abaixo da prática do dia (js/portal-planos.js) */
 .banner-planos { margin-top: var(--e-3); padding: var(--e-3); border: 1px solid var(--ouro); border-radius: var(--raio);
   background: linear-gradient(135deg, color-mix(in srgb, var(--ouro) 12%, var(--noite)), var(--noite)); }
@@ -937,3 +937,18 @@ a.msg-anexo:hover { background: var(--noite-3); }
 .banner-planos-titulo { font: 400 var(--t-28)/1.2 var(--serif); margin: .25rem 0 var(--e-1); }
 .banner-planos .secundario { max-width: 52ch; }
 .banner-planos-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-2); margin-top: var(--e-2); }
+
+/* Ranking dos mais constantes, no fim do Início */
+.ranking { margin-top: var(--e-5); padding: var(--e-3); border: 1px solid var(--filete); border-radius: var(--raio); max-width: 34rem; }
+.ranking-titulo { font-family: var(--serif); font-size: var(--t-28); font-weight: 500; margin: 0; }
+.ranking-regra { margin: .2rem 0 var(--e-2); font-size: .85rem; color: var(--marfim-2); }
+.ranking-lista { list-style: none; margin: 0; padding: 0; }
+.ranking-linha { display: grid; grid-template-columns: 2.2rem 1fr auto; align-items: center; gap: var(--e-2); padding: .45rem .3rem; border-top: 1px solid var(--filete); }
+.ranking-linha:first-child { border-top: 0; }
+.ranking-pos { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--marfim-2); }
+.ranking-1 .ranking-pos, .ranking-2 .ranking-pos, .ranking-3 .ranking-pos { color: var(--ouro); }
+.ranking-1 .ranking-nome { font-weight: 700; }
+.ranking-pontos { font-size: .9rem; font-variant-numeric: tabular-nums; color: var(--marfim-2); }
+.ranking-eu { background: color-mix(in srgb, var(--ouro) 12%, transparent); border-radius: var(--raio); }
+.ranking-rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-2); margin-top: var(--e-2); }
+.ranking-minha { margin: 0; font-size: .9rem; }

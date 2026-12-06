@@ -14,6 +14,7 @@ import { current, definirEstado, futureMeetings, me, meetings, reqs, subAtual } 
 import { logOpen, renderBusca, renderMonth, renderStudy, renderStudyHead } from "./portal-estudo.js";
 import { renderMonograph } from "./portal-monografia.js";
 import { renderBannerPlanos } from "./portal-planos.js";
+import { renderRanking } from "./portal-ranking.js";
 import { luaSvg, renderEscadaSecao, renderTrilha } from "./portal-trilha.js";
 
 const app = document.getElementById("app");
@@ -24,6 +25,7 @@ document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOu
 let grupo = null;
 let oficio = null; // ofício de hoje (Grau I em diante): today_office()  // link do grupo dos assinantes (só vem para quem assina)
 let allMeetings = [], rel, reviews, presenca = null, meditacaoHoje = null;
+let ranking = null;
 let perguntaSelo = null; // pergunta_selo(): a nota da noite do selo, se ainda não respondida
 let pratica = { sky: null, badges: [], stage: null }; // etapas da prática do grau (selos de etapa)
 
@@ -142,6 +144,8 @@ function render() {
   ].filter(([, , , filhos]) => filhos.some((f) => f && !(f.classList?.contains("pessoas-grade") && !f.childElementCount)));
   blocos.push(el("h2", { class: "indice-titulo" }, "Todo o grau"));
   caps.forEach(([id, titulo, resumo, filhos]) => blocos.push(capitulo(id, titulo, resumo, filhos)));
+  // Por último, o ranking dos mais constantes (sem a equipe).
+  blocos.push(renderRanking(ranking, () => carregarRanking()));
 
   // Sem animação de entrada no portal: a página é redesenhada a cada ofício marcado.
   app.replaceChildren(el("h1", { class: "sr-only" }, "Portal de estudos"), ...blocos.filter(Boolean));
@@ -691,6 +695,7 @@ try {
     allMeetings = data ?? [];
   }
   if (me.subscribed || me.is_staff) grupo = (await sb.rpc("grupo_assinantes")).data ?? null;
+  await carregarRanking(false);
   ajustarNavegacao(me, { avaliar: reviews.length > 0 });
   render();
   irParaAncora();
@@ -703,4 +708,10 @@ try {
   app.replaceChildren(el("p", { class: "carregando erro" }, authMessage(err)));
 } finally {
   app.removeAttribute("aria-busy");
+}
+
+/** Busca o ranking (quem já faz a prática do grau, e a equipe, que vê sem entrar). */
+async function carregarRanking(redesenhar = true) {
+  ranking = praticaLiberada(me) || me.is_staff ? (await sb.rpc("ranking_membros")).data ?? null : null;
+  if (redesenhar) { render(); document.querySelector(".ranking")?.scrollIntoView({ block: "nearest" }); }
 }

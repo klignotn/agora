@@ -6,7 +6,7 @@
 ## 1. Resumo
 
 - **Produto:** escola livre de filosofia, religiões e esoterismo (novaagora.org). Tem site público, portal do membro (estudo por graus), painel da equipe e assinatura paga.
-- **Front:** 34 páginas HTML estáticas, 86 módulos ES em `js/` (~13 mil linhas) e 10 CSS na raiz.
+- **Front:** 34 páginas HTML estáticas, 88 módulos ES em `js/` (~13 mil linhas) e 10 CSS na raiz.
   - Sem build, framework, TypeScript no navegador ou `package.json`.
 - **Back:** um projeto Supabase (Postgres 17), com as regras de negócio no banco:
   - 64 tabelas, todas com RLS;

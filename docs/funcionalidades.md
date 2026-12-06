@@ -312,6 +312,7 @@ Também para assinantes (quem não assina vê cada seção com o cadeado e o con
 | Círculo | R$ 79,90/mês ou R$ 799/ano: roda mensal com a equipe, devolutiva da monografia, um curso por trimestre e 25% nos cursos, tudo do anual |
 | Tutoria Individual VIP | R$ 899,90/mês: 4 encontros individuais de 1 hora por mês com alguém da equipe, mais tudo do Círculo |
 | Banner no Início | Logo abaixo da prática do dia (`js/portal-planos.js`): quem não assina vê o convite para assinar e a tutoria; quem assina, a Tutoria VIP (e o Círculo). Some para a equipe e para quem é VIP; "Agora não" esconde por 14 dias |
+| Ranking dos mais constantes | No fim do Início (`js/portal-ranking.js` + RPC `ranking_membros`): os 5 primeiros dos últimos 30 dias e a posição de quem vê. Ofício completo vale 3, presença e prática valem 1 cada (por dia). Fica de fora quem tem papel na equipe (`staff_roles`: fundadores e moderadores). Mostra só apelido ou primeiro nome com a inicial; "Não quero aparecer" grava `profiles.aparece_no_ranking = false`. |
 | Trocar de plano | No perfil (`assinar.html?trocar=1`): a nova assinatura começa a cobrar no fim do período pago |
 | Cancelar | No perfil, sem falar com ninguém: nada mais é cobrado e o acesso continua até o fim do período pago |
 | Presente | `presente.html`: compra única de 1, 3, 6 meses ou 1 ano; quem recebe resgata com o código |

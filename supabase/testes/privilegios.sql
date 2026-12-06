@@ -40,7 +40,7 @@ declare
     'my_requirements', 'my_reviews', 'my_sky', 'nivel_pratica', 'particulares', 'pedir_livro',
     'perfil_de', 'pergunta_selo', 'pessoas_buscar', 'pode_ler_sala', 'pode_usar_canal_video',
     'pode_ver_foto_mural', 'posicao_na_fila', 'push_cancelar', 'push_inscrever',
-    'push_meus_aparelhos', 'reading_allowed', 'recover_day', 'redeem_invite', 'registrar_acesso',
+    'push_meus_aparelhos', 'ranking_membros', 'reading_allowed', 'recover_day', 'redeem_invite', 'registrar_acesso',
     'registrar_origem', 'registrar_presenca', 'registrar_video', 'request_seal_swap',
     'responder_selo', 'sair_circulo', 'salvar_nascimento', 'seal_checkin', 'set_ai_consent',
     'set_pending_invite', 'set_seal_room', 'set_seal_schedule', 'set_sponsor_step',

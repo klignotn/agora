@@ -262,6 +262,14 @@ const RPC = {
   my_ai_status: () => ({ ok: true, reason: null, used: state.analyses.length, limit: 20, consent_at: state.profile.ai_consent_at, grade: 1, subgrade: 2 }),
   set_ai_consent: ({ p_on }) => { state.profile.ai_consent_at = p_on ? new Date().toISOString() : null; return state.profile.ai_consent_at; },
   my_assiduidade: () => ASSID,
+  ranking_membros: () => {
+    const participa = state.profile.aparece_no_ranking !== false;
+    const outros = [["Ana R.", 1, 71], ["Tomás", 2, 64], ["Júlia M.", 1, 58], ["Rafael", 1, 41], ["Cecília B.", 1, 33]];
+    const eu = { nome: "Helena", grau: 1, pontos: 47, eu: true };
+    const lista = [...outros.map(([nome, grau, pontos]) => ({ nome, grau, pontos, eu: false })), ...(participa ? [eu] : [])]
+      .sort((a, b) => b.pontos - a.pontos).map((l, i) => ({ ...l, pos: i + 1 }));
+    return { dias: 30, top: lista.slice(0, 5), eu: { pos: participa ? lista.findIndex((l) => l.eu) + 1 : 5, pontos: 47 }, participa, equipe: false };
+  },
   delete_my_account: () => { throw new Error("No modo de exemplo a conta não é excluída."); },
   staff_assiduidade: () => ({
     atual: ASSID,
