@@ -710,8 +710,8 @@ try {
   app.removeAttribute("aria-busy");
 }
 
-/** Busca o ranking (quem já faz a prática do grau, e a equipe, que vê sem entrar). */
+/** Busca o ranking (todos os graus; a equipe vê sem entrar). */
 async function carregarRanking(redesenhar = true) {
-  ranking = praticaLiberada(me) || me.is_staff ? (await sb.rpc("ranking_membros")).data ?? null : null;
+  ranking = (await sb.rpc("ranking_membros")).data ?? null;
   if (redesenhar) { render(); document.querySelector(".ranking")?.scrollIntoView({ block: "nearest" }); }
 }
