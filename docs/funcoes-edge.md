@@ -33,6 +33,12 @@ comum está em `_shared/`:
 - `{ tipo: "curso" | "presente" }` (`checkout/avulso.ts`): cobrança única no Asaas (`/payments`), com
   `externalReference` `curso:<id>` ou `presente:<id>`. Usa o cliente do Asaas da assinatura, o de
   `clientes_asaas` ou cria um (pede nome e CPF). Preços dos presentes em `PRESENTES` (1, 3, 6 meses ou 1 ano).
+- `{ tipo: "ritual" }` (`checkout/ritual.ts`): inscrição num ritual coletivo, **sem login** (página `ritual.html`).
+  Pede nome que vai ao ritual, e-mail, nome e CPF de quem paga; o banco (`iniciar_inscricao_ritual`) confere
+  prazo e vagas e diz o preço (tabela `rituais`); cria cliente e cobrança única no Asaas com `externalReference`
+  `ritual:<id>`. Uma inscrição pendente segura a vaga por 30 min. `GET /checkout?ritual=<slug>` devolve
+  `{ total, vendidas, abertas }` para a página. O `asaas-webhook` confirma ou estorna pela referência.
+  Lista de nomes: `select nome_ritual from inscricoes_ritual where ritual = 'clauneck-2027' and status = 'paga'`.
 
 ## asaas-webhook
 

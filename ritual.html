@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://okjqibsdatyozuqwqpxg.supabase.co https://i.ytimg.com; media-src 'self' blob: https://okjqibsdatyozuqwqpxg.supabase.co; connect-src 'self' https://okjqibsdatyozuqwqpxg.supabase.co wss://okjqibsdatyozuqwqpxg.supabase.co https://cdn.jsdelivr.net; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ritual de Ano-Novo com Clauneck · ao vivo na virada</title>
+<meta name="description" content="Ritual coletivo de prosperidade com Clauneck, espírito das riquezas do Grimorium Verum. Ao vivo na noite de Ano-Novo. Sua inscrição põe o seu nome no ritual.">
+<meta property="og:title" content="Seu nome no ritual de Clauneck, na virada do ano">
+<meta property="og:description" content="Ritual coletivo ao vivo na noite de Ano-Novo. Inscreva o seu nome até 31 de dezembro.">
+<meta property="og:image" content="https://novaagora.org/img/ritual/og-ritual.jpg">
+<meta name="theme-color" content="#0D0E18">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="img/ritual/clauneck.webp">
+
+<!-- Meta Pixel e GA4: a CSP do site não aceita script inline nem de outros domínios. Para ligar,
+     acrescente os domínios na CSP de todas as páginas e carregue o código por um arquivo em js/.
+     js/ritual.js já dispara ViewContent/InitiateCheckout/Lead e view_item/begin_checkout/generate_lead
+     se `fbq` ou `gtag` existirem. -->
+
+
+
+<style>
+:root{
+  --noite:#0D0E18;--noite-2:#141626;--noite-3:#1B1E33;
+  --ouro:#C9A45A;--ouro-forte:#E2C27A;--marfim:#EDE7D9;
+  --marfim-2:rgba(237,231,217,.76);--marfim-3:rgba(237,231,217,.58);
+  --filete:rgba(237,231,217,.12);--filete-forte:rgba(237,231,217,.26);
+  --brasa:#E0663A;--sangue:#B3322A;--ok:#9CC7A4;
+  --serif:"Cormorant Garamond",Garamond,"Times New Roman",serif;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --barra:56px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html,body{overflow-x:clip}
+body{background:var(--noite);color:var(--marfim);font:400 1rem/1.65 var(--sans);-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(201,164,90,.13),transparent 70%)}
+img,svg{display:block;max-width:100%}
+a{color:var(--ouro-forte)}
+h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.1;letter-spacing:.005em}
+h2{font-size:clamp(2rem,6vw,2.9rem);text-align:center;margin-bottom:1rem}
+h2 em,h1 em{font-style:italic;color:var(--ouro-forte)}
+.sobre{display:block;text-align:center;font:600 .75rem/1 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--ouro);margin-bottom:.9rem}
+.wrap{max-width:68rem;margin:0 auto;padding:0 1.25rem}
+.estreito{max-width:42rem;margin:0 auto}
+section{padding:4.5rem 0;border-top:1px solid var(--filete)}
+.lead{color:var(--marfim-2);font-size:1.1rem;text-align:center;max-width:40rem;margin:0 auto 2rem}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* ── Botões ── */
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;min-height:56px;padding:1rem 1.75rem;
+  border:0;border-radius:4px;cursor:pointer;text-decoration:none;text-align:center;
+  font:600 1.05rem/1.2 var(--sans);letter-spacing:.02em;color:#1A1206;
+  background:linear-gradient(180deg,#F0D38E,#C9A45A 55%,#A8833D);box-shadow:0 0 0 1px rgba(255,230,170,.35) inset,0 10px 30px -8px rgba(201,164,90,.55);
+  transition:transform .15s,box-shadow .15s,filter .15s}
+.cta:hover{transform:translateY(-1px);filter:brightness(1.06);box-shadow:0 0 0 1px rgba(255,230,170,.5) inset,0 14px 34px -8px rgba(201,164,90,.7)}
+.cta:focus-visible{outline:3px solid var(--marfim);outline-offset:3px}
+.cta.grande{width:100%;max-width:30rem;font-size:1.15rem;min-height:64px}
+.cta .seta{font-size:1.3em;line-height:0}
+.cta.espera{background:linear-gradient(180deg,#3a3d57,#262840);color:var(--marfim);box-shadow:0 0 0 1px var(--filete-forte) inset}
+
+/* ── 1. Barra fixa ── */
+.barra{position:sticky;top:0;z-index:50;height:var(--barra);display:flex;align-items:center;
+  background:rgba(13,14,24,.94);backdrop-filter:blur(8px);border-bottom:1px solid rgba(201,164,90,.35)}
+.barra .wrap{display:flex;align-items:center;justify-content:space-between;gap:.75rem;width:100%}
+.barra p{font-size:.85rem;line-height:1.25;color:var(--marfim-2)}
+.barra p strong{display:block;font:600 1.05rem/1.1 var(--sans);color:var(--marfim);font-variant-numeric:tabular-nums}
+.barra .cta{min-height:48px;padding:.6rem 1rem;font-size:.92rem;white-space:nowrap}
+body.urgente .barra{animation:pulso 2.4s ease-in-out infinite;border-bottom-color:var(--brasa)}
+body.urgente .barra p strong{color:#FFB38A}
+@keyframes pulso{0%,100%{background:rgba(13,14,24,.95)}50%{background:rgba(120,30,20,.9)}}
+@media (min-width:640px){.barra p{font-size:.95rem}.barra p strong{display:inline;margin-left:.35rem}}
+
+/* ── 2. Hero ── */
+.hero{padding:2.5rem 0 4rem;border-top:0}
+.hero .grade{display:grid;gap:2.5rem;align-items:center}
+@media (min-width:900px){.hero .grade{grid-template-columns:1.15fr .85fr}}
+.hero h1{font-size:clamp(2.5rem,8.5vw,4.4rem);margin:.4rem 0 1.1rem}
+.hero .sub{font-size:1.15rem;color:var(--marfim-2);max-width:36rem;margin-bottom:1.6rem}
+.hero .sobre{text-align:left}
+.selo-data{display:inline-flex;align-items:center;gap:.5rem;padding:.4rem .8rem;border:1px solid rgba(201,164,90,.45);border-radius:999px;
+  font-size:.82rem;color:var(--ouro-forte);margin-bottom:.4rem}
+.selo-data .ao-vivo{width:8px;height:8px;border-radius:50%;background:var(--brasa);box-shadow:0 0 0 0 rgba(224,102,58,.7);animation:vivo 1.8s infinite}
+@keyframes vivo{70%{box-shadow:0 0 0 9px rgba(224,102,58,0)}100%{box-shadow:0 0 0 0 rgba(224,102,58,0)}}
+.gravura{position:relative;max-width:26rem;margin:0 auto}
+.gravura img{width:100%;height:auto;border:1px solid rgba(201,164,90,.5);outline:1px solid rgba(201,164,90,.25);outline-offset:8px;filter:contrast(1.04)}
+.gravura figcaption{margin-top:1.1rem;text-align:center;font:italic 400 .95rem/1.4 var(--serif);color:var(--marfim-3)}
+.gravura .selo{position:absolute;right:-14px;bottom:44px;width:96px;height:96px;border-radius:50%;background:var(--noite);
+  border:1px solid var(--ouro);padding:10px;box-shadow:0 0 30px rgba(201,164,90,.35)}
+
+/* Preço */
+.oferta{border:1px solid rgba(201,164,90,.4);background:linear-gradient(180deg,rgba(201,164,90,.08),rgba(201,164,90,.02));border-radius:6px;padding:1.4rem;max-width:32rem}
+.precos{display:flex;align-items:center;gap:.9rem;flex-wrap:wrap;margin-bottom:1rem}
+.precos s{color:var(--marfim-3);font-size:1.1rem}
+.precos .agora{font:600 3rem/1 var(--serif);color:var(--marfim)}
+.precos .agora small{font:500 .8rem/1 var(--sans);color:var(--marfim-3);display:block;margin-bottom:.25rem;letter-spacing:.08em;text-transform:uppercase}
+.desconto{background:var(--sangue);color:#fff;font:700 .95rem/1 var(--sans);padding:.45rem .6rem;border-radius:3px;transform:rotate(-3deg)}
+.miudo{font-size:.82rem;color:var(--marfim-3);margin-top:.75rem}
+
+/* ── 3. Contador ── */
+.contador-caixas{display:flex;gap:.5rem;margin:1.1rem 0 .3rem}
+.contador-caixas div{flex:1;min-width:0;text-align:center;background:var(--noite-3);border:1px solid var(--filete-forte);border-radius:4px;padding:.55rem .2rem .45rem}
+.contador-caixas b{display:block;font:600 clamp(1.7rem,7vw,2.3rem)/1 var(--serif);font-variant-numeric:tabular-nums;color:var(--ouro-forte)}
+.contador-caixas span{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--marfim-3)}
+.rotulo-contador{font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--marfim-3)}
+body.urgente .contador-caixas b{color:#FFB38A}
+
+/* ── 4. Vagas ── */
+.vagas{margin-top:1.2rem}
+.vagas .linha{display:flex;justify-content:space-between;font-size:.88rem;color:var(--marfim-2);margin-bottom:.4rem;gap:1rem}
+.vagas .linha strong{color:var(--marfim)}
+.trilho{height:12px;border-radius:999px;background:var(--noite-3);border:1px solid var(--filete-forte);overflow:hidden}
+.trilho i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8C6A2E,var(--ouro-forte));transition:width .8s}
+.vagas.ultimas .trilho i{background:linear-gradient(90deg,var(--sangue),var(--brasa))}
+.vagas.ultimas .restam{color:#FFB38A}
+
+/* ── 5. Lote ── */
+.lote{max-width:44rem;margin:0 auto;border:1px dashed var(--brasa);border-radius:6px;padding:1.6rem;text-align:center;
+  background:repeating-linear-gradient(135deg,rgba(224,102,58,.05) 0 14px,transparent 14px 28px)}
+.lote .tag{display:inline-block;font:700 .75rem/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;background:var(--brasa);color:#1a0d08;padding:.4rem .7rem;border-radius:2px}
+.lote h3{font-size:2rem;margin:.8rem 0 .3rem}
+.lote p{color:var(--marfim-2)}
+.lote .proximo{margin-top:.6rem;font-size:1.05rem;color:var(--marfim)}
+.lote .proximo b{color:#FFB38A}
+
+/* Blocos de conteúdo */
+.passos{display:grid;gap:1rem;counter-reset:p}
+@media (min-width:760px){.passos{grid-template-columns:repeat(3,1fr)}}
+.passo{border:1px solid var(--filete);background:var(--noite-2);border-radius:6px;padding:1.5rem;position:relative}
+.passo::before{counter-increment:p;content:counter(p,upper-roman);font:500 1.9rem/1 var(--serif);color:var(--ouro);display:block;margin-bottom:.7rem}
+.passo h3{font-size:1.45rem;margin-bottom:.4rem}
+.passo p{color:var(--marfim-2);font-size:.96rem}
+
+.daemon{display:grid;gap:2.5rem;align-items:start}
+@media (min-width:860px){.daemon{grid-template-columns:.8fr 1.2fr}}
+@media (max-width:859px){.daemon .texto{order:-1}}
+.daemon .texto p{color:var(--marfim-2);margin-bottom:1rem;font-size:1.04rem}
+.daemon .texto p strong{color:var(--marfim);font-weight:500}
+.citacao{font:italic 400 1.5rem/1.35 var(--serif);color:var(--marfim);border-left:2px solid var(--ouro);padding:.2rem 0 .2rem 1.2rem;margin:1.6rem 0}
+.citacao cite{display:block;font:400 .82rem/1.4 var(--sans);font-style:normal;color:var(--marfim-3);margin-top:.5rem}
+.selo-grande{width:150px;margin:1.5rem 0 .4rem}
+.legenda{font-size:.8rem;color:var(--marfim-3)}
+.hierarquia{display:flex;gap:1rem;align-items:center;border:1px solid var(--filete);border-radius:6px;padding:1rem;margin-top:1.4rem;background:var(--noite-2)}
+.hierarquia img{width:84px;height:auto;border:1px solid rgba(201,164,90,.35)}
+.hierarquia p{font-size:.9rem;color:var(--marfim-2);margin:0}
+
+/* Bloco CTA repetido */
+.cta-bloco{text-align:center;margin-top:3rem;padding:1.8rem 1.25rem;border:1px solid rgba(201,164,90,.35);border-radius:6px;background:var(--noite-2);max-width:34rem;margin-left:auto;margin-right:auto}
+.cta-bloco .p{font:600 2.2rem/1 var(--serif);margin-bottom:.2rem}
+.cta-bloco .p s{font:400 1rem/1 var(--sans);color:var(--marfim-3);margin-right:.5rem;vertical-align:middle}
+.cta-bloco .t{font-size:.9rem;color:var(--marfim-2);margin-bottom:1.1rem;font-variant-numeric:tabular-nums}
+.cta-bloco .t b{color:var(--ouro-forte)}
+body.urgente .cta-bloco .t b{color:#FFB38A}
+
+/* Bônus */
+.cards{display:grid;gap:1rem}
+@media (min-width:760px){.cards{grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))}}
+.card{border:1px solid var(--filete-forte);border-radius:6px;padding:1.4rem;background:var(--noite-2);position:relative}
+.card h3{font-size:1.4rem;margin:.3rem 0 .4rem}
+.card p{color:var(--marfim-2);font-size:.95rem}
+.card .valor{font-size:.85rem;color:var(--marfim-3);margin-top:.7rem}
+.etiqueta{display:inline-block;font:600 .72rem/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;padding:.4rem .55rem;border-radius:2px;background:rgba(224,102,58,.15);color:#FFB38A;border:1px solid rgba(224,102,58,.45);font-variant-numeric:tabular-nums}
+
+/* Prova social */
+.numeros{display:flex;flex-wrap:wrap;justify-content:center;gap:2.5rem;margin-bottom:2.5rem}
+.numeros div{text-align:center}
+.numeros b{display:block;font:600 2.6rem/1 var(--serif);color:var(--ouro-forte)}
+.numeros span{font-size:.85rem;color:var(--marfim-3)}
+.depo{border:1px solid var(--filete);border-radius:6px;padding:1.4rem;background:var(--noite-2)}
+.depo blockquote{font:italic 400 1.2rem/1.45 var(--serif);margin-bottom:.9rem}
+.depo footer{font-size:.85rem;color:var(--marfim-3);display:flex;align-items:center;gap:.6rem}
+.depo footer img{width:36px;height:36px;border-radius:50%;object-fit:cover}
+.espaco{border-style:dashed;border-color:rgba(224,102,58,.55)}
+.espaco blockquote,.espaco footer{color:#FFB38A}
+
+/* Para quem é */
+.duas{display:grid;gap:1rem}
+@media (min-width:760px){.duas{grid-template-columns:1fr 1fr}}
+.lista{border:1px solid var(--filete);border-radius:6px;padding:1.5rem;background:var(--noite-2)}
+.lista h3{font-size:1.6rem;margin-bottom:.9rem}
+.lista ul{list-style:none;display:grid;gap:.7rem}
+.lista li{padding-left:1.7rem;position:relative;color:var(--marfim-2)}
+.lista li::before{position:absolute;left:0;top:0;font-weight:600}
+.lista.sim{border-color:rgba(201,164,90,.45)}
+.lista.sim li::before{content:"✦";color:var(--ouro-forte)}
+.lista.nao li::before{content:"✕";color:var(--sangue)}
+
+/* Tabela de valor */
+.tabela{width:100%;border-collapse:collapse;max-width:40rem;margin:0 auto;font-size:1rem}
+.tabela td{padding:.95rem .3rem;border-bottom:1px solid var(--filete);vertical-align:top}
+.tabela td:last-child{text-align:right;white-space:nowrap;color:var(--marfim-2);padding-left:1rem}
+.tabela td:first-child::before{content:"✦ ";color:var(--ouro)}
+.tabela tfoot td{border:0;padding-top:1.2rem;font-weight:600}
+.tabela tfoot td::before{content:none}
+.tabela tfoot .hoje td{font:600 1.8rem/1 var(--serif);color:var(--ouro-forte)}
+.tabela tfoot .soma td{color:var(--marfim-3)}
+
+/* Garantia */
+.garantia{display:grid;gap:2rem;align-items:center;max-width:52rem;margin:0 auto}
+@media (min-width:700px){.garantia{grid-template-columns:auto 1fr}}
+.medalha{width:180px;height:180px;margin:0 auto;border-radius:50%;display:grid;place-items:center;text-align:center;
+  background:radial-gradient(circle,#2a2416 0 58%,transparent 59%),conic-gradient(from 0deg,var(--ouro) 0 10deg,#7a5f2a 10deg 20deg);
+  box-shadow:0 0 0 2px var(--ouro),0 0 40px rgba(201,164,90,.3)}
+.medalha b{display:block;font:600 3.6rem/1 var(--serif);color:var(--ouro-forte)}
+.medalha span{font:600 .7rem/1.3 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--marfim-2)}
+.garantia h2{text-align:left}
+.garantia p{color:var(--marfim-2);margin-bottom:.8rem}
+
+/* FAQ */
+.faq{max-width:46rem;margin:0 auto}
+.faq details{border-bottom:1px solid var(--filete)}
+.faq summary{cursor:pointer;list-style:none;padding:1.1rem 2.2rem 1.1rem 0;font:500 1.3rem/1.3 var(--serif);position:relative;min-height:48px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";position:absolute;right:.3rem;top:.95rem;font:400 1.6rem/1 var(--sans);color:var(--ouro)}
+.faq details[open] summary::after{content:"–"}
+.faq details p{color:var(--marfim-2);padding:0 0 1.2rem;max-width:40rem}
+
+/* Encerrada */
+.aviso-encerrada{background:var(--sangue);color:#fff;text-align:center;padding:.8rem 1rem;font-weight:500}
+
+/* Rodapé */
+footer.rodape{border-top:1px solid var(--filete);padding:3rem 0 6rem;font-size:.85rem;color:var(--marfim-3);text-align:center}
+footer.rodape nav{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem 1.4rem;margin-bottom:1.2rem}
+footer.rodape a{color:var(--marfim-2);display:inline-block;padding:.5rem 0}
+footer.rodape .creditos{max-width:46rem;margin:1.2rem auto 0;font-size:.75rem}
+footer.rodape .aviso{max-width:46rem;margin:0 auto 1rem}
+
+/* Diálogos */
+dialog{border:1px solid rgba(201,164,90,.5);border-radius:8px;background:var(--noite-2);color:var(--marfim);
+  width:min(30rem,calc(100% - 2rem));padding:2rem 1.5rem 1.5rem;margin:auto}
+dialog::backdrop{background:rgba(5,5,10,.78);backdrop-filter:blur(3px)}
+.fechar{position:absolute;top:.4rem;right:.4rem;width:48px;height:48px;border:0;background:none;color:var(--marfim-2);font-size:1.8rem;cursor:pointer;border-radius:4px}
+.fechar:hover,.fechar:focus-visible{color:var(--marfim);background:var(--noite-3)}
+dialog h2{font-size:2rem;margin-bottom:.6rem}
+dialog .t{text-align:center;color:var(--marfim-2);margin-bottom:1rem}
+#popup .contador-caixas{margin:1rem 0 1.4rem}
+#popup .cta{width:100%}
+form.inscricao{display:grid;gap:.9rem}
+form.inscricao label{font-size:.85rem;color:var(--marfim-2);display:block;margin-bottom:.3rem}
+form.inscricao input[type=text],form.inscricao input[type=email],form.inscricao input[type=tel]{width:100%;min-height:48px;padding:.7rem .8rem;border-radius:4px;
+  border:1px solid var(--filete-forte);background:var(--noite);color:var(--marfim);font:400 1rem var(--sans)}
+form.inscricao input:focus{outline:2px solid var(--ouro);outline-offset:1px}
+.metodos{display:flex;gap:.6rem}
+.metodos label{flex:1;display:flex!important;align-items:center;justify-content:center;gap:.5rem;min-height:48px;border:1px solid var(--filete-forte);border-radius:4px;cursor:pointer;margin:0!important;color:var(--marfim)!important}
+.metodos input{accent-color:var(--ouro)}
+.metodos label:has(input:checked){border-color:var(--ouro);background:rgba(201,164,90,.1)}
+.check{display:flex!important;gap:.6rem;align-items:flex-start;cursor:pointer}
+.check input{margin-top:.25rem;accent-color:var(--ouro);width:18px;height:18px;flex:none}
+.erro{color:#F2A08F;font-size:.9rem;min-height:1.2em}
+.seguro{font-size:.78rem;color:var(--marfim-3);text-align:center}
+</style>
+</head>
+<body>
+
+<div class="aviso-encerrada" data-mostra="encerrada" hidden>As inscrições para este ritual se encerraram (prazo ou vagas). Entre na lista de espera para ser avisado do próximo.</div>
+
+<!-- 1. Barra fixa -->
+<div class="barra" role="region" aria-label="Prazo da oferta">
+  <div class="wrap">
+    <p data-mostra="aberta"><span>Encerra em</span> <strong data-contador="oferta" data-formato="texto">--</strong></p>
+    <p data-mostra="encerrada" hidden><strong>Inscrições encerradas</strong></p>
+    <a class="cta" href="#inscricao" data-cta data-rotulo-curto>Garantir meu nome</a>
+  </div>
+</div>
+
+<main>
+<!-- 2. Hero -->
+<header class="hero">
+  <div class="wrap grade">
+    <div>
+      <span class="selo-data"><span class="ao-vivo" aria-hidden="true"></span> <span data-texto="ritual-quando">Ao vivo na virada do ano</span></span>
+      <h1>Atravesse a virada com o seu nome <em>diante de Clauneck</em>, o espírito das riquezas.</h1>
+      <p class="sub">Mais um ano vendo o dinheiro entrar e sair sem ficar? Na noite de Ano-Novo, um ritual coletivo ao vivo leva o seu nome a Clauneck, para abrir o ano com a intenção firmada no lugar certo.</p>
+
+      <div class="oferta" id="inscricao">
+        <div class="precos">
+          <s data-preco-cheio hidden></s>
+          <span class="agora"><small>Inscrição</small><span data-preco></span></span>
+          <span class="desconto" data-desconto hidden></span>
+        </div>
+        <a class="cta grande" href="#inscricao" data-cta>Colocar meu nome no ritual <span class="seta" aria-hidden="true">→</span></a>
+        <div data-mostra="aberta">
+          <div class="contador-caixas" data-contador="oferta" data-formato="caixas" aria-live="off"></div>
+          <p class="rotulo-contador" data-texto="fim-oferta"></p>
+        </div>
+        <div class="vagas" data-vagas hidden>
+          <div class="linha"><span><strong data-vagas-vendidas></strong> de <span data-vagas-total></span> vagas preenchidas</span><span class="restam" data-vagas-restam></span></div>
+          <div class="trilho" role="progressbar" aria-label="Vagas preenchidas" aria-valuemin="0"><i></i></div>
+        </div>
+        <p class="miudo" data-inscritos hidden></p>
+        <p class="miudo">Pix ou cartão · pagamento único, processado pelo Asaas · <span data-texto="garantia-curta">7 dias de garantia</span></p>
+      </div>
+    </div>
+
+    <figure class="gravura">
+      <img src="img/ritual/clauneck.webp" width="720" height="746" alt="Gravura de Clauneck: figura de manto e turbante, com uma bolsa nas mãos, diante de um tesouro">
+      <img class="selo" src="img/ritual/selo-clauneck.svg" alt="Selo de Clauneck, do Grimorium Verum" width="96" height="96">
+      <figcaption>Clauneck, por Louis Le Breton, no <i>Dictionnaire Infernal</i> (1863)</figcaption>
+    </figure>
+  </div>
+</header>
+
+<!-- 5. Lote (só aparece com 2+ lotes configurados) -->
+<section data-bloco-lote hidden>
+  <div class="wrap">
+    <div class="lote">
+      <span class="tag">Desconto relâmpago</span>
+      <h3><span data-lote-nome></span> — <span data-lote-preco></span></h3>
+      <p>Vale até <span data-lote-ate></span>. Faltam <strong data-contador="lote" data-formato="texto"></strong>.</p>
+      <p class="proximo" data-lote-proximo></p>
+    </div>
+  </div>
+</section>
+
+<!-- Como funciona -->
+<section>
+  <div class="wrap">
+    <span class="sobre">Como funciona</span>
+    <h2>Três passos. <em>Um só momento.</em></h2>
+    <p class="lead">Você não precisa saber magia, nem ter altar, nem estar acordado à meia-noite. A sua parte é a inscrição; o ritual é conduzido por nós, ao vivo.</p>
+    <div class="passos">
+      <div class="passo"><h3>Você se inscreve</h3><p>Paga a inscrição de <span data-preco></span> e informa o nome completo que vai ao ritual. É esse nome que será escrito.</p></div>
+      <div class="passo"><h3>Seu nome é inscrito</h3><p>Antes da virada, cada nome é escrito à mão na lista do ritual e posto sob o selo de Clauneck, junto com o de todos os inscritos.</p></div>
+      <div class="passo"><h3>O ritual, ao vivo</h3><p><span data-texto="ritual-data">Na noite de 31 de dezembro</span>, o ritual coletivo é feito ao vivo, e os nomes são apresentados a Clauneck. Você assiste pela <span data-texto="ritual-onde">transmissão</span>.</p></div>
+    </div>
+
+    <div class="cta-bloco" data-cta-bloco></div>
+  </div>
+</section>
+
+<!-- O daemon -->
+<section>
+  <div class="wrap daemon">
+    <div>
+      <img class="selo-grande" src="img/ritual/selo-clauneck.svg" alt="Selo (caractere) de Clauneck" width="150" height="150">
+      <p class="legenda">O caractere de Clauneck, como aparece nos manuscritos do <i>Grimorium Verum</i>.</p>
+      <div class="hierarquia">
+        <img src="img/ritual/lucifuge.webp" alt="Gravura de Lucifuge Rofocale, do Grand Grimoire" width="84" height="152" loading="lazy">
+        <p>Lucifuge Rofocale, no <i>Grand Grimoire</i>: o grimório irmão do <i>Verum</i>, da mesma corrente francesa que guardou a hierarquia infernal das riquezas.</p>
+      </div>
+    </div>
+    <div class="texto">
+      <span class="sobre" style="text-align:left">Quem é Clauneck</span>
+      <h2 style="text-align:left">O daemon que <em>faz encontrar tesouros</em>.</h2>
+      <p>Clauneck aparece no <strong><i>Grimorium Verum</i></strong>, o "Verdadeiro Grimório", um dos manuais de magia mais lidos da tradição salomônica. A obra diz ter sido impressa em 1517; os estudiosos a situam no século XVIII. Ali, Clauneck é o primeiro dos espíritos que servem ao duque <strong>Syrach</strong>.</p>
+      <blockquote class="citacao">“Tem poder sobre os bens e as riquezas, faz encontrar tesouros e é muito amado por Lúcifer.”<cite>Paráfrase do <i>Grimorium Verum</i> (séc. XVIII)</cite></blockquote>
+      <p>Por isso, na tradição, é a ele que se recorre quando o assunto é <strong>dinheiro que chega</strong>: riqueza descoberta, caminhos que se abrem, o tesouro que estava escondido à vista. Daemon, aqui, no sentido antigo: um espírito intermediário, nem anjo nem deus, com um ofício próprio.</p>
+      <p>A virada do ano é o limiar por excelência, a porta entre um ciclo e outro. É nela que os nomes inscritos são levados a ele.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Bônus (só com bônus configurados) -->
+<section data-bloco-bonus hidden>
+  <div class="wrap">
+    <span class="sobre">Bônus de quem entra agora</span>
+    <h2>Além do seu nome no ritual</h2>
+    <div class="cards" data-lista-bonus></div>
+    <div class="cta-bloco" data-cta-bloco></div>
+  </div>
+</section>
+
+<!-- 7. Prova social -->
+<section data-bloco-prova>
+  <div class="wrap">
+    <span class="sobre">Quem já esteve conosco</span>
+    <h2>Não é a primeira vez <em>que abrimos esta porta</em>.</h2>
+    <p class="lead">O que membros contaram no dia seguinte aos rituais coletivos da Ágora. Nomes trocados; experiências pessoais, não promessas.</p>
+    <div class="numeros" data-lista-numeros></div>
+    <div class="cards" data-lista-depoimentos></div>
+  </div>
+</section>
+
+<!-- 8. Para quem é -->
+<section>
+  <div class="wrap">
+    <span class="sobre">Antes de entrar</span>
+    <h2>Este ritual <em>não é para todos</em>.</h2>
+    <div class="duas">
+      <div class="lista sim"><h3>É para você se…</h3><ul>
+        <li>quer abrir o ano com uma intenção clara de prosperidade, e não só com uma lista de promessas;</li>
+        <li>respeita a tradição dos grimórios e quer participar de um rito feito com seriedade;</li>
+        <li>quer estar em um trabalho coletivo, somando a sua intenção à de outros inscritos;</li>
+        <li>sabe que um rito abre caminhos, e que andar por eles continua sendo com você.</li>
+      </ul></div>
+      <div class="lista nao"><h3>Não é para você se…</h3><ul>
+        <li>espera dinheiro caindo do céu sem mudar nada no próprio ano;</li>
+        <li>tem medo ou desconforto com espíritos da goécia e da tradição salomônica;</li>
+        <li>procura uma "garantia de resultado": ninguém honesto vende isso;</li>
+        <li>vai deixar para depois. O prazo é real, e depois dele os nomes não entram.</li>
+      </ul></div>
+    </div>
+    <div class="cta-bloco" data-cta-bloco></div>
+  </div>
+</section>
+
+<!-- 9. Valor -->
+<section>
+  <div class="wrap">
+    <span class="sobre">O que você leva</span>
+    <h2>Tudo o que entra <em>com a sua inscrição</em></h2>
+    <table class="tabela"><tbody data-tabela-itens></tbody><tfoot data-tabela-total></tfoot></table>
+  </div>
+</section>
+
+<!-- 10. Garantia -->
+<section>
+  <div class="wrap">
+    <div class="garantia">
+      <div class="medalha"><div><b data-texto="garantia-dias">7</b><span>dias de<br>garantia</span></div></div>
+      <div>
+        <h2>O risco é <em>todo nosso</em>.</h2>
+        <p>Se em até <strong data-texto="garantia-dias-txt">7 dias</strong> depois da inscrição você mudar de ideia, por qualquer motivo, devolvemos 100% do valor. Basta um e-mail para <a data-texto="email" href="#">o nosso atendimento</a>. Sem perguntas, sem formulário.</p>
+        <p>Se pedir antes do ritual, o seu nome sai da lista.</p>
+      </div>
+    </div>
+    <div class="cta-bloco" data-cta-bloco></div>
+  </div>
+</section>
+
+<!-- 11. FAQ -->
+<section>
+  <div class="wrap">
+    <span class="sobre">Perguntas</span>
+    <h2>Antes que você pergunte</h2>
+    <div class="faq">
+      <details><summary>Preciso estar ao vivo na hora do ritual?</summary><p>Não. O seu nome é inscrito e apresentado de qualquer forma. Assistir ao vivo é para quem quiser acompanhar e somar a própria intenção ao rito.</p></details>
+      <details><summary>Por que só <span data-preco></span>?</summary><p>Porque é um ritual coletivo: o trabalho é um só, para todos os inscritos. Um ritual individual custaria muitas vezes isso.</p></details>
+      <details><summary>Preciso saber magia ou fazer alguma coisa?</summary><p>Não. Você só precisa se inscrever com o nome completo. Quem quiser pode, na hora do ritual, acender uma vela dourada e firmar a própria intenção. É opcional.</p></details>
+      <details><summary>Posso inscrever outra pessoa?</summary><p>Pode. O nome que você escrever no campo "nome que vai ao ritual" é o nome inscrito. Para inscrever mais de uma pessoa, faça uma inscrição para cada uma.</p></details>
+      <details><summary>Como pago? Tem Pix? Parcela?</summary><p>Pix ou cartão de crédito, numa página segura do Asaas, o mesmo processador de pagamentos da Ágora. O valor é único, sem mensalidade e sem renovação.</p></details>
+      <details><summary>Lidar com um daemon é perigoso?</summary><p>O ritual é conduzido por nós, dentro da tradição e com os cuidados que ela prescreve. Você não faz pacto nenhum, não assina nada com espírito algum e não assume compromisso além da inscrição.</p></details>
+      <details><summary>Como sei que meu nome entrou?</summary><p>Assim que o pagamento é confirmado, você recebe a confirmação por e-mail, e o link da transmissão chega no dia do ritual.</p></details>
+      <details><summary>E se eu me arrepender?</summary><p>Você tem <span data-texto="garantia-dias-txt">7 dias</span> de garantia, com reembolso integral. Veja a seção acima.</p></details>
+    </div>
+    <div class="cta-bloco" data-cta-bloco></div>
+  </div>
+</section>
+</main>
+
+<!-- 14. Rodapé -->
+<footer class="rodape">
+  <div class="wrap">
+    <p class="aviso">Prática espiritual de tradição esotérica, oferecida como experiência religiosa e cultural. Não substitui orientação financeira, médica ou jurídica e não promete resultado financeiro. Venda proibida para menores de 18 anos.</p>
+    <nav>
+      <a data-link="termos" href="#">Termos de uso</a>
+      <a data-link="privacidade" href="#">Política de privacidade</a>
+      <a data-link="email" href="#">Contato</a>
+    </nav>
+    <p data-texto="vendedor"></p>
+    <p class="creditos">Imagens de domínio público, via Wikimedia Commons: <i>Clauneck</i>, de Louis Le Breton, no <i>Dictionnaire Infernal</i> de Collin de Plancy (1863); o caractere de Clauneck, do <i>Grimorium Verum</i>; <i>Lucifuge Rofocale</i>, do <i>Grand Grimoire</i> (séc. XIX).</p>
+  </div>
+</footer>
+
+<!-- 13. Popup de saída / scroll -->
+<dialog id="popup" aria-labelledby="popup-titulo">
+  <button class="fechar" type="button" data-fechar aria-label="Fechar">×</button>
+  <h2 id="popup-titulo">Espera.</h2>
+  <p class="t">As inscrições para o ritual de Clauneck encerram em:</p>
+  <div class="contador-caixas" data-contador="oferta" data-formato="caixas"></div>
+  <p class="t" data-popup-vagas hidden></p>
+  <a class="cta grande" href="#inscricao" data-cta><span>Garantir meu nome por <span data-preco></span></span></a>
+</dialog>
+
+<!-- Formulário de inscrição (modo "funcao") -->
+<dialog id="checkout" aria-labelledby="checkout-titulo">
+  <button class="fechar" type="button" data-fechar aria-label="Fechar">×</button>
+  <h2 id="checkout-titulo">Sua inscrição</h2>
+  <p class="t"><span data-preco></span> · pagamento único</p>
+  <form class="inscricao" novalidate>
+    <div><label for="f-ritual">Nome completo que vai ao ritual</label><input id="f-ritual" name="nome_ritual" type="text" required maxlength="120" autocomplete="name"></div>
+    <div><label for="f-email">Seu e-mail (para a confirmação e o link da transmissão)</label><input id="f-email" name="email" type="email" required autocomplete="email"></div>
+    <div><label for="f-nome">Nome de quem paga</label><input id="f-nome" name="name" type="text" required maxlength="120" autocomplete="name"></div>
+    <div><label for="f-cpf">CPF de quem paga</label><input id="f-cpf" name="cpf" type="text" inputmode="numeric" required autocomplete="off"></div>
+    <div><label for="f-zap">WhatsApp com DDD (opcional)</label><input id="f-zap" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel"></div>
+    <div class="metodos" role="radiogroup" aria-label="Forma de pagamento">
+      <label><input type="radio" name="method" value="pix" checked> Pix</label>
+      <label><input type="radio" name="method" value="cartao"> Cartão</label>
+    </div>
+    <label class="check"><input type="checkbox" name="maior" required> <span>Tenho 18 anos ou mais e li os <a data-link="termos" href="#" target="_blank" rel="noopener">termos</a>.</span></label>
+    <p class="erro" role="alert"></p>
+    <button class="cta grande" type="submit">Ir para o pagamento seguro <span class="seta" aria-hidden="true">→</span></button>
+    <p class="seguro">O CPF fica só no Asaas, que processa o pagamento.</p>
+  </form>
+</dialog>
+
+<script src="js/ritual.js"></script>
+</body>
+</html>

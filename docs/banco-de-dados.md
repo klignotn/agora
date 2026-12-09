@@ -39,6 +39,8 @@ Regras que valem para o projeto todo:
 | `webhook_events` | Os eventos do Asaas já processados (idempotência) |
 | `settings` | Chave e valor: `email_from`, `group_link`, `founder_claim_code`, `fontes_grau1_url` (PDF das fontes do Grau I) e outros ajustes |
 | `presentes` | Assinaturas de presente: comprador, meses, valor, código (gerado quando paga), quem resgatou |
+| `rituais` | Rituais coletivos pagos (`ritual.html`): preço, lotes, vagas (null = ilimitadas), prazo de inscrição e hora do ritual |
+| `inscricoes_ritual` | Inscrições sem conta: nome que vai ao ritual, e-mail, WhatsApp, valor, status e ids do Asaas. Só a `service_role` lê. Funções: `iniciar_inscricao_ritual`, `confirmar_inscricao_ritual`, `estornar_inscricao_ritual`, `vagas_ritual` |
 | `clientes_asaas` | Cliente do Asaas de quem compra avulso sem assinatura (o CPF fica só no Asaas) |
 | `recompensas_indicacao` | Um mês para o padrinho quando o afilhado paga a primeira vez; a equipe aplica no Asaas |
 

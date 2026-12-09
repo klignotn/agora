@@ -13,12 +13,19 @@ async function memberByCustomer(sb: SupabaseClient, customerId: string | undefin
 }
 
 /**
- * Compras avulsas (curso ou presente) vêm com externalReference "curso:<id>" ou "presente:<id>".
+ * Compras avulsas (curso, presente ou inscrição em ritual) vêm com externalReference "curso:<id>",
+ * "presente:<id>" ou "ritual:<id>".
  * Devolve true se o pagamento era de uma delas (aí não mexe na assinatura).
  */
 async function avulso(sb: SupabaseClient, ref: unknown, paymentId: string, pago: boolean): Promise<boolean> {
-  const m = /^(curso|presente):([0-9a-f-]{36})$/.exec(String(ref ?? ""));
+  const m = /^(curso|presente|ritual):([0-9a-f-]{36})$/.exec(String(ref ?? ""));
   if (!m) return false;
+  if (m[1] === "ritual") {
+    const { error } = await sb.rpc(pago ? "confirmar_inscricao_ritual" : "estornar_inscricao_ritual",
+      pago ? { p_id: m[2], p_payment: paymentId } : { p_id: m[2] });
+    if (error) throw error;
+    return true;
+  }
   const fn = m[1] === "curso" ? (pago ? "confirmar_compra_curso" : "estornar_compra_curso") : (pago ? "confirmar_presente" : "estornar_presente");
   const args = m[1] === "curso" ? { p_compra: m[2] } : { p_id: m[2] };
   const { error } = await sb.rpc(fn, pago ? { ...args, p_payment: paymentId } : args);

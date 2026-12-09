@@ -12,12 +12,15 @@
 //   { kind: "bolsa" }                  cupom de 100%: membro ativado na hora
 //   { kind: "trocado", a_partir }      troca de plano de quem já assina: o plano novo começa a cobrar no fim do período pago
 // Com { tipo: "curso" | "presente" } no corpo, é uma compra avulsa (avulso.ts), só com login.
+// Com { tipo: "ritual" }, é a inscrição num ritual coletivo (ritual.ts), sem login.
+// GET ?ritual=<slug> devolve as vagas do ritual ({ total, vendidas, abertas }).
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 import { asaas, AsaasError } from "../_shared/asaas.ts";
 import { activate, type Member } from "../_shared/members.ts";
 import { addMonths, db, json, planosPublicos, PLANS, preflight, today } from "../_shared/util.ts";
 import { parse } from "../_shared/validacao.ts";
 import { compraAvulsa } from "./avulso.ts";
+import { inscricaoRitual, vagasRitual } from "./ritual.ts";
 
 /**
  * Cancela no Asaas a assinatura (e a autorização de Pix Automático) que o membro ainda tiver,
@@ -85,6 +88,9 @@ async function trocarPlano(req: Request, sb: SupabaseClient, member: Member, pla
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return preflight(req);
   if (req.method === "GET") {
+    // GET ?ritual=<slug>: as vagas de um ritual coletivo (ritual.ts).
+    const ritual = new URL(req.url).searchParams.get("ritual");
+    if (ritual) return vagasRitual(req, db(), ritual);
     return json(req, { planos: planosPublicos() }, 200, { "Cache-Control": "public, max-age=300" });
   }
   if (req.method !== "POST") return json(req, { error: "Método não permitido." }, 405);
@@ -96,6 +102,9 @@ Deno.serve(async (req) => {
     return json(req, { error: "Dados inválidos." }, 400);
   }
   const sb = db();
+  // Inscrição em ritual coletivo: sem conta, cobrança avulsa no Asaas (ritual.ts).
+  // deno-lint-ignore no-explicit-any
+  if ((body as any)?.tipo === "ritual") return inscricaoRitual(req, sb, body);
 
   // Assina quem está logado (nome e e-mail vêm da conta, e a assinatura fica ligada a ela) ou quem
   // está na fila de cadastro: aí o e-mail vem da fila, a assinatura fica sem conta e se liga a ela

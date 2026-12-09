@@ -404,6 +404,33 @@ begin
 end $$;
 
 reset role;
+
+-- Rituais coletivos: as inscrições (nome, e-mail, WhatsApp) só as Edge Functions leem ------------
+select set_config('request.jwt.claims', '{"sub": "a0000000-0000-4000-8000-0000000000aa", "role": "authenticated"}', true);
+set local role authenticated;
+do $$
+begin
+  begin
+    perform 1 from inscricoes_ritual limit 1;
+    raise exception 'inscricoes_ritual: quem está logado conseguiu ler';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform iniciar_inscricao_ritual('clauneck-2027', 'Teste', 'x@example.invalid', null);
+    raise exception 'iniciar_inscricao_ritual: quem está logado conseguiu chamar';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+set local role anon;
+do $$
+begin
+  perform 1 from inscricoes_ritual limit 1;
+  raise exception 'inscricoes_ritual: o anon conseguiu ler';
+exception when insufficient_privilege then null;
+end $$;
+reset role;
+
 select 'rls.sql: ok' as resultado;
 
 rollback;
