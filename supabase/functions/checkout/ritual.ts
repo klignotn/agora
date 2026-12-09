@@ -1,7 +1,8 @@
 // Inscrição em ritual coletivo (sem login): uma cobrança única no Asaas (/payments) com
 // externalReference "ritual:<id>"; o asaas-webhook confirma ou estorna pela referência.
 // O preço, o prazo e as vagas vêm do banco (tabela rituais), nunca do navegador.
-// Página: ritual.html (js/ritual.js). Lista de nomes: inscricoes_ritual com status "paga".
+// Página: ritual.html (js/ritual.js). Lista de nomes: inscricoes_ritual com status "paga",
+// por ordem de paga_em.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 import { asaas, AsaasError } from "../_shared/asaas.ts";
 import { json, today } from "../_shared/util.ts";

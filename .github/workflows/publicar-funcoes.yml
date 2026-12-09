@@ -93,6 +93,7 @@ jobs:
           fi
           for n in $nomes; do
             echo "::group::$n"
-            supabase functions deploy "$n" --project-ref "$SUPABASE_PROJECT_REF"
+            # --yes: o CLI pede confirmação antes de publicar, e aqui não há terminal para responder.
+            supabase functions deploy "$n" --project-ref "$SUPABASE_PROJECT_REF" --yes
             echo "::endgroup::"
           done
