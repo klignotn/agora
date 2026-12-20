@@ -37,7 +37,7 @@ comum está em `_shared/`:
   Pede nome que vai ao ritual, e-mail, nome e CPF de quem paga; o banco (`iniciar_inscricao_ritual`) confere
   prazo e vagas e diz o preço (tabela `rituais`); cria cliente e cobrança única no Asaas com `externalReference`
   `ritual:<id>`. Uma inscrição pendente segura a vaga por 30 min. `GET /checkout?ritual=<slug>` devolve
-  `{ total, vendidas, abertas }` para a página. O `asaas-webhook` confirma ou estorna pela referência.
+  `{ total, vendidas, abertas, arrecadado }` para a página (`arrecadado` = soma das inscrições `paga`; `ritual.html` mostra metade, a parte da doação). `extra` (opcional, até R$ 5.000) soma ao preço e fica em `valor`. O `asaas-webhook` confirma ou estorna pela referência.
   Lista de nomes: `select nome_ritual from inscricoes_ritual where ritual = 'clauneck-2027' and status = 'paga'`.
 
 ## asaas-webhook

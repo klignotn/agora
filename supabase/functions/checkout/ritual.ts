@@ -10,11 +10,36 @@ import { normalizeWhatsapp, validCpf } from "../_shared/validacao.ts";
 
 const limpa = (v: unknown, max: number) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, max);
 
-/** GET /checkout?ritual=<slug> — vagas públicas: { total, vendidas, abertas }. Sem dado de ninguém. */
+/** Contribuição opcional, em reais, além do preço da inscrição. */
+export const EXTRA_MAX = 5000;
+
+/** Lê a contribuição extra: vazio vale 0; null se não for um valor em reais entre 0 e EXTRA_MAX. */
+export function lerExtra(v: unknown): number | null {
+  if (v === undefined || v === null || v === "") return 0;
+  if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > EXTRA_MAX) return null;
+  const centavos = Math.round(v * 100);
+  return Math.abs(v * 100 - centavos) < 1e-6 ? centavos / 100 : null;
+}
+
+/** Soma do que foi pago (inscrições + contribuições extras), em páginas de 1000. null se a leitura falhar. */
+async function somaPaga(sb: SupabaseClient, slug: string): Promise<number | null> {
+  let centavos = 0;
+  for (let de = 0;; de += 1000) {
+    const { data, error } = await sb.from("inscricoes_ritual").select("valor")
+      .eq("ritual", slug).eq("status", "paga").order("id").range(de, de + 999);
+    if (error) { console.error("soma do ritual:", error); return null; }
+    for (const i of data) centavos += Math.round(Number(i.valor) * 100);
+    if (data.length < 1000) return centavos / 100;
+  }
+}
+
+/** GET /checkout?ritual=<slug> — números públicos: { total, vendidas, abertas, arrecadado }. Sem dado de ninguém. */
 export async function vagasRitual(req: Request, sb: SupabaseClient, slug: string): Promise<Response> {
-  const { data, error } = await sb.rpc("vagas_ritual", { p_slug: slug.slice(0, 60) });
+  slug = slug.slice(0, 60);
+  const { data, error } = await sb.rpc("vagas_ritual", { p_slug: slug });
   if (error || !data) return json(req, { error: "Ritual não encontrado." }, 404);
-  return json(req, data, 200, { "Cache-Control": "public, max-age=30" });
+  const arrecadado = await somaPaga(sb, slug);
+  return json(req, { ...data, arrecadado }, 200, { "Cache-Control": "public, max-age=30" });
 }
 
 export async function inscricaoRitual(
@@ -34,6 +59,8 @@ export async function inscricaoRitual(
   if (name.length < 2) return json(req, { error: "Informe o nome de quem paga." }, 400);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(req, { error: "Confira o seu e-mail." }, 400);
   if (!validCpf(cpf)) return json(req, { error: "Informe um CPF válido." }, 400);
+  const extra = lerExtra(body?.extra);
+  if (extra === null) return json(req, { error: `A contribuição extra vai até R$ ${EXTRA_MAX}.` }, 400);
 
   // Reserva a vaga (o banco confere prazo e vagas com a linha do ritual travada).
   const { data, error } = await sb.rpc("iniciar_inscricao_ritual", {
@@ -45,8 +72,13 @@ export async function inscricaoRitual(
   if (error) return json(req, { error: error.message }, 400);
   const id = data.id as string;
   const cancelar = () => sb.from("inscricoes_ritual").update({ status: "cancelada" }).eq("id", id);
+  const valor = Math.round((Number(data.valor) + extra) * 100) / 100;
 
   try {
+    if (extra) {
+      const { error: erroValor } = await sb.from("inscricoes_ritual").update({ valor }).eq("id", id);
+      if (erroValor) throw erroValor;
+    }
     const cliente = await asaas("POST", "/customers", {
       name,
       cpfCnpj: cpf,
@@ -57,7 +89,7 @@ export async function inscricaoRitual(
     const pay = await asaas("POST", "/payments", {
       customer: cliente.id,
       billingType: method === "cartao" ? "CREDIT_CARD" : "PIX",
-      value: Number(data.valor),
+      value: valor,
       dueDate: today(),
       description: `Inscrição: ${data.titulo} (${nomeRitual})`.slice(0, 200),
       externalReference: `ritual:${id}`,
