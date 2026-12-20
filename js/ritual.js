@@ -45,7 +45,18 @@ const CONFIG = {
   entregaveis: [
     { item: "Seu nome inscrito no ritual coletivo de Clauneck", valor: null },
     { item: "Acesso à transmissão ao vivo na virada do ano", valor: null },
+    { item: "A sua parte na luta contra o assédio", valor: null },
   ],
+
+  // CAUSA: `parteDoada` do total pago vai para instituições de defesa das mulheres; o resto, para a
+  // iniciativa do dossiê. O contador mostra só a parte doada; a divisão está escrita no rodapé (#divisao) e nas
+  // perguntas de ritual.html: mudou aqui, mude lá.
+  // Quando as instituições estiverem confirmadas, ponha os nomes aqui: eles aparecem nas perguntas.
+  // Só nomes que já aceitaram receber. Ex.: ["Nome da instituição A", "Nome da instituição B"]
+  causa: { parteDoada: 0.5, instituicoes: [] },
+
+  // Contribuição opcional além do preço (o máximo também está em supabase/functions/checkout/ritual.ts).
+  extraMax: 5000,
 
   garantiaDias: 7,
 
@@ -205,6 +216,18 @@ function pintarVagas() {
   pv.textContent = ultimas ? `Últimas vagas: restam ${r}.` : `Restam ${r} de ${vagas.total} vagas.`;
 }
 
+/* Valor para a doação: a parte doada do que já foi pago (o estorno tira da conta). Só aparece com o total
+   que vem do backend (`arrecadado`, somado das inscrições pagas). */
+function pintarArrecadado() {
+  const soma = vagas.real && Number.isFinite(vagas.arrecadado) ? Math.round(vagas.arrecadado * C.causa.parteDoada * 100) / 100 : null;
+  $$("[data-arrecadado]").forEach((e) => { const t = brl(soma ?? 0); if (e.textContent !== t) e.textContent = t; });
+  $$("[data-arrecadado-linha],[data-arrecadado-centro],[data-arrecadado-nota]").forEach((e) => (e.hidden = soma == null));
+  if (soma != null) {
+    const n = vagas.vendidas;
+    $("[data-arrecadado-nota]").textContent = n ? `${n} ${n === 1 ? "inscrição paga" : "inscrições pagas"}.` : "A primeira inscrição abre a soma.";
+  }
+}
+
 function pintarCtaBlocos() {
   for (const b of $$("[data-cta-bloco]")) {
     if (!b.firstChild) {
@@ -253,6 +276,8 @@ function textosFixos() {
   $$("[data-link='privacidade']").forEach((a) => (a.href = v.privacidade));
   $$("[data-link='email'],[data-texto='email']").forEach((a) => { a.href = `mailto:${v.email}`; });
   $("[data-texto='email']").textContent = v.email;
+  const inst = C.causa.instituicoes;
+  if (inst.length) { const e = $("[data-instituicoes]"); e.textContent = ` São elas: ${inst.join(", ")}.`; e.hidden = false; }
 }
 
 function bonus() {
@@ -327,7 +352,7 @@ async function lerVagas() {
     const r = await fetch(C.vagas.endpoint, { cache: "no-store" });
     if (!r.ok) return;
     const d = await r.json();
-    if (Number.isFinite(d.vendidas) && (d.total == null || Number.isFinite(d.total))) { vagas = { total: d.total ?? null, vendidas: d.vendidas, real: true }; tudo(); }
+    if (Number.isFinite(d.vendidas) && (d.total == null || Number.isFinite(d.total))) { vagas = { total: d.total ?? null, vendidas: d.vendidas, arrecadado: d.arrecadado, real: true }; tudo(); }
   } catch (_) { /* fica com o valor do CONFIG */ }
 }
 
@@ -343,6 +368,7 @@ function abrirCheckout(e) {
     location.href = C.checkout.link;
     return;
   }
+  pintarTotal();
   dlgCheckout.showModal();
   $("#f-ritual").focus();
 }
@@ -357,6 +383,27 @@ const cpfValido = (c) => {
   }
   return true;
 };
+
+/* ── Contribuição extra ────────────────────────────────────────────────── */
+const campoExtra = $("#f-extra");
+/** "1.000,50" → 1000.5; vazio → 0; NaN se não for um valor. */
+function lerReais(t) {
+  t = t.trim().replace(/^R\$\s*/i, "");
+  if (!t) return 0;
+  if (!/^(\d{1,3}(\.\d{3})+|\d+)(,\d{1,2})?$/.test(t)) return NaN;
+  return Number(t.replace(/\./g, "").replace(",", "."));
+}
+function pintarTotal() {
+  const x = lerReais(campoExtra.value);
+  const ok = x >= 0 && x <= C.extraMax;
+  $("[data-total]").textContent = brl(precoAtual() + (ok ? x : 0));
+  for (const b of $$("[data-extra]")) b.setAttribute("aria-pressed", String(ok && Number(b.dataset.extra) === x));
+}
+campoExtra.addEventListener("input", pintarTotal);
+for (const b of $$("[data-extra]")) b.addEventListener("click", () => {
+  campoExtra.value = b.getAttribute("aria-pressed") === "true" ? "" : b.dataset.extra;
+  pintarTotal();
+});
 
 $("form.inscricao").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -373,6 +420,9 @@ $("form.inscricao").addEventListener("submit", async (e) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(corpo.email)) return (erro.textContent = "Confira o seu e-mail.");
   if (corpo.name.length < 2) return (erro.textContent = "Informe o nome de quem paga.");
   if (!cpfValido(corpo.cpf)) return (erro.textContent = "Informe um CPF válido.");
+  const extra = lerReais(campoExtra.value);
+  if (!(extra >= 0 && extra <= C.extraMax)) return (erro.textContent = `Escreva a contribuição em reais, como 50 ou 50,00, até ${brl(C.extraMax)}.`);
+  if (extra) corpo.extra = extra;
   if (!f.get("maior")) return (erro.textContent = "Confirme que tem 18 anos ou mais.");
   if (fechado()) return (erro.textContent = "As inscrições se encerraram.");
   botao.disabled = true; botao.textContent = "Abrindo o pagamento…";
@@ -409,7 +459,7 @@ for (const d of [popup, dlgCheckout]) {
 }
 
 /* ── Laço ──────────────────────────────────────────────────────────────── */
-function tudo() { pintarCtaBlocos(); pintarPrecos(); pintarVagas(); bonus(); pintarEstado(); pintarContadores(); }
+function tudo() { pintarCtaBlocos(); pintarPrecos(); pintarVagas(); pintarArrecadado(); bonus(); pintarEstado(); pintarContadores(); }
 textosFixos(); prova(); tabela(); tudo();
 let eraFechado = fechado();
 setInterval(() => {

@@ -4,16 +4,15 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://okjqibsdatyozuqwqpxg.supabase.co https://i.ytimg.com; media-src 'self' blob: https://okjqibsdatyozuqwqpxg.supabase.co; connect-src 'self' https://okjqibsdatyozuqwqpxg.supabase.co wss://okjqibsdatyozuqwqpxg.supabase.co https://cdn.jsdelivr.net; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ritual de Ano-Novo com Clauneck · ao vivo na virada</title>
-<meta name="description" content="Ritual coletivo de prosperidade com Clauneck, espírito das riquezas do Grimorium Verum. Ao vivo na noite de Ano-Novo. Sua inscrição põe o seu nome no ritual.">
-<meta property="og:title" content="Seu nome no ritual de Clauneck, na virada do ano">
-<meta property="og:description" content="Ritual coletivo ao vivo na noite de Ano-Novo. Inscreva o seu nome até 31 de dezembro.">
-<meta property="og:image" content="https://novaagora.org/img/ritual/og-ritual.jpg">
+<title>Ritual de Ano-Novo contra o assédio no meio mágico · Ágora</title>
+<meta name="description" content="Ritual coletivo ao vivo na noite de Ano-Novo, dedicado à luta contra o assédio no meio mágico. Parte do valor arrecadado será doada a instituições de defesa das mulheres.">
+<meta property="og:title" content="Um ritual contra o assédio no meio mágico">
+<meta property="og:description" content="Ao vivo na noite de Ano-Novo. Parte do valor arrecadado será doada a instituições de defesa das mulheres.">
+<meta property="og:image" content="https://novaagora.org/img/ritual/og-causa.jpg">
 <meta name="theme-color" content="#0D0E18">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="img/ritual/clauneck.webp">
 
 <!-- Meta Pixel e GA4: a CSP do site não aceita script inline nem de outros domínios. Para ligar,
      acrescente os domínios na CSP de todas as páginas e carregue o código por um arquivo em js/.
@@ -28,6 +27,7 @@
   --ouro:#C9A45A;--ouro-forte:#E2C27A;--marfim:#EDE7D9;
   --marfim-2:rgba(237,231,217,.76);--marfim-3:rgba(237,231,217,.58);
   --filete:rgba(237,231,217,.12);--filete-forte:rgba(237,231,217,.26);
+  --lilas:#B79AE0;--lilas-forte:#D6C4F3;
   --brasa:#E0663A;--sangue:#B3322A;--ok:#9CC7A4;
   --serif:"Cormorant Garamond",Garamond,"Times New Roman",serif;
   --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -37,13 +37,13 @@
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 html,body{overflow-x:clip}
 body{background:var(--noite);color:var(--marfim);font:400 1rem/1.65 var(--sans);-webkit-font-smoothing:antialiased;
-  background-image:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(201,164,90,.13),transparent 70%)}
+  background-image:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(150,112,205,.24),transparent 70%)}
 img,svg{display:block;max-width:100%}
 a{color:var(--ouro-forte)}
 h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.1;letter-spacing:.005em}
 h2{font-size:clamp(2rem,6vw,2.9rem);text-align:center;margin-bottom:1rem}
-h2 em,h1 em{font-style:italic;color:var(--ouro-forte)}
-.sobre{display:block;text-align:center;font:600 .75rem/1 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--ouro);margin-bottom:.9rem}
+h2 em,h1 em{font-style:italic;color:var(--lilas-forte)}
+.sobre{display:block;text-align:center;font:600 .75rem/1 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--lilas);margin-bottom:.9rem}
 .wrap{max-width:68rem;margin:0 auto;padding:0 1.25rem}
 .estreito{max-width:42rem;margin:0 auto}
 section{padding:4.5rem 0;border-top:1px solid var(--filete)}
@@ -65,7 +65,7 @@ section{padding:4.5rem 0;border-top:1px solid var(--filete)}
 
 /* ── 1. Barra fixa ── */
 .barra{position:sticky;top:0;z-index:50;height:var(--barra);display:flex;align-items:center;
-  background:rgba(13,14,24,.94);backdrop-filter:blur(8px);border-bottom:1px solid rgba(201,164,90,.35)}
+  background:rgba(13,14,24,.94);backdrop-filter:blur(8px);border-bottom:1px solid rgba(183,154,224,.45)}
 .barra .wrap{display:flex;align-items:center;justify-content:space-between;gap:.75rem;width:100%}
 .barra p{font-size:.85rem;line-height:1.25;color:var(--marfim-2)}
 .barra p strong{display:block;font:600 1.05rem/1.1 var(--sans);color:var(--marfim);font-variant-numeric:tabular-nums}
@@ -74,6 +74,8 @@ body.urgente .barra{animation:pulso 2.4s ease-in-out infinite;border-bottom-colo
 body.urgente .barra p strong{color:#FFB38A}
 @keyframes pulso{0%,100%{background:rgba(13,14,24,.95)}50%{background:rgba(120,30,20,.9)}}
 @media (min-width:640px){.barra p{font-size:.95rem}.barra p strong{display:inline;margin-left:.35rem}}
+
+@media (max-width:359px){.barra .wrap{padding:0 .75rem;gap:.4rem}.barra p{font-size:.75rem}.barra p strong{font-size:.82rem;white-space:nowrap}.barra .cta{padding:.6rem;font-size:.8rem}.emblema .centro span{font-size:.7rem}}
 
 /* ── 2. Hero ── */
 .hero{padding:2.5rem 0 4rem;border-top:0}
@@ -91,6 +93,29 @@ body.urgente .barra p strong{color:#FFB38A}
 .gravura figcaption{margin-top:1.1rem;text-align:center;font:italic 400 .95rem/1.4 var(--serif);color:var(--marfim-3)}
 .gravura .selo{position:absolute;right:-14px;bottom:44px;width:96px;height:96px;border-radius:50%;background:var(--noite);
   border:1px solid var(--ouro);padding:10px;box-shadow:0 0 30px rgba(201,164,90,.35)}
+
+/* A causa: o valor arrecadado no centro do círculo de velas */
+.emblema{position:relative;width:min(100%,25rem);margin:0 auto}
+.emblema svg{width:100%;height:auto;overflow:visible}
+@media (min-width:900px){.emblema{align-self:start;margin-top:1rem}}
+.emblema .centro{position:absolute;left:24%;right:24%;top:38.3%;transform:translateY(-50%);text-align:center}
+.emblema .centro b{display:block;font:600 clamp(1.7rem,7.4vw,2.35rem)/1.05 var(--serif);font-variant-numeric:lining-nums tabular-nums;overflow-wrap:anywhere}
+.emblema .centro span{display:block;margin-top:.35rem;font-size:.78rem;line-height:1.35;color:var(--marfim-2)}
+.emblema figcaption{margin-top:.4rem;text-align:center;font-size:.82rem;color:var(--marfim-3)}
+.destino{margin:0 0 1.6rem;padding:1rem 1.2rem;border-left:3px solid var(--lilas);background:rgba(183,154,224,.1);border-radius:0 4px 4px 0;max-width:36rem}
+.destino strong{font-weight:600}
+.destino a{padding:0 .35rem;text-decoration:none;color:var(--lilas-forte)}
+.destino .soma{display:block;margin-top:.35rem;color:var(--marfim-2);font-size:.95rem}
+.destino .soma b{color:var(--lilas-forte);font-variant-numeric:lining-nums tabular-nums}
+.causa .texto{max-width:42rem;margin:0 auto}
+.causa .texto p{color:var(--marfim-2);margin-bottom:1rem;font-size:1.04rem}
+.causa .duas{margin-top:2rem}
+.lista.abuso{border-color:rgba(183,154,224,.5)}
+.lista.abuso li::before{content:"✕";color:var(--lilas)}
+.ajuda{margin-top:1rem;padding:1.5rem;border:1px solid var(--lilas);border-radius:6px;background:rgba(183,154,224,.1)}
+.ajuda h3{font-size:1.6rem;margin-bottom:.5rem}
+.ajuda p{color:var(--marfim-2)}
+.ajuda a{font-weight:600;color:var(--lilas-forte)}
 
 /* Preço */
 .oferta{border:1px solid rgba(201,164,90,.4);background:linear-gradient(180deg,rgba(201,164,90,.08),rgba(201,164,90,.02));border-radius:6px;padding:1.4rem;max-width:32rem}
@@ -248,6 +273,11 @@ form.inscricao input:focus{outline:2px solid var(--ouro);outline-offset:1px}
 .metodos label{flex:1;display:flex!important;align-items:center;justify-content:center;gap:.5rem;min-height:48px;border:1px solid var(--filete-forte);border-radius:4px;cursor:pointer;margin:0!important;color:var(--marfim)!important}
 .metodos input{accent-color:var(--ouro)}
 .metodos label:has(input:checked){border-color:var(--ouro);background:rgba(201,164,90,.1)}
+.extras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,2fr);gap:.4rem}
+.extras button{min-height:48px;border:1px solid var(--filete-forte);border-radius:4px;background:none;color:var(--marfim);font:500 .95rem var(--sans);cursor:pointer}
+.extras button[aria-pressed=true]{border-color:var(--lilas);background:rgba(183,154,224,.18)}
+.total{display:flex;align-items:baseline;justify-content:space-between;color:var(--marfim-2)}
+.total b{font:600 1.8rem/1 var(--serif);font-variant-numeric:lining-nums;color:var(--marfim)}
 .check{display:flex!important;gap:.6rem;align-items:flex-start;cursor:pointer}
 .check input{margin-top:.25rem;accent-color:var(--ouro);width:18px;height:18px;flex:none}
 .erro{color:#F2A08F;font-size:.9rem;min-height:1.2em}
@@ -273,8 +303,9 @@ form.inscricao input:focus{outline:2px solid var(--ouro);outline-offset:1px}
   <div class="wrap grade">
     <div>
       <span class="selo-data"><span class="ao-vivo" aria-hidden="true"></span> <span data-texto="ritual-quando">Ao vivo na virada do ano</span></span>
-      <h1>Atravesse a virada com o seu nome <em>diante de Clauneck</em>, o espírito das riquezas.</h1>
-      <p class="sub">Mais um ano vendo o dinheiro entrar e sair sem ficar? Na noite de Ano-Novo, um ritual coletivo ao vivo leva o seu nome a Clauneck, para abrir o ano com a intenção firmada no lugar certo.</p>
+      <h1>Nenhuma mulher deve ter medo <em>de entrar no círculo</em>.</h1>
+      <p class="sub">O nosso ritual de Ano-Novo é dedicado à luta contra o assédio no meio mágico. Na virada, ao vivo, levamos os nomes inscritos a Clauneck, o espírito das riquezas, e parte do que o ritual reunir vai para quem defende as mulheres.</p>
+      <p class="destino"><strong>Parte do valor arrecadado será doada a instituições de defesa das mulheres.</strong><a href="#divisao" aria-label="Como o valor é dividido">*</a> <span class="soma" data-arrecadado-linha hidden>Já são <b data-arrecadado></b> para a doação.</span></p>
 
       <div class="oferta" id="inscricao">
         <div class="precos">
@@ -296,10 +327,10 @@ form.inscricao input:focus{outline:2px solid var(--ouro);outline-offset:1px}
       </div>
     </div>
 
-    <figure class="gravura">
-      <img src="img/ritual/clauneck.webp" width="720" height="746" alt="Gravura de Clauneck: figura de manto e turbante, com uma bolsa nas mãos, diante de um tesouro">
-      <img class="selo" src="img/ritual/selo-clauneck.svg" alt="Selo de Clauneck, do Grimorium Verum" width="96" height="96">
-      <figcaption>Clauneck, por Louis Le Breton, no <i>Dictionnaire Infernal</i> (1863)</figcaption>
+    <figure class="emblema">
+      <svg viewBox="0 0 400 470" aria-hidden="true" focusable="false"><defs><radialGradient id="brilho"><stop offset="0" stop-color="#B79AE0" stop-opacity=".28"/><stop offset="1" stop-color="#B79AE0" stop-opacity="0"/></radialGradient></defs><circle cx="200" cy="180" r="200" fill="url(#brilho)"/><g fill="none" stroke="#B79AE0"><circle cx="200" cy="180" r="122" stroke-width="3"/><circle cx="200" cy="180" r="112" stroke-width="1" opacity=".5"/><path d="M200 302V450M146 384H254" stroke-width="7" stroke-linecap="round"/></g><g transform="rotate(0 200 180)"><rect x="196" y="28" width="8" height="26" rx="1.5" fill="#EDE7D9"/><path d="M200 4c6 8 7 15 0 22c-7-7-6-14 0-22z" fill="#E2C27A"/></g><g transform="rotate(30 200 180)"><rect x="196" y="28" width="8" height="26" rx="1.5" fill="#EDE7D9"/><path d="M200 4c6 8 7 15 0 22c-7-7-6-14 0-22z" fill="#E2C27A"/></g><g transform="rotate(60 200 180)"><rect x="196" y="28" width="8" height="26" rx="1.5" fill="#EDE7D9"/><path d="M200 4c6 8 7 15 0 22c-7-7-6-14 0-22z" fill="#E2C27A"/></g><g transform="rotate(90 200 180)"><rect x="196" y="28" width="8" height="26" rx="1.5" fill="#EDE7D9"/><path d="M200 4c6 8 7 15 0 22c-7-7-6-14 0-22z" fill="#E2C27A"/></g><g transform="rotate(120 200 180)"><rect x="196" y="28" width="8" height="26" rx="1.5" fill="#EDE7D9"/><path d="M200 4c6 8 7 15 0 22c-7-7-6-14 0-22z" fill="#E2C27A"/></g><g transform="rotate(150 200 180)"><rect x="196" y="28" width="8" height="26" rx="1.5" fill="#EDE7D9"/><path d="M200 4c6 8 7 15 0 22c-7-7-6-14 0-22z" fill="#E2C27A"/></g><g transform="rotate(210 200 180)"><rect x="196" y="28" width="8" height="26" rx="1.5" fill="#EDE7D9"/><path d="M200 4c6 8 7 15 0 22c-7-7-6-14 0-22z" fill="#E2C27A"/></g><g transform="rotate(240 200 180)"><rect x="196" y="28" width="8" height="26" rx="1.5" fill="#EDE7D9"/><path d="M200 4c6 8 7 15 0 22c-7-7-6-14 0-22z" fill="#E2C27A"/></g><g transform="rotate(270 200 180)"><rect x="196" y="28" width="8" height="26" rx="1.5" fill="#EDE7D9"/><path d="M200 4c6 8 7 15 0 22c-7-7-6-14 0-22z" fill="#E2C27A"/></g><g transform="rotate(300 200 180)"><rect x="196" y="28" width="8" height="26" rx="1.5" fill="#EDE7D9"/><path d="M200 4c6 8 7 15 0 22c-7-7-6-14 0-22z" fill="#E2C27A"/></g><g transform="rotate(330 200 180)"><rect x="196" y="28" width="8" height="26" rx="1.5" fill="#EDE7D9"/><path d="M200 4c6 8 7 15 0 22c-7-7-6-14 0-22z" fill="#E2C27A"/></g></svg>
+      <div class="centro" aria-live="polite" data-arrecadado-centro hidden><b data-arrecadado></b><span>para a defesa das mulheres</span></div>
+      <figcaption data-arrecadado-nota hidden></figcaption>
     </figure>
   </div>
 </header>
@@ -316,6 +347,37 @@ form.inscricao input:focus{outline:2px solid var(--ouro);outline-offset:1px}
   </div>
 </section>
 
+<!-- A causa -->
+<section class="causa">
+  <div class="wrap">
+    <span class="sobre">A causa</span>
+    <h2>Assédio não é <em>iniciação</em>.</h2>
+    <div class="texto">
+      <p>Quem procura um caminho espiritual chega aberto: confia, conta a própria vida, aceita instruções. Há quem se aproveite disso. Usa o título, o segredo ou o medo para tocar, constranger ou calar, e chama isso de rito, de prova ou de energia.</p>
+      <p>Não é. Nenhum grau, espírito ou tradição dá a alguém direito sobre o corpo de outra pessoa.</p>
+    </div>
+    <div class="duas">
+      <div class="lista abuso"><h3>Desconfie quando…</h3><ul>
+        <li>pedem sexo, toque ou nudez como condição para um rito ou um grau;</li>
+        <li>mandam guardar segredo do que fizeram com você;</li>
+        <li>ameaçam com castigo espiritual quem recusa, pergunta ou vai embora;</li>
+        <li>afastam você da família, dos amigos ou do grupo para ficar a sós.</li>
+      </ul></div>
+      <div class="lista sim"><h3>As leis da nossa casa</h3><ul>
+        <li><strong>A Estrela:</strong> ninguém deve obediência a ninguém.</li>
+        <li><strong>O Corpo:</strong> nenhuma prática põe o corpo ou a mente em risco.</li>
+        <li><strong>A Porta Aberta:</strong> entrar e sair é livre, a qualquer momento, sem punição.</li>
+        <li><strong>A Verdade:</strong> nada fica escondido.</li>
+      </ul></div>
+    </div>
+    <div class="ajuda">
+      <h3>Aconteceu com você, ou com alguém perto?</h3>
+      <p>A culpa não é sua. Ligue <a href="tel:180">180</a>, a Central de Atendimento à Mulher: é de graça, funciona 24 horas por dia e aceita denúncia anônima. Em perigo imediato, ligue <a href="tel:190">190</a>.</p>
+    </div>
+    <div class="cta-bloco" data-cta-bloco></div>
+  </div>
+</section>
+
 <!-- Como funciona -->
 <section>
   <div class="wrap">
@@ -323,7 +385,7 @@ form.inscricao input:focus{outline:2px solid var(--ouro);outline-offset:1px}
     <h2>Três passos. <em>Um só momento.</em></h2>
     <p class="lead">Você não precisa saber magia, nem ter altar, nem estar acordado à meia-noite. A sua parte é a inscrição; o ritual é conduzido por nós, ao vivo.</p>
     <div class="passos">
-      <div class="passo"><h3>Você se inscreve</h3><p>Paga a inscrição de <span data-preco></span> e informa o nome completo que vai ao ritual. É esse nome que será escrito.</p></div>
+      <div class="passo"><h3>Você se inscreve</h3><p>Paga a inscrição de <span data-preco></span> e informa o nome completo que vai ao ritual. Se quiser, contribui com mais.</p></div>
       <div class="passo"><h3>Seu nome é inscrito</h3><p>Antes da virada, cada nome é escrito à mão na lista do ritual e posto sob o selo de Clauneck, junto com o de todos os inscritos.</p></div>
       <div class="passo"><h3>O ritual, ao vivo</h3><p><span data-texto="ritual-data">Na noite de 31 de dezembro</span>, o ritual coletivo é feito ao vivo, e os nomes são apresentados a Clauneck. Você assiste pela <span data-texto="ritual-onde">transmissão</span>.</p></div>
     </div>
@@ -336,8 +398,11 @@ form.inscricao input:focus{outline:2px solid var(--ouro);outline-offset:1px}
 <section>
   <div class="wrap daemon">
     <div>
-      <img class="selo-grande" src="img/ritual/selo-clauneck.svg" alt="Selo (caractere) de Clauneck" width="150" height="150">
-      <p class="legenda">O caractere de Clauneck, como aparece nos manuscritos do <i>Grimorium Verum</i>.</p>
+      <figure class="gravura">
+        <img src="img/ritual/clauneck.webp" width="720" height="746" loading="lazy" alt="Gravura de Clauneck: figura de manto e turbante, com uma bolsa nas mãos, diante de um tesouro">
+        <img class="selo" src="img/ritual/selo-clauneck.svg" alt="Selo (caractere) de Clauneck, do Grimorium Verum" width="96" height="96">
+        <figcaption>Clauneck, por Louis Le Breton, no <i>Dictionnaire Infernal</i> (1863)</figcaption>
+      </figure>
       <div class="hierarquia">
         <img src="img/ritual/lucifuge.webp" alt="Gravura de Lucifuge Rofocale, do Grand Grimoire" width="84" height="152" loading="lazy">
         <p>Lucifuge Rofocale, no <i>Grand Grimoire</i>: o grimório irmão do <i>Verum</i>, da mesma corrente francesa que guardou a hierarquia infernal das riquezas.</p>
@@ -349,7 +414,7 @@ form.inscricao input:focus{outline:2px solid var(--ouro);outline-offset:1px}
       <p>Clauneck aparece no <strong><i>Grimorium Verum</i></strong>, o "Verdadeiro Grimório", um dos manuais de magia mais lidos da tradição salomônica. A obra diz ter sido impressa em 1517; os estudiosos a situam no século XVIII. Ali, Clauneck é o primeiro dos espíritos que servem ao duque <strong>Syrach</strong>.</p>
       <blockquote class="citacao">“Tem poder sobre os bens e as riquezas, faz encontrar tesouros e é muito amado por Lúcifer.”<cite>Paráfrase do <i>Grimorium Verum</i> (séc. XVIII)</cite></blockquote>
       <p>Por isso, na tradição, é a ele que se recorre quando o assunto é <strong>dinheiro que chega</strong>: riqueza descoberta, caminhos que se abrem, o tesouro que estava escondido à vista. Daemon, aqui, no sentido antigo: um espírito intermediário, nem anjo nem deus, com um ofício próprio.</p>
-      <p>A virada do ano é o limiar por excelência, a porta entre um ciclo e outro. É nela que os nomes inscritos são levados a ele.</p>
+      <p>A virada do ano é o limiar por excelência, a porta entre um ciclo e outro. É nela que os nomes inscritos são levados a ele. Desta vez, o dinheiro que o ritual reunir serve à luta contra o assédio.</p>
     </div>
   </div>
 </section>
@@ -382,12 +447,14 @@ form.inscricao input:focus{outline:2px solid var(--ouro);outline-offset:1px}
     <h2>Este ritual <em>não é para todos</em>.</h2>
     <div class="duas">
       <div class="lista sim"><h3>É para você se…</h3><ul>
-        <li>quer abrir o ano com uma intenção clara de prosperidade, e não só com uma lista de promessas;</li>
+        <li>quer que a sua inscrição ajude a defender mulheres;</li>
+        <li>quer abrir o ano com uma intenção clara de prosperidade;</li>
         <li>respeita a tradição dos grimórios e quer participar de um rito feito com seriedade;</li>
         <li>quer estar em um trabalho coletivo, somando a sua intenção à de outros inscritos;</li>
         <li>sabe que um rito abre caminhos, e que andar por eles continua sendo com você.</li>
       </ul></div>
       <div class="lista nao"><h3>Não é para você se…</h3><ul>
+        <li>acha que assédio no meio mágico é exagero ou "coisa do rito";</li>
         <li>espera dinheiro caindo do céu sem mudar nada no próprio ano;</li>
         <li>tem medo ou desconforto com espíritos da goécia e da tradição salomônica;</li>
         <li>procura uma "garantia de resultado": ninguém honesto vende isso;</li>
@@ -428,6 +495,9 @@ form.inscricao input:focus{outline:2px solid var(--ouro);outline-offset:1px}
     <span class="sobre">Perguntas</span>
     <h2>Antes que você pergunte</h2>
     <div class="faq">
+      <details open><summary>Para onde vai o dinheiro?</summary><p>50% são doados a instituições de defesa das mulheres, e 50% vão para a nossa iniciativa do dossiê de assediadores.<span data-instituicoes hidden></span></p></details>
+      <details><summary>O valor que aparece aqui é real?</summary><p>É. Ele mostra a parte que vai para as instituições, calculada sobre os pagamentos confirmados no Asaas. Se alguém pede o dinheiro de volta, o valor sai da conta.</p></details>
+      <details><summary>Posso contribuir com mais?</summary><p>Pode. Na inscrição, escreva quanto quer pôr além de <span data-preco></span>. Esse valor segue a mesma divisão da inscrição.</p></details>
       <details><summary>Preciso estar ao vivo na hora do ritual?</summary><p>Não. O seu nome é inscrito e apresentado de qualquer forma. Assistir ao vivo é para quem quiser acompanhar e somar a própria intenção ao rito.</p></details>
       <details><summary>Por que só <span data-preco></span>?</summary><p>Porque é um ritual coletivo: o trabalho é um só, para todos os inscritos. Um ritual individual custaria muitas vezes isso.</p></details>
       <details><summary>Preciso saber magia ou fazer alguma coisa?</summary><p>Não. Você só precisa se inscrever com o nome completo. Quem quiser pode, na hora do ritual, acender uma vela dourada e firmar a própria intenção. É opcional.</p></details>
@@ -451,6 +521,7 @@ form.inscricao input:focus{outline:2px solid var(--ouro);outline-offset:1px}
       <a data-link="privacidade" href="#">Política de privacidade</a>
       <a data-link="email" href="#">Contato</a>
     </nav>
+    <p class="aviso" id="divisao">* Do valor arrecadado, 50% são doados a instituições de defesa das mulheres e 50% vão para a nossa iniciativa do dossiê de assediadores. O contador mostra a parte da doação.</p>
     <p data-texto="vendedor"></p>
     <p class="creditos">Imagens de domínio público, via Wikimedia Commons: <i>Clauneck</i>, de Louis Le Breton, no <i>Dictionnaire Infernal</i> de Collin de Plancy (1863); o caractere de Clauneck, do <i>Grimorium Verum</i>; <i>Lucifuge Rofocale</i>, do <i>Grand Grimoire</i> (séc. XIX).</p>
   </div>
@@ -459,8 +530,8 @@ form.inscricao input:focus{outline:2px solid var(--ouro);outline-offset:1px}
 <!-- 13. Popup de saída / scroll -->
 <dialog id="popup" aria-labelledby="popup-titulo">
   <button class="fechar" type="button" data-fechar aria-label="Fechar">×</button>
-  <h2 id="popup-titulo">Espera.</h2>
-  <p class="t">As inscrições para o ritual de Clauneck encerram em:</p>
+  <h2 id="popup-titulo">Antes de ir</h2>
+  <p class="t">Sua inscrição ajuda instituições que defendem mulheres. As inscrições encerram em:</p>
   <div class="contador-caixas" data-contador="oferta" data-formato="caixas"></div>
   <p class="t" data-popup-vagas hidden></p>
   <a class="cta grande" href="#inscricao" data-cta><span>Garantir meu nome por <span data-preco></span></span></a>
@@ -470,18 +541,22 @@ form.inscricao input:focus{outline:2px solid var(--ouro);outline-offset:1px}
 <dialog id="checkout" aria-labelledby="checkout-titulo">
   <button class="fechar" type="button" data-fechar aria-label="Fechar">×</button>
   <h2 id="checkout-titulo">Sua inscrição</h2>
-  <p class="t"><span data-preco></span> · pagamento único</p>
+  <p class="t">Pagamento único</p>
   <form class="inscricao" novalidate>
     <div><label for="f-ritual">Nome completo que vai ao ritual</label><input id="f-ritual" name="nome_ritual" type="text" required maxlength="120" autocomplete="name"></div>
     <div><label for="f-email">Seu e-mail (para a confirmação e o link da transmissão)</label><input id="f-email" name="email" type="email" required autocomplete="email"></div>
     <div><label for="f-nome">Nome de quem paga</label><input id="f-nome" name="name" type="text" required maxlength="120" autocomplete="name"></div>
     <div><label for="f-cpf">CPF de quem paga</label><input id="f-cpf" name="cpf" type="text" inputmode="numeric" required autocomplete="off"></div>
     <div><label for="f-zap">WhatsApp com DDD (opcional)</label><input id="f-zap" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel"></div>
+    <div class="extra"><label for="f-extra">Quer contribuir com mais? (opcional, além de <span data-preco></span>)</label>
+      <div class="extras"><button type="button" data-extra="15" aria-pressed="false">+15</button><button type="button" data-extra="35" aria-pressed="false">+35</button><button type="button" data-extra="65" aria-pressed="false">+65</button>
+      <input id="f-extra" type="text" inputmode="decimal" autocomplete="off" placeholder="Outro valor"></div></div>
     <div class="metodos" role="radiogroup" aria-label="Forma de pagamento">
       <label><input type="radio" name="method" value="pix" checked> Pix</label>
       <label><input type="radio" name="method" value="cartao"> Cartão</label>
     </div>
     <label class="check"><input type="checkbox" name="maior" required> <span>Tenho 18 anos ou mais e li os <a data-link="termos" href="#" target="_blank" rel="noopener">termos</a>.</span></label>
+    <p class="total">Total <b data-total aria-live="polite"></b></p>
     <p class="erro" role="alert"></p>
     <button class="cta grande" type="submit">Ir para o pagamento seguro <span class="seta" aria-hidden="true">→</span></button>
     <p class="seguro">O CPF fica só no Asaas, que processa o pagamento.</p>
