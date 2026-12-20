@@ -10,6 +10,8 @@ import { renderSelosEtapa } from "./perfil-oficio.js";
 import { playerLeitura } from "./player.js";
 import { enviarOrigemUmaVez } from "./origem.js";
 import { contagemPorta } from "./porta.js";
+import { apresentarPortal, botaoRever, prepararJornada, renderJornada } from "./jornada.js";
+import { marcarTermos } from "./termos.js";
 import { renderGrupo, renderNextMeeting, renderNextTalk, renderPair, renderSponsor, renderToReview, sponsorPlan } from "./portal-pessoas.js";
 import { current, definirEstado, futureMeetings, me, meetings, reqs, subAtual } from "./portal-estado.js";
 import { logOpen, renderBusca, renderMonth, renderStudy, renderStudyHead } from "./portal-estudo.js";
@@ -114,8 +116,6 @@ function render() {
   const blocos = [];
   const senha = renderSenhaAviso();
   if (senha) blocos.push(senha);
-  // As boas-vindas vêm depois do ofício: o que fazer hoje é sempre a primeira coisa da página.
-  const welcome = renderWelcome();
   const news = renderProgressNews(grade, sub);
   if (news) blocos.push(news);
 
@@ -128,6 +128,8 @@ function render() {
   // O Início em três andares: onde você está (o grau, em destaque) → a mesa do dia (Hoje à esquerda;
   // Para ler e Esta semana ao lado) → o resto do grau, num índice de capítulos recolhidos.
   if (porta) blocos.push(porta);
+  // Primeiros passos: só para contas novas (ou para quem pediu para rever, em "Como funciona").
+  blocos.push(renderJornada(me, { oficio, redesenhar: render }));
   blocos.push(renderManual());
   blocos.push(renderOnde(grade, subs, sub));
   // O Caderno de Instrução é o texto que funda o grau: fica no topo, antes da mesa do dia.
@@ -135,7 +137,7 @@ function render() {
   blocos.push(el("div", { class: "mesa" },
     el("section", { class: "mesa-hoje", "aria-labelledby": "t-hoje" },
       el("h2", { id: "t-hoje", class: "mesa-titulo" }, "Hoje"),
-      ...[of, renderPractice(grade), renderBannerPlanos(me), welcome, renderPerguntaSelo()].filter(Boolean)),
+      ...[of, renderPractice(grade), renderBannerPlanos(me), renderPerguntaSelo()].filter(Boolean)),
     el("aside", { class: "mesa-lado", "aria-label": "Objetivo, leituras e semana" },
       ...[renderObjetivo(grade), renderParaLer(sub), renderEstaSemana(grade)].filter(Boolean))));
 
@@ -157,6 +159,7 @@ function render() {
 
   // Sem animação de entrada no portal: a página é redesenhada a cada ofício marcado.
   app.replaceChildren(el("h1", { class: "sr-only" }, "Portal de estudos"), ...blocos.filter(Boolean));
+  marcarTermos([...app.children]);
 }
 
 // ---------- Capítulos que abrem e fecham ----------
@@ -299,26 +302,6 @@ function renderSenhaAviso() {
         type: "button", class: "link",
         onclick: () => { try { sessionStorage.setItem(key, "1"); } catch { /* ok */ } box.remove(); },
       }, "Depois")));
-  return box;
-}
-
-function renderWelcome() {
-  const key = `agora:boas-vindas:${me.id}`;
-  if (storage((s) => s.getItem(key))) return null;
-  // Só nas duas primeiras semanas desde a primeira visita (neste aparelho): depois, é ruído.
-  const chave1 = `agora:primeira-visita:${me.id}`;
-  let primeira = Number(storage((s) => s.getItem(chave1)));
-  if (!primeira) { primeira = Date.now(); storage((s) => s.setItem(chave1, String(primeira))); }
-  if (Date.now() - primeira > 14 * 864e5) return null;
-  const box = el("section", { class: "boas-vindas", "aria-label": "Boas-vindas" },
-    el("div", {},
-      el("p", { class: "boas-vindas-titulo" }, "Boas-vindas à Ágora."),
-      el("p", {}, "Em “Este mês” estão a leitura, a prática e a pergunta do momento; os encontros são sempre às 21h, horário de Brasília."),
-      el("p", {}, "Se tiver dúvida sobre graus, selos ou a prova, abra “Como funciona”.")),
-    el("button", {
-      type: "button", class: "link", "aria-label": "Fechar as boas-vindas",
-      onclick: () => { storage((s) => s.setItem(key, "1")); box.remove(); },
-    }, icon("fechar"), el("span", { class: "sr-only" }, "Fechar")));
   return box;
 }
 
@@ -595,6 +578,7 @@ function renderHowItWorks() {
     ["O que são as três camadas de leitura?", "A leitura central é para todos e é a base da roda. A complementar amplia o tema; o aprofundamento traz um texto mais difícil ou acadêmico. Essas duas são opcionais."],
   ];
   return el("div", { class: "como-funciona" },
+    el("p", { class: "item-acoes" }, botaoRever(me, render), el("a", { class: "link", href: "glossario.html" }, "Abrir o glossário")),
     el("dl", {}, qa.map(([q, a]) => el("div", {}, el("dt", {}, q), el("dd", {}, a)))));
 }
 
@@ -714,8 +698,10 @@ try {
   if (me.subscribed || me.is_staff) grupo = (await sb.rpc("grupo_assinantes")).data ?? null;
   await carregarRanking(false);
   ajustarNavegacao(me, { avaliar: reviews.length > 0 });
+  await prepararJornada(me);
   render();
   irParaAncora();
+  apresentarPortal(me, render);
   // "Entrar na sala" ganha destaque sozinho perto do horário.
   setInterval(() => {
     const n = document.querySelector(".dupla-proxima");

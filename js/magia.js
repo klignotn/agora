@@ -4,6 +4,7 @@
 import { authMessage, el, icon, ajustarNavegacao, formatDateTime, gradeLabel, openFile, requireSession, sb, setGradeAccent, signedUrl } from "./sb.js";
 import { markdown } from "./markdown.js";
 import { quadroHoras } from "./horas-quadro.js";
+import { apresentarParte } from "./jornada.js";
 import { vazio } from "./ui.js";
 import { cartaoOniromante } from "./oniromante.js";
 import { secaoSorte } from "./sorte.js";
@@ -194,6 +195,7 @@ try {
   ajustarNavegacao(me);
   render();
   if (location.hash.startsWith("#m-")) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: "center" });
+  apresentarParte("magia", me);
 } catch (err) {
   app.replaceChildren(vazio({ nivel: 1, texto: authMessage(err), acao: { href: "portal.html", label: "Voltar ao portal" } }));
 } finally {

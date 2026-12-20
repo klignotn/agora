@@ -3,6 +3,7 @@
 // conversa_particular(), enviar_mensagem(), enviar_particular() e apagar_mensagem(); o Realtime só avisa
 // que algo mudou e a página relê. Sem Realtime (ou no modo de exemplo), relê a cada 20 s.
 // Endereços: #mural, #post-<id>, #grau, #dupla, #particular, #com-<id da pessoa>.
+import { apresentarParte } from "./jornada.js";
 import { authMessage, avatar, el, ajustarNavegacao, formatDate, formatDateTime, gradeLabel, icon, mostrarNovas, requireSession, sb, setGradeAccent, toast, todayBR } from "./sb.js";
 import { nomeInsignia } from "./oficio.js";
 import { filhos, vazio } from "./ui.js";
@@ -375,6 +376,7 @@ try {
   ouvir();
   atualizarNovas();
   addEventListener("hashchange", aoMudarEndereco);
+  apresentarParte("conversa", me);
 } catch (err) {
   app.replaceChildren(vazio({ nivel: 1, texto: authMessage(err), acao: { href: "portal.html", label: "Voltar ao portal" } }));
 } finally {

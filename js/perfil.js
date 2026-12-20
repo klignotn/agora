@@ -4,6 +4,8 @@ import { authMessage, el, requireSession, sb } from "./sb.js";
 import { revelar } from "./ui.js";
 import { renderCeuSection, renderFlorilegioSection } from "./perfil-oficio.js";
 import { capaDiario, renderDiario } from "./diario.js";
+import { apresentarParte } from "./jornada.js";
+import { marcarTermos } from "./termos.js";
 import { analyses, aoDesenhar, badges, eventos, flor, grade, journal, load, me, offices, refresh, sky, usarSessao } from "./perfil-comum.js";
 import { renderCard, renderConquistas, renderInvites, renderProximoGrau } from "./perfil-voce.js";
 import { openCurrentMonograph, renderAgoraTexts, renderMonographs } from "./perfil-estudo.js";
@@ -86,6 +88,7 @@ function render() {
   revelar(conteudo);
   abrirVista(vistaAtual);
   acompanharSecoes(nav);
+  marcarTermos([...conteudo.querySelectorAll(".perfil-vista > *")]);
 }
 
 /** A página do Diário: título, as abas e o campo de escrever logo no alto. */
@@ -119,7 +122,7 @@ function abrirVista(id, { topo = false } = {}) {
 /** Abre a vista da seção (ou da sub-âncora, como #diario-sonhos) e rola até ela. */
 function irPara(hash) {
   // Trocar entre o Diário e o perfil (pela barra de baixo, na mesma página) redesenha a tela.
-  if (ehDiario(`#${hash}`) !== modoDiario) { render(); window.scrollTo({ top: 0 }); return true; }
+  if (ehDiario(`#${hash}`) !== modoDiario) { render(); window.scrollTo({ top: 0 }); apresentarParte(modoDiario ? "diario" : "vela", me); return true; }
   if (modoDiario) { render(); return true; } // #diario-sonhos etc.: abre a aba pedida
   // Endereços antigos (e-mails, favoritos) de seções que mudaram de lugar.
   const LEVADAS = { requisitos: "portal.html#requisitos", "selos-etapa": "portal.html#selos-etapa", companheiros: "#visibilidade" };
@@ -163,7 +166,7 @@ try {
   if (new URLSearchParams(location.search).get("monografia") === "abrir") {
     history.replaceState(null, "", `perfil.html${location.hash}`);
     openCurrentMonograph();
-  }
+  } else apresentarParte(modoDiario ? "diario" : "vela", me);
 } catch (err) {
   app.replaceChildren(el("p", { class: "carregando erro" }, authMessage(err)));
 } finally {

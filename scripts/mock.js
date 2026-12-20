@@ -520,6 +520,8 @@ export function mockClient() {
   instalarSocial({ RPC, TABLES, state, hojeISO, q });
   instalarCursos({ RPC, TABLES, state, hojeISO, q });
   // entrar.html?mock=1&fila=1: o teto de e-mails foi atingido e o cadastro vai para a fila (a posição cai a cada consulta).
+  // Conta recém-criada: mostra a apresentação e os primeiros passos (js/jornada.js).
+  if (q.has("novo")) state.profile.created_at = instante(0);
   if (q.has("fila")) {
     let pos = 37;
     const lugar = () => ({ posicao: pos, total: 52, minutos: Math.ceil(pos / 2) * 5, enviado: pos === 0, assinou: false, email: "voce@exemplo.com" });

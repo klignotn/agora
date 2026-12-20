@@ -130,6 +130,8 @@ Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e
 | `meditacao.js` | 143 | Meditação com o sigilo | guiada, sb, ui |
 | `agendar.js` | 123 | Marcar prática na próxima hora de um planeta | agenda, horas, horas-quadro, sb |
 | `manual.js` | 170 | Leitor do Manual do Grau I (PDF.js 4.10.38 em `vendor/pdfjs/`); arquivos `manual/grau-1.pdf` e `manual/grau-1-previa.pdf` no bucket `textos`, liberados pelas policies de `20261218000000_manual_grau1` | sb |
+| `jornada.js` | 290 | Primeiros passos de contas novas (até 14 dias): apresentação, sete passos (um por dia) e a janela "Primeira vez aqui" de cada parte; andamento em `localStorage` e `user_metadata.jornada`; `?mock=1&novo` mostra | sb, termos, ui |
+| `termos.js` | 240 | Palavras da casa explicadas ao toque: `TERMOS` (textos do Manual do Grau I), `marcarTermos()`, `abrirTermo()`; as âncoras são as de `glossario.html` | ui |
 | `porta.js` | 60 | Contagem regressiva da Porta de Prata (página inicial e portal); data fixa no alto do arquivo, some depois do rito | ui |
 | `busca.js` | 121 | Busca (leituras, Cadernos, aulas, anotações) | sb |
 | `ia.js` | 118 | Botão, consentimento e chamada de `analisar-diario` | sb, ui |

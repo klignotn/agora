@@ -85,6 +85,7 @@
 /* ---------- Conversa: topo, abas, atividade ---------- */
 .conversa-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--e-2); }
 .conversa-sino { flex: none; display: inline-flex; align-items: center; gap: .375rem; }
+@media (max-width: 359px) { .conversa-topo { flex-wrap: wrap; } }
 .aba-novas { position: static; margin-left: .375rem; }
 .conversa-abas { flex-wrap: wrap; gap: var(--e-2); }
 .conversa-abas button { display: inline-flex; align-items: center; }

@@ -3,6 +3,7 @@
 // Quem assina abre o livro inteiro; os outros, a prévia de 16 páginas e o convite para assinar.
 // São dois arquivos privados no bucket "textos". Quem decide o que a pessoa pode baixar são as
 // policies do Storage (20261218000000_manual_grau1.sql): a prévia não contém as outras páginas.
+import { apresentarParte } from "./jornada.js";
 import { ajustarNavegacao, assinarHref, authMessage, el, icon, requireSession, sb, setGradeAccent, signedUrl } from "./sb.js";
 
 const COMPLETO = "manual/grau-1.pdf";
@@ -141,6 +142,7 @@ try {
     acoes.append(botaoAssinar(me));
     app.append(trava(me, doc.numPages));
   }
+  apresentarParte("manual", me);
 } catch (err) {
   app.replaceChildren(el("div", { class: "manual-trava" }, el("p", { class: "erro", role: "alert" }, authMessage(err)), el("a", { class: "btn btn-linha", href: "portal.html" }, "Voltar ao portal")));
 } finally {
