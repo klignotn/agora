@@ -338,14 +338,13 @@ dialog.editor-tela::backdrop { background: var(--noite); }
 .cal-topo .link { min-width: 2.75rem; min-height: 2.75rem; justify-content: center; font-size: var(--t-20); }
 .cal-topo .link:disabled { opacity: .35; cursor: default; }
 .cal-titulo { font: 500 var(--t-20)/1.2 var(--serif); }
-.cal-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 .cal-semana { text-align: center; font-size: .75rem; color: var(--marfim-3); padding-bottom: .25rem; }
 .cal-dia {
-  position: relative; aspect-ratio: 1; min-height: 2.75rem; display: grid; place-items: center; align-content: center; gap: 2px;
+  position: relative; width: 100%; min-width: 0; aspect-ratio: 1; min-height: 2.75rem; display: grid; place-items: center; align-content: center; gap: 2px;
   background: transparent; border: 1px solid transparent; border-radius: var(--raio); color: var(--marfim-2); font: inherit; cursor: pointer; padding: 0;
 }
 button.cal-dia:hover { border-color: var(--filete-forte); }
-@media (max-width: 374px) { .cal-grade { grid-template-columns: repeat(7, minmax(0, 1fr)); } .cal-dia, button.cal-dia { min-width: 0; padding-inline: 0; } }
 .cal-dia.hoje { border-color: var(--marfim); color: var(--marfim); }
 .cal-num { font: 400 var(--t-14)/1 var(--serif); }
 .cal-marca { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; }
