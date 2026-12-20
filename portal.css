@@ -952,3 +952,9 @@ a.msg-anexo:hover { background: var(--noite-3); }
 .ranking-eu { background: color-mix(in srgb, var(--ouro) 12%, transparent); border-radius: var(--raio); }
 .ranking-rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-2); margin-top: var(--e-2); }
 .ranking-minha { margin: 0; font-size: .9rem; }
+
+/* Manual do Grau I, no alto do Início */
+.manual-chamada { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-2) var(--e-3); margin: 0 0 var(--e-4); padding: var(--e-3);
+  border: 1px solid var(--filete-forte); border-radius: var(--raio); background: var(--noite-2); }
+.manual-chamada h2 { font-size: var(--t-28); line-height: 1.15; }
+@media (max-width: 719px) { .manual-chamada .btn { width: 100%; justify-content: center; text-align: center; } }

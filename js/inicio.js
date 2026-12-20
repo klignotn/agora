@@ -2,6 +2,14 @@ import { dateParts, describeMeeting, fetchMeetings, proximoEncontro } from "./ag
 import { ligarVideos, revelar } from "./ui.js";
 import { registrarChegada } from "./origem.js";
 import { ligarEventos } from "./funil.js";
+import { contagemPorta } from "./porta.js";
+
+// Porta de Prata: a contagem entra antes de tudo, no alto da página.
+const porta = contagemPorta({
+  texto: "Na noite de lua cheia, quem chegou à Ágora depois de 24 de novembro atravessa a porta e tem o seu sigilo ativado.",
+  acao: { href: "entrar.html#cadastro", label: "Criar conta grátis" },
+});
+if (porta) document.getElementById("porta-prata")?.append(porta);
 
 registrarChegada();
 ligarEventos();

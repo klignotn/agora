@@ -1,0 +1,13 @@
+/* Leitor do Manual do Grau I (manual.html) */
+.manual-cabeca { text-align: center; margin: var(--e-4) 0; }
+.manual-cabeca h1 { margin: var(--e-1) 0; }
+.manual-acoes { display: flex; flex-wrap: wrap; justify-content: center; align-items: end; gap: var(--e-2); margin-top: var(--e-3); }
+.manual-indice { text-align: left; width: min(22rem, 100%); }
+.manual-indice select { width: 100%; }
+.manual-paginas { display: grid; gap: var(--e-2); max-width: 46rem; margin: 0 auto; }
+.manual-pagina { width: 100%; background: #fff; border-radius: 2px; overflow: hidden; position: relative; scroll-margin-top: 5rem; }
+.manual-pagina canvas { display: block; width: 100%; height: 100%; }
+.manual-trava { display: grid; justify-items: center; gap: var(--e-2); max-width: 46rem; margin: var(--e-3) auto var(--e-5); padding: var(--e-5) var(--e-3);
+  text-align: center; border: 1px solid var(--ouro); border-radius: var(--raio); background: var(--noite-2); }
+.manual-trava > .icon { color: var(--ouro); }
+.manual-trava p { color: var(--marfim-2); max-width: 34rem; }

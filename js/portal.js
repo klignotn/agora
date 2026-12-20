@@ -9,6 +9,7 @@ import { renderOficio } from "./oficio.js";
 import { renderSelosEtapa } from "./perfil-oficio.js";
 import { playerLeitura } from "./player.js";
 import { enviarOrigemUmaVez } from "./origem.js";
+import { contagemPorta } from "./porta.js";
 import { renderGrupo, renderNextMeeting, renderNextTalk, renderPair, renderSponsor, renderToReview, sponsorPlan } from "./portal-pessoas.js";
 import { current, definirEstado, futureMeetings, me, meetings, reqs, subAtual } from "./portal-estado.js";
 import { logOpen, renderBusca, renderMonth, renderStudy, renderStudyHead } from "./portal-estudo.js";
@@ -28,6 +29,11 @@ let allMeetings = [], rel, reviews, presenca = null, meditacaoHoje = null;
 let ranking = null;
 let perguntaSelo = null; // pergunta_selo(): a nota da noite do selo, se ainda não respondida
 let pratica = { sky: null, badges: [], stage: null }; // etapas da prática do grau (selos de etapa)
+
+// Contagem até a Porta de Prata: um nó só, reaproveitado a cada render().
+const porta = contagemPorta({
+  texto: "Quem chegou depois de 24 de novembro atravessa a porta e tem o sigilo ativado. Antes das 21h, separe uma vela, o sigilo, uma tigela com água e uma chave. O link da transmissão sai no grupo, no próprio dia.",
+});
 
 // ---------- Utilidades ----------
 
@@ -121,6 +127,8 @@ function render() {
   const mono = renderMonograph(grade, subs);
   // O Início em três andares: onde você está (o grau, em destaque) → a mesa do dia (Hoje à esquerda;
   // Para ler e Esta semana ao lado) → o resto do grau, num índice de capítulos recolhidos.
+  if (porta) blocos.push(porta);
+  blocos.push(renderManual());
   blocos.push(renderOnde(grade, subs, sub));
   // O Caderno de Instrução é o texto que funda o grau: fica no topo, antes da mesa do dia.
   blocos.push(renderInstrucao(grade));
@@ -338,6 +346,15 @@ function renderOnde(grade, subs, sub) {
       el("p", { class: "onde-sub" }, ...[luas,
         sub && el("span", {}, `Subgrau ${me.grade_level}.${sub.position} · ${sub.name}`),
         itens.length ? el("a", { class: "onde-req", href: "#cap-grau" }, `${feitos} de ${itens.length} requisitos para o selo`) : null].filter(Boolean))));
+}
+
+/** O Manual do Grau I (Grimório dos Sete Selos, Livro I): inteiro para quem assina, 16 páginas para os outros. */
+function renderManual() {
+  return el("section", { class: "manual-chamada", "aria-labelledby": "t-manual" },
+    el("div", {},
+      el("h2", { id: "t-manual" }, "Grimório dos Sete Selos"),
+      el("p", { class: "secundario" }, me.subscribed ? "Livro I · A Lua. As 236 páginas, abertas para você." : "Livro I · A Lua. As 16 primeiras páginas são abertas; o livro inteiro é para assinantes.")),
+    el("a", { class: "btn", href: "manual.html" }, icon("ler", "16"), "Ler Manual Completo do Grau 1"));
 }
 
 /** "Para ler": o Caderno de Instrução e as leituras do subgrau (a central primeiro), lidas ou por ler. */

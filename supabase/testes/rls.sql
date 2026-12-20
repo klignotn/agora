@@ -431,6 +431,27 @@ exception when insufficient_privilege then null;
 end $$;
 reset role;
 
+-- Manual do Grau I: sem assinatura, só a prévia; com assinatura, o livro inteiro ----------------
+-- A assina (bloco 9); C entra aqui sem papel na equipe e sem assinatura.
+delete from staff_roles where profile_id in ('a0000000-0000-4000-8000-0000000000aa', 'c0000000-0000-4000-8000-0000000000cc');
+delete from members where profile_id = 'c0000000-0000-4000-8000-0000000000cc';
+update members set status = 'ativo' where profile_id = 'a0000000-0000-4000-8000-0000000000aa';
+insert into storage.objects (bucket_id, name) values ('textos', 'manual/grau-1.pdf'), ('textos', 'manual/grau-1-previa.pdf')
+on conflict do nothing;
+select set_config('request.jwt.claims', '{"sub": "c0000000-0000-4000-8000-0000000000cc", "role": "authenticated"}', true);
+set local role authenticated;
+do $$
+begin
+  if exists (select 1 from storage.objects where bucket_id = 'textos' and name = 'manual/grau-1.pdf') then raise exception 'manual: quem não assina leu o livro inteiro'; end if;
+  if not exists (select 1 from storage.objects where bucket_id = 'textos' and name = 'manual/grau-1-previa.pdf') then raise exception 'manual: quem tem conta não leu a prévia'; end if;
+end $$;
+select set_config('request.jwt.claims', '{"sub": "a0000000-0000-4000-8000-0000000000aa", "role": "authenticated"}', true);
+do $$
+begin
+  if not exists (select 1 from storage.objects where bucket_id = 'textos' and name = 'manual/grau-1.pdf') then raise exception 'manual: quem assina não leu o livro inteiro'; end if;
+end $$;
+reset role;
+
 select 'rls.sql: ok' as resultado;
 
 rollback;

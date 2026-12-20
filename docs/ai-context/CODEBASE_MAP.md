@@ -69,6 +69,7 @@ Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e
 | `meditacao.html` | membro | `meditacao.js` | portal, perfil, oficio | Meditação com o sigilo; `?oficio=1` = sessão guiada |
 | `leituras.html` | membro | `leituras.js` | portal, oficio | Arquivo das leituras do dia |
 | `caderno.html` | membro | `caderno.js` | portal, caderno | Leitura de um Caderno (`?id=`) |
+| `manual.html` | membro | `manual.js` (+ `vendor/pdfjs/`) | portal, manual | Manual do Grau I: o livro inteiro para assinantes, prévia de 16 páginas para os outros |
 | `busca.html` | membro | `busca.js` | portal, busca | Busca no portal |
 | `magia.html` | membro (seções de assinante) | `magia.js` | portal, social, horas | Magia na Prática |
 | `livro.html` | membro | `livro.js` | oficio | Livro do grau → PDF |
@@ -128,6 +129,8 @@ Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e
 | `painel-emails.js` | 147 | Aba E-mails (suporte "não recebi") | sb, ui |
 | `meditacao.js` | 143 | Meditação com o sigilo | guiada, sb, ui |
 | `agendar.js` | 123 | Marcar prática na próxima hora de um planeta | agenda, horas, horas-quadro, sb |
+| `manual.js` | 170 | Leitor do Manual do Grau I (PDF.js 4.10.38 em `vendor/pdfjs/`); arquivos `manual/grau-1.pdf` e `manual/grau-1-previa.pdf` no bucket `textos`, liberados pelas policies de `20261218000000_manual_grau1` | sb |
+| `porta.js` | 60 | Contagem regressiva da Porta de Prata (página inicial e portal); data fixa no alto do arquivo, some depois do rito | ui |
 | `busca.js` | 121 | Busca (leituras, Cadernos, aulas, anotações) | sb |
 | `ia.js` | 118 | Botão, consentimento e chamada de `analisar-diario` | sb, ui |
 | `nascimento.js` | 115 | Dia e hora planetária do nascimento | horas, sb |

@@ -553,7 +553,8 @@ export function mockClient() {
     from: (table) => query(table),
     storage: {
       from: () => ({
-        createSignedUrl: async () => ({ data: { signedUrl: "img/gravuras/lua.webp" }, error: null }),
+        // O manual de exemplo vem de conteudo/ (fora do git), se existir na máquina.
+        createSignedUrl: async (caminho) => ({ data: { signedUrl: caminho?.startsWith("manual/") ? `conteudo/${caminho}` : "img/gravuras/lua.webp" }, error: null }),
         upload: async () => ({ data: {}, error: null }),
         remove: async () => ({ data: {}, error: null }),
         list: async () => ({ data: [], error: null }),
