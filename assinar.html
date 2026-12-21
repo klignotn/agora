@@ -110,7 +110,6 @@
   /* Plano anual: o selo de economia e o valor por mês */
   .selo-economia { font-size: var(--t-14); color: var(--noite); background: var(--ouro); border-radius: 999px; padding: 0 .55rem; line-height: 1.5; white-space: nowrap; }
   .opcao .valor small { display: block; font-size: var(--t-14); color: var(--marfim-2); text-align: right; }
-  .opcao-vip { border-color: var(--ouro); background: color-mix(in srgb, var(--ouro) 8%, transparent); }
   /* Cada plano numa grade: rádio | nome e selo, com a descrição embaixo | preço à direita */
   .opcao-plano { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "radio nome valor" "radio dica valor"; column-gap: var(--e-2); row-gap: .2rem; align-items: center; padding: var(--e-2); }
   .opcao-plano[hidden] { display: none; }
@@ -202,7 +201,6 @@
           <label class="opcao opcao-plano" id="opcao-apoiador" hidden><input type="radio" name="plan" value="apoiador" data-preco="59.90" disabled><span class="nome">Mecenas</span><span class="dica">A diferença para o mensal paga bolsas</span><span class="valor">R$ 59,90 <small>por mês</small></span></label>
           <label class="opcao opcao-plano"><input type="radio" name="plan" value="circulo" data-preco="79.90"><span class="nome">Círculo</span><span class="dica">Roda mensal com a equipe, devolutiva da monografia e 1 curso por trimestre</span><span class="valor">R$ 79,90 <small>por mês</small></span></label>
           <label class="opcao opcao-plano"><input type="radio" name="plan" value="circulo_anual" data-preco="799.00"><span class="nome">Círculo anual</span><span class="dica">Tudo do Círculo, pago uma vez por ano</span><span class="valor">R$ 799 <small>R$ 66,58 por mês</small></span></label>
-          <label class="opcao opcao-plano opcao-vip"><input type="radio" name="plan" value="vip" data-preco="899.90"><span class="nome">Tutoria Individual VIP <span class="selo-economia">Em destaque</span></span><span class="dica">4 encontros individuais de 1 hora por mês com alguém da equipe, e tudo do Círculo</span><span class="valor">R$ 899,90 <small>por mês</small></span></label>
           <!-- Anual com o livro impresso: aparece só com planoLivro: true no config.js -->
           <label class="opcao opcao-plano" id="opcao-livro" hidden><input type="radio" name="plan" value="anual_livro" data-preco="449.00" disabled><span class="nome">Anual com o livro impresso</span><span class="dica">Tudo do anual e o livro do grau impresso, entregue em casa</span><span class="valor">R$ 449 <small>por ano</small></span></label>
         </fieldset>

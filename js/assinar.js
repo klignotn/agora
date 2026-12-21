@@ -42,12 +42,12 @@ document.getElementById("editar").addEventListener("click", () => passo(1));
 // assinar.html são a reserva, se a função não responder; precos_test.ts confere que batem com PLANS.
 const NOME_PLANO = {
   mensal: "Mensal", anual: "Anual", apoiador: "Mecenas", anual_livro: "Anual com o livro impresso",
-  circulo: "Círculo", circulo_anual: "Círculo anual", vip: "Tutoria Individual VIP",
+  circulo: "Círculo", circulo_anual: "Círculo anual",
 };
-// Planos sem cupom: Mecenas (existe para pagar bolsas), o anual com livro, o Círculo e a Tutoria VIP.
-const SEM_CUPOM = ["apoiador", "anual_livro", "circulo", "circulo_anual", "vip"];
+// Planos sem cupom: Mecenas (existe para pagar bolsas), o anual com livro e o Círculo.
+const SEM_CUPOM = ["apoiador", "anual_livro", "circulo", "circulo_anual"];
 const ANUAIS = ["anual", "anual_livro", "circulo_anual"];
-// ?plano=vip (ou outro) chega com o plano já escolhido; ?trocar=1 troca o plano de quem já assina.
+// ?plano=circulo (ou outro) chega com o plano já escolhido; ?trocar=1 troca o plano de quem já assina.
 const pedido = new URLSearchParams(location.search);
 const trocando = pedido.get("trocar") === "1";
 const opcaoPlano = (plano) => form.querySelector(`[name=plan][value="${plano}"]`);
@@ -85,7 +85,6 @@ function resumo() {
   document.getElementById("r-desconto").textContent = d ? `− ${d}%` : "";
   document.getElementById("r-total").textContent = d === 100 ? "Bolsa integral" : brl(Math.round(preco * (100 - d)) / 100);
   document.getElementById("r-ciclo").textContent = d === 100 ? "Sem cobrança enquanto durar a bolsa."
-    : plano === "vip" ? "por mês, no Pix ou no cartão: tudo do Círculo e quatro encontros individuais de 1 hora por mês, marcados com a equipe."
     : plano === "circulo" ? "por mês, no Pix ou no cartão, com a roda mensal do Círculo, a devolutiva da monografia e 1 curso por trimestre."
     : plano === "circulo_anual" ? "por ano, no Pix ou no cartão, com tudo do Círculo."
     : plano === "anual" ? "por ano, no Pix ou no cartão."

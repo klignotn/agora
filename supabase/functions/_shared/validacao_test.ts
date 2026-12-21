@@ -77,3 +77,8 @@ Deno.test("Formulário: plano com livro pede o endereço de entrega e não aceit
   assert("error" in parse({ ...ok, plan: "anual_livro", coupon: "", endereco: { ...endereco, uf: "XX" } }));
   assertEquals((parse({ ...ok, plan: "anual", endereco }) as { endereco: unknown }).endereco, null); // só o plano com livro guarda
 });
+
+Deno.test("Formulário: a Tutoria VIP saiu de venda", () => {
+  assertEquals(parse({ ...ok, plan: "vip", coupon: "" }), { error: "Escolha o plano." });
+  assertFalse("error" in parse({ ...ok, plan: "circulo", coupon: "" }));
+});

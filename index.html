@@ -103,8 +103,7 @@
       },
       "offers": [
         { "@type": "Offer", "category": "Subscription", "name": "Assinatura mensal", "price": "29.90", "priceCurrency": "BRL", "url": "https://novaagora.org/assinar.html", "availability": "https://schema.org/InStock" },
-        { "@type": "Offer", "category": "Subscription", "name": "Assinatura anual", "price": "299.00", "priceCurrency": "BRL", "url": "https://novaagora.org/assinar.html", "availability": "https://schema.org/InStock" },
-        { "@type": "Offer", "category": "Subscription", "name": "Tutoria Individual VIP (mensal)", "price": "899.90", "priceCurrency": "BRL", "url": "https://novaagora.org/assinar.html?plano=vip", "availability": "https://schema.org/InStock" }
+        { "@type": "Offer", "category": "Subscription", "name": "Assinatura anual", "price": "299.00", "priceCurrency": "BRL", "url": "https://novaagora.org/assinar.html", "availability": "https://schema.org/InStock" }
       ]
     },
     {
@@ -174,10 +173,9 @@
   .atalhos a { padding: .4rem .9rem; border: 1px solid var(--filete-forte); border-radius: 999px; color: var(--marfim); text-decoration: none; font-size: var(--t-14); }
   .atalhos a:hover { border-color: var(--ouro); color: var(--ouro); }
 
-  /* Planos: quatro cartões lado a lado; a VIP em ouro */
+  /* Planos: três cartões lado a lado */
   .planos { display: grid; gap: var(--e-3); }
-  @media (min-width: 700px) { .planos { grid-template-columns: 1fr 1fr; } }
-  @media (min-width: 1100px) { .planos { grid-template-columns: repeat(4, 1fr); } }
+  @media (min-width: 860px) { .planos { grid-template-columns: repeat(3, 1fr); } }
   .plano { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-4) var(--e-3); border: 1px solid var(--filete-forte); border-radius: var(--raio); background: var(--noite); }
   .plano-assinatura { border-color: var(--ouro); }
   .plano h3 { font-size: var(--t-20); }
@@ -188,9 +186,6 @@
   .preco { font-family: var(--serif); font-size: var(--t-40); line-height: 1.1; font-variant-numeric: lining-nums; }
   .preco small { display: block; margin-top: .25rem; font-family: var(--sans); font-size: var(--t-14); color: var(--marfim-2); }
   .selo-plano { display: inline-block; font: 500 .75rem/1.6 var(--sans); color: var(--noite); background: var(--ouro); border-radius: 999px; padding: 0 .55rem; vertical-align: middle; margin-left: .25rem; white-space: nowrap; }
-  .plano-vip { border: 2px solid var(--ouro); background: linear-gradient(180deg, color-mix(in srgb, var(--ouro) 14%, var(--noite)), var(--noite)); }
-  @media (min-width: 1100px) { .plano-vip { transform: translateY(-.5rem); box-shadow: 0 12px 32px rgba(0,0,0,.35); } }
-  .plano-vip .preco { color: var(--ouro-forte); }
   .condicoes-gerais { margin-top: var(--e-3); text-align: center; font-size: var(--t-14); color: var(--marfim-3); }
   .outras { margin-top: var(--e-5); padding-top: var(--e-4); border-top: 1px solid var(--filete); }
   .outras h3 { font-size: var(--t-20); text-align: center; margin-bottom: var(--e-3); }
@@ -403,16 +398,6 @@
             <li>Acesso antecipado à prática do mês</li>
           </ul>
           <a class="btn" href="assinar.html?plano=anual">Assinar o anual</a>
-        </div>
-        <div class="plano plano-vip">
-          <h3>Tutoria Individual VIP <span class="selo-plano">Em destaque</span></h3>
-          <p class="preco">R$ 899,90 <small>por mês</small></p>
-          <ul>
-            <li>4 encontros individuais de 1 hora por mês, um por semana</li>
-            <li>Roda do Círculo e devolutiva da monografia</li>
-            <li>Um curso por trimestre; tudo do anual</li>
-          </ul>
-          <a class="btn" href="assinar.html?plano=vip">Quero a tutoria</a>
         </div>
       </div>
       <p class="condicoes-gerais">Pix ou cartão · Renovação automática · Cancele na sua conta, sem falar com ninguém · 7 dias de arrependimento, com reembolso integral</p>

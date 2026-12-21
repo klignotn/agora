@@ -25,7 +25,8 @@ comum está em `_shared/`:
 - Plano `anual_livro`: exige o endereço de entrega (`endereco`), que fica em `members.endereco`.
 - Cupom de 100%: ativa na hora, sem Asaas. Caso contrário, devolve o link da fatura ou o QR do Pix
   Automático para `pagamento.html`.
-- Planos `circulo`, `circulo_anual` e `vip`: como os outros, sem cupom.
+- Planos `circulo` e `circulo_anual`: como os outros, sem cupom. O `vip` saiu de venda (`FORA_DE_VENDA`):
+  recusado na assinatura nova e na troca; quem já tem continua renovando.
 - O e-mail ainda não confirmado não impede o pagamento; só é recusado se já houver assinatura com esse
   e-mail ligada a outra conta.
 - `{ trocar: true, plan }`: troca o plano de quem já assina (cancela a assinatura atual no Asaas e cria a

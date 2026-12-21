@@ -17,7 +17,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 import { asaas, AsaasError } from "../_shared/asaas.ts";
 import { activate, type Member } from "../_shared/members.ts";
-import { addMonths, db, json, planosPublicos, PLANS, preflight, today } from "../_shared/util.ts";
+import { addMonths, db, FORA_DE_VENDA, json, planosPublicos, PLANS, preflight, today } from "../_shared/util.ts";
 import { parse } from "../_shared/validacao.ts";
 import { compraAvulsa } from "./avulso.ts";
 import { inscricaoRitual, vagasRitual } from "./ritual.ts";
@@ -138,7 +138,9 @@ Deno.serve(async (req) => {
     // deno-lint-ignore no-explicit-any
     const plano = (body as any)?.plan;
     if (!user) return json(req, { error: "Entre na sua conta para trocar de plano." }, 401);
-    if (!Object.hasOwn(PLANS, plano) || plano === "anual_livro") return json(req, { error: "Escolha o plano." }, 400);
+    if (!Object.hasOwn(PLANS, plano) || plano === "anual_livro" || FORA_DE_VENDA.includes(plano)) {
+      return json(req, { error: "Escolha o plano." }, 400);
+    }
     const { data: atual } = await sb.from("members").select("*").eq("profile_id", user.id).maybeSingle();
     if (atual?.status !== "ativo") return json(req, { error: "Sua conta não tem assinatura ativa para trocar." }, 409);
     return trocarPlano(req, sb, atual as Member, plano as keyof typeof PLANS);

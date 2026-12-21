@@ -21,7 +21,7 @@ const paginas: Pagina[] = [
   <section class="pub-artigo" aria-labelledby="t-vitrine">
     <h2 id="t-vitrine">A vitrine</h2>
     <div id="vitrine" aria-live="polite"><p class="secundario">Carregando…</p></div>
-    <p class="ajuda">Assinantes têm 10% de desconto; o Círculo e a Tutoria VIP, 25% e um curso por trimestre incluído.</p>
+    <p class="ajuda">Assinantes têm 10% de desconto; o Círculo, 25% e um curso por trimestre incluído.</p>
   </section>
   <section class="pub-artigo convite-criadores" aria-labelledby="t-criadores">
     <h2 id="t-criadores">Convite para criadores</h2>

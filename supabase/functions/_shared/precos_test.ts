@@ -5,7 +5,7 @@
 //
 // Precisa ler arquivos: deno test --allow-read supabase/functions
 import { assert, assertEquals } from "jsr:@std/assert@1.0.13";
-import { PLANS, planosPublicos } from "./util.ts";
+import { FORA_DE_VENDA, PLANS, planosPublicos } from "./util.ts";
 
 const raiz = new URL("../../../", import.meta.url);
 const ler = (caminho: string) => Deno.readTextFileSync(new URL(caminho, raiz));
@@ -60,6 +60,10 @@ Deno.test("preços escritos no site, no config.js e no email da jornada batem co
 Deno.test("assinar.html: o valor de reserva de cada plano é o de PLANS", () => {
   const html = ler("assinar.html");
   for (const [nome, p] of Object.entries(PLANS)) {
+    if (FORA_DE_VENDA.includes(nome as keyof typeof PLANS)) {
+      assert(!html.includes(`value="${nome}"`), `assinar.html ainda oferece o plano ${nome}, que saiu de venda`);
+      continue;
+    }
     const input = html.match(new RegExp(`<input[^>]*name="plan"[^>]*value="${nome}"[^>]*>`))?.[0];
     assert(input, `assinar.html não tem a opção do plano ${nome}`);
     assertEquals(input.match(/data-preco="([\d.]+)"/)?.[1], p.price.toFixed(2), `data-preco do plano ${nome}`);

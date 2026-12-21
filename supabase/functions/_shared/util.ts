@@ -58,10 +58,13 @@ export const PLANS = {
   circulo: { price: 79.9, months: 1, asaasCycle: "MONTHLY", pixFrequency: "MONTHLY" },
   circulo_anual: { price: 799, months: 12, asaasCycle: "YEARLY", pixFrequency: "ANNUALLY" },
   // Tutoria Individual VIP: tudo do Círculo e 4 encontros individuais de 1 hora por mês com alguém
-  // da equipe. Sem cupom.
+  // da equipe. Fora de venda (FORA_DE_VENDA): fica aqui só para quem já assina continuar renovando.
   vip: { price: 899.9, months: 1, asaasCycle: "MONTHLY", pixFrequency: "MONTHLY" },
 } as const;
 export type Plan = keyof typeof PLANS;
+
+/** Planos que não se vendem mais: nem assinatura nova nem troca para eles. Quem já assina renova. */
+export const FORA_DE_VENDA: readonly Plan[] = ["vip"];
 
 /** Preço e meses de cada plano, para a página de assinatura mostrar (GET /checkout). */
 export function planosPublicos(): Record<Plan, { preco: number; meses: number }> {
