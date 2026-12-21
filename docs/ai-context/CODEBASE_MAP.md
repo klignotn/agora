@@ -91,6 +91,8 @@ Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e
 | `portal-ranking.js` | 50 | Ranking dos mais constantes no fim do Início (RPC `ranking_membros`; sem a equipe; "Não quero aparecer") | sb |
 | `portal-estudo.js` | 254 | Capítulo "Estudo do grau": busca, gravura, o mês e o estudo completo, grau a grau | agenda, notas, player, portal-estado, sb, ui |
 | `portal-trilha.js` | 147 | Capítulo "Caminho até o selo": escada, caminho lua a lua, metas | agenda, portal-estado, sb, ui |
+| `portal-ceu.js` | 475 | A aparência do Início em WebGL 2, atrás da página: segue os elementos com `data-ceu`; `ceu.estado()` recebe os dados; `queimarLinha()` é o efeito da linha guardada; `mergulhar()`, a passagem pelo selo. Sem WebGL, fica o fundo liso | (nenhum) |
+| `portal-rito.js` | 60 | Gestos do Início: luz do cursor nos painéis, anel no toque e capítulos que desenrolam | (nenhum) |
 | `portal-monografia.js` | 68 | Capítulo "Monografia do grau" | portal-estado, sb |
 | `perfil.js` | 171 | Perfil: as vistas, a navegação, a página do Diário e `render()` | diario, perfil-*, sb, ui |
 | `perfil-comum.js` | 78 | `load()`, o estado do perfil, `refresh()`, `section`/`feedback`/`fact` | sb |
@@ -170,6 +172,7 @@ Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e
 |---|---|---|
 | `base.css` | 552 | Tokens (cores, fontes), tipografia, botões, formulários, cabeçalho, componentes de `ui.js`; em todas as páginas |
 | `portal.css` | 931 | Layout e cartões das páginas do membro |
+| `portal-rito.css` | 255 | Botões, molduras e capítulos do Início (só `portal.html`, dentro de `#app`) |
 | `perfil.css` | 600 | Perfil, monografias, meditação, avaliação |
 | `oficio.css` | 266 | Ofício, livro, diploma, florilégio, leituras |
 | `social.css` | 209 | Mural, conversas, cartões de pessoa |

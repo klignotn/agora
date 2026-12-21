@@ -1,0 +1,255 @@
+/* Início do portal: botões, painéis e capítulos como uma prancha gravada (js/portal-rito.js).
+   Só aparência, só em portal.html, sempre dentro de #app. Quatro ideias:
+   1. plaqueta: o botão é uma chapa de ouro com cantos côncavos; a luz corre por ela;
+   2. moldura: os painéis têm filete duplo e uma estrela em cada canto;
+   3. vela: dentro do painel há uma gravura que só aparece perto do cursor;
+   4. lua: cada capítulo tem uma lua, nova quando fechado e cheia quando aberto. */
+
+#app {
+  --sai: cubic-bezier(.16, 1, .3, 1);
+  --ouro-luz: #F0D9A0;
+  --canto: 7px; /* raio do recorte da plaqueta */
+  --chapa:
+    radial-gradient(circle at 0 0, #0000 var(--canto), #000 calc(var(--canto) + .6px)) 0 0,
+    radial-gradient(circle at 100% 0, #0000 var(--canto), #000 calc(var(--canto) + .6px)) 100% 0,
+    radial-gradient(circle at 0 100%, #0000 var(--canto), #000 calc(var(--canto) + .6px)) 0 100%,
+    radial-gradient(circle at 100% 100%, #0000 var(--canto), #000 calc(var(--canto) + .6px)) 100% 100%;
+}
+
+/* ---------- 1. Botões ---------- */
+#app .btn {
+  position: relative; isolation: isolate; border-color: transparent; background: none; color: #14100a;
+  transition: transform .35s var(--sai), filter .35s, color .25s;
+}
+#app .btn::before {
+  content: ""; position: absolute; inset: -1px; z-index: -2;
+  background:
+    linear-gradient(105deg, #fff0 42%, rgba(255, 250, 232, .85) 50%, #fff0 58%) 130% 0 / 300% 100% no-repeat,
+    linear-gradient(180deg, #EBD196, #CDA95F 48%, #B48E46);
+  -webkit-mask: var(--chapa); mask: var(--chapa);
+  -webkit-mask-size: 51% 51%; mask-size: 51% 51%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+}
+#app .btn::after {
+  content: ""; position: absolute; inset: 2px; z-index: -1; pointer-events: none;
+  border: 9px solid transparent; border-image: url("img/ceu/friso-dentro.svg") 12 / 9px stretch;
+  transition: inset .35s var(--sai);
+}
+#app .btn .icon { transition: transform .45s var(--sai); }
+#app .btn:focus-visible { outline: 2px solid var(--ouro-luz); outline-offset: 4px; }
+#app .btn:active { transform: scale(.965); transition-duration: .08s; }
+
+/* Secundário: a mesma chapa, só no traço; a luz sobe de baixo */
+#app .btn-linha { color: var(--marfim); }
+#app .btn-linha::before {
+  background: none; -webkit-mask: none; mask: none;
+  border: 12px solid transparent; border-image: url("img/ceu/friso.svg") 12 fill / 12px stretch;
+}
+#app .btn-linha::after {
+  inset: 0; border: 0; opacity: 0;
+  background: radial-gradient(ellipse 70% 90% at 50% 115%, rgba(236, 200, 122, .6), rgba(201, 164, 90, .12) 60%, #0000);
+  -webkit-mask: var(--chapa); mask: var(--chapa);
+  -webkit-mask-size: 51% 51%; mask-size: 51% 51%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  transition: opacity .35s;
+}
+@media (hover: hover) {
+  #app .btn:not(:disabled):hover { color: #14100a; filter: drop-shadow(0 0 12px rgba(226, 184, 98, .5)); }
+  #app .btn:not(:disabled):hover::before { background-position: -30% 0, 0 0; transition: background-position .8s var(--sai); }
+  #app .btn:not(.btn-linha):hover::after { inset: 3.5px; }
+  #app .btn:hover .icon { transform: scale(1.18) rotate(-6deg); }
+  #app .btn-linha:not(:disabled):hover { color: #FFF6E0; filter: drop-shadow(0 0 9px rgba(226, 184, 98, .3)); }
+  #app .btn-linha:hover::after { opacity: 1; }
+  #app .link-ouro .icon { transition: transform .35s var(--sai); }
+  #app .link-ouro:hover .icon { transform: translateX(4px); }
+}
+/* O anel que nasce onde a pessoa toca (criado em portal-rito.js) */
+.rito-onda {
+  position: fixed; z-index: 40; width: 0; height: 0; pointer-events: none;
+}
+.rito-onda::before, .rito-onda::after {
+  content: ""; position: absolute; left: -44px; top: -44px; width: 88px; height: 88px; border-radius: 50%;
+  border: 1.5px solid #EBD196; animation: rito-onda .7s cubic-bezier(.16, 1, .3, 1) both;
+}
+.rito-onda::after { border-style: dotted; border-width: 3px; animation-duration: .95s; }
+@keyframes rito-onda { from { transform: scale(.1); opacity: 1; } to { transform: scale(1) rotate(50deg); opacity: 0; } }
+
+/* Ouvir */
+#app .faixa-ouvir { transition: background-color .3s, color .3s, box-shadow .3s; }
+#app .faixa-ouvir:hover { box-shadow: 0 0 14px rgba(226, 184, 98, .4); }
+#app .leitura-play { position: relative; transition: transform .3s var(--sai), box-shadow .3s; background: radial-gradient(circle at 35% 28%, #F0D9A0, #C9A45A 55%, #9C7A3A); }
+#app .leitura-play::before {
+  content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px dotted rgba(216, 181, 108, .75);
+  transition: transform 1.2s var(--sai), inset .4s var(--sai);
+}
+#app .leitura-play:hover::before { transform: rotate(120deg); inset: -8px; }
+#app .leitura-voz { padding-left: calc(var(--e-1) + 6px); background: rgba(9, 10, 22, .5); }
+
+/* Campos: a linha acende ao escrever */
+#app :is(input[type="text"], input[type="search"], textarea, select) { transition: border-color .3s, box-shadow .3s; }
+#app :is(input[type="text"], input[type="search"], textarea, select):focus { border-color: var(--ouro); box-shadow: 0 0 0 3px rgba(201, 164, 90, .16), 0 6px 22px -10px rgba(226, 184, 98, .7); }
+
+/* ---------- 2. Molduras ---------- */
+#app :is(.oficio, .instrucao-destaque, .banner-planos, .manual-chamada, .ranking, .capitulo-corpo) {
+  position: relative; isolation: isolate; border-color: transparent; background: none;
+}
+#app :is(.oficio, .instrucao-destaque, .banner-planos, .manual-chamada, .ranking, .capitulo-corpo)::before {
+  content: ""; position: absolute; inset: -1px; z-index: -2; pointer-events: none;
+  border: 26px solid transparent; border-image: url("img/ceu/moldura.svg") 26 fill / 26px stretch;
+}
+#app .capitulo-corpo { padding: var(--e-4); }
+#app .capitulo-corpo :is(.trilha, .pessoas-grade > .bloco) { background: rgba(20, 22, 38, .5); border-color: rgba(201, 164, 90, .22); border-radius: 2px; }
+#app .passo-marca { background: #10111f; }
+
+/* ---------- 3. A vela: a gravura aparece perto do cursor ---------- */
+#app :is(.oficio, .instrucao-destaque, .banner-planos, .manual-chamada, .ranking)::after {
+  content: ""; position: absolute; inset: 6px; z-index: -1; pointer-events: none; opacity: 0;
+  background: url("img/ceu/cellarius.webp") calc(100% + 9rem) 50% / 36rem no-repeat;
+  mix-blend-mode: screen; transition: opacity .7s;
+  -webkit-mask: radial-gradient(circle 15rem at var(--vx, 80%) var(--vy, 50%), #000, #0000);
+  mask: radial-gradient(circle 15rem at var(--vx, 80%) var(--vy, 50%), #000, #0000);
+}
+@media (hover: hover) {
+  #app :is(.oficio, .instrucao-destaque, .banner-planos, .manual-chamada, .ranking):hover::after { opacity: .34; }
+}
+
+/* A gravura do Caderno: aproxima devagar */
+#app .instrucao-gravura { overflow: hidden; border: 1px solid rgba(201, 164, 90, .6); outline: 1px solid rgba(201, 164, 90, .25); outline-offset: 4px; }
+#app .instrucao-gravura img { border: 0; border-radius: 0; transition: transform 1.4s var(--sai); }
+@media (hover: hover) { #app .instrucao-destaque:hover .instrucao-gravura img { transform: scale(1.07); } }
+
+/* Títulos dos andares: um filete que termina em estrela */
+#app :is(.mesa-titulo, .indice-titulo) { display: flex; align-items: center; gap: var(--e-2); }
+#app :is(.mesa-titulo, .indice-titulo)::after {
+  content: ""; flex: 1; height: 17px;
+  background: url("img/ceu/estrela.svg") 0 50% / 15px no-repeat, linear-gradient(90deg, rgba(201, 164, 90, .7), #0000) 24px 50% / 100% 1px no-repeat;
+}
+#app .indice-titulo { border-top: 0; font-size: var(--t-40); }
+#app .mesa-titulo { font-size: var(--t-40); }
+
+/* ---------- Ofício de hoje ---------- */
+#app .oficio { padding: var(--e-4); }
+#app .oficio-simbolo {
+  display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; margin-right: .2rem; border-radius: 50%;
+  border: 1px solid rgba(201, 164, 90, .7); box-shadow: 0 0 0 3px #0c0d1a, 0 0 0 4px rgba(201, 164, 90, .35), 0 0 18px rgba(226, 184, 98, .3);
+}
+#app .oficio-planeta { margin-top: var(--e-1); gap: .6em; }
+/* 28 marcas em volta do anel, como as mansões do selo */
+#app .oficio-medidor { position: relative; }
+#app .oficio-anel { width: 4.25rem; height: 4.25rem; padding: 7px; }
+#app .oficio-medidor::before {
+  content: ""; position: absolute; top: 0; left: 50%; width: 4.25rem; height: 4.25rem; margin-left: -2.125rem; border-radius: 50%;
+  background: repeating-conic-gradient(rgba(216, 181, 108, .8) 0 1.6deg, #0000 1.6deg calc(360deg / 28));
+  -webkit-mask: radial-gradient(circle closest-side, #0000 86%, #000 87%); mask: radial-gradient(circle closest-side, #0000 86%, #000 87%);
+}
+/* As três tarefas são estações de um mesmo fio, que doura ao cumprir */
+#app .oficio-tarefa { position: relative; border-top-color: rgba(201, 164, 90, .16); }
+#app .oficio-tarefa + .oficio-tarefa::before {
+  content: ""; position: absolute; left: 13.5px; top: calc(-50% + 14px); height: calc(100% - 28px); width: 1px; background: rgba(201, 164, 90, .28);
+}
+#app .oficio-tarefa.feita + .oficio-tarefa::before { background: linear-gradient(var(--ouro-luz), rgba(201, 164, 90, .3)); box-shadow: 0 0 6px rgba(226, 184, 98, .6); }
+#app .oficio-tarefa-diario::before { top: -1.9rem !important; height: 2.8rem !important; }
+#app .oficio-check { position: relative; width: 28px; height: 28px; border: 1px solid rgba(201, 164, 90, .6); background: #0c0d1a; transition: box-shadow .3s; }
+#app .oficio-check::after { content: ""; width: 15px; height: 15px; background: url("img/ceu/estrela.svg") center / contain no-repeat; opacity: .22; grid-area: 1 / 1; transition: opacity .3s, transform .5s var(--sai); }
+#app .oficio-check .icon { display: none; }
+#app .oficio-tarefa.feita .oficio-check { background: #0c0d1a; border-color: var(--ouro); box-shadow: 0 0 14px rgba(226, 184, 98, .5); }
+#app .oficio-tarefa.feita .oficio-check::after { opacity: 1; transform: scale(1.25); }
+@media (hover: hover) {
+  #app .oficio-tarefa:hover .oficio-check::after { opacity: .75; transform: rotate(45deg); }
+  #app .oficio-tarefa.feita:hover .oficio-check::after { opacity: 1; transform: scale(1.25) rotate(90deg); }
+}
+/* Acabou de cumprir: a estrela gira e acende, e o anel responde */
+#app .acendeu .oficio-check::after { animation: rito-acende 1.1s var(--sai) both; }
+#app .acendeu .oficio-check { animation: rito-halo 1.4s ease-out both; }
+#app .oficio.respondeu .oficio-medidor::before { animation: rito-volta 1.6s var(--sai) both; }
+@keyframes rito-acende { from { transform: scale(3.4) rotate(-180deg); opacity: 0; } }
+@keyframes rito-halo { from { box-shadow: 0 0 0 0 rgba(240, 217, 160, .9), 0 0 40px rgba(240, 217, 160, .9); } 70% { box-shadow: 0 0 0 20px rgba(240, 217, 160, 0), 0 0 20px rgba(226, 184, 98, .6); } }
+@keyframes rito-volta { from { transform: rotate(-150deg); filter: brightness(2.2); } }
+
+/* Leituras ao lado */
+#app .faixa-leitura { transition: background-color .3s; }
+#app .faixa-marca { border-color: rgba(201, 164, 90, .5); transition: box-shadow .3s, background-color .3s; }
+@media (hover: hover) { #app .faixa-leitura:hover .faixa-marca { background: rgba(216, 181, 108, .5); box-shadow: 0 0 10px rgba(226, 184, 98, .6); } }
+
+/* ---------- 4. Capítulos: a lua ---------- */
+#app .indice-titulo ~ .capitulo { padding: 0; border-bottom: 1px solid rgba(201, 164, 90, .2); }
+#app .indice-titulo ~ .capitulo .capitulo-cabeca { padding: 1.15rem var(--e-2) 1.15rem 5rem; }
+#app .indice-titulo ~ .capitulo .capitulo-titulo { font-size: var(--t-28); }
+#app .indice-titulo ~ .capitulo .capitulo-corpo { margin: var(--e-1) 0 var(--e-4); padding-bottom: var(--e-4); }
+#app .capitulo-cabeca::before { /* a luz que passa pela linha */
+  content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .4s; pointer-events: none;
+  background: linear-gradient(90deg, rgba(201, 164, 90, .17), #0000 70%);
+}
+#app .capitulo-botao { min-height: 2rem; }
+#app .capitulo-botao::before {
+  content: ""; position: absolute; left: 1rem; top: 50%; width: 2.6rem; height: 2.6rem; margin-top: -1.3rem; border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, #0b0c1a 96%, #0b0c1a00) .5rem -.1rem / 2.6rem 2.6rem no-repeat,
+    radial-gradient(circle at 36% 38%, #b9b7ad55 0 .28rem, #0000 .34rem), radial-gradient(circle at 62% 64%, #b9b7ad55 0 .42rem, #0000 .5rem),
+    radial-gradient(circle at 42% 36%, #FFFDF4, #E4DCC6 70%, #BDB49C);
+  box-shadow: 0 0 0 1px rgba(201, 164, 90, .55), 0 0 0 5px #0b0c1a88, 0 0 0 6px rgba(201, 164, 90, .28);
+  transition: background-position .9s var(--sai), box-shadow .6s, transform .9s var(--sai);
+}
+#app .capitulo-botao[aria-expanded="true"]::before { background-position: 3rem -.1rem, 0 0, 0 0, 0 0; box-shadow: 0 0 0 1px rgba(240, 217, 160, .8), 0 0 0 5px #0b0c1a88, 0 0 0 6px rgba(201, 164, 90, .5), 0 0 30px rgba(226, 214, 180, .5); }
+#app .capitulo-botao .icon { color: var(--ouro); transition: transform .6s var(--sai); }
+#app .capitulo-botao:focus-visible { outline: 0; }
+#app .capitulo-botao:focus-visible::after { outline: 2px solid var(--ouro-luz); outline-offset: -2px; }
+@media (hover: hover) {
+  #app .capitulo-cabeca:hover::before { opacity: 1; }
+  #app .capitulo-botao[aria-expanded="false"]:hover::before { background-position: 1.35rem -.1rem, 0 0, 0 0, 0 0; }
+}
+
+/* Ao abrir, o caminho se acende da esquerda para a direita */
+#app .escada-marca { background: #0c0d1a; }
+#app .escada-feito .escada-marca { box-shadow: 0 0 10px rgba(226, 184, 98, .35); }
+#app .escada-atual .escada-marca { background: var(--cor-grau, var(--ouro)); box-shadow: 0 0 22px rgba(236, 226, 196, .55); }
+#app .escada-atual .escada-marca::after {
+  content: ""; position: absolute; inset: -7px; border-radius: 50%; border: 2px dotted var(--ouro-forte); animation: rito-gira 24s linear infinite;
+}
+@keyframes rito-gira { to { transform: rotate(1turn); } }
+#app .abrindo :is(.escada li, .passo)::before { transform-origin: 0 50%; animation: rito-traca .5s ease-out both; }
+#app .abrindo :is(.escada-marca, .passo-marca, .selo-etapa-disco) { animation: rito-ponto .6s var(--sai) both; }
+#app .abrindo :is(.escada li, .passo, .selo-etapa) { --d: 0s; }
+#app .abrindo :is(.escada li, .passo, .selo-etapa):nth-child(2) { --d: .09s; }
+#app .abrindo :is(.escada li, .passo, .selo-etapa):nth-child(3) { --d: .18s; }
+#app .abrindo :is(.escada li, .passo, .selo-etapa):nth-child(4) { --d: .27s; }
+#app .abrindo :is(.escada li, .passo, .selo-etapa):nth-child(5) { --d: .36s; }
+#app .abrindo :is(.escada li, .passo, .selo-etapa):nth-child(6) { --d: .45s; }
+#app .abrindo :is(.escada li, .passo, .selo-etapa):nth-child(7) { --d: .54s; }
+#app .abrindo :is(.escada li, .passo, .selo-etapa):nth-child(n + 8) { --d: .63s; }
+#app .abrindo :is(.escada li, .passo)::before, #app .abrindo :is(.escada-marca, .passo-marca, .selo-etapa-disco) { animation-delay: calc(.2s + var(--d)); }
+@keyframes rito-traca { from { transform: scaleX(0); } }
+@keyframes rito-ponto { from { scale: .2; opacity: 0; } }
+
+#app .selo-etapa-disco { transition: box-shadow .3s; }
+#app .selo-etapa.feito .selo-etapa-disco { box-shadow: 0 0 14px rgba(226, 184, 98, .35); }
+#app .selo-etapa.atual .selo-etapa-disco { box-shadow: 0 0 0 3px #0c0d1a, 0 0 0 4px rgba(201, 164, 90, .4); }
+
+/* Requisitos: a barra é um filete com um ponto de luz na ponta */
+#app .meta-barra { height: 2px; overflow: visible; background: rgba(201, 164, 90, .2); }
+#app .meta-barra span { position: relative; background: linear-gradient(90deg, rgba(201, 164, 90, .5), var(--ouro-luz)); }
+#app .meta-barra span::after { content: ""; position: absolute; right: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--ouro-luz); box-shadow: 0 0 10px 2px rgba(240, 217, 160, .7); }
+#app .meta-barra span[style="width:0%"]::after { display: none; }
+#app .abrindo .meta-barra span { transform-origin: 0 50%; animation: rito-traca .9s .4s var(--sai) both; }
+
+/* ---------- Ranking ---------- */
+#app .ranking { padding: var(--e-4); }
+#app .ranking-linha { border-top-color: rgba(201, 164, 90, .16); transition: background-color .3s; }
+#app .ranking-pos { font: 500 var(--t-20)/1 var(--serif); font-variant-numeric: lining-nums; }
+#app :is(.ranking-1, .ranking-2, .ranking-3) .ranking-pos { text-shadow: 0 0 14px rgba(226, 184, 98, .8); }
+@media (hover: hover) { #app .ranking-linha:hover { background: linear-gradient(90deg, rgba(201, 164, 90, .16), #0000); } }
+
+/* ---------- A leitura do dia abre como uma luz que cresce ---------- */
+.leitura-dia { animation: rito-abre .75s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes rito-abre { from { clip-path: circle(0 at var(--ox, 50%) var(--oy, 50%)); } to { clip-path: circle(150vmax at var(--ox, 50%) var(--oy, 50%)); } }
+
+@media (max-width: 599px) {
+  #app :is(.oficio, .ranking, .capitulo-corpo) { padding: var(--e-3); }
+  #app :is(.mesa-titulo, .indice-titulo) { font-size: 2.1rem; }
+  #app .indice-titulo ~ .capitulo .capitulo-cabeca { padding: 1rem 0 1rem 4.1rem; }
+  #app .indice-titulo ~ .capitulo .capitulo-titulo { font-size: 1.5rem; }
+  #app .capitulo-botao::before { left: .5rem; }
+  #app .capitulo-corpo :is(.trilha, .pessoas-grade > .bloco) { padding: var(--e-2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app *, #app *::before, #app *::after, .leitura-dia, .rito-onda::before, .rito-onda::after { animation: none !important; transition: none !important; }
+}

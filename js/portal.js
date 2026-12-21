@@ -16,8 +16,10 @@ import { renderGrupo, renderNextMeeting, renderNextTalk, renderPair, renderSpons
 import { current, definirEstado, futureMeetings, me, meetings, reqs, subAtual } from "./portal-estado.js";
 import { logOpen, renderBusca, renderMonth, renderStudy, renderStudyHead } from "./portal-estudo.js";
 import { renderMonograph } from "./portal-monografia.js";
+import { ceu, iniciarCeu, mergulhar, mergulho, queimarLinha } from "./portal-ceu.js";
 import { renderBannerPlanos } from "./portal-planos.js";
 import { renderRanking } from "./portal-ranking.js";
+import { desenrolar, iniciarRito } from "./portal-rito.js";
 import { luaSvg, renderEscadaSecao, renderTrilha } from "./portal-trilha.js";
 
 const app = document.getElementById("app");
@@ -36,6 +38,9 @@ let pratica = { sky: null, badges: [], stage: null }; // etapas da prática do g
 const porta = contagemPorta({
   texto: "Quem chegou depois de 24 de novembro atravessa a porta e tem o sigilo ativado. Antes das 21h, separe uma vela, o sigilo, uma tigela com água e uma chave. O link da transmissão sai no grupo, no próprio dia.",
 });
+
+// O lugar da Lua e da gravura, atrás da contagem (só desenho: js/portal-ceu.js).
+porta?.append(el("span", { class: "ceu-lua", "data-ceu": "lua", "aria-hidden": "true" }));
 
 // ---------- Utilidades ----------
 
@@ -122,7 +127,10 @@ function render() {
   // A página em capítulos, em ordem de importância: o que fazer hoje, onde você está,
   // o estudo do grau, a monografia, as pessoas e, por último, como funciona.
   // "Hoje" fica sempre aberto. No celular, os outros começam fechados, com uma linha do que há dentro.
-  const of = renderOficio(oficio, { onUpdate: (novo) => { oficio = novo; render(); document.getElementById("oficio")?.scrollIntoView({ block: "nearest" }); } });
+  const of = renderOficio(oficio, {
+    onUpdate: (novo) => { const antes = oficio; oficio = novo; render(); acenderTarefa(antes); atualizarSelo(); document.getElementById("oficio")?.scrollIntoView({ block: "nearest" }); },
+    aoGuardarLinha: queimarLinha,
+  });
   if (of && oficio?.completed_at && !me.subscribed) { const convite = conviteMagia(); if (convite) of.append(convite); }
   const mono = renderMonograph(grade, subs);
   // O Início em três andares: onde você está (o grau, em destaque) → a mesa do dia (Hoje à esquerda;
@@ -134,7 +142,7 @@ function render() {
   blocos.push(renderOnde(grade, subs, sub));
   // O Caderno de Instrução é o texto que funda o grau: fica no topo, antes da mesa do dia.
   blocos.push(renderInstrucao(grade));
-  blocos.push(el("div", { class: "mesa" },
+  blocos.push(el("div", { class: "mesa", "data-ceu": "lado" },
     el("section", { class: "mesa-hoje", "aria-labelledby": "t-hoje" },
       el("h2", { id: "t-hoje", class: "mesa-titulo" }, "Hoje"),
       ...[of, renderPractice(grade), renderBannerPlanos(me), renderPerguntaSelo()].filter(Boolean)),
@@ -156,10 +164,22 @@ function render() {
   caps.forEach(([id, titulo, resumo, filhos]) => blocos.push(capitulo(id, titulo, resumo, filhos)));
   // Por último, o ranking dos mais constantes (sem a equipe).
   blocos.push(renderRanking(ranking, () => carregarRanking()));
+  if (ceu.vivo) blocos.push(el("div", { class: "horizonte", "data-ceu": "horizonte", "aria-hidden": "true" }));
+  pintarSelo();
 
   // Sem animação de entrada no portal: a página é redesenhada a cada ofício marcado.
   app.replaceChildren(el("h1", { class: "sr-only" }, "Portal de estudos"), ...blocos.filter(Boolean));
   marcarTermos([...app.children]);
+}
+
+/** A tarefa que acabou de ser cumprida acende (a página inteira é redesenhada; o CSS faz o resto). */
+function acenderTarefa(antes) {
+  ["reading_done", "practice_done", "journal_done"].forEach((k, i) => {
+    if (antes?.[k] || !oficio?.[k]) return;
+    const cartao = document.getElementById("oficio");
+    cartao?.querySelectorAll(".oficio-tarefa")[i]?.classList.add("acendeu");
+    cartao?.classList.add("respondeu");
+  });
 }
 
 // ---------- Capítulos que abrem e fecham ----------
@@ -186,15 +206,15 @@ function capitulo(id, titulo, resumo, filhos) {
     el("header", { class: "capitulo-cabeca" },
       el("h2", { id: `t-cap-${id}`, class: "capitulo-titulo" },
         el("button", { type: "button", class: "capitulo-botao", "aria-expanded": String(aberto), "aria-controls": `cap-${id}-corpo`,
-          "aria-describedby": resumo ? `cap-${id}-resumo` : null, onclick: () => alternarCapitulo(sec, sec.querySelector(".capitulo-corpo").hidden) },
+          "aria-describedby": resumo ? `cap-${id}-resumo` : null, onclick: (e) => alternarCapitulo(sec, e.currentTarget.getAttribute("aria-expanded") !== "true", true) },
         el("span", {}, titulo), icon("abrir", "24"))),
       resumo && el("p", { class: "capitulo-resumo", id: `cap-${id}-resumo` }, resumo)),
     el("div", { class: "capitulo-corpo", id: `cap-${id}-corpo`, hidden: !aberto }, ...corpo));
   return sec;
 }
 
-function alternarCapitulo(sec, abrir) {
-  sec.querySelector(".capitulo-corpo").hidden = !abrir;
+function alternarCapitulo(sec, abrir, animar = false) {
+  desenrolar(sec.querySelector(".capitulo-corpo"), abrir, animar);
   sec.querySelector(".capitulo-botao").setAttribute("aria-expanded", String(abrir));
   escolhasCaps[sec.dataset.cap] = abrir;
   try { sessionStorage.setItem(CHAVE_CAPS, JSON.stringify(escolhasCaps)); } catch { /* sem armazenamento */ }
@@ -323,8 +343,8 @@ function renderOnde(grade, subs, sub) {
     }))
     : null;
   return el("section", { class: "onde", "aria-labelledby": "t-onde" },
-    el("a", { class: "onde-selo", href: "#cap-grau", "aria-label": "Ver o caminho até o selo" }, selo(me.grade_level, 72)),
-    el("div", { class: "onde-texto" },
+    el("a", { class: "onde-selo", href: "#cap-grau", "aria-label": "Ver o caminho até o selo", "data-ceu": "selo", onclick: entrarNoSelo }, selo(me.grade_level, 72)),
+    el("div", { class: "onde-texto", "data-ceu": "texto" },
       el("h2", { id: "t-onde", class: "onde-nome" }, nome),
       el("p", { class: "onde-sub" }, ...[luas,
         sub && el("span", {}, `Subgrau ${me.grade_level}.${sub.position} · ${sub.name}`),
@@ -597,7 +617,21 @@ function irParaAncora() {
   alvo.scrollIntoView({ block: alvo.matches("li, textarea") ? "center" : "start", behavior: "instant" });
   if (alvo.matches("textarea")) alvo.focus({ preventScroll: true });
 }
-addEventListener("hashchange", irParaAncora);
+addEventListener("hashchange", () => { if (!mergulho.ativo) irParaAncora(); }); // no mergulho, a chegada já posicionou a página
+
+/** O selo leva ao caminho do grau por um mergulho no céu; sem o céu, o link salta como sempre. */
+function entrarNoSelo(e) {
+  if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  const link = e.currentTarget;
+  const foi = mergulhar(link, app, () => {
+    const raiz = document.documentElement;
+    raiz.style.scrollBehavior = "auto"; // o corte acontece no escuro: sem rolagem visível
+    location.hash = link.hash;
+    irParaAncora();
+    raiz.style.scrollBehavior = "";
+  });
+  if (foi) e.preventDefault();
+}
 
 // ---------- Conta criada pelo Google ----------
 
@@ -699,6 +733,8 @@ try {
   await carregarRanking(false);
   ajustarNavegacao(me, { avaliar: reviews.length > 0 });
   await prepararJornada(me);
+  iniciarCeu();
+  iniciarRito(app);
   render();
   irParaAncora();
   apresentarPortal(me, render);
@@ -711,6 +747,23 @@ try {
   app.replaceChildren(el("p", { class: "carregando erro" }, authMessage(err)));
 } finally {
   app.removeAttribute("aria-busy");
+}
+
+/** O que o selo desenhado mostra: as tarefas de hoje, as mansões da lunação e o planeta do grau. */
+function pintarSelo() {
+  ceu.estado({
+    luz: [oficio?.reading_done, oficio?.practice_done, oficio?.journal_done].map(Boolean),
+    mansoes: pratica.sky?.mansions ?? [], hoje: pratica.sky?.today ?? null,
+    planeta: me.grade_level >= 1 && me.grade_level <= 7 ? me.grade_level - 1 : -1,
+    desperto: me.grade_level > 0,
+  });
+}
+
+/** Depois de uma tarefa, a mansão de hoje pode ter acendido. */
+async function atualizarSelo() {
+  if (!ceu.vivo) return;
+  const { data } = await sb.rpc("my_sky");
+  if (data) { pratica = { ...pratica, sky: data }; pintarSelo(); }
 }
 
 /** Busca o ranking (todos os graus; a equipe vê sem entrar). */

@@ -979,3 +979,30 @@ a.msg-anexo:hover { background: var(--noite-3); }
 .jornada-todos ol { padding-left: 1.25rem; }
 .jornada-todos li .link { padding: .35rem 0; }
 .jornada-feito { display: inline-flex; margin-left: .4rem; vertical-align: middle; color: var(--ok); }
+
+/* ---------- O céu do Início (js/portal-ceu.js): só aparência, só com .com-ceu ---------- */
+.ceu-fundo { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; display: block; pointer-events: none; }
+.linha-chama { position: absolute; z-index: 5; pointer-events: none; }
+.ceu-lua { display: none; }
+.com-ceu main { --marfim-2: rgba(237, 231, 217, .86); --marfim-3: rgba(237, 231, 217, .74); }
+.com-ceu .cabecalho { border-bottom: 0; background: linear-gradient(rgba(5, 6, 15, .85), rgba(5, 6, 15, 0)); }
+
+/* O selo do grau vira o selo em luz, no mesmo lugar e com o mesmo link. */
+.com-ceu .onde { border-bottom: 0; gap: var(--e-4); margin-block: var(--e-6); }
+.com-ceu .onde-selo { width: 21rem; aspect-ratio: 1; margin: 2.5rem 3.5rem 2.5rem 2.5rem; border-radius: 50%; }
+.com-ceu .onde-selo > * { opacity: 0; }
+
+/* A Lua dentro da gravura, atrás da contagem. */
+.com-ceu .porta-contagem { position: relative; margin-block: var(--e-5) var(--e-6); }
+.com-ceu .ceu-lua { display: block; position: absolute; z-index: -1; left: 50%; top: 50%; width: 26rem; max-width: 100%; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; }
+
+/* Painéis escuros o bastante para ler, com o céu por trás. */
+.com-ceu :is(.porta-contagem, .manual-chamada, .instrucao-destaque, .banner-planos, .oficio, .ranking, .pessoas-grade > .bloco) { background: rgba(9, 10, 22, .74); }
+.com-ceu .capitulo-corpo { padding: var(--e-3) var(--e-2); background: rgba(9, 10, 22, .74); }
+.horizonte { height: clamp(26rem, 110vw, 42rem); margin-top: var(--e-5); pointer-events: none; }
+
+@media (max-width: 799px) {
+  .com-ceu .porta-contagem { margin-block: 0 var(--e-4); }
+  .com-ceu .onde { grid-template-columns: minmax(0, 1fr); gap: var(--e-3); margin-block: var(--e-5); }
+  .com-ceu .onde-selo { width: min(17rem, 74vw); margin: 2.5rem auto 1.5rem; }
+}

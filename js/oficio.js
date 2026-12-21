@@ -97,9 +97,10 @@ export function abrirLeitura(r, { acao, rotulo, extra } = {}) {
 // ---------- Cartão "Ofício de hoje" ----------
 
 /**
- * Cartão do topo do portal. o = today_office(). onUpdate(novo) recebe o ofício atualizado.
+ * Cartão do topo do portal. o = today_office(). onUpdate(novo) recebe o ofício atualizado;
+ * aoGuardarLinha(retângulo, texto) roda depois que a linha do diário foi guardada (efeito do portal).
  */
-export function renderOficio(o, { onUpdate } = {}) {
+export function renderOficio(o, { onUpdate, aoGuardarLinha } = {}) {
   if (!o) return null;
   const p = PLANETAS[o.planet] ?? {};
   const feitas = [o.reading_done, o.practice_done, o.journal_done].filter(Boolean).length;
@@ -171,7 +172,9 @@ export function renderOficio(o, { onUpdate } = {}) {
       const v = campo.value.trim();
       if (!v) { campo.focus(); return; }
       form.querySelector("button").disabled = true;
-      if (!(await marcar("diario", { p_note: v }))) form.querySelector("button").disabled = false;
+      const lugar = form.getBoundingClientRect();
+      if (await marcar("diario", { p_note: v })) aoGuardarLinha?.(lugar, v);
+      else form.querySelector("button").disabled = false;
     } },
       el("label", { for: "oficio-linha", class: "sr-only" }, st?.question ?? "Linha do diário"),
       campo, el("button", { type: "submit", class: "btn btn-pequeno" }, "Guardar"));
