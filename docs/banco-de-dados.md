@@ -274,6 +274,7 @@ mensagens novas na hora. A RLS vale também para o Realtime (`pode_ler_sala`).
 | `20261204000100_assinantes` | Pausa da assinatura, plano anual com livro e pedidos de impressão, arquivo das leituras, sorte do dia, céu do nascimento, práticas marcadas com aviso, áudio das etapas, "Pergunte ao texto" (`journal_analyses.kind` `pergunta`), círculos de leitura e Magia antecipada para o anual |
 | `20261205000000_ajustes_assinantes` | Funil do painel conta o anual com livro; "Baixar meus dados" inclui endereço e pausas |
 | `20261206000000_tarot_social` | Aulas de tarô com marcadores e conquistas, companhia e bloqueios, perfil de outras pessoas (`perfil_aberto`), conversas particulares, avisos de atividade com push (`avisos_sociais`) e o mural com curtidas, comentários, denúncias e o bucket `mural` |
+| `20261222000000_email_lua_cheia` | Desenho próprio do convite da Lua cheia de 23/12/2026 (`email_lua_cheia_2026_12()`), usado por `email_html` nos e-mails de tipo `lua-cheia:2026-12`. Não envia nada |
 
 ### Vídeo da dupla (sessao.html, js/video.js)
 
