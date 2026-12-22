@@ -120,6 +120,10 @@ select min(date), max(date), count(*) from daily_readings where kind = 'dia';
 - **Presentes:** compra única pelo `checkout` (`tipo: "presente"`); o código sai por e-mail quando o pagamento confirma.
 - **Fontes do Grau I:** a sequência de 3 e-mails (job `agora-fontes`, de hora em hora) só começa quando
   `settings.fontes_grau1_url` tiver o link do PDF (aba Captação). Descadastro em `sair.html?t=<token>`.
+- **Ritual coletivo (`ritual.html`):** a confirmação sai sozinha até 2 minutos depois do pagamento (job `agora-ritual`).
+  O link da transmissão sai no dia do ritual, a partir das 9h, e precisa ser posto antes, no SQL Editor:
+  `update rituais set transmissao_url = 'https://...' where slug = 'clauneck-2027';`. Trocar o link manda o novo a
+  todos. Sem link no dia, o fundador recebe um aviso. Os envios aparecem na aba E-mails.
 - **Renovação anual:** `agora-renovacao` avisa por e-mail 7 dias antes de renovar um plano anual.
 - **Cancelamento:** a pessoa cancela no perfil (`pausar`, ação `cancelar`): a assinatura sai do Asaas na hora e o
   acesso fica até `paid_until`; o `daily_check_members` encerra depois.

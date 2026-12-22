@@ -183,6 +183,7 @@ O pg_cron roda em UTC. Brasília é UTC−3.
 | `agora-fontes` | `40 * * * *` | de hora em hora | `enviar_sequencia_leads()` | Sequência de 3 e-mails das fontes do Grau I (só com `settings.fontes_grau1_url`) |
 | `agora-mercado` | `*/5 * * * *` | a cada 5 min | `mercado_rotina()` | Vence reservas, conclui pedidos e manda os lembretes do Mercado |
 | `agora-mercado-diario` | `10 10 * * *` | 7h10 | `mercado_diario()` | Números das bancas, ordem dos anúncios, limpeza de dados pessoais e, na sexta, os repasses |
+| `agora-ritual` | `*/2 * * * *` | a cada 2 min | `enviar_emails_ritual()` | Confirmação da inscrição paga num ritual coletivo e, no dia (a partir das 9h), o link de `rituais.transmissao_url` |
 | `agora-renovacao` | `0 13 * * *` | 10h | `avisar_renovacao_anual()` | Aviso 7 dias antes de renovar um plano anual |
 | `agora-promocao` | `30 0 * * *` | 21h30 | `promote_due()` | Sobe de grau quem cumpriu `requirements_for()` na data do selo (Grau 0: qualquer Porta de Prata) |
 | `agora-daily-check` | `0 12 * * *` | 9h | `daily_check_members()` | Suspende quem passou 7 dias do período pago (`inadimplente`), começa as pausas marcadas (`pausado`) e recalcula a assiduidade |

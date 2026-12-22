@@ -420,6 +420,11 @@ begin
     raise exception 'iniciar_inscricao_ritual: quem está logado conseguiu chamar';
   exception when insufficient_privilege then null;
   end;
+  begin
+    perform enviar_emails_ritual();
+    raise exception 'enviar_emails_ritual: quem está logado conseguiu chamar';
+  exception when insufficient_privilege then null;
+  end;
 end $$;
 reset role;
 set local role anon;
