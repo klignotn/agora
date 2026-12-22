@@ -275,6 +275,7 @@ mensagens novas na hora. A RLS vale também para o Realtime (`pode_ler_sala`).
 | `20261205000000_ajustes_assinantes` | Funil do painel conta o anual com livro; "Baixar meus dados" inclui endereço e pausas |
 | `20261206000000_tarot_social` | Aulas de tarô com marcadores e conquistas, companhia e bloqueios, perfil de outras pessoas (`perfil_aberto`), conversas particulares, avisos de atividade com push (`avisos_sociais`) e o mural com curtidas, comentários, denúncias e o bucket `mural` |
 | `20261222000000_email_lua_cheia` | Desenho próprio do convite da Lua cheia de 23/12/2026 (`email_lua_cheia_2026_12()`), usado por `email_html` nos e-mails de tipo `lua-cheia:2026-12`. Não envia nada |
+| `20261222000100_email_convite_egregora` | Desenho do chamado às contas do antigo site (`email_convite_egregora_2026_12()`); os envios avulsos (`lua-cheia:`, `convite-egregora:`) deixam de contar no teto diário de `emails_disponiveis()`. Não envia nada |
 
 ### Vídeo da dupla (sessao.html, js/video.js)
 
