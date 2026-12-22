@@ -17,7 +17,7 @@ saida="supabase/.dist/$nome.ts"
   grep -hE '^import .* from "(npm|jsr|https):' "$fonte" | grep -v 'supabase-js' || true
   # Os outros módulos da própria função (ex.: checkout/avulso.ts) entram antes do index.ts.
   extras=$(find "supabase/functions/$nome" -maxdepth 1 -name '*.ts' ! -name 'index.ts' ! -name '*_test.ts' | sort)
-  for parte in supabase/functions/_shared/util.ts supabase/functions/_shared/validacao.ts supabase/functions/_shared/asaas.ts supabase/functions/_shared/members.ts supabase/functions/_shared/webpush.ts $extras "$fonte"; do
+  for parte in supabase/functions/_shared/util.ts supabase/functions/_shared/validacao.ts supabase/functions/_shared/asaas.ts supabase/functions/_shared/members.ts supabase/functions/_shared/webpush.ts supabase/functions/_shared/cliente-asaas.ts supabase/functions/_shared/repasse.ts $extras "$fonte"; do
     echo
     echo "// ===== ${parte#supabase/functions/} ====="
     grep -v '^import ' "$parte"

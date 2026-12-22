@@ -24,7 +24,7 @@
 ├─ docs/                  documentação humana (pública em novaagora.org/docs, noindex)
 │  └─ ai-context/         este contexto para LLMs
 ├─ sw.js                  service worker só de notificações (sem cache)
-├─ site.webmanifest, robots.txt, sitemap.xml
+├─ site.webmanifest, robots.txt, sitemap.xml (índice) → mapa-paginas.xml (fixas) e /mercado-mapa.xml (do banco)
 ├─ _headers, _redirects   Netlify (cabeçalhos; links curtos /ig /yt ...)
 ├─ CLAUDE.md              regras para agentes + leitura obrigatória
 └─ .github/workflows/     verificar.yml (CI: funções, js/, banco, arquivos proibidos), publicar-funcoes.yml, migracoes.yml
@@ -56,8 +56,10 @@ Ficam fora do git (`.gitignore`) e nunca entram no repositório:
 | `privacidade.html`, `termos.html` | aberta | (nenhum) | (só base) | Textos legais |
 | `cursos.html`, `curso.html` | aberta | `cursos.js`, `curso.js` (+ `compra.js`) | publico | Vitrine (em construção), convite a criadores, página e compra de cada curso |
 | `presente.html` | aberta (comprar e resgatar pedem login) | `presente.js` (+ `compra.js`) | publico | Assinatura de presente |
+| `mercado.html`, `comprar.html`, `pedido.html`, `meus-pedidos.html`, `vender.html`, `regras-do-mercado.html`, `termos-do-vendedor.html` | aberta | `mercado.js`, `comprar.js`, `pedido.js`, `meus-pedidos.js`, `vender.js` (+ `mercado-base.js`, `mercado-vistas.js`) | mercado | O Mercado. Rotas `/mercado...` e `/banca/...` montadas em `netlify/edge-functions/mercado.ts` |
 | `fontes-do-grau-i.html`, `sair.html` | aberta | `fontes.js`, `sair.js` | publico | Captura das fontes do Grau I e descadastro em um clique |
 | `beneficios.html`, `criador.html` | login | `beneficios.js`, `criador.js` | publico | O que o plano inclui (tutorias, rodas, devolutivas, cursos); espaço de quem cria cursos |
+| `minha-banca.html` | login | `minha-banca.js`, `banca-formularios.js`, `feriados.js` | mercado | O painel de quem vende |
 
 Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e rodapé iguais às outras); `js/funil.js` registra os eventos do funil.
 | `404.html` | aberta | (nenhum) | (nenhum) | Erro |
@@ -113,7 +115,7 @@ Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e
 | `video.js` | 359 | Vídeo da dupla via WebRTC (STUN); sinalização por Realtime | sb |
 | `mural.js` | 292 | Mural: feed, foto, comentários, curtidas, denúncia | sb, social |
 | `painel-atividade.js` | 281 | Aba Atividade: acessos e uso | sb, ui |
-| `entrar.js` | 261 | Login, fila de cadastro, senha, Google, volta à origem | email-sugestao, origem, sb |
+| `entrar.js` | 277 | Login, fila de cadastro, senha, Google, volta à origem | email-sugestao, origem, sb, volta |
 | `tarot.js` | 249 | Tarô: 22 aulas dos Arcanos Maiores, estudo, áudio | markdown, player, sb, social, ui |
 | `assinar.js` | 277 | Passos da assinatura; preços pedidos ao `checkout` (GET), com os `data-preco` de `assinar.html` de reserva; chamada ao `checkout` | origem, sb, ui |
 | `oficio.js` | 229 | Ofício diário: cartão "Ofício de hoje", leitura, céu do grau, insígnias | horas, sb, social |
@@ -148,6 +150,7 @@ Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e
 | `inicio.js` | 84 | Landing: cabeçalho, carrossel | agenda, origem, ui |
 | `push.js` | 84 | Inscrição Web Push (VAPID) | sb |
 | `email-sugestao.js` | 79 | Corrige domínio de e-mail digitado errado | (nenhum) |
+| `volta.js` | 25 | Guarda por 7 dias que a conta nova veio abrir a banca | (nenhum) |
 | `perguntar.js` | 76 | "Pergunte ao texto" (IA) | ia, sb, ui |
 | `markdown.js` | 71 | Markdown dos Cadernos → DOM (sem `innerHTML`) | ui |
 | `caderno.js` | 70 | Página do Caderno (`caderno(id)`) | markdown, perguntar, player, sb, ui |
@@ -181,6 +184,7 @@ Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e
 | `publico.css` | 30 | Páginas abertas |
 | `horas.css` | 26 | Quadro das horas |
 | `busca.css` | 24 | Busca |
+| `mercado.css` | ~300 | O Mercado inteiro (não usa as folhas do portal) |
 
 ## 5. Edge Functions (`supabase/functions/`)
 
@@ -189,6 +193,7 @@ Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e
 | `checkout` | `verify_jwt=false`; valida JWT (e-mail confirmado) ou token da fila | `assinar.js` | Valida formulário, preço de `PLANS`, cupom, `members`, cobrança no Asaas | `SITE_ORIGIN`, `ASAAS_*`, `PIX_AUTOMATIC_ENABLED` |
 | `asaas-webhook` | `verify_jwt=false`; cabeçalho `asaas-access-token` | Asaas | Idempotência, `activate`/`pause`, WhatsApp | `ASAAS_WEBHOOK_TOKEN`, `WHATSAPP_*` |
 | `pausar` | JWT | `perfil-conta.js` | Consultar, pausar, retomar assinatura | `ASAAS_*` |
+| `mercado` | `verify_jwt=false`; código do pedido ou sessão | páginas do Mercado e `painel-mercado.js` | Comprar, Pix, devolver, repassar, baixar e anexar | `ASAAS_*`, `SITE_ORIGIN` |
 | `analisar-diario` | JWT | `ia.js`, `perguntar.js` | `ai_gate` → Anthropic → `journal_analyses` | `ANTHROPIC_API_KEY` |
 | `criar-sala` | JWT | `portal-pessoas.js` (flag `dailyRooms`) | Sala Daily.co da dupla | `DAILY_API_KEY` |
 | `enviar-push` | `verify_jwt=false`; `PUSH_CRON_SECRET` | pg_cron (`disparar_push`) | Envia lote de push, limpa inscrições mortas | `VAPID_*`, `PUSH_CRON_SECRET` |
@@ -227,6 +232,7 @@ Mapa por tema (para achar onde algo nasceu):
 | Magia na Prática, tarô, círculos | `20261202000500_magia_na_pratica`, `20261204000100_assinantes` (círculos, práticas agendadas), `20261206000000_tarot_social`, `20261207000000_tarot_audio` |
 | Social, mural, push, vídeo | `20261202000600_conversa_anexos`, `20261203000300_push`, `20261206000000_tarot_social` (mural, companheiros, bloqueios, avisos), `20261208000000_video_dupla` |
 | Outros | `20261129090000_visual`, `…180000_grupo_assinantes`, `20261202000700_whatsapp_opcional`, `20261203000000_funil_origem`, `…000200_idade_google`, `…000400_busca`, `20261215000000_redefinir_senha` |
+| Mercado | `20261223000000_mercado` a `20261223000300_cursos_mesma_regra` |
 
 ## 7. Scripts (`scripts/`)
 
@@ -235,7 +241,7 @@ Mapa por tema (para achar onde algo nasceu):
 | `empacotar-funcao.sh <nome>` | Junta a função e o `_shared` em `supabase/.dist/<nome>.ts`, para colar no painel (quando o workflow Publicar funções não puder rodar) |
 | `gerar-chaves-push.ps1` | Gera o par VAPID (uma vez) |
 | `gerar-emails.ps1` | Gera os modelos de e-mail do Auth (colar em Authentication → Emails → Templates) |
-| `mock.js`, `mock-oficio.js`, `mock-social.js`, `mock-assinantes.js` | Cliente falso do modo `?mock=1` (mesmas formas das RPCs) |
+| `mock.js`, `mock-oficio.js`, `mock-social.js`, `mock-assinantes.js`, `mock-cursos.js`, `mock-mercado.js` | Cliente falso do modo `?mock=1` (mesmas formas das RPCs) |
 | `oficio/gerar.ts` | A partir de `leituras-lunacao-1.ts` e `praticas-grau1.ts`, gera a migration das leituras e `oficio/dados.js` (mock). Não editar o gerado à mão |
 
 ## 8. Convenções
@@ -290,7 +296,7 @@ Mapa por tema (para achar onde algo nasceu):
 |---|---|---|
 | Preço de um plano | `supabase/functions/_shared/util.ts` (`PLANS`: o valor cobrado e o que a página mostra, pelo GET do `checkout`) e o `data-preco` da opção em `assinar.html` (reserva) | `precos_test.ts` falha se divergirem. Depois, republique `checkout` |
 | Plano novo | O mesmo do preço, mais `_shared/validacao.ts`, o `check` de `members.plan` (migration), a flag em `config.js` e a aba Assinaturas em `painel-financeiro.js` | `asaas-webhook` e `members.ts` tratam o ciclo de vida |
-| Página nova | Copie um HTML existente (mesma `<meta>` CSP, cabeçalho, `base.css`) e crie `js/<página>.js` | Página de membro chama `requireSession()`. Página aberta: incluir em `sitemap.xml` |
+| Página nova | Copie um HTML existente (mesma `<meta>` CSP, cabeçalho, `base.css`) e crie `js/<página>.js` | Página de membro chama `requireSession()`. Página aberta: incluir em `mapa-paginas.xml`, com canonical (`_shared/site_test.ts` confere) |
 | RPC nova | Migration nova com `create or replace function` + `revoke ... from public, anon` + `grant ... to authenticated` | Inclua a forma da resposta em `scripts/mock*.js` |
 | Tabela nova | Migration: `create table`, `enable row level security`, policies e **grants explícitos** (o projeto não dá grant automático) | Pense em exportar os dados e apagar a conta (`perfil-conta.js`, `delete_my_account`) |
 | Aba do painel | `js/painel.js → TABS` (id, rótulo, papéis, import dinâmico) + `js/painel-<aba>.js` (com `rpc`, `run`, `table` e `dialog` de `painel-comum.js`) + RPCs `staff_*` com `has_role` | Abas sem papel na lista são só do fundador |
@@ -309,6 +315,7 @@ Mapa por tema (para achar onde algo nasceu):
 | Doutrina e nomes dos graus | Tabela `grades` (migrations `…lms`, `…doutrina_por_grau`) e `GRAUS` em `ui.js` | — |
 | Flags | `config.js` (cliente) e variáveis das functions (`PIX_AUTOMATIC_ENABLED`) | Flag de cliente não é segurança |
 | Modo de exemplo | `scripts/mock*.js`, `scripts/oficio/dados.js` | Acompanhe mudanças de forma das RPCs |
+| Mercado (comissão, categorias, telas, repasse) | Ver a tabela "Mudar" de `docs/mercado.md` | `mercado-vistas.js` roda também no servidor: sem `document` nem `window` |
 
 ## 10. Armadilhas conhecidas
 

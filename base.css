@@ -148,7 +148,7 @@ a:hover { color: var(--ouro-forte); }
 
 /* ---------- Formulários ---------- */
 label { display: block; font-size: var(--t-14); color: var(--marfim-2); margin-bottom: var(--e-1); }
-input[type=text], input[type=email], input[type=tel], input[type=password], input[type=date], input[type=time],
+input[type=text], input[type=email], input[type=tel], input[type=password], input[type=date], input[type=time], input[type=datetime-local],
 input[type=number], input[type=url], input[type=search], select, textarea {
   width: 100%; min-height: 3rem; padding: .75rem var(--e-2);
   background: var(--noite); color: var(--marfim);
@@ -492,6 +492,7 @@ agora-selo svg { overflow: visible; }
   .navegacao .nav-links a { flex-direction: column; justify-content: center; gap: .2rem; font-size: .75rem; min-height: 3.25rem; }
   .navegacao .nav-links a[aria-current="page"] { box-shadow: inset 0 2px 0 var(--acento, var(--ouro)); }
   .nav-links .icon { width: 1.35rem; height: 1.35rem; }
+  .navegacao .nav-links:has(#nav-avaliar:not([hidden]), a[data-nav="avaliar"][aria-current]) a { font-size: .6875rem; }
   body:has(.nav-links) { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
   body:has(.nav-links) .aviso-mock { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
 }

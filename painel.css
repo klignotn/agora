@@ -116,3 +116,47 @@ span.assid { cursor: default; }
 .barras-largas li { grid-template-columns: minmax(8rem, 13rem) 1fr auto; }
 .dupla-acessos { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
 .dupla-acessos .tag { font-size: var(--t-12, .75rem); }
+
+/* ---------- Mercado ---------- */
+.abas-dentro { margin: var(--e-2) 0 var(--e-3); }
+.conta { display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; margin-left: .5rem; padding: 0 .35rem; border-radius: 999px; background: var(--ouro); color: var(--noite); font-size: .75rem; font-weight: 500; }
+.lado { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1); }
+.lista-filetes > .linha-acao > div:first-child { flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
+.texto-livre { white-space: pre-line; overflow-wrap: anywhere; }
+.tag-alerta { border-color: var(--erro); color: var(--erro); }
+.mk-alerta { padding: var(--e-2); border-left: 2px solid var(--erro); background: rgba(217, 140, 140, .08); }
+.mk-foto { width: 4.5rem; height: 4.5rem; object-fit: cover; border-radius: 50%; }
+.mk-capa { display: block; width: 100%; height: 8rem; object-fit: cover; border-radius: var(--raio); margin-bottom: var(--e-1); }
+.mk-fotos { display: flex; flex-wrap: wrap; gap: var(--e-1); }
+.mk-fotos img { width: 8rem; height: 8rem; object-fit: cover; border-radius: var(--raio); }
+.mk-dupla { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--e-2) var(--e-3); padding: var(--e-2) 0; }
+.mk-dupla > h4 { grid-column: 1 / -1; }
+@media (max-width: 40rem) {
+  .mk-numeros { grid-template-columns: 1fr; gap: 0; }
+  .mk-numeros .numero-card { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: var(--e-2); padding: var(--e-1) var(--e-2); }
+  .mk-numeros .numero-card + .numero-card { border-top: 0; }
+  .mk-numeros .numero-valor { font-size: 1.5rem; margin: 0; white-space: nowrap; }
+  /* Cada repasse vira um bloco: os botões ficavam fora da tela, à direita da tabela. */
+  .mk-repasses .rolagem { max-height: none; overflow: visible; }
+  .mk-repasses thead { display: none; }
+  .mk-repasses :is(table, tbody) { display: block; min-width: 0; }
+  .mk-repasses tr { display: grid; grid-template-columns: auto 1fr auto; gap: .5rem .75rem; padding: var(--e-2); border-bottom: 1px solid var(--filete-forte); }
+  .mk-repasses tr:last-child { border-bottom: 0; }
+  .mk-repasses td { display: block; padding: 0; border: 0; min-width: 0; overflow-wrap: anywhere; }
+  .mk-repasses td:nth-child(3) { font-weight: 500; white-space: nowrap; }
+  .mk-repasses td:nth-child(4) { grid-column: 1 / -1; }
+  .mk-repasses td:nth-child(5) { grid-column: 1 / -1; }
+  .mk-repasses td:empty, .mk-repasses td:nth-child(5):not(:has(button, a)) { display: none; }
+}
+.mk-an h3:not(:first-child) { margin-top: var(--e-2); }
+.recado { display: grid; gap: var(--e-1); }
+.recado .linha-acao label { flex: 1 1 16rem; margin: 0; }
+.ficha ul:not([class]) { padding-left: 1.2rem; }
+.recado select { min-height: 2.5rem; width: auto; }
+.mk-conversa { list-style: none; padding: 0; display: grid; gap: var(--e-2); max-height: 22rem; overflow-y: auto; }
+.mk-conversa li { padding-left: var(--e-2); border-left: 2px solid var(--filete-forte); }
+.mk-conversa .de-equipe { border-color: var(--ouro); }
+.mk-parte { margin-top: var(--e-2); }
+.barras-largas { max-width: 48rem; }
+.barras-largas li { grid-template-columns: minmax(9rem, 14rem) 1fr 6rem; }
+@media (max-width: 40rem) { .barras-largas li { grid-template-columns: 1fr 5.5rem; } .barras-largas .barras-trilho { grid-column: 1 / -1; grid-row: 2; } }

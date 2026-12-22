@@ -332,7 +332,7 @@ begin
   if meu_nivel() ->> 'nivel' <> 'aberto' then raise exception 'meu_nivel: B (sem assinatura) não ficou aberto'; end if;
 end $$;
 
--- A divisão: C (fundador, 25%) compra pelo link do criador: 75,00, dos quais 85% (63,75) para B.
+-- A divisão: C (fundador, 25%) compra pelo link do criador: 75,00, dos quais 80% (60,00) para B (a mesma regra do Mercado, em qualquer canal).
 -- Confirmar duas vezes não lança duas vezes; o estorno zera o saldo.
 reset role;
 select set_config('request.jwt.claims', '', true);
@@ -346,7 +346,7 @@ begin
   if (v ->> 'valor')::numeric <> 75 then raise exception 'iniciar_compra_curso: valor % (esperado 75)', v ->> 'valor'; end if;
   perform confirmar_compra_curso(k, 'pay_teste');
   perform confirmar_compra_curso(k, 'pay_teste');
-  if (select valor_criador from compras_curso where id = k) <> 63.75 then raise exception 'confirmar_compra_curso: divisão errada'; end if;
+  if (select valor_criador from compras_curso where id = k) <> 60 then raise exception 'confirmar_compra_curso: divisão errada'; end if;
   if (select count(*) from lancamentos_criador where compra_id = k) <> 1 then raise exception 'confirmar_compra_curso: lançou duas vezes'; end if;
   perform estornar_compra_curso(k);
   if (select sum(valor) from lancamentos_criador where criador_id = 'b0000000-0000-4000-8000-0000000000bb') <> 0 then

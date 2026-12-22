@@ -256,7 +256,7 @@ flowchart TB
 
 ### 12.3 Equipe
 
-- **Papéis:** `staff_roles.role` é um de `fundador`, `membros`, `acolhimento`, `escada` ou `ritos`.
+- **Papéis:** `staff_roles.role` é um de `fundador`, `membros`, `acolhimento`, `escada`, `ritos` ou `mercado`.
 - **`has_role(array[...])`:** verdadeiro para o fundador ou para quem tem um dos papéis da lista. `has_role(array[]::text[])` significa "só o fundador".
 - **Abas do painel:** `js/painel.js → TABS` define as 14 abas e os papéis de cada uma. Assinaturas, Financeiro e Equipe são só do fundador.
 - **Auditoria:** as ações da equipe ficam em `audit_log`, legível só pelo fundador.
@@ -277,10 +277,11 @@ flowchart TB
 
 ### 12.5 Edge Functions
 
-- **`verify_jwt = false`** (em `supabase/config.toml`, e acertado no painel) em três funções, que se autenticam sozinhas:
+- **`verify_jwt = false`** (em `supabase/config.toml`, e acertado no painel) em quatro funções, que se autenticam sozinhas:
   - `checkout`: JWT ou token da fila;
   - `asaas-webhook`: token do cabeçalho;
-  - `enviar-push`: `PUSH_CRON_SECRET`.
+  - `enviar-push`: `PUSH_CRON_SECRET`;
+  - `mercado`: código do pedido (compra sem conta) ou sessão.
 - **As demais** (`analisar-diario`, `criar-sala`, `pausar`) exigem o JWT do usuário e reconferem as permissões no banco.
 - **CORS:** só as origens de `SITE_ORIGIN` (`_shared/util.ts`).
 
@@ -299,4 +300,5 @@ flowchart TB
   - `nosniff` e `Referrer-Policy`;
   - `noindex` em `/supabase/*`, `/scripts/*`, `/docs/*`, `/README.md` e `/CLAUDE.md`.
 - **CSP:** a meta tag de CSP é a mesma nas 34 páginas.
+- **Mercado:** `netlify/edge-functions/mercado.ts` entrega `/mercado...` e `/banca/...` já montadas, com `js/mercado-vistas.js`; em erro, vale o HTML estático.
 - **`_redirects`:** os links curtos (`/ig`, `/stories`, `/reels`, `/yt`, `/discord`) levam a `comecar.html` com UTM (302).

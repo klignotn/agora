@@ -1,6 +1,6 @@
 // @ts-check
 // Página de um curso: o que é, as aulas (o vídeo para quem tem acesso; as abertas para todos) e a compra.
-// ?c=<slug>; ?ref=criador marca a venda pelo link de quem criou (85% para quem criou).
+// ?c=<slug>; ?ref=criador marca a venda pelo link de quem criou.
 import { authMessage, el, sb, toast } from "./sb.js";
 import { registrarChegada } from "./origem.js";
 import { brl, camposPagamento, dadosPagamento, pagar } from "./compra.js";
@@ -17,9 +17,25 @@ const area = /** @type {HTMLElement} */ (document.getElementById("curso"));
 const video = (id, titulo) => el("div", { class: "aula-video" },
   el("iframe", { src: `https://www.youtube-nocookie.com/embed/${id}`, title: titulo, loading: "lazy", allow: "encrypted-media; picture-in-picture", allowfullscreen: true }));
 
+/** Para os buscadores: cada curso tem o seu endereço oficial; endereço sem curso (ou só em prévia) fica fora. */
+function paraBuscadores(c) {
+  const poe = (seletor, tag, attrs) => { const x = document.head.querySelector(seletor) ?? document.head.appendChild(document.createElement(tag)); for (const [k, v] of Object.entries(attrs)) x.setAttribute(k, v); return x; };
+  if (c?.status !== "publicado") { poe('meta[name="robots"]', "meta", { name: "robots", content: "noindex" }); return; }
+  const url = `https://novaagora.org/curso.html?c=${encodeURIComponent(c.slug)}`, resumo = c.resumo || c.descricao.slice(0, 155);
+  poe('link[rel="canonical"]', "link", { rel: "canonical", href: url });
+  poe('meta[name="description"]', "meta", { name: "description", content: resumo });
+  const escola = { "@type": "EducationalOrganization", "@id": "https://novaagora.org/#escola", name: "Ágora", url: "https://novaagora.org/" };
+  poe("#ld-curso", "script", { id: "ld-curso", type: "application/ld+json" }).textContent = JSON.stringify({
+    "@context": "https://schema.org", "@type": "Course", name: c.titulo, description: resumo, url, inLanguage: "pt-BR", provider: escola,
+    creator: c.criador ? { "@type": "Person", name: c.criador.nome } : undefined,
+    offers: { "@type": "Offer", category: "Paid", price: c.preco, priceCurrency: "BRL", url, availability: "https://schema.org/InStock" },
+  });
+}
+
 async function carregar() {
   const { data: c, error } = await sb.rpc("curso_publico", { p_slug: slug });
   if (error) throw error;
+  paraBuscadores(c);
   if (!c) {
     area.replaceChildren(el("header", { class: "pub-cabeca" }, el("h1", {}, "Curso não encontrado"),
       el("p", { class: "chamada" }, "Ele pode ter saído da vitrine. ", el("a", { href: "cursos.html" }, "Ver os cursos"))));

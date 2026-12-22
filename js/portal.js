@@ -9,6 +9,7 @@ import { renderOficio } from "./oficio.js";
 import { renderSelosEtapa } from "./perfil-oficio.js";
 import { playerLeitura } from "./player.js";
 import { enviarOrigemUmaVez } from "./origem.js";
+import { esquecerVolta, lerVolta } from "./volta.js";
 import { contagemPorta } from "./porta.js";
 import { apresentarPortal, botaoRever, prepararJornada, renderJornada } from "./jornada.js";
 import { marcarTermos } from "./termos.js";
@@ -24,6 +25,9 @@ import { luaSvg, renderEscadaSecao, renderTrilha } from "./portal-trilha.js";
 
 const app = document.getElementById("app");
 const session = await requireSession();
+// Criou a conta para abrir uma banca e o link do e-mail a deixou aqui: segue para a banca, uma vez.
+const seguir = session.user?.user_metadata?.criar_senha ? null : lerVolta();
+if (seguir) { esquecerVolta(); location.replace(seguir); }
 enviarOrigemUmaVez(sb).catch(() => {});
 document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOut());
 

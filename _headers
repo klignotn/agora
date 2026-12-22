@@ -16,9 +16,16 @@
   X-Robots-Tag: noindex, nofollow
 /docs/*
   X-Robots-Tag: noindex, nofollow
+/netlify/*
+  X-Robots-Tag: noindex, nofollow
 /README.md
   X-Robots-Tag: noindex, nofollow
 /CLAUDE.md
+  X-Robots-Tag: noindex, nofollow
+
+# A página de um pedido leva um código no endereço: nada dela vai para outros sites.
+/pedido.html
+  Referrer-Policy: no-referrer
   X-Robots-Tag: noindex, nofollow
 
 # Imagens e fontes mudam pouco: uma semana de cache no navegador.

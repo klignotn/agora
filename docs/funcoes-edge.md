@@ -7,6 +7,8 @@ comum está em `_shared/`:
 |---|---|
 | `util.ts` | Variáveis de ambiente, HTTP e CORS, planos (`PLANS`: mensal R$ 29,90, anual R$ 299, apoiador mensal, anual com livro R$ 449; `planosPublicos()` para o GET do checkout), datas em Brasília, limpeza de texto para o WhatsApp |
 | `asaas.ts` | Cliente mínimo da API v3 do Asaas |
+| `cliente-asaas.ts` | O cliente do Asaas de cada conta: o da assinatura, o de `clientes_asaas` ou um novo. Usado por cursos, presentes e Mercado |
+| `repasse.ts` | Traduz a situação de uma transferência do Asaas para o repasse do Mercado (webhook e ação `conferir`) |
 | `members.ts` | Regras de entrada e saída de membros (ativar, pausar, fila de remoção) e as mensagens do WhatsApp |
 | `validacao.ts` | Validação do formulário de assinatura (telefone, CPF, plano, endereço de entrega do plano com livro; o apoiador e o plano com livro não aceitam cupom), sem banco nem rede, para ser testada |
 | `webpush.ts` | Web Push só com WebCrypto: assinatura VAPID (RFC 8292) e conteúdo cifrado em aes128gcm (RFC 8291), testado contra o exemplo da RFC |
@@ -50,6 +52,7 @@ comum está em `_shared/`:
 | Evento | Efeito |
 |---|---|
 | `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED` | Membro `ativo`, `paid_until` atualizado; boas-vindas na primeira ativação ou na volta |
+| `PAYMENT_REFUND_DENIED`, `TRANSFER_*` | Mercado: devolução negada (avisa a equipe) e o andamento dos repasses ([mercado.md](mercado.md)) |
 | `PAYMENT_REFUNDED`, `PAYMENT_CHARGEBACK_REQUESTED` | Se for a fatura que cobre o período atual: `cancelado` e "remover do grupo" |
 | `SUBSCRIPTION_DELETED`, `SUBSCRIPTION_INACTIVATED` | `cancelado` e "remover do grupo" |
 | `PIX_AUTOMATIC_RECURRING_AUTHORIZATION_ACTIVATED` | Autorização do Pix Automático registrada |
@@ -62,6 +65,14 @@ curso lança a parte de quem criou em `lancamentos_criador`. Se o membro pediu o
 
 A ativação também dispara os gatilhos do banco: o convite vira padrinho (`on_member_active_invite`) e a
 fila de cadastro põe quem pagou na frente.
+
+Com `?saque=1`, responde à "Autorização de saques" do Asaas: aprova só o Pix que é um repasse aberto do Mercado, no
+mesmo valor e para o mesmo documento.
+
+## mercado
+
+`POST /functions/v1/mercado`, sem exigir login: compra, Pix, devolução, repasse, download e anexos do Mercado. A ação `conferir` (só o fundador) pergunta ao Asaas pelos repasses enviados. Ver
+[mercado.md](mercado.md).
 
 ## analisar-diario
 
@@ -123,8 +134,8 @@ e grava o link em `relationships.call_url`. Fica desligada até existir `DAILY_A
 | Variável | Usada por | Obrigatória |
 |---|---|---|
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | todas | Já vêm do Supabase |
-| `ASAAS_BASE_URL` | checkout | Sim (`https://api.asaas.com` em produção, `https://api-sandbox.asaas.com` no sandbox) |
-| `ASAAS_API_KEY` | checkout, asaas-webhook | Sim |
+| `ASAAS_BASE_URL` | checkout, mercado, asaas-webhook | Sim (`https://api.asaas.com` em produção, `https://api-sandbox.asaas.com` no sandbox) |
+| `ASAAS_API_KEY` | checkout, asaas-webhook, mercado | Sim |
 | `ASAAS_WEBHOOK_TOKEN` | asaas-webhook | Sim |
 | `PIX_AUTOMATIC_ENABLED` | checkout | Não (`true` liga o Pix Automático, junto com `pixAutomatic: true` em `config.js`) |
 | `SITE_ORIGIN` | todas (CORS e links) | Recomendada |

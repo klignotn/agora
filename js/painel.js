@@ -1,5 +1,5 @@
 // Painel da equipe: login pelo Supabase Auth e abas por papel.
-// Papéis: fundador (tudo), acolhimento, escada, ritos, membros. As regras valem no banco (RLS e
+// Papéis: fundador (tudo), acolhimento, escada, ritos, membros, mercado. As regras valem no banco (RLS e
 // funções staff_*); a tela só esconde o que o papel não pode usar.
 // Cada aba fica num módulo painel-*.js, carregado quando é aberta; o que elas usam em comum (RPC,
 // tabela, diálogo, os papéis de quem entrou) fica em painel-comum.js.
@@ -58,6 +58,8 @@ const TABS = [
   // Níveis: tutorias VIP, rodas do Círculo e devolutivas. Cursos: candidaturas, revisão e vendas.
   ["niveis", "Níveis", ["acolhimento", "escada"], (area) => import("./painel-niveis.js").then((m) => m.renderNiveisAdmin(area))],
   ["cursos", "Cursos", ["escada"], (area) => import("./painel-cursos.js").then((m) => m.renderCursosAdmin(area))],
+  // Bancas, anúncios, pedidos com problema e números do Mercado; os repasses, só o fundador.
+  ["mercado", "Mercado", ["mercado"], (area) => import("./painel-mercado.js").then((m) => m.renderMercadoAdmin(area))],
   // Só o fundador: indicações, presentes, e-mails das fontes e o funil por evento.
   ["captacao", "Captação", [], (area) => import("./painel-niveis.js").then((m) => m.renderCaptacaoAdmin(area))],
   ["financeiro", "Financeiro", [], (area) => import("./painel-financeiro.js").then((m) => m.renderFinanceiroAdmin(area))],
@@ -71,6 +73,7 @@ function renderShell() {
   const open = (id) => {
     const tab = visible.find((t) => t[0] === id) ?? visible[0];
     for (const b of tabs.children) b.setAttribute("aria-selected", String(b.dataset.tab === tab[0]));
+    tabs.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "center" });
     history.replaceState(null, "", `#${tab[0]}`);
     area.replaceChildren(esqueleto("tabela"));
     tab[3](area).catch((err) => area.replaceChildren(el("p", { class: "erro" }, authMessage(err))));

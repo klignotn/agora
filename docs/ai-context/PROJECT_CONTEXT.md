@@ -99,7 +99,8 @@
   - consentimentos (IA, idade 18+, WhatsApp);
   - exportação dos dados e exclusão da conta;
   - pausa e retomada da assinatura.
-- **Equipe** (`admin.html`): 14 abas por papel:
+- **Mercado** (aberto a todos): vitrine com busca, compra sem conta por Pix ou cartão, página do pedido, banca de quem vende e aba da equipe.
+- **Equipe** (`admin.html`): abas por papel:
   - Membros, Provas, Conteúdo, Ofício;
   - Atividade, Assiduidade, E-mails, Turmas;
   - Assinaturas (só o fundador), Livros impressos, Círculos, Mural;
@@ -179,6 +180,7 @@ erDiagram
 | Diário e IA (2) | `journal_entries`, `journal_analyses` |
 | Magia na Prática (5) | `magia`, `tarot_aulas`, `tarot_estudo`, `circulos`, `circulo_membros` |
 | Social (9) | `mensagens` (salas; publicada no Realtime), `mensagens_lidas`, `companheiros`, `bloqueios`, `mural_posts`, `mural_comentarios`, `mural_curtidas`, `mural_denuncias`, `video_tentativas` |
+| Mercado (17) | `mercado_categorias`, `bancas`, `bancas_privado`, `banca_horarios`, `banca_bloqueios`, `anuncios`, `pedidos`, `pedido_mensagens`, `mercado_avaliacoes`, `anuncio_perguntas`, `mercado_denuncias`, `mercado_salvos`, `repasses`, `banca_lancamentos`, `mercado_dias`, `mercado_buscas`, `mercado_termos` |
 | Comunicação e configuração (5) | `avisos`, `email_outbox`, `push_outbox`, `push_subscriptions`, `settings` |
 
 - **Só o fundador** lê `members`, `coupons`, `settings`, `removal_queue` e `audit_log`.
@@ -222,6 +224,11 @@ erDiagram
     - exclusão da conta com confirmação (`delete_my_account`): o cliente apaga os arquivos nos buckets e depois chama a RPC;
     - consentimentos registrados.
 11. **Conteúdo:** leituras e textos doutrinários nunca são inventados; só entram textos fornecidos pela equipe.
+12. **Mercado** (`docs/mercado.md`):
+    - 20% do preço do item para a Ágora, envio inteiro para a banca; cursos também a 80%;
+    - o valor fica guardado até a confirmação ou o fim do prazo; repasse às sextas, pago pelo fundador e aprovado no Asaas;
+    - nada vai ao ar sem a equipe; devolução parcial só pelo painel;
+    - o livro `banca_lancamentos` só recebe linhas novas.
 
 ## 8. Configuração
 
@@ -267,6 +274,8 @@ erDiagram
 | `agora-fontes` | `40 * * * *` | `enviar_sequencia_leads()` | ativo; só envia com `settings.fontes_grau1_url` |
 | `agora-renovacao` | `0 13 * * *` | `avisar_renovacao_anual()` | ativo |
 | `agora-saude` | `20 12 * * *` | `verificar_saude()` | ativo; manda e-mail ao fundador só quando acha problema |
+| `agora-mercado` | `*/5 * * * *` | `mercado_rotina()` | da migração do Mercado |
+| `agora-mercado-diario` | `10 10 * * *` | `mercado_diario()` | da migração do Mercado |
 | `agora-lembrete-oficio` | `*/15 * * * *` | `enviar_lembretes_oficio()` | ativo |
 | `agora-dupla` | `*/10 * * * *` | `pair_reminders()` | ativo |
 | `agora-push` | `*/5 * * * *` | `disparar_push()` | ativo |

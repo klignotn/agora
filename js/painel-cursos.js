@@ -1,7 +1,7 @@
 // @ts-check
 // Painel, aba Cursos (papel escada): candidaturas de criadores, cursos (revisar, publicar, arquivar,
-// percentual combinado), cursos da casa, vendas e saldos. O repasse é feito por fora e lançado aqui
-// (só o fundador).
+// percentual combinado), cursos da casa, vendas e saldos. Quem tem banca no Mercado recebe os
+// cursos junto com ela; para os outros, o repasse é feito por fora e lançado aqui (só o fundador).
 import { el, formatDate } from "./sb.js";
 import { can, dialog, rpc, run, select, table } from "./painel-comum.js";
 
@@ -38,7 +38,7 @@ export async function renderCursosAdmin(area) {
       el("p", {}, `${c.criador} · ${brl(c.preco)} · ${c.aulas} aulas · ${c.vendas} vendas (${brl(c.receita)})`),
       el("p", {}, el("a", { href: `curso.html?c=${encodeURIComponent(c.slug)}`, target: "_blank" }, "Ver a página (prévia)")),
       el("label", {}, "Situação ", st),
-      el("label", {}, "Percentual de quem criou (vazio: 70% vitrine, 85% link, 60% nos 3 primeiros de quem é da comunidade)", pct),
+      el("label", {}, "Percentual de quem criou (vazio: 80%, a regra de todos)", pct),
       el("label", {}, "Nota para quem criou", nota)),
     [el("button", { class: "btn", type: "button", onclick: async (e) => {
       const p = pct.value === "" ? null : Number(pct.value);
@@ -121,7 +121,7 @@ export async function renderCursosAdmin(area) {
           r.criador.startsWith("Ágora") && r.status !== "publicado" ? el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: () => aula(r) }, "Aula") : null) },
       ], d.cursos, "Nenhum curso ainda.")),
     el("section", { class: "bloco" }, el("h2", {}, "Criadores e saldos"),
-      el("p", { class: "ajuda" }, "O saldo é o que a Ágora deve a cada criador: vendas menos estornos e repasses. O pagamento é feito por fora; registre aqui."),
+      el("p", { class: "ajuda" }, "O saldo é o que a Ágora deve a cada criador: vendas menos estornos e repasses. Quem tem banca no Mercado com a chave Pix conferida recebe junto, no repasse de sexta. Para os outros, pague por fora e registre aqui."),
       table([
         { label: "Criador", render: (r) => r.nome },
         { label: "Saldo", render: (r) => brl(r.saldo) },

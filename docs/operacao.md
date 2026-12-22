@@ -17,7 +17,8 @@ Para servir localmente, qualquer servidor estático na raiz serve (ex.: `deno ru
 - **Links curtos de divulgação:** ficam em `_redirects` (302, para poderem mudar de destino). Cada um leva
   a `comecar.html` com as marcas `utm_*` da origem. Para um link novo, acrescente uma linha no mesmo
   formato; a origem aparece no funil do painel (Financeiro) com o nome que estiver em `utm_source`.
-- **Páginas abertas novas:** entram no `sitemap.xml` e no rodapé da landing ("Abertas a todos").
+- **Páginas abertas novas:** entram no `mapa-paginas.xml` (com `<link rel="canonical">` e a data) e no rodapé da landing ("Abertas a todos").
+  O teste `_shared/site_test.ts` acusa a que ficar de fora. Mudou o texto de uma página: atualize o `lastmod` dela.
 - **`sw.js`** (o service worker das notificações) é servido sem cache (`_headers`); ele não guarda páginas.
 
 ## Aplicar uma migração
@@ -113,8 +114,9 @@ select min(date), max(date), count(*) from daily_readings where kind = 'dia';
 - **Tutoria VIP:** na aba Níveis do painel, a equipe marca as 4 tutorias do mês de cada VIP (primeira data + semanas),
   atende pedidos de remarcar, cria as rodas do Círculo e escreve as devolutivas das monografias de Círculo e VIP.
 - **Cursos:** candidaturas chegam pela vitrine (`cursos.html`). Na aba Cursos, a equipe aprova (a conta vira criadora),
-  revisa e publica. O repasse aos criadores é feito por fora do Asaas (Pix ou transferência); registre cada um no
-  painel (só o fundador) para o extrato bater.
+  revisa e publica. Quem cria recebe 80%. Com uma banca no Mercado, recebe no repasse de sexta; sem banca, o repasse é
+  feito por fora (Pix) e registrado no painel (só o fundador).
+- **Mercado:** conferência, problemas, repasses e o que ligar no Asaas estão em [mercado.md](mercado.md).
 - **Presentes:** compra única pelo `checkout` (`tipo: "presente"`); o código sai por e-mail quando o pagamento confirma.
 - **Fontes do Grau I:** a sequência de 3 e-mails (job `agora-fontes`, de hora em hora) só começa quando
   `settings.fontes_grau1_url` tiver o link do PDF (aba Captação). Descadastro em `sair.html?t=<token>`.
@@ -193,8 +195,8 @@ hora, sem enviar nada: `select verificar_saude(false);`.
 ## Pendências fora do código
 
 - Trocar a `ANTHROPIC_API_KEY` por uma chave restrita a um workspace.
-- Enviar o `sitemap.xml` no Google Search Console (com as páginas abertas: horas planetárias, leitura do
-  dia, sigilo e glossário).
+- Enviar `https://novaagora.org/sitemap.xml` no Google Search Console, uma vez só: ele é um índice e leva ao mapa das
+  páginas fixas e ao do Mercado e dos cursos, que se atualiza sozinho.
 - Revisão jurídica da política de privacidade e dos termos.
 - Decidir o destino da opção "Mostrar minhas insígnias" (`profiles.show_badges`): hoje nenhuma tela de
   membro a usa.

@@ -1,0 +1,154 @@
+# Mercado
+
+A praça de serviços, aulas e produtos esotéricos da Ágora (`/mercado`). É aberta a todos: ver, comprar e acompanhar um
+pedido não pede conta. Vender pede conta. Quem vende é a banca; a Ágora confere, recebe o pagamento, guarda o valor até
+a entrega, medeia problemas e repassa 80%.
+
+## Páginas
+
+| Página | Módulo | O que é |
+|---|---|---|
+| `/mercado`, `/mercado/<categoria>`, `/mercado/<anúncio>`, `/banca/<banca>` (`mercado.html`) | `mercado.js`, `mercado-vistas.js` | Início, busca, categoria, anúncio, banca e salvos |
+| `comprar.html?a=<anúncio>` | `comprar.js` | Dados de quem compra, Pix ou cartão |
+| `pedido.html#t=<código>` | `pedido.js` | O pedido, aberto pelo link do e-mail: Pix, conversa, entrega, remarcar, cancelar, problema, avaliação |
+| `meus-pedidos.html` | `meus-pedidos.js` | Pedidos da conta, ou o reenvio dos links por e-mail |
+| `/vender` (`vender.html`) | `vender.js` | Convite para abrir uma banca, com a conta de quanto a pessoa recebe |
+| `minha-banca.html` | `minha-banca.js`, `banca-formularios.js` | O painel de quem vende, em cinco abas (no celular, uma barra embaixo): Início, Pedidos, Anúncios (com perguntas e avaliações), Agenda e Dinheiro (com dados e Pix). A página da banca abre em "Editar a página". `feriados.js` lembra os feriados em que a banca aparece livre |
+| `regras-do-mercado.html` | (nenhum) | As regras de compra e venda |
+| `termos-do-vendedor.html` | (nenhum) | O contrato de quem vende, aceito ao abrir a banca |
+| `admin.html#mercado` | `painel-mercado.js` | A equipe confere bancas e anúncios, decide problemas, paga os repasses e vê os números |
+
+`mercado-base.js` tem o comum (cabeçalho, diálogos, chamadas ao banco e à Edge Function). `mercado-vistas.js` monta as
+telas sem depender do navegador: a mesma função roda no Netlify (`netlify/edge-functions/mercado.ts`), que entrega a
+página pronta com título, descrição, imagem e dados estruturados para o Google, e gera `/mercado-mapa.xml` (categorias
+com algo à venda, anúncios, bancas e cursos publicados; o `sitemap.xml` leva até ele). Se essa função falhar, a página
+abre do mesmo jeito e se monta no navegador.
+
+## O aceite dos termos do vendedor
+
+A banca só nasce com o aceite: `banca_salvar` exige a versão que vale hoje (`mercado_termos_versao()`) e guarda
+`bancas.termos_versao` e `termos_em`. A pessoa vê o próprio aceite em "Dados e Pix"; a equipe, na ficha da banca.
+
+Para mudar os termos: edite `termos-do-vendedor.html` (com a data nova em "Versão de"), mude `VERSAO_TERMOS` em
+`js/banca-formularios.js` e `mercado_termos_versao()` numa migração nova (`_shared/precos_test.ts` confere que as três batem).
+Quem já tem banca é avisado por e-mail com 30 dias de antecedência, como os termos prometem; esse aviso é enviado à mão.
+
+## Retrato e capa da banca
+
+A pessoa escolhe a categoria que mais oferece ao abrir a banca, e o desenho dela (`img/mercado/<arte>.svg`) já vira o
+retrato e a capa. Em "Editar a página" ela troca cada um por outro desenho ou por uma foto sua, e muda a categoria: os
+desenhos que ainda são os da categoria antiga acompanham.
+
+- `bancas.retrato` e `bancas.capa` guardam o desenho; `foto` e `foto_capa`, a foto, que vence o desenho.
+- Com a banca no ar, desenho troca na hora e foto nova espera a equipe. Tirar a foto volta ao desenho na hora.
+- Categoria nova pede uma linha em `mercado_categorias`, outra em `CATEGORIAS` (`mercado-vistas.js`) e um desenho 400×300
+  com o fundo na cor da categoria e o chão a 71,3% da altura, que é onde a capa continua o chão até as bordas.
+
+## Os quatro tipos de anúncio
+
+| Tipo | Entrega | Sem resposta de quem comprou, conclui sozinho |
+|---|---|---|
+| `hora` | Vídeo com hora marcada (a sala é da banca) | 7 dias depois do horário |
+| `mensagem` | Texto, áudio, imagem ou PDF pela conversa do pedido | 7 dias depois da entrega |
+| `produto` | Envio pela banca, com rastreio | 21 dias depois do envio |
+| `arquivo` | Download na hora | 7 dias depois do pagamento |
+
+## O caminho do dinheiro
+
+1. A compra cria o pedido (`mercado_iniciar_pedido`), que segura o horário ou a peça por 30 minutos, e a cobrança no
+   Asaas com `externalReference` `mercado:<id>`.
+2. O webhook confirma (`mercado_confirmar`) e lança a parte da banca em `banca_lancamentos`: 80% do item mais o envio
+   inteiro. As taxas do Asaas saem da parte da Ágora.
+3. O pedido conclui quando a pessoa confirma, ou sozinho no fim do prazo. No cartão, a parte da banca também espera o
+   crédito da operadora (cerca de 32 dias).
+4. Às sextas, `mercado_preparar_repasses()` junta o saldo de cada banca num repasse. O fundador confere na aba
+   Repasses e envia; o Asaas faz o Pix (com a aprovação que a conta pedir); a banca é avisada quando ele sai.
+
+O livro `banca_lancamentos` nunca é editado: erro se corrige com outra linha.
+
+**Cursos seguem a mesma regra** (`20261223000300`): 80% para quem criou. Quem tem banca no ar com o Pix conferido recebe
+as vendas dos cursos no mesmo repasse, 33 dias depois de cada venda (`mercado_juntar_cursos`). Quem não tem banca
+continua com o registro manual na aba Cursos.
+
+## Devoluções
+
+- Em até 7 dias a própria pessoa devolve pela página do pedido. A equipe devolve tudo ou uma parte pelo painel.
+- **Devolução parcial só pelo painel da Ágora.** Feita direto no Asaas, ela não chega ao pedido
+  (`PAYMENT_PARTIALLY_REFUNDED` é ignorado de propósito, para não contar duas vezes).
+- `PAYMENT_REFUND_DENIED`: o Asaas negou a devolução depois de aceitar. A equipe recebe um e-mail para resolver por fora.
+- Se a parte da banca já saiu, a devolução deixa o saldo negativo, e o próximo repasse desconta.
+
+## O Asaas é o mesmo
+
+O Mercado usa a conta, a chave, o webhook e o token que já cobram assinaturas, cursos e rituais. **Para vender não há nada
+a ligar.** A cobrança leva `externalReference` `mercado:<id>`. Quem compra com conta usa o mesmo cliente do Asaas da
+assinatura e dos cursos (`_shared/cliente-asaas.ts`), e o CPF só é pedido na primeira vez. Quem compra sem conta ganha um
+cliente por pedido, sem os avisos do Asaas: os e-mails são os da Ágora.
+
+Duas operações são novas, e as duas têm saída sem configurar nada:
+
+| Operação | Com a chave atual | Se a chave não puder |
+|---|---|---|
+| Repasse (`POST /transfers`) | O painel envia o Pix e, ao abrir a aba Repasses, pergunta ao Asaas se saiu (ação `conferir`) | O painel avisa. Faça o Pix no próprio Asaas e clique em "Já foi pago" |
+| Devolução (`POST /payments/{id}/refund`) | Sai na hora | A total pode ser feita no painel do Asaas: o webhook acerta o pedido |
+
+Opcionais, para melhorar:
+
+- Eventos `TRANSFER_DONE`, `TRANSFER_FAILED` e `TRANSFER_CANCELLED` no webhook: o repasse muda de situação sem ninguém abrir o painel.
+- "Autorização de saques" (Integrações → Mecanismos de segurança) apontada para `…/functions/v1/asaas-webhook?saque=1`, com o
+  mesmo token: aprova só o Pix que bate com um repasse enviado pelo painel. Deixe desmarcada a validação de estornos.
+
+## Rotina da equipe
+
+- **Papel `mercado`** (aba Equipe): confere bancas, anúncios, problemas e denúncias. Só o fundador vê e paga repasses e
+  baixa a planilha da contabilidade. Quem é da equipe não decide sobre a própria banca.
+- **Banca nova:** nome e documento, chave Pix no mesmo CPF ou CNPJ, fotos próprias, textos sem promessa de resultado nem
+  contato por fora. Aprovar a banca aprova os anúncios enviados com ela.
+- **Mudança de anúncio no ar:** a versão antiga continua no ar até a decisão; o painel mostra o antes e o depois.
+- **Problema aberto:** a banca tem 2 dias para responder e a equipe, mais 3 para decidir.
+
+## Banco
+
+Tabelas (todas com RLS e sem leitura direta; o acesso é só pelas funções): `mercado_categorias`, `bancas`,
+`bancas_privado` (documento, endereço, Pix), `banca_horarios`, `banca_bloqueios`, `anuncios`, `pedidos`,
+`pedido_mensagens`, `mercado_avaliacoes`, `anuncio_perguntas`, `mercado_denuncias`, `mercado_salvos`, `repasses`,
+`banca_lancamentos`, `mercado_dias`, `mercado_buscas`, `mercado_termos`.
+
+| Migração | O que traz |
+|---|---|
+| `20261223000000_mercado` | Tabelas, categorias, papel `mercado` e buckets |
+| `20261223000100_mercado_funcoes` | O lado de quem compra |
+| `20261223000200_mercado_painel` | O lado de quem vende, a equipe, o servidor, as rotinas e as permissões |
+| `20261223000300_cursos_mesma_regra` | Cursos a 80% e no mesmo repasse |
+
+| Rotina | Quando | O que faz |
+|---|---|---|
+| `agora-mercado` (`mercado_rotina`) | a cada 5 min | Vence reservas, conclui pedidos, manda lembretes |
+| `agora-mercado-diario` (`mercado_diario`) | 7h10 de Brasília | Números das bancas, ordem dos anúncios, limpeza de dados pessoais com 90 dias e, na sexta, os repasses |
+
+| Bucket | Acesso | Conteúdo |
+|---|---|---|
+| `mercado` | Público; só a banca grava, na própria pasta | Fotos (até 3 MB) |
+| `mercado-arquivos` | Privado: a banca, a equipe e quem comprou (link curto da Edge Function) | Arquivos à venda e anexos (até 50 MB) |
+
+As regras são provadas em `supabase/testes/mercado.sql`.
+
+## Edge Function `mercado`
+
+`verify_jwt = false`: comprar não pede conta. Ações (`POST`, campo `acao`): `comprar`, `pix`, `cancelar`, `devolver`,
+`repassar`, `baixar`, `anexar`, `anexado`. Cada uma confere o código do pedido ou a sessão. O CPF de quem compra vai
+direto para o Asaas e não é guardado.
+
+## Ver sem banco
+
+`mercado.html?mock=1` (`&v=<categoria ou anúncio>`, `&banca=<banca>`, `&vazio=1`), `minha-banca.html?mock=1` (`&nova=1`,
+`&rascunho=1`), `admin.html?mock=1#mercado`. Os dados ficam em `scripts/mock-mercado-dados.js`.
+
+## Mudar
+
+| Para mudar… | Mexa em |
+|---|---|
+| A comissão | `mercado_comissao()` (migração nova; vale para os pedidos seguintes), a conta de `js/vender.js` e os textos de `regras-do-mercado.html`, `termos-do-vendedor.html`, `vender.html` e `cursos.html` |
+| Categorias | `CATEGORIAS` em `js/mercado-vistas.js` e a tabela `mercado_categorias` (as duas iguais), com o desenho em `img/mercado` |
+| O que não pode ser vendido | `mercado_alertas` (avisos para a equipe) e `regras-do-mercado.html` |
+| Textos das telas | `js/mercado-vistas.js` |

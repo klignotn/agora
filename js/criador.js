@@ -1,6 +1,7 @@
 // @ts-check
 // Espaço de criação: cursos (rascunho → revisão → publicado pela equipe), aulas, vendas e o extrato.
-// O repasse é feito pela equipe, por fora; aqui fica o livro-razão (venda, estorno, repasse, ajuste).
+// Quem tem banca no Mercado recebe os cursos junto com ela; para os outros, a equipe paga por fora. Aqui fica o
+// livro-razão (venda, estorno, repasse, ajuste).
 import { authMessage, el, formatDate, requireSession, sb, toast } from "./sb.js";
 import { brl } from "./compra.js";
 
@@ -75,7 +76,7 @@ async function carregar() {
   area.replaceChildren(
     el("section", { class: "pub-artigo" },
       el("h2", {}, "A receber: ", brl(p.saldo)),
-      el("p", { class: "secundario" }, "A equipe faz o repasse por fora (Pix ou transferência) e registra aqui. Vendas pela vitrine: 70% para você; pelo seu link (curso.html?c=…&ref=criador): 85%; nos três primeiros cursos de quem é da comunidade, 60%. Estornos voltam."),
+      el("p", { class: "secundario" }, "Você fica com 80% de cada venda. Com uma ", el("a", { href: "/minha-banca.html" }, "banca no Mercado"), " e a chave Pix conferida, os cursos entram no repasse de sexta-feira. Cada venda é liberada 33 dias depois, passado o prazo de desistência e o crédito do cartão. Sem banca, a equipe paga por fora e registra aqui."),
       p.extrato.length ? el("div", { class: "rolagem" }, el("table", { class: "tabela extrato" },
         el("thead", {}, el("tr", {}, el("th", {}, "Data"), el("th", {}, "Lançamento"), el("th", {}, "Curso"), el("th", {}, "Valor"))),
         el("tbody", {}, p.extrato.map((l) => el("tr", {}, el("td", {}, formatDate(l.em)), el("td", {}, TIPO[l.tipo] ?? l.tipo, l.nota ? ` (${l.nota})` : ""),

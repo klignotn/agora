@@ -2,11 +2,12 @@ import { sb, authMessage } from "./sb.js";
 import { origemParaCadastro, registrarChegada } from "./origem.js";
 import { evento } from "./funil.js";
 import { ligarSugestao } from "./email-sugestao.js";
+import { guardarVolta, lerVolta } from "./volta.js";
 
 registrarChegada();
 
 // Depois de entrar, volta para a página de origem (só caminhos do próprio site), ou vai ao portal.
-const volta = new URLSearchParams(location.search).get("volta");
+const volta = new URLSearchParams(location.search).get("volta") ?? lerVolta();
 const destino = volta && /^[a-z0-9_-]+\.html([?#].*)?$/i.test(volta) ? volta : "portal.html";
 const portal = new URL(destino, location.href).href;
 const telas = [...document.querySelectorAll("[data-tela]")];
@@ -21,6 +22,16 @@ const FRASES = {
   fila: "Seu lugar está guardado.",
   "criar-senha": "Sua vaga chegou. Escolha a senha da sua conta.",
 };
+
+// Quem chega para vender não procura o Grau 0: a página fala da banca.
+if (destino.startsWith("minha-banca.html")) {
+  document.querySelector("#conteudo h1").textContent = "A sua banca";
+  Object.assign(FRASES, {
+    entrar: "Entre para cuidar da sua banca.",
+    cadastro: "Crie a sua conta. Em seguida você monta a banca, no seu ritmo.",
+    confira: "Falta só confirmar o e-mail. O link já abre a sua banca.",
+  });
+}
 
 // ---------- Fila de cadastro ----------
 // Quando o envio de e-mails está no teto (ou já há gente esperando), o cadastro entra numa fila no
@@ -189,6 +200,7 @@ document.getElementById("f-cadastro").addEventListener("submit", (e) => {
     // Se já há gente esperando ou o teto de e-mails está perto, vai direto para a fila (por ordem de chegada).
     // Se a consulta falhar, tenta o cadastro normal.
     evento("cadastro_inicio");
+    guardarVolta(destino);
     const status = await sb.rpc("fila_cadastro_status").then((r) => r.data, () => null);
     if (status && !status.livre) return entraNaFila({ name, email, convite });
     const { data, error } = await sb.auth.signUp({
@@ -253,6 +265,7 @@ if (window.AGORA_CONFIG?.googleLogin) {
       }
       try {
         if (cadastro) localStorage.setItem("agora_idade_ok", new Date().toISOString());
+        if (cadastro) guardarVolta(destino);
         const convite = cadastro ? form.elements.convite.value.trim() : "";
         if (convite) localStorage.setItem("agora_convite", convite);
       } catch { /* sem armazenamento: o portal pede a confirmação */ }

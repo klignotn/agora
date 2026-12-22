@@ -79,6 +79,7 @@
 | `leitura-do-dia.html` | `leitura-do-dia.js` | Público: a leitura de hoje |
 | `sigilo.html` | `sigilo.js` | Público: gerador de sigilo nos quadrados mágicos |
 | `glossario.html` | `publico.js` | Público: glossário da escola e da tradição |
+| `mercado.html`, `comprar.html`, `pedido.html`, `meus-pedidos.html`, `vender.html`, `minha-banca.html`, `regras-do-mercado.html`, `termos-do-vendedor.html` | `mercado.js` e os outros do Mercado | Público e quem vende: o Mercado ([mercado.md](mercado.md)). `/mercado...` e `/banca/...` passam pela função de borda `netlify/edge-functions/mercado.ts` |
 | `entrar.html` | `entrar.js` | Entrar, criar conta (também com Google, quando ligado), esqueci a senha, fila de cadastro (`#fila`) |
 | `assinar.html` | `assinar-guarda.js`, `assinar.js` | Formulário de assinatura (também `?convite=` e `?fila=`) |
 | `pagamento.html` | `pagamento.js` | Estado do pagamento (em análise, QR do Pix Automático, ativa) |
@@ -140,6 +141,7 @@ fluxos. Exemplos: `portal.html?mock=1`, `perfil.html?mock=1#diario`, `entrar.htm
 | `&pausa=1`, `&pausado=1` | Uma pausa marcada, ou já em curso, na assinatura (perfil) |
 | `&circulo=1` | A conta já dentro de um círculo de leitura |
 | `&planolivro=1` | O plano anual com livro em `assinar.html`, como com `planoLivro: true` |
+| `&vazio=1`, `&nova=1`, `&rascunho=1` | No Mercado: sem nenhuma banca, quem ainda não tem banca e a banca antes de enviar |
 
 ## Deploy
 

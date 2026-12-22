@@ -295,7 +295,7 @@ export function renderMyData() {
     const botao = e.currentTarget;
     botao.disabled = true;
     try {
-      const [notas, pres, enc, assid, ofi, flo, ses, ins, apar, selo, sortes, praticas, livro, circ, assin, social] = await Promise.all([
+      const [notas, pres, enc, assid, ofi, flo, ses, ins, apar, selo, sortes, praticas, livro, circ, assin, social, compras, salvos, banca] = await Promise.all([
         sb.from("reading_notes").select("reading_id, body, updated_at"),
         sb.from("presencas").select("date, at, no_horario").order("date"),
         sb.from("meeting_presence").select("event_date, kind, created_at").order("event_date"),
@@ -312,6 +312,9 @@ export function renderMyData() {
         sb.rpc("circulos_lista"),
         sb.rpc("meus_dados_assinatura"),
         sb.rpc("meus_dados_sociais"),
+        sb.rpc("meus_pedidos"),
+        sb.rpc("mercado_meus_salvos"),
+        sb.rpc("minha_banca"),
       ]);
       const dados = {
         exportado_em: new Date().toISOString(),
@@ -341,6 +344,12 @@ export function renderMyData() {
         endereco_de_entrega: assin.data?.endereco_de_entrega ?? null,
         pausas_da_assinatura: assin.data?.pausas ?? [],
         ...(social.data ?? {}),
+        // No Mercado, os pedidos recebidos pela banca têm dados de outras pessoas e ficam fora da cópia.
+        mercado: {
+          compras: compras.data ?? [],
+          anuncios_salvos: (salvos.data ?? []).map(({ slug, titulo }) => ({ slug, titulo })),
+          banca: banca.data ? { pagina: banca.data.banca, cadastro: banca.data.dados, anuncios: banca.data.anuncios, horarios: banca.data.horarios, extrato: banca.data.extrato, repasses: banca.data.repasses } : null,
+        },
       };
       const url = URL.createObjectURL(new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" }));
       const a = el("a", { href: url, download: `meus-dados-agora-${new Date().toISOString().slice(0, 10)}.json`, hidden: true });

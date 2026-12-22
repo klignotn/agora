@@ -24,6 +24,9 @@ const permitidos = new Set([
 ]);
 const permitidosLd = new Set(Object.values(PLANS).map((p) => p.price.toFixed(2)));
 
+// No Mercado o preço é de quem vende: o que se confere ali é a comissão e os limites, no último teste.
+const doMercado = ["regras-do-mercado.html", "termos-do-vendedor.html", "vender.html", "js/banca-formularios.js", "js/mercado-vistas.js", "js/minha-banca.js", "js/painel-mercado.js"];
+
 function arquivosComPreco(): string[] {
   const html = [...Deno.readDirSync(raiz)].filter((e) => e.isFile && e.name.endsWith(".html")).map((e) => e.name);
   const js = [...Deno.readDirSync(new URL("js/", raiz))].filter((e) => e.name.endsWith(".js")).map((e) => `js/${e.name}`);
@@ -31,7 +34,7 @@ function arquivosComPreco(): string[] {
   const migrations = [...Deno.readDirSync(new URL("supabase/migrations/", raiz))].map((e) => e.name).sort()
     .filter((n) => /function (public\.)?enviar_jornada\(/.test(ler(`supabase/migrations/${n}`)));
   assert(migrations.length > 0, "nenhuma migration define enviar_jornada()");
-  return [...html, ...js, "config.js", `supabase/migrations/${migrations.at(-1)}`];
+  return [...html, ...js].filter((a) => !doMercado.includes(a)).concat("config.js", `supabase/migrations/${migrations.at(-1)}`);
 }
 
 Deno.test("planosPublicos: todos os planos, com o preço de PLANS", () => {
@@ -76,4 +79,26 @@ Deno.test("presentes: o preço sai de PLANS (meses do mensal ou um ano do anual)
   assertEquals(precoPresente("mensal-3"), Math.round(PLANS.mensal.price * 3 * 100) / 100);
   assertEquals(precoPresente("anual-12"), PLANS.anual.price);
   assertEquals(precoPresente("anual-3"), null);
+});
+
+Deno.test("Mercado: a comissão e os limites de preço escritos no site são os do banco", () => {
+  const sql = ler("supabase/migrations/20261223000000_mercado.sql");
+  const comissao = Number(sql.match(/function mercado_comissao\(\)[^$]*\$\$ select ([\d.]+) \$\$/)?.[1]);
+  const [, min, max] = sql.match(/preco [^\n]*between (\d+) and (\d+)/) ?? [];
+  assertEquals(comissao, 0.2);
+  const regras = ler("regras-do-mercado.html"), vender = ler("vender.html");
+  assert(regras.includes(`comissão da Ágora é de ${comissao * 100}%`), "regras-do-mercado.html: comissão");
+  assert(regras.includes(`${brl(Number(min))} a ${brl(Number(max))}`), "regras-do-mercado.html: limites de preço");
+  const termos = ler("termos-do-vendedor.html");
+  assert(termos.includes(`comissão da Ágora é de ${comissao * 100}%`), "termos-do-vendedor.html: comissão");
+  assert(termos.includes(`${brl(Number(min))} e ${brl(Number(max))}`), "termos-do-vendedor.html: limites de preço");
+  const exemplo = 120;
+  for (const v of [exemplo, exemplo * comissao, exemplo * (1 - comissao)]) assert(vender.includes(brl(v)), `vender.html: ${brl(v)}`);
+});
+
+Deno.test("Mercado: a versão dos termos do vendedor é a mesma na página, no formulário e no banco", () => {
+  const banco = ler("supabase/migrations/20261223000000_mercado.sql").match(/function mercado_termos_versao\(\)[^$]*\$\$ select '([\d-]+)' \$\$/)?.[1] ?? "";
+  assertEquals(ler("js/banca-formularios.js").match(/VERSAO_TERMOS = "([\d-]+)"/)?.[1], banco);
+  const porExtenso = new Date(`${banco}T12:00:00Z`).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  assert(ler("termos-do-vendedor.html").includes(`Versão de ${porExtenso}`), `termos-do-vendedor.html não diz "Versão de ${porExtenso}"`);
 });

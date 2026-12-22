@@ -1,0 +1,63 @@
+// @ts-check
+// Finalizar a compra (comprar.html?a=<anúncio>&i=<horário>&n=<quantidade>). Preço e horário são
+// conferidos de novo no servidor; daqui saem só os dados de quem compra.
+import { cabecalho, campo, escolhas, funcao, ligar, mascaraCep, mascaraCpf, MOCK, rpc, seletor, temConta, UFS } from "./mercado-base.js";
+import { capa, comoChega, h, linkAnuncio, montar, quando, reais } from "./mercado-vistas.js";
+
+const app = /** @type {HTMLElement} */ (document.getElementById("app"));
+const p = new URLSearchParams(location.search);
+const slug = p.get("a") ?? "", inicio = p.get("i"), n = Math.max(1, Math.min(20, Number(p.get("n")) || 1));
+const mock = MOCK ? "?mock=1" : "";
+
+const aviso = (titulo, texto, volta = "/mercado") => montar(app, h("div", { class: "m-larg m-sec" }, h("div", { class: "vazio" }, h("h1", null, titulo), h("p", null, texto), h("a", { class: "btn", href: volta }, volta === "/mercado" ? "Ir para o Mercado" : "Voltar ao anúncio"))));
+
+function tela(a, eu) {
+  const qtd = a.tipo === "produto" ? n : 1, itens = a.preco * qtd, total = itens + (a.tipo === "produto" ? Number(a.frete) : 0);
+  const c = eu?.endereco ?? {};
+  montar(app, h("div", { class: "m-larg m-sec" }, h("h1", null, "Finalizar a compra"), temConta ? null : h("p", { class: "medio" }, "Não precisa criar conta. O link do pedido chega no seu e-mail."),
+    h("p", { class: "medio so-fino" }, `${a.titulo}, com ${a.quem.nome}${inicio && a.tipo === "hora" ? `, ${quando(inicio, true)}` : ""}. Total: ${reais(total)}.`),
+    h("form", { class: "dois", style: "margin-top:1.5rem" },
+      h("div", { class: "pilha" },
+        h("div", { class: "campos" },
+          campo("nome", "Nome completo", { autocomplete: "name", minlength: 5, maxlength: 120, required: true }, { classe: "t", valor: eu?.name ?? "" }),
+          campo("email", "E-mail", { type: "email", autocomplete: "email", maxlength: 160, required: true, readonly: Boolean(eu?.email) }, { valor: eu?.email ?? "", ajuda: eu ? "O e-mail da sua conta." : "É por ele que você abre o pedido." }),
+          eu?.cadastro ? null : campo("cpf", "CPF", { inputmode: "numeric", maxlength: 14, required: true, autocomplete: "off", "data-erro": "Confira o CPF." }, { ajuda: temConta ? "Só na primeira compra, para o Asaas emitir a cobrança." : "Só para o Asaas emitir a cobrança." }),
+          campo("whatsapp", "WhatsApp com DDD (opcional)", { type: "tel", inputmode: "tel", autocomplete: "tel-national", maxlength: 20 }, { classe: "t", valor: (eu?.whatsapp ?? "").replace(/^55/, ""), ajuda: "Usado só pela equipe da Ágora, se houver problema com o pagamento." })),
+        a.tipo === "produto" ? h("section", { class: "pilha" }, h("h2", null, "Onde entregar"), h("div", { class: "campos" },
+          campo("cep", "CEP", { inputmode: "numeric", autocomplete: "postal-code", maxlength: 9, minlength: 9, required: true, "data-erro": "Confira o CEP." }, { valor: mascaraCep(c.cep ?? "") }),
+          campo("bairro", "Bairro", { autocomplete: "address-level3", maxlength: 80, required: true }, { valor: c.bairro ?? "" }),
+          campo("rua", "Rua", { autocomplete: "address-line1", minlength: 3, maxlength: 120, required: true }, { classe: "t", valor: c.logradouro ?? c.rua ?? "" }),
+          campo("numero", "Número", { maxlength: 20, required: true }, { valor: c.numero ?? "" }),
+          campo("complemento", "Complemento (opcional)", { autocomplete: "address-line2", maxlength: 60 }, { valor: c.complemento ?? "" }),
+          campo("cidade", "Cidade", { autocomplete: "address-level2", minlength: 2, maxlength: 80, required: true }, { valor: c.cidade ?? eu?.city ?? "" }),
+          seletor("uf", "Estado", UFS, c.uf ?? "", { required: true, autocomplete: "address-level1" }))) : null,
+        a.pede ? campo("respostas", a.pede, { rows: 3, maxlength: 1000 }, { tag: "textarea", ajuda: `Só ${a.quem.nome} vê. Se preferir, preencha depois, na página do pedido.` }) : null,
+        campo("recado", `Recado para ${a.quem.nome} (opcional)`, { rows: 2, maxlength: 1000 }, { tag: "textarea" }),
+        h("fieldset", null, h("legend", null, "Como você quer pagar"), escolhas("metodo", [["pix", "Pix", "Confirma na hora"], ["cartao", "Cartão de crédito", "À vista, na página segura do Asaas"]], "pix"))),
+      h("aside", { class: "caixa gruda pilha" },
+        h("div", { class: "item-compra" }, h("div", { class: "capa" }, capa(a)), h("div", null, h("h3", null, a.titulo), h("p", { class: "medio pq" }, a.quem.nome), h("p", { class: "medio pq" }, inicio && a.tipo === "hora" ? quando(inicio, true) : comoChega(a)))),
+        h("ul", { class: "conta" }, h("li", null, h("span", null, qtd > 1 ? `${qtd} unidades` : a.tipo === "produto" || a.tipo === "arquivo" ? "Produto" : "Serviço"), reais(itens)),
+          a.tipo === "produto" ? h("li", null, h("span", null, "Envio"), Number(a.frete) ? reais(a.frete) : "Incluído") : null, h("li", { class: "tot" }, h("span", null, "Total"), h("b", null, reais(total)))),
+        h("p", { class: "aviso-form", role: "alert" }),
+        h("button", { class: "btn btn-largo", type: "submit" }, `Pagar ${reais(total)}`),
+        h("p", { class: "medio pq" }, "O valor fica guardado com a Ágora até você receber. Ao pagar, você concorda com as ", h("a", { href: "/regras-do-mercado.html", target: "_blank" }, "regras do Mercado"), "."),
+        h("a", { class: "pq", href: linkAnuncio(a.slug) }, "Voltar ao anúncio")))));
+  const form = /** @type {HTMLFormElement} */ (app.querySelector("form"));
+  for (const [id, m] of /** @type {[string, Function][]} */ ([["cpf", mascaraCpf], ["cep", mascaraCep]])) form.elements[id]?.addEventListener("input", (e) => { e.target.value = m(e.target.value); });
+  ligar(form, async (v) => {
+    if (form.elements["cpf"] && v.cpf.replace(/\D/g, "").length !== 11) { form.elements["cpf"].setAttribute("aria-invalid", "true"); form.elements["cpf"].focus(); throw new Error("Confira o CPF: são 11 números."); }
+    const { codigo } = await funcao({ acao: "comprar", anuncio: slug, quantidade: qtd, inicio: a.tipo === "hora" ? inicio : null, nome: v.nome, email: v.email, cpf: v.cpf, whatsapp: v.whatsapp, metodo: v.metodo, respostas: v.respostas, recado: v.recado,
+      endereco: a.tipo === "produto" ? { cep: v.cep, rua: v.rua, numero: v.numero, complemento: v.complemento, bairro: v.bairro, cidade: v.cidade, uf: v.uf } : null });
+    location.href = `/pedido.html${mock}#t=${codigo}`;
+  });
+}
+
+cabecalho();
+try {
+  const [a, eu] = await Promise.all([rpc("mercado_anuncio", { p_slug: slug }), temConta ? Promise.all([rpc("my_profile"), rpc("mercado_comprador")]).then(([x, y]) => ({ ...x, ...y })).catch(() => null) : null]);
+  if (!a || a.encerrado || a.previa) aviso("Este anúncio saiu do ar", "Procure outro parecido no Mercado.");
+  else if (a.minha) aviso("Este anúncio é da sua banca", "Para testar a compra, use outra conta.", linkAnuncio(slug));
+  else if (a.esgotado) aviso("Esgotado por enquanto", "Pergunte à banca quando volta.", linkAnuncio(slug));
+  else if (a.tipo === "hora" && !inicio) aviso("Falta escolher o horário", "Volte ao anúncio e escolha o dia e a hora.", linkAnuncio(slug));
+  else { tela(a, eu); rpc("mercado_registrar", { p_evento: "escolheu", p_slug: slug }).catch(() => {}); }
+} catch (e) { aviso("A compra não abriu", e.message); }

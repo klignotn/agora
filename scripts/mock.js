@@ -6,6 +6,7 @@ import { instalarOficio } from "./mock-oficio.js";
 import { instalarAssinantes } from "./mock-assinantes.js";
 import { instalarSocial } from "./mock-social.js";
 import { instalarCursos } from "./mock-cursos.js";
+import { instalarMercado } from "./mock-mercado.js";
 
 const dia = 86400000;
 const hojeISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
@@ -482,11 +483,17 @@ export function mockClient() {
     const a = e.target.closest?.("a[href]");
     if (!a) return;
     const url = new URL(a.getAttribute("href"), location.href);
+    // Sem o Netlify, os endereços do Mercado viram mercado.html?v=... e ?banca=...
+    const m = url.origin === location.origin && url.pathname.match(/^\/(mercado|banca|vender)(?:\/([a-z0-9-]+))?$/);
+    if (m) {
+      url.pathname = m[1] === "vender" ? "/vender.html" : "/mercado.html";
+      if (m[2]) url.searchParams.set(m[1] === "banca" ? "banca" : "v", m[2]);
+    }
     if (url.origin === location.origin && /\.html$/.test(url.pathname) && !url.searchParams.has("mock")) {
       url.searchParams.set("mock", "1");
       const grau = new URLSearchParams(location.search).get("grau");
       if (grau !== null) url.searchParams.set("grau", grau);
-      a.href = url.pathname.split("/").pop() + url.search + url.hash;
+      a.href = (m ? url.pathname : url.pathname.split("/").pop()) + url.search + url.hash;
     }
   }, true);
   const aviso = () => document.body.append(Object.assign(document.createElement("p"), { className: "aviso-mock", textContent: "Dados de exemplo" }));
@@ -519,6 +526,7 @@ export function mockClient() {
   instalarAssinantes({ RPC, TABLES, state, hojeISO, q });
   instalarSocial({ RPC, TABLES, state, hojeISO, q });
   instalarCursos({ RPC, TABLES, state, hojeISO, q });
+  instalarMercado({ RPC });
   // entrar.html?mock=1&fila=1: o teto de e-mails foi atingido e o cadastro vai para a fila (a posição cai a cada consulta).
   // Conta recém-criada: mostra a apresentação e os primeiros passos (js/jornada.js).
   if (q.has("novo")) state.profile.created_at = instante(0);

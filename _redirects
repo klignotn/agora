@@ -6,3 +6,10 @@
 /reels      /comecar.html?utm_source=instagram&utm_medium=reels       302
 /yt         /comecar.html?utm_source=youtube&utm_medium=descricao     302
 /discord    /comecar.html?utm_source=discord&utm_medium=convite       302
+
+# Mercado: cada anúncio, categoria e banca tem o seu endereço; a página é a mesma (mercado.html).
+# A função netlify/edge-functions/mercado.ts monta o conteúdo antes, para o Google e as redes.
+/mercado        /mercado.html   200
+/mercado/*      /mercado.html   200
+/banca/*        /mercado.html   200
+/vender         /vender.html    200

@@ -2,11 +2,12 @@
 // Painel: aba Equipe (só o fundador). Quem tem cada papel, a busca para pôr alguém na equipe e o
 // histórico de alterações feitas pelo painel (staff_audit).
 import { el, formatDateTime } from "./sb.js";
-import { rpc, run, table } from "./painel-comum.js";
+import { rpc, run, select, table } from "./painel-comum.js";
 
 export async function renderEquipeAdmin(area) {
   const [team, audit] = await Promise.all([rpc("staff_team"), rpc("staff_audit", { p_limit: 80 })]);
-  const ROLES = ["fundador", "acolhimento", "escada", "ritos", "membros"];
+  const ROLES = ["fundador", "acolhimento", "escada", "ritos", "membros", "mercado"];
+  const papel = select(ROLES.slice(1).map((r) => [r, `Papel: ${r}`]), "membros", { "aria-label": "Papel de quem entra na equipe" });
   const find = el("input", { type: "search", placeholder: "Buscar pessoa para a equipe (nome ou e-mail)", "aria-label": "Buscar pessoa" });
   const results = el("div", {});
   find.addEventListener("change", async () => {
@@ -16,7 +17,7 @@ export async function renderEquipeAdmin(area) {
     results.replaceChildren(el("ul", { class: "lista-filetes" }, rows.slice(0, 10).map((p) => el("li", { class: "linha-acao" },
       el("span", {}, `${p.name || "(sem nome)"} · ${p.email}`),
       el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async () => {
-        if (await run(() => rpc("staff_set_role", { p_profile: p.id, p_role: "membros", p_on: true }), "Adicionado à equipe (papel membros).")) renderEquipeAdmin(area);
+        if (await run(() => rpc("staff_set_role", { p_profile: p.id, p_role: papel.value, p_on: true }), `Adicionado à equipe (papel ${papel.value}).`)) renderEquipeAdmin(area);
       } }, "Adicionar à equipe")))));
   });
 
@@ -32,7 +33,7 @@ export async function renderEquipeAdmin(area) {
           },
         }) })),
       ], team),
-      el("div", { class: "busca-equipe" }, find, results)),
+      el("div", { class: "busca-equipe" }, find, papel, results)),
     el("section", { class: "bloco" }, el("h2", {}, "Histórico de alterações"),
       table([
         { label: "Quando", render: (a) => formatDateTime(a.at) },

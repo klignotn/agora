@@ -1,58 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-  <url>
-    <loc>https://novaagora.org/</loc>
-    <lastmod>2026-11-29</lastmod>
-    <image:image><image:loc>https://novaagora.org/img/og-agora.jpg</image:loc></image:image>
-    <image:image><image:loc>https://novaagora.org/img/gravuras/fludd.jpg</image:loc></image:image>
-  </url>
-  <url>
-    <loc>https://novaagora.org/horas-planetarias.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://novaagora.org/leitura-do-dia.html</loc>
-    <lastmod>2026-11-30</lastmod>
-    <changefreq>daily</changefreq>
-  </url>
-  <url>
-    <loc>https://novaagora.org/sigilo.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://novaagora.org/glossario.html</loc>
-    <lastmod>2026-11-30</lastmod>
-  </url>
-  <url>
-    <loc>https://novaagora.org/assinar.html</loc>
-    <lastmod>2026-11-29</lastmod>
-  </url>
-  <url>
-    <loc>https://novaagora.org/entrar.html</loc>
-    <lastmod>2026-11-29</lastmod>
-  </url>
-  <url>
-    <loc>https://novaagora.org/privacidade.html</loc>
-    <lastmod>2026-11-29</lastmod>
-  </url>
-  <url>
-    <loc>https://novaagora.org/termos.html</loc>
-    <lastmod>2026-11-29</lastmod>
-  </url>
-  <url>
-    <loc>https://novaagora.org/comecar.html</loc>
-    <lastmod>2026-12-05</lastmod>
-  </url>
-  <url>
-    <loc>https://novaagora.org/cursos.html</loc>
-    <lastmod>2026-12-05</lastmod>
-  </url>
-  <url>
-    <loc>https://novaagora.org/presente.html</loc>
-    <lastmod>2026-12-05</lastmod>
-  </url>
-  <url>
-    <loc>https://novaagora.org/fontes-do-grau-i.html</loc>
-    <lastmod>2026-12-05</lastmod>
-  </url>
-</urlset>
+<!-- O endereço para enviar ao Google Search Console: ele leva aos dois mapas. -->
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap><loc>https://novaagora.org/mapa-paginas.xml</loc></sitemap>
+  <sitemap><loc>https://novaagora.org/mercado-mapa.xml</loc></sitemap>
+</sitemapindex>

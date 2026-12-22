@@ -4,8 +4,8 @@
 // pelo Asaas: o banco lança a parte de cada criador e a equipe repassa por fora.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 import { asaas, AsaasError } from "../_shared/asaas.ts";
+import { clienteDaConta } from "../_shared/cliente-asaas.ts";
 import { json, PLANS, today } from "../_shared/util.ts";
-import { normalizeWhatsapp, validCpf } from "../_shared/validacao.ts";
 
 /** Os presentes à venda: meses do mensal (preço do mês vezes os meses) ou um ano do anual. */
 export const PRESENTES: Record<string, { plano: "mensal" | "anual"; meses: number }> = {
@@ -19,34 +19,6 @@ export function precoPresente(chave: string): number | null {
   const p = PRESENTES[chave];
   if (!p) return null;
   return p.plano === "anual" ? PLANS.anual.price : Math.round(PLANS.mensal.price * p.meses * 100) / 100;
-}
-
-/** O cliente no Asaas: o da assinatura, o de uma compra avulsa anterior, ou um novo (com CPF). */
-async function cliente(
-  sb: SupabaseClient,
-  user: { id: string; email?: string },
-  // deno-lint-ignore no-explicit-any
-  body: any,
-): Promise<string | { error: string }> {
-  const { data: m } = await sb.from("members").select("asaas_customer_id").eq("profile_id", user.id).maybeSingle();
-  if (m?.asaas_customer_id) return m.asaas_customer_id as string;
-  const { data: c } = await sb.from("clientes_asaas").select("asaas_customer_id").eq("profile_id", user.id).maybeSingle();
-  if (c?.asaas_customer_id) return c.asaas_customer_id as string;
-
-  const name = String(body?.name ?? "").trim().replace(/\s+/g, " ");
-  const cpf = String(body?.cpf ?? "").replace(/\D/g, "");
-  const whatsapp = normalizeWhatsapp(String(body?.whatsapp ?? ""));
-  if (name.length < 2 || name.length > 120) return { error: "Informe seu nome." };
-  if (!validCpf(cpf)) return { error: "Informe um CPF válido." };
-  const novo = await asaas("POST", "/customers", {
-    name,
-    cpfCnpj: cpf,
-    email: user.email,
-    ...(whatsapp ? { mobilePhone: whatsapp.slice(2) } : {}),
-    externalReference: user.id,
-  });
-  await sb.from("clientes_asaas").upsert({ profile_id: user.id, asaas_customer_id: novo.id });
-  return novo.id as string;
 }
 
 export async function compraAvulsa(
@@ -94,7 +66,7 @@ export async function compraAvulsa(
   }
 
   try {
-    const customer = await cliente(sb, user, body);
+    const customer = await clienteDaConta(sb, user, body);
     if (typeof customer !== "string") {
       await sb.from(tabela).update({ status: tabela === "presentes" ? "cancelado" : "cancelada" }).eq("id", id);
       return json(req, customer, 400);

@@ -25,7 +25,7 @@ const paginas: Pagina[] = [
   </section>
   <section class="pub-artigo convite-criadores" aria-labelledby="t-criadores">
     <h2 id="t-criadores">Convite para criadores</h2>
-    <p>Você estuda um tema a fundo e quer ensinar? A Ágora abre a vitrine para oficinas e cursos de quem é da comunidade. Quem cria fica com a maior parte de cada venda: 70% pela vitrine, 85% pelo seu próprio link (nos três primeiros cursos de quem é da comunidade, 60%). O repasse é mensal, feito pela equipe.</p>
+    <p>Você estuda um tema a fundo e quer ensinar? A Ágora abre a vitrine para oficinas e cursos de quem é da comunidade. Quem cria fica com 80% de cada venda, a mesma regra do Mercado. O repasse sai por Pix, feito pela equipe.</p>
     <p>O caminho: você manda a proposta, a equipe conversa com você, o curso é gravado e revisado, e então entra na vitrine.</p>
     <button class="btn" type="button" id="abrir-convite" aria-expanded="false" aria-controls="form-criador">Quero propor um curso</button>
     <form id="form-criador" class="formulario" hidden novalidate>

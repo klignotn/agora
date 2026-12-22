@@ -48,7 +48,7 @@ export function instalarCursos({ RPC, state, q }) {
     meus_presentes: () => presentes,
     resgatar_presente: ({ p_codigo }) => { if (!/^PRESENTE-/i.test(p_codigo ?? "")) throw new Error("Código inválido ou já usado."); return { ok: true, ate: new Date(agora + 90 * 864e5).toISOString().slice(0, 10) }; },
     meu_painel_criador: () => q.has("criador") ? { nome_publico: "Helena", bio: "", ativo: true, cursos: [meuCurso, rascunho], saldo: 252,
-      extrato: [{ tipo: "venda", valor: 84, nota: "70% de 120", em: iso(-3), curso: meuCurso.titulo }, { tipo: "venda", valor: 168, nota: "", em: iso(-9), curso: meuCurso.titulo }] } : null,
+      extrato: [{ tipo: "venda", valor: 96, nota: "80% de 120", em: iso(-3), curso: meuCurso.titulo }, { tipo: "venda", valor: 168, nota: "", em: iso(-9), curso: meuCurso.titulo }] } : null,
     criador_salvar_curso: ({ p_titulo }) => { rascunho.titulo = p_titulo; return "c2"; },
     criador_salvar_aula: ({ p_titulo }) => { rascunho.aulas.push({ id: `a${rascunho.aulas.length + 9}`, posicao: rascunho.aulas.length + 1, titulo: p_titulo, youtube_id: null, duracao_min: null, aberta: false }); return "a"; },
     criador_apagar_aula: ({ p_id }) => { rascunho.aulas = rascunho.aulas.filter((a) => a.id !== p_id); },

@@ -56,7 +56,8 @@ Todas com RLS e sem policies: o acesso é só pelas funções (`nivel_assinatura
 | `criadores`, `candidaturas_criador` | Quem cria cursos e as propostas que chegam pela vitrine |
 | `cursos`, `curso_aulas` | Cursos e oficinas (rascunho, em revisão, publicado, arquivado) e as aulas (vídeo do YouTube; `aberta` = amostra) |
 | `compras_curso` | Compras (vitrine, link do criador, crédito do trimestre, cortesia), com a parte de quem criou |
-| `lancamentos_criador` | Livro-razão de cada criador: venda, estorno, repasse (feito por fora do Asaas) e ajuste |
+| `lancamentos_criador` | Livro-razão de cada criador: venda, estorno, repasse e ajuste. Quem tem banca no Mercado recebe por lá |
+| `bancas`, `anuncios`, `pedidos`, `repasses`, `banca_lancamentos` e as outras do Mercado | Ver [mercado.md](mercado.md) |
 | `leads` | E-mails de quem pediu as fontes do Grau I (consentimento, token de descadastro, etapa da sequência) |
 | `eventos_funil` | Contagem diária de eventos do funil por origem, sem cookie nem dado pessoal |
 
@@ -171,6 +172,7 @@ exigem papel da equipe.
 | Notificações | `push_inscrever`, `push_cancelar`, `push_meus_aparelhos`, `push_reservar` (a Edge Function), `disparar_push` (o cron) |
 | Equipe | `is_staff`, `has_role`, `require_role`, `claim_founder`, `sync_staff_flag`, `audit_trigger`, `staff_me`, `staff_team`, `staff_set_role`, `staff_members`, `staff_member`, `staff_set_grade`, `staff_set_notes`, `staff_set_sponsor`, `staff_cohorts`, `staff_draw_pairs`, `staff_relations_queue`, `staff_resolve_swap`, `staff_reviews_queue`, `staff_add_reviewer`, `staff_replace_reviewer`, `staff_finance`, `staff_metrics`, `staff_funil`, `staff_audit` |
 | Datas | `today_br`, `week_start_br` |
+| Mercado | `mercado_*`, `pedido_*`, `meus_pedidos`, `minha_banca`, `banca_*`, `anuncio_*`, `staff_mercado*`, `staff_banca_decidir`, `staff_anuncio_decidir`, `staff_pedido*`, `staff_repasse*` ([mercado.md](mercado.md)) |
 
 ## Rotinas (pg_cron)
 
@@ -179,6 +181,8 @@ O pg_cron roda em UTC. Brasília é UTC−3.
 | Rotina | Agenda (UTC) | Em Brasília | Função | O que faz |
 |---|---|---|---|---|
 | `agora-fontes` | `40 * * * *` | de hora em hora | `enviar_sequencia_leads()` | Sequência de 3 e-mails das fontes do Grau I (só com `settings.fontes_grau1_url`) |
+| `agora-mercado` | `*/5 * * * *` | a cada 5 min | `mercado_rotina()` | Vence reservas, conclui pedidos e manda os lembretes do Mercado |
+| `agora-mercado-diario` | `10 10 * * *` | 7h10 | `mercado_diario()` | Números das bancas, ordem dos anúncios, limpeza de dados pessoais e, na sexta, os repasses |
 | `agora-renovacao` | `0 13 * * *` | 10h | `avisar_renovacao_anual()` | Aviso 7 dias antes de renovar um plano anual |
 | `agora-promocao` | `30 0 * * *` | 21h30 | `promote_due()` | Sobe de grau quem cumpriu `requirements_for()` na data do selo (Grau 0: qualquer Porta de Prata) |
 | `agora-daily-check` | `0 12 * * *` | 9h | `daily_check_members()` | Suspende quem passou 7 dias do período pago (`inadimplente`), começa as pausas marcadas (`pausado`) e recalcula a assiduidade |
@@ -219,6 +223,8 @@ Para conferir: `select jobname, schedule, active from cron.job order by jobname;
 | `praticas` | Leitura: assinantes e equipe. Escrita: escada e ritos | Áudios guiados das etapas da prática (até 60 MB) |
 | `livros` | Dono (pasta `{uid}/`) e equipe (membros) | PDFs do livro do grau enviados para impressão (até 40 MB) |
 | `mural` | Dono (pasta `{uid}/`) e quem pode ver a publicação (`pode_ver_foto_mural`) | Fotos do mural, reduzidas no navegador (até 5 MB; jpeg, png, webp) |
+| `mercado` | Público; só a banca grava, na própria pasta | Fotos de bancas e anúncios (até 3 MB) |
+| `mercado-arquivos` | Privado: a banca, a equipe com o papel `mercado` e quem comprou (pela Edge Function) | Arquivos à venda e anexos dos pedidos (até 50 MB) |
 
 ## Realtime
 
@@ -276,6 +282,7 @@ mensagens novas na hora. A RLS vale também para o Realtime (`pode_ler_sala`).
 | `20261206000000_tarot_social` | Aulas de tarô com marcadores e conquistas, companhia e bloqueios, perfil de outras pessoas (`perfil_aberto`), conversas particulares, avisos de atividade com push (`avisos_sociais`) e o mural com curtidas, comentários, denúncias e o bucket `mural` |
 | `20261222000000_email_lua_cheia` | Desenho próprio do convite da Lua cheia de 23/12/2026 (`email_lua_cheia_2026_12()`), usado por `email_html` nos e-mails de tipo `lua-cheia:2026-12`. Não envia nada |
 | `20261222000100_email_convite_egregora` | Desenho do chamado às contas do antigo site (`email_convite_egregora_2026_12()`); os envios avulsos (`lua-cheia:`, `convite-egregora:`) deixam de contar no teto diário de `emails_disponiveis()`. Não envia nada |
+| `20261223000000_mercado`, `…000100_mercado_funcoes`, `…000200_mercado_painel`, `…000300_cursos_mesma_regra` | O Mercado ([mercado.md](mercado.md)); cursos passam a 80% e ao mesmo repasse |
 
 ### Vídeo da dupla (sessao.html, js/video.js)
 

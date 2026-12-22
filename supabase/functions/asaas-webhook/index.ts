@@ -1,5 +1,8 @@
 // POST /asaas-webhook — recebe os eventos do Asaas e atualiza o status dos membros.
 // Configure no Asaas o mesmo token de ASAAS_WEBHOOK_TOKEN; ele chega no cabeçalho "asaas-access-token".
+// POST /asaas-webhook?saque=1 — a "Autorização de saques" do Asaas: antes de cada Pix de saída, ele
+// pergunta se pode. Só passa o repasse que o banco registrou (mercado.ts).
+import { autorizarSaque, devolucaoNegada, mercadoPagamento, transferencia } from "./mercado.ts";
 import { activate, type Member, pause } from "../_shared/members.ts";
 import { addMonths, db, env, PLANS, safeEqual, today } from "../_shared/util.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -13,11 +16,15 @@ async function memberByCustomer(sb: SupabaseClient, customerId: string | undefin
 }
 
 /**
- * Compras avulsas (curso, presente ou inscrição em ritual) vêm com externalReference "curso:<id>",
- * "presente:<id>" ou "ritual:<id>".
+ * Compras avulsas (curso, presente, inscrição em ritual ou pedido do Mercado) vêm com
+ * externalReference "curso:<id>", "presente:<id>", "ritual:<id>" ou "mercado:<id>".
  * Devolve true se o pagamento era de uma delas (aí não mexe na assinatura).
  */
-async function avulso(sb: SupabaseClient, ref: unknown, paymentId: string, pago: boolean): Promise<boolean> {
+// deno-lint-ignore no-explicit-any
+async function avulso(sb: SupabaseClient, payment: any, pago: boolean): Promise<boolean> {
+  if (await mercadoPagamento(sb, payment, pago)) return true;
+  const paymentId = payment.id as string;
+  const ref = payment.externalReference;
   const m = /^(curso|presente|ritual):([0-9a-f-]{36})$/.exec(String(ref ?? ""));
   if (!m) return false;
   if (m[1] === "ritual") {
@@ -35,7 +42,7 @@ async function avulso(sb: SupabaseClient, ref: unknown, paymentId: string, pago:
 
 // deno-lint-ignore no-explicit-any
 async function onPaymentPaid(sb: SupabaseClient, payment: any) {
-  if (await avulso(sb, payment.externalReference, payment.id, true)) return;
+  if (await avulso(sb, payment, true)) return;
   const member = await memberByCustomer(sb, payment.customer);
   if (!member) return;
   const due = (payment.dueDate as string | undefined) ?? today();
@@ -53,7 +60,7 @@ async function onPaymentPaid(sb: SupabaseClient, payment: any) {
  */
 // deno-lint-ignore no-explicit-any
 async function onPaymentReversed(sb: SupabaseClient, payment: any) {
-  if (await avulso(sb, payment.externalReference, payment.id, false)) return;
+  if (await avulso(sb, payment, false)) return;
   const member = await memberByCustomer(sb, payment.customer);
   if (!member || member.status !== "ativo") return;
   // Pagamento de uma assinatura que já não é a do membro: ignora.
@@ -93,6 +100,7 @@ Deno.serve(async (req) => {
   } catch {
     return new Response("JSON inválido", { status: 400 });
   }
+  if (new URL(req.url).searchParams.has("saque")) return await autorizarSaque(db(), evt);
   if (!evt?.id || !evt?.event) return new Response("Evento inválido", { status: 400 });
 
   const sb = db();
@@ -112,6 +120,17 @@ Deno.serve(async (req) => {
       case "PAYMENT_REFUNDED":
       case "PAYMENT_CHARGEBACK_REQUESTED":
         await onPaymentReversed(sb, evt.payment);
+        break;
+      // Parcial (PAYMENT_PARTIALLY_REFUNDED) não entra aqui: quem devolve uma parte é a função mercado,
+      // que já registra o valor.
+      case "PAYMENT_REFUND_DENIED":
+        await devolucaoNegada(sb, evt.payment);
+        break;
+      case "TRANSFER_CREATED":
+      case "TRANSFER_DONE":
+      case "TRANSFER_FAILED":
+      case "TRANSFER_CANCELLED":
+        await transferencia(sb, evt.event, evt.transfer);
         break;
       case "SUBSCRIPTION_DELETED":
       case "SUBSCRIPTION_INACTIVATED":
