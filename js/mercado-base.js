@@ -2,7 +2,7 @@
 // O que as páginas do Mercado têm em comum: falar com o banco e com a função do servidor, saber se a
 // pessoa tem conta (sem carregar o cliente do Supabase para quem só está olhando), salvos e diálogos.
 import { MOCK, toast } from "./ui.js";
-import { dom, h, usarFotos } from "./mercado-vistas.js";
+import { dom, h, ic, usarFotos } from "./mercado-vistas.js";
 
 const cfg = window.AGORA_CONFIG;
 usarFotos(cfg.supabaseUrl);
@@ -171,7 +171,8 @@ export const campo = (id, rotulo, attrs = {}, { ajuda = "", classe = "", valor =
   tag === "textarea" ? h("textarea", { id, name: id, "aria-describedby": ajuda ? `${id}-ajuda` : null, ...attrs }, valor) : h(tag, { id, name: id, type: "text", value: valor || null, "aria-describedby": ajuda ? `${id}-ajuda` : null, ...attrs }), ajuda ? h("p", { class: "ajuda", id: `${id}-ajuda` }, ajuda) : null);
 export const seletor = (id, rotulo, opcoes, valor, { classe = "", ajuda = "", ...attrs } = /** @type {Record<string, any>} */ ({})) => h("div", { class: `campo ${classe}` }, h("label", { for: id }, rotulo),
   h("select", { id, name: id, ...attrs }, Object.entries(opcoes).map(([v, t]) => h("option", { value: v, selected: String(valor ?? "") === v }, t))), ajuda ? h("p", { class: "ajuda" }, ajuda) : null);
-export const escolhas = (nome, opcoes, valor) => h("div", { class: "escolhas" }, opcoes.map(([v, t, d]) => h("label", { class: "escolha" }, h("input", { type: "radio", name: nome, value: v, checked: v === valor }), h("b", null, t), d)));
+/** Opções de marcar uma só: [valor, nome, explicação, ícone]. A bolinha à vista mostra que dá para escolher. */
+export const escolhas = (nome, opcoes, valor) => h("div", { class: "escolhas" }, opcoes.map(([v, t, d, i]) => h("label", { class: "escolha" }, h("input", { type: "radio", name: nome, value: v, checked: v === valor }), h("span", null, h("b", null, t), d), i ? ic(i) : null)));
 
 export const mascaraCpf = (v) => v.replace(/\D/g, "").slice(0, 11).replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})\.(\d{3})(\d)/, "$1.$2.$3").replace(/(\d{3})(\d{1,2})$/, (m, a, b, o) => o > 7 ? `${a}-${b}` : m);
 export const mascaraCep = (v) => v.replace(/\D/g, "").slice(0, 8).replace(/(\d{5})(\d)/, "$1-$2");

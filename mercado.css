@@ -237,13 +237,20 @@
 .campo .ajuda { margin-top: .35rem; }
 .campo [aria-invalid=true] { border-color: var(--sinal); }
 .erro-campo { color: var(--sinal); font-size: .9rem; margin-top: .35rem; }
-.escolhas { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .65rem; }
-.escolhas:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.m .escolha { position: relative; display: block; margin: 0; padding: .9rem 1rem; border: 1px solid var(--filete-forte); border-radius: 8px; cursor: pointer; font-size: .9rem; color: var(--marfim-2); }
+/* Opções de marcar uma só. A bolinha e o fundo mais claro as separam das caixas que só informam. */
+.escolhas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .6rem; }
+@media (min-width: 561px) { .escolhas:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.m .escolha { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .85rem; min-height: 3.5rem; margin: 0; padding: .8rem 1rem; border: 1px solid rgba(237, 231, 217, .42); border-radius: 8px; background: var(--lam); cursor: pointer; font-size: .9rem; line-height: 1.4; color: var(--marfim-2); transition: background-color .15s, border-color .15s; }
 .escolha b { display: block; font-size: 1rem; color: var(--marfim); }
-.escolha input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; min-height: 0; }
-.escolha:has(input:checked) { border-color: var(--ouro); background: rgba(201, 164, 90, .14); }
+.escolha .mi { width: 1.6rem; height: 1.6rem; color: var(--marfim-2); }
+.escolha input { appearance: none; width: 1.35rem; height: 1.35rem; min-height: 0; margin: 0; border: 2px solid var(--marfim-2); border-radius: 50%; background: var(--noite); cursor: inherit; transition: border-width .15s; }
+.escolha input:focus-visible { outline: none; }
+.m .escolha:hover { border-color: var(--ouro-claro); background: #282C47; }
+.m .escolha:has(input:checked) { border-color: var(--ouro-claro); box-shadow: inset 0 0 0 1px var(--ouro-claro); background: #37311F; }
+.escolha input:checked { border: .42rem solid var(--ouro-claro); }
+.escolha:has(input:checked) .mi { color: var(--ouro-claro); }
 .escolha:has(input:focus-visible) { outline: 2px solid var(--marfim); outline-offset: 2px; }
+.m .escolha:has(input:disabled) { cursor: not-allowed; opacity: .6; }
 .conta { list-style: none; }
 .conta li { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; }
 .conta .tot { border-top: 1px solid var(--filete-forte); margin-top: .35rem; padding-top: .9rem; font-weight: 500; }
@@ -311,6 +318,9 @@
 .estado.bom { background: #20402a; } .estado.pede { background: #4a3413; } .estado.ruim { background: #4d201b; }
 .fotos-form { display: flex; gap: .65rem; flex-wrap: wrap; }
 .fotos-form > div, .fotos-form > label { position: relative; width: 8rem; height: 6rem; margin: 0; border-radius: 8px; overflow: hidden; border: 1px dashed var(--filete-forte); display: grid; place-items: center; text-align: center; font-size: .87rem; cursor: pointer; }
+.fotos-form > label { align-content: center; gap: .35rem; padding: .5rem; border-color: rgba(237, 231, 217, .5); background: var(--lam); color: var(--marfim); line-height: 1.3; transition: background-color .15s, border-color .15s; }
+.fotos-form > label .mi { width: 1.6rem; height: 1.6rem; color: var(--ouro-claro); }
+.fotos-form > label:hover { border-color: var(--ouro-claro); background: #282C47; }
 .fotos-form > div { border-style: solid; cursor: default; }
 .fotos-form img { width: 100%; height: 100%; object-fit: cover; }
 .fotos-form button { position: absolute; top: .25rem; right: .25rem; width: 2.5rem; height: 2.5rem; border: 0; border-radius: 50%; background: rgba(13, 14, 24, .85); color: #fff; cursor: pointer; }
@@ -362,14 +372,24 @@
 .desenhos :focus-visible + img { outline: 2px solid var(--marfim); outline-offset: 7px; }
 .desenhos.redondos { display: flex; flex-wrap: wrap; gap: .9rem; }
 .desenhos.redondos img { width: 4rem; aspect-ratio: 1; border-radius: 50%; }
-.desenhos.com-nome { gap: 1rem .9rem; }
-.desenhos.com-nome span { display: block; margin-top: .6rem; line-height: 1.25; font-size: .95rem; }
-.desenhos.com-nome :checked ~ span { color: var(--ouro-claro); }
+/* O visto no canto diz qual está escolhido, além do contorno. */
+.desenhos label:has(:checked)::after { content: "✓"; position: absolute; top: -.45rem; right: -.45rem; width: 1.5rem; height: 1.5rem; display: grid; place-items: center; border-radius: 50%; background: var(--ouro-claro); color: var(--noite); font: 600 .9rem/1 var(--sans); pointer-events: none; }
+.desenhos.com-nome { gap: .75rem; }
+.desenhos.com-nome label { border: 1px solid rgba(237, 231, 217, .42); background: var(--lam); color: var(--marfim); transition: background-color .15s, border-color .15s; }
+.desenhos.com-nome label:hover { border-color: var(--ouro-claro); background: #282C47; }
+.desenhos.com-nome label:has(:checked) { border-color: var(--ouro-claro); box-shadow: inset 0 0 0 1px var(--ouro-claro); background: #37311F; }
+.desenhos.com-nome label:has(:focus-visible) { outline: 2px solid var(--marfim); outline-offset: 2px; }
+.desenhos.com-nome img { border-radius: 7px 7px 0 0; }
+.desenhos.com-nome :is(:checked, :focus-visible) + img { box-shadow: none; outline: none; }
+.desenhos.com-nome span { display: block; padding: .65rem .75rem .75rem; line-height: 1.25; font-size: .95rem; }
 @media (max-width: 40rem) {
   .desenhos.com-nome { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .desenhos.com-nome label { display: grid; grid-template-columns: 3.75rem 1fr; gap: .65rem; align-items: center; }
-  .desenhos.com-nome img { aspect-ratio: 1; }
-  .desenhos.com-nome span { margin: 0; font-size: .87rem; }
+  .desenhos.com-nome label { display: grid; grid-template-columns: 3.25rem 1fr; gap: .55rem; align-items: center; }
+  .desenhos.com-nome img { aspect-ratio: auto; height: 100%; min-height: 3.25rem; border-radius: 7px 0 0 7px; }
+  .desenhos.com-nome span { padding: .3rem .4rem .3rem 0; font-size: .87rem; }
+}
+@media (max-width: 370px) {
+  .desenhos.com-nome { grid-template-columns: 1fr; gap: .55rem; }
 }
 .desenhos + .fotos-form { margin-top: .9rem; }
 .fotos-form span.primeira { position: absolute; bottom: .25rem; left: .25rem; padding: .15rem .5rem; border-radius: 4px; background: var(--ouro); color: var(--noite); font-size: .75rem; font-weight: 500; }

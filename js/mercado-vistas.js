@@ -102,6 +102,8 @@ const P = {
   conversa: "M4 5h16v11H9l-5 4z", moeda: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15 9c-1-1.5-6-1.5-6 .8 0 2.6 6 1.6 6 4.3 0 2.4-5 2.4-6.3.6M12 6v12",
   lupa: "M5 4h9l5 5v11H5zM14 4v5h5M8.5 14l2 2 4-4", partilhar: "M12 15V4M8 7l4-4 4 4M5 12v8h14v-8", filtro: "M4 6h16M7 12h10M10 18h4",
   casa: "M4 11l8-7 8 7v9h-5v-6H9v6H4z", sacola: "M5 8h14l-1 12H6zM9 8V7a3 3 0 0 1 6 0v1", etiqueta: "M4 4h8l8 8-8 8-8-8zM8.5 8.5h.01", agenda: "M5 6h14v14H5zM5 10.5h14M9 3.5V7M15 3.5V7",
+  video: "M3 6.5h12v11H3zM15 10.5l6-3v9l-6-3z", caixa: "M4 8l8-4 8 4v8.5l-8 4-8-4zM4 8l8 4 8-4M12 12v8.5", baixar: "M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14",
+  camera: "M4 8h4l1.5-2.5h5L16 8h4v11H4zM12 16.5a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z",
 };
 const EST = "M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.7L12 17.5l-5.9 3.3 1.3-6.7L2.5 9.5l6.6-.8z";
 export const ic = (n) => h("svg", { class: "mi", viewBox: "0 0 24 24", "aria-hidden": "true" }, h("path", { d: P[n] }));

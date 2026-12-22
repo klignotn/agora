@@ -2,7 +2,7 @@
 // Os formulários de quem vende: a página da banca, os dados e a chave Pix, a agenda e o anúncio.
 // O banco confere tudo de novo (banca_salvar, banca_dados_salvar, banca_horarios_salvar, anuncio_salvar).
 import { ACEITA, campo, conta, dialogo, escolhas, ligar, mascaraCep, memoria, MOCK, preparar, reduzir, rpc, seletor, sessao, subir, toast, UFS } from "./mercado-base.js";
-import { capa, categoria, CATEGORIAS, dataCurta, dia, diaISO, foto, h, linkAnuncio, montar, plural, reais, topoBanca } from "./mercado-vistas.js";
+import { capa, categoria, CATEGORIAS, dataCurta, dia, diaISO, foto, h, ic, linkAnuncio, montar, plural, reais, topoBanca } from "./mercado-vistas.js";
 import { abrindo, faltaNoAnuncio } from "./banca-passos.js";
 import { emBlocos, feriadosLivres } from "./feriados.js";
 
@@ -85,7 +85,7 @@ function fotos(alvo, lista, max, enviar, rotulo, mudou = () => {}) {
     montar(alvo, lista.map((f, i) => h("div", null, h("img", { src: foto(f, !/^blob:/.test(f)), alt: `Foto ${i + 1}` }), h("button", { type: "button", "aria-label": `Tirar a foto ${i + 1}`, onclick: () => { lista.splice(i, 1); refaz(); mudou(); } }, "×"),
       i > 0 ? h("button", { type: "button", class: "primeira", onclick: () => { lista.unshift(lista.splice(i, 1)[0]); refaz(); mudou(); } }, "Pôr na capa") : lista.length > 1 ? h("span", { class: "primeira" }, "Capa") : null)),
     // Sem HEIC na lista, o iPhone entrega a foto já em JPEG.
-    andamento ? h("div", { class: "enviando", role: "status" }, andamento) : lista.length < max ? h("label", null, rotulo, h("input", { type: "file", accept: "image/jpeg,image/png,image/webp", multiple: max > 1, "aria-label": rotulo, onchange: async (e) => {
+    andamento ? h("div", { class: "enviando", role: "status" }, andamento) : lista.length < max ? h("label", null, ic("camera"), rotulo, h("input", { type: "file", accept: "image/jpeg,image/png,image/webp", multiple: max > 1, "aria-label": rotulo, onchange: async (e) => {
       const todos = [...e.target.files], novos = todos.slice(0, max - lista.length);
       if (todos.length > novos.length) toast(`Cabem até ${max} fotos. As que passaram ficaram de fora.`);
       alvo.setAttribute("aria-busy", "true");
@@ -238,7 +238,7 @@ export function formAgenda(alvo, B, depois) {
 // ---------- Anúncio ----------
 
 // TIPOS fala com quem compra; aqui, com quem vende.
-const VENDE = { hora: ["Por vídeo, com hora", "Consulta, aula ou turma"], mensagem: ["Por áudio, texto ou PDF", "Você responde no seu tempo"], produto: ["Produto físico", "Você envia pelos Correios"], arquivo: ["Arquivo digital", "A pessoa baixa ao pagar"] };
+const VENDE = { hora: ["Por vídeo, com hora", "Consulta, aula ou turma", "video"], mensagem: ["Por áudio, texto ou PDF", "Você responde no seu tempo", "conversa"], produto: ["Produto físico", "Você envia pelos Correios", "caixa"], arquivo: ["Arquivo digital", "A pessoa baixa ao pagar", "baixar"] };
 const EXEMPLO = { hora: "60 minutos por vídeo\nFoto da tiragem\nResumo por escrito", mensagem: "Áudio de 15 minutos\nFoto das cartas", produto: "Vela de 220 g\nPires de cerâmica", arquivo: "PDF de 48 páginas\nVersão para imprimir" };
 const paraCampo = (iso) => new Date(new Date(iso).getTime() - 3 * 36e5).toISOString().slice(0, 16);
 
@@ -264,7 +264,7 @@ export function formAnuncio(alvo, B, a, depois) {
       recuperado ? h("div", { class: "faixa" }, h("p", null, "Recuperamos o que você tinha escrito e não salvou."), h("button", { class: "lk", type: "button", onclick: () => { memoria.tirar(chave); formAnuncio(alvo, B, a, depois); } }, "Descartar")) : null,
       a?.status === "em_conferencia" ? h("div", { class: "faixa" }, "Este anúncio está com a equipe. A resposta chega por e-mail em até 2 dias úteis.") : null,
       h("form", { class: "dois", id: "f-an" }, h("div", { class: "pilha" },
-        h("fieldset", { disabled: !rascunho }, h("legend", null, "O que você vai vender"), escolhas("tipo", Object.entries(VENDE).map(([k, [nome, como]]) => [k, nome, como]), t)),
+        h("fieldset", { disabled: !rascunho }, h("legend", null, "O que você vai vender"), escolhas("tipo", Object.entries(VENDE).map(([k, v]) => [k, ...v]), t), rascunho ? null : h("p", { class: "ajuda" }, "O tipo fica fixo depois do envio. Para vender de outro jeito, crie outro anúncio.")),
         !t ? h("p", { class: "medio" }, "Escolha uma opção para continuar.") : [
           h("div", { class: "campos" }, campo("titulo", "Título", { minlength: 5, maxlength: 80, required: true, placeholder: t === "produto" ? "Vela de lua cheia" : "Mapa astral comentado" }, { classe: "t", valor: x.titulo ?? "" }), seletor("categoria", "Categoria", { "": "Escolha", ...Object.fromEntries(CATEGORIAS.map((c) => [c.slug, c.nome])) }, x.categoria ?? "", { required: true }),
             campo("detalhe", "Detalhe curto (opcional)", { maxlength: 60, placeholder: t === "produto" ? "Cera de abelha, 220 g" : t === "arquivo" ? "PDF de 48 páginas" : "" }, { valor: x.detalhe ?? "" })),
@@ -293,7 +293,7 @@ export function formAnuncio(alvo, B, a, depois) {
   const guarda = (f) => { for (const [k, v] of new FormData(f)) if (typeof v === "string") x[k] = k === "inclui" ? linhas(v) : k === "preco" || k === "frete" ? valor(v) : v; };
   const vida = () => {
     const f = $("f-an");
-    for (const r of f.elements.tipo) r.addEventListener("change", () => { guarda(f); x.tipo = r.value; desenha(); });
+    for (const r of f.elements.tipo) r.addEventListener("change", () => { guarda(f); x.tipo = r.value; desenha(); alvo.querySelector("[name=tipo]:checked")?.focus({ preventScroll: true }); });
     if (!x.tipo) return;
     f.addEventListener("input", lembrar);
     fotos($("a-fotos"), imagens, 6, (y) => enviarFoto(B.banca.id, y), "Pôr foto", lembrar);
