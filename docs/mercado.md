@@ -13,7 +13,7 @@ a entrega, medeia problemas e repassa 80%.
 | `pedido.html#t=<código>` | `pedido.js` | O pedido, aberto pelo link do e-mail: Pix, conversa, entrega, remarcar, cancelar, problema, avaliação |
 | `meus-pedidos.html` | `meus-pedidos.js` | Pedidos da conta, ou o reenvio dos links por e-mail |
 | `/vender` (`vender.html`) | `vender.js` | Convite para abrir uma banca, com a conta de quanto a pessoa recebe |
-| `minha-banca.html` | `minha-banca.js`, `banca-formularios.js` | O painel de quem vende, em cinco abas (no celular, uma barra embaixo): Início, Pedidos, Anúncios (com perguntas e avaliações), Agenda e Dinheiro (com dados e Pix). A página da banca abre em "Editar a página". `feriados.js` lembra os feriados em que a banca aparece livre |
+| `minha-banca.html` | `minha-banca.js`, `banca-passos.js`, `banca-formularios.js` | O painel de quem vende, em cinco abas (no celular, uma barra embaixo): Início, Pedidos, Anúncios (com perguntas e avaliações), Agenda e Dinheiro (com dados e Pix). A página da banca abre em "Editar a página", com a lista de anúncios depois do texto. Enquanto a banca não vai para a conferência, o Início lista o que falta, com um botão em cada passo, e as outras abas mostram o próximo passo no alto (`banca-passos.js`, testado em `_shared/banca_passos_test.ts`). `feriados.js` lembra os feriados em que a banca aparece livre |
 | `regras-do-mercado.html` | (nenhum) | As regras de compra e venda |
 | `termos-do-vendedor.html` | (nenhum) | O contrato de quem vende, aceito ao abrir a banca |
 | `admin.html#mercado` | `painel-mercado.js` | A equipe confere bancas e anúncios, decide problemas, paga os repasses e vê os números |

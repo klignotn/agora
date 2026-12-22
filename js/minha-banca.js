@@ -5,7 +5,8 @@
 import { abrirArquivo, ACEITA, anexar, botaoAnexo, cabecalho, campo, dialogo, funcao, ligar, ligarAnexo, rpc, sessao, toast } from "./mercado-base.js";
 import { capa, dataCurta, dia, estrelas, h, hora, ic, linkAnuncio, linkBanca, montar, plural, quando, reais, rosto } from "./mercado-vistas.js";
 import { esquecerVolta } from "./volta.js";
-import { faltaNoAnuncio, formAgenda, formAnuncio, formBanca, formDados, irParaFotos, lembreteFeriados, pedirFoto, semFoto, SITUACAO_ANUNCIO } from "./banca-formularios.js";
+import { abrindo, faltam, passosDaBanca } from "./banca-passos.js";
+import { formAgenda, formAnuncio, formBanca, formDados, irParaFotos, lembreteFeriados, pedirFoto, semFoto, SITUACAO_ANUNCIO } from "./banca-formularios.js";
 
 const app = /** @type {HTMLElement} */ (document.getElementById("app"));
 /** @type {any} */ let B = null;
@@ -105,24 +106,27 @@ async function abrirPedido(id) {
 
 const copiarBanca = async () => { await navigator.clipboard.writeText(`https://novaagora.org${linkBanca(B.banca.slug)}`); toast("Link copiado. Ponha na bio e mande para quem já conhece o seu trabalho."); };
 
-/** O roteiro de quem está abrindo a banca. */
+const botaoPasso = (p, classe) => h("a", { class: `btn btn-pequeno ${classe}`, href: p.link, "aria-label": `${p.botao}: ${p.titulo}` }, p.botao);
+/** O roteiro de quem está abrindo a banca: cada passo com o seu botão, e o próximo em destaque. */
 function roteiro() {
-  const b = B.banca, aulas = B.anuncios.some((a) => a.tipo === "hora" && !a.datas?.length);
-  // Os horários têm um passo só deles: não contam como falta do anúncio.
-  const falta1 = (a) => { const f = faltaNoAnuncio(a, B); return f && /^Marque os seus horários/.test(f) ? null : f; }, pronto = B.anuncios.find((a) => !falta1(a)), primeiro = B.anuncios[0];
-  const passos = [["Conte quem você é", b.bio.length >= 40, "#banca", "Nome da banca, o que você faz e como trabalha."],
-    ["Crie o primeiro anúncio", Boolean(pronto), pronto ? "#anuncios" : primeiro ? `#anuncio/${primeiro.id}` : "#anuncio/novo", pronto ? `“${pronto.titulo}”. Pode criar outros.` : primeiro ? falta1(primeiro) : "Uma consulta, uma aula, uma peça ou um arquivo."],
-    aulas || !B.anuncios.length ? ["Marque os seus horários", B.horarios.length > 0, "#agenda", aulas ? "Os dias e as horas em que você atende por vídeo." : "Só para quem atende por vídeo com hora marcada."] : null,
-    ["Seus dados e a chave Pix", Boolean(B.dados), "#dados", "CPF ou CNPJ, endereço e para onde vai o seu dinheiro. A equipe confere."]].filter((x) => x != null);
-  const falta = passos.filter((p) => !p[1] && !(p[2] === "#agenda" && !aulas)).length;
+  const b = B.banca, falta = faltam(B), proximo = falta[0]?.link;
   return h("section", { class: "caixa pilha" }, h("div", null, h("h2", null, b.status === "ajuste" ? "Falta um ajuste" : "O que falta para ir ao ar"), h("p", { class: "medio" }, b.status === "ajuste" ? "Mude o que a equipe pediu e envie de novo." : "Você pode parar e voltar quando quiser: tudo fica salvo.")),
     b.status === "ajuste" && b.nota_equipe ? h("div", { class: "dica" }, h("b", null, "A equipe pediu"), h("p", null, b.nota_equipe)) : null,
-    h("ol", { class: "roteiro" }, passos.map(([t, ok, link, x]) => h("li", { class: ok ? "f" : "" }, h("a", { href: link }, h("b", null, t), h("span", { class: "medio pq" }, x)), h("span", { class: `estado ${ok ? "bom" : ""}` }, ok ? "Pronto" : link === "#agenda" && !aulas ? "Se atender" : "Falta")))),
-    h("div", { class: "m-acoes" }, h("button", { class: "btn", type: "button", disabled: falta > 0, onclick: async (e) => {
-      const b = e.currentTarget, sem = B.anuncios.filter(semFoto);
-      const envia = async () => { b.disabled = true; try { await rpc("banca_enviar"); toast("Enviada. A equipe responde por e-mail."); await recarregar(); } catch (x) { toast(x.message, "erro"); b.disabled = false; } };
-      if (sem.length) pedirFoto(sem, () => { location.hash = `#anuncio/${sem[0].id}/fotos`; }, envia); else await envia();
-    } }, "Enviar para a conferência"), falta ? h("span", { class: "medio pq" }, plural(falta, "passo falta", "passos faltam")) : null));
+    h("ol", { class: "roteiro" }, passosDaBanca(B).map((p) => h("li", { class: p.ok ? "f" : "" }, h("div", null, h("b", null, p.titulo, p.ok ? h("span", { class: "sr-only" }, " (pronto)") : null), h("p", { class: "medio pq" }, p.texto)), botaoPasso(p, p.link === proximo ? "" : "btn-linha")))),
+    falta.length ? h("p", { class: "medio" }, `${falta.length === 1 ? "Falta 1 passo" : `Faltam ${falta.length} passos`}. Depois, o botão de enviar para a conferência aparece aqui.`)
+      : h("div", { class: "m-acoes" }, h("button", { class: "btn", type: "button", onclick: async (e) => {
+        const b = e.currentTarget, sem = B.anuncios.filter(semFoto);
+        const envia = async () => { b.disabled = true; try { await rpc("banca_enviar"); toast("Enviada. A equipe responde por e-mail."); await recarregar(); } catch (x) { toast(x.message, "erro"); b.disabled = false; } };
+        if (sem.length) pedirFoto(sem, () => { location.hash = `#anuncio/${sem[0].id}/fotos`; }, envia); else await envia();
+      } }, "Enviar para a conferência")));
+}
+/** Fora do Início, quem está abrindo a banca vê sempre o próximo passo. */
+function proximoPasso(aba) {
+  if (aba === "inicio" || !abrindo(B)) return null;
+  const falta = faltam(B), aqui = falta.find((p) => p.abas.includes(aba)), p = aqui ?? falta[0], nome = p && `${p.titulo[0].toLowerCase()}${p.titulo.slice(1)}`, ver = h("a", { href: "#inicio" }, "Ver todos os passos");
+  const [texto, ...acoes] = !falta.length ? [B.banca.status === "ajuste" ? "A equipe pediu um ajuste na sua banca." : "Está tudo preenchido. Falta enviar para a conferência.", h("a", { class: "btn btn-pequeno", href: "#inicio" }, B.banca.status === "ajuste" ? "Ver o pedido" : "Ir para o envio")]
+    : aqui ? [`Para ir ao ar: ${nome}.`, ver] : [falta.length === 1 ? `Falta 1 passo para ir ao ar: ${nome}.` : `Faltam ${falta.length} passos para ir ao ar. O próximo: ${nome}.`, botaoPasso(p, ""), ver];
+  return h("div", { class: "proximo" }, h("p", null, texto), h("div", { class: "m-acoes" }, acoes));
 }
 
 function aviso() {
@@ -140,7 +144,7 @@ const barra = (nome, n, max) => h("div", { class: "hb" }, h("span", null, nome),
 const mudancaRecusada = (a) => Boolean(a.nota_equipe && !a.revisao && ["no_ar", "pausado"].includes(a.status));
 function vInicio() {
   const b = B.banca;
-  if (["rascunho", "ajuste"].includes(b.status)) return roteiro();
+  if (abrindo(B)) return roteiro();
   const fazer = B.pedidos.filter(espera), n = B.numeros, sem = n.semanas ?? [], alto = Math.max(1, ...sem.map((s) => s.n)), perguntas = B.perguntas.filter((q) => !q.resposta), proximos = B.pedidos.filter((k) => k.inicio && k.status === "pago" && !passou(k)).sort((x, y) => x.inicio < y.inicio ? -1 : 1).slice(0, 5);
   const recusadas = B.anuncios.filter(mudancaRecusada), parados = B.anuncios.filter((a) => a.status === "ajuste" || a.status === "recusado" || a.status === "rascunho"), acabou = B.anuncios.filter((a) => a.status === "no_ar" && a.tipo === "produto" && a.estoque === 0);
   const tarefas = [...fazer.map(linhaPedido), ...perguntas.map((q) => h("li", null, h("a", { class: "lp", href: "#perguntas" }, h("b", null, `Pergunta em ${q.anuncio}`), h("span", { class: "medio pq" }, q.texto)), h("span", { class: "estado pede" }, "Responder"))),
@@ -161,13 +165,14 @@ function vInicio() {
 
 // ---------- Anúncios, perguntas e dinheiro ----------
 
-function vAnuncios() {
+/** @param {boolean} [naPagina] dentro de "Editar a página": só links, porque pausar recarrega a tela e apagaria o que a pessoa escreveu. */
+function vAnuncios(naPagina = false) {
   const acao = (a, x, ok) => async () => { await rpc("anuncio_acao", { p_id: a.id, p_acao: x }); toast(ok); await recarregar(); };
-  return [h("div", { class: "m-cab" }, h("h2", null, "Anúncios"), h("a", { class: "btn", href: "#anuncio/novo" }, "Criar anúncio")), B.anuncios.length ? h("ul", { class: "linhas" }, B.anuncios.map((a) => {
+  return [h("div", { class: "m-cab" }, h("h2", null, naPagina ? "Os anúncios da sua página" : "Anúncios"), h("a", { class: "btn", href: "#anuncio/novo" }, "Criar anúncio")), B.anuncios.length ? h("ul", { class: "linhas" }, B.anuncios.map((a) => {
     const [t, c] = a.revisao ? ["Mudança em conferência", "pede"] : mudancaRecusada(a) ? ["Recado da equipe", "pede"] : a.tipo === "produto" && a.status === "no_ar" && !a.estoque ? ["Esgotado", "ruim"] : SITUACAO_ANUNCIO[a.status];
     return h("li", null, h("a", { class: "item-compra lp2", href: `#anuncio/${a.id}` }, h("span", { class: "capa" }, capa({ ...a, foto: a.fotos?.[0] })), h("span", null, h("b", null, a.titulo), h("br"), h("span", { class: "medio pq" }, a.tipo === "produto" ? `${plural(a.estoque ?? 0, "peça", "peças")} a ${reais(a.preco)}` : `${reais(a.preco)}${a.avaliacoes ? `, nota ${String(a.nota).replace(".", ",")}` : ["no_ar", "pausado"].includes(a.status) ? ", ainda sem avaliação" : ""}`))),
       h("span", { class: `estado ${c}` }, t), h("span", { class: "m-acoes" }, h("a", { class: "btn btn-linha btn-pequeno", href: `#anuncio/${a.id}`, "aria-label": `Editar ${a.titulo}` }, "Editar"), semFoto(a) ? h("a", { class: "btn btn-linha btn-pequeno", href: `#anuncio/${a.id}/fotos`, "aria-label": `Pôr foto em ${a.titulo}` }, "Pôr foto") : null, a.publicado_em ? h("a", { class: "btn btn-linha btn-pequeno", href: linkAnuncio(a.slug), target: "_blank" }, "Ver") : null,
-        a.status === "no_ar" ? botao("Pausar", acao(a, "pausar", "Anúncio pausado.")) : a.status === "pausado" ? botao("Voltar", acao(a, "retomar", "Anúncio no ar.")) : null));
+        naPagina ? null : a.status === "no_ar" ? botao("Pausar", acao(a, "pausar", "Anúncio pausado.")) : a.status === "pausado" ? botao("Voltar", acao(a, "retomar", "Anúncio no ar.")) : null));
   })) : h("div", { class: "vazio" }, h("h3", null, "O primeiro anúncio"), h("p", null, "Escolha o que você faz melhor. Dá para criar outros depois."), h("a", { class: "btn", href: "#anuncio/novo" }, "Criar anúncio"))];
 }
 
@@ -196,9 +201,11 @@ function casca(aba, ...conteudo) {
   const [grupo, dentro] = Object.entries(DENTRO).find(([, l]) => l.some(([id]) => id === aba)) ?? [aba === "anuncio" ? "anuncios" : aba, null];
   const conta = { pedidos: novas, anuncios: perg, perguntas: perg }, bolha = (id) => conta[id] ? h("span", { class: "bolha" }, String(conta[id])) : null;
   montar(app, larg(h("div", { class: "m-cab", style: "margin-bottom:0" }, h("div", { class: "item-compra" }, rosto(b), h("div", null, h("h1", { style: "font-size:clamp(1.7rem,4vw,2.4rem)" }, b.nome), h("p", { class: "medio pq" }, { rascunho: "Ainda não foi para a conferência", em_conferencia: "Em conferência", ajuste: "Falta um ajuste", no_ar: b.pausada_ate ? "Pausada" : "No ar", pausada: "Pausada", suspensa: "Suspensa", encerrada: "Encerrada" }[b.status]))),
-    h("div", { class: "m-acoes" }, noAr() ? h("a", { class: "btn btn-linha btn-pequeno", href: linkBanca(b.slug), target: "_blank" }, "Ver a minha página") : null, h("a", { class: "btn btn-linha btn-pequeno", href: "#banca", "aria-current": aba === "banca" ? "page" : null }, "Editar a página"))),
+    h("div", { class: "m-acoes" }, noAr() ? h("a", { class: "btn btn-linha btn-pequeno", href: linkBanca(b.slug), target: "_blank" }, "Ver a minha página") : null, h("a", { class: "btn btn-linha btn-pequeno", href: "#banca", "aria-current": aba === "banca" ? "page" : null }, "Editar a página"),
+      // Nas telas que já têm este botão, e com a banca fechada, ele não se repete aqui.
+      ["anuncios", "anuncio"].includes(aba) || ["suspensa", "encerrada"].includes(b.status) || abrindo(B) && !B.anuncios.length ? null : h("a", { class: "btn btn-linha btn-pequeno", href: "#anuncio/novo" }, "Criar anúncio"))),
     h("nav", { class: "abas-m abas-banca", "aria-label": "Minha banca" }, ABAS.map(([id, t, i]) => h("a", { href: `#${id}`, "aria-current": id === grupo ? id === aba ? "page" : "true" : null }, ic(i), t, bolha(id)))),
-    dentro ? h("nav", { class: "chips", "aria-label": ABAS.find(([id]) => id === grupo)?.[1] }, dentro.map(([id, t]) => h("a", { class: "chip", href: `#${id}`, "aria-current": id === aba ? "page" : null }, t, id === grupo ? null : bolha(id)))) : null, h("div", { class: "pilha", style: "gap:2rem", id: "corpo" }, conteudo)));
+    dentro ? h("nav", { class: "chips", "aria-label": ABAS.find(([id]) => id === grupo)?.[1] }, dentro.map(([id, t]) => h("a", { class: "chip", href: `#${id}`, "aria-current": id === aba ? "page" : null }, t, id === grupo ? null : bolha(id)))) : null, proximoPasso(aba), h("div", { class: "pilha", style: "gap:2rem", id: "corpo" }, conteudo)));
 }
 
 async function tela() {
@@ -212,7 +219,7 @@ async function tela() {
   else if (aba === "agenda") { casca("agenda"); formAgenda($("corpo"), B, recarregar); }
   else if (aba === "perguntas") { casca("perguntas", vPerguntas()); for (const f of /** @type {NodeListOf<any>} */ (document.querySelectorAll(".responde"))) ligar(f, async (v) => { await rpc(f.dataset.f, { p_id: f.dataset.id, p_texto: Object.values(v)[0] }); toast("Resposta publicada."); await recarregar(); }); }
   else if (aba === "dinheiro") casca("dinheiro", vDinheiro());
-  else if (aba === "banca") { casca("banca"); formBanca($("corpo"), B, recarregar); }
+  else if (aba === "banca") { casca("banca", h("div", { id: "pagina" }), abrindo(B) && !B.anuncios.length ? null : h("section", { style: "max-width:46rem" }, vAnuncios(true))); formBanca($("pagina"), B, recarregar); }
   else if (aba === "dados") { casca("dados"); formDados($("corpo"), B, recarregar); }
   else casca("inicio", vInicio());
   if (["inicio", "pedidos", "pedido"].includes(aba)) relogio = setTimeout(vigiar, 30000);

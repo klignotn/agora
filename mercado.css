@@ -280,7 +280,8 @@
 .abas-m { display: flex; gap: .25rem; border-bottom: 1px solid var(--filete); margin-block: 1.25rem 1.75rem; overflow-x: auto; scrollbar-width: none; }
 .abas-m a { flex: none; display: inline-flex; align-items: center; gap: .4rem; min-height: 2.9rem; padding: 0 .85rem; color: var(--marfim-2); text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .abas-m a[aria-current] { color: var(--marfim); border-color: var(--ouro); }
-.abas-m.abas-banca { margin-block: 0; }
+/* Os formulários são longos: as abas acompanham a tela, abaixo do cabeçalho. */
+.abas-m.abas-banca { position: sticky; top: var(--alto-topo, 4rem); z-index: 15; margin-block: 0; background: var(--noite); }
 .abas-banca .mi { display: none; }
 /* No celular as cinco abas ficam embaixo, ao alcance do polegar, e nenhuma some para o lado. */
 @media (max-width: 720px) {
@@ -344,8 +345,12 @@
 .roteiro li { counter-increment: r; display: grid; grid-template-columns: 2.25rem 1fr auto; gap: .75rem; align-items: center; padding: .85rem 0; border-top: 1px solid var(--filete); }
 .roteiro li::before { content: counter(r); font: 500 1.6rem/1 var(--serif); color: var(--ouro-claro); }
 .roteiro li.f::before { content: "✓"; color: #8fce9f; font-family: var(--sans); font-size: 1.1rem; }
-.roteiro a { display: grid; color: inherit; text-decoration: none; }
-.roteiro a:hover b { text-decoration: underline; text-underline-offset: .2em; }
+.roteiro li { position: relative; }
+.roteiro .btn { min-width: 8.75rem; }
+.roteiro .btn::after { content: ""; position: absolute; inset: 0; } /* a linha inteira leva ao passo */
+.roteiro li:hover b { text-decoration: underline; text-underline-offset: .2em; }
+@media (max-width: 720px) { .roteiro .btn { grid-column: 2; justify-self: start; } }
+.proximo { display: flex; align-items: center; justify-content: space-between; gap: .6rem 1.25rem; flex-wrap: wrap; padding: .8rem 1rem; border: 1px solid var(--ouro); border-radius: 6px; }
 .desenhos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
 .desenhos[hidden] { display: none; }
 .ajuda + .desenhos { margin-top: .75rem; }

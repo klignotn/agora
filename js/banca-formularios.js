@@ -3,6 +3,7 @@
 // O banco confere tudo de novo (banca_salvar, banca_dados_salvar, banca_horarios_salvar, anuncio_salvar).
 import { ACEITA, campo, conta, dialogo, escolhas, ligar, mascaraCep, memoria, MOCK, preparar, reduzir, rpc, seletor, sessao, subir, toast, UFS } from "./mercado-base.js";
 import { capa, categoria, CATEGORIAS, dataCurta, dia, diaISO, foto, h, linkAnuncio, montar, plural, reais, topoBanca } from "./mercado-vistas.js";
+import { abrindo, faltaNoAnuncio } from "./banca-passos.js";
 import { emBlocos, feriadosLivres } from "./feriados.js";
 
 export const SITUACAO_ANUNCIO = { rascunho: ["Rascunho", "pede"], em_conferencia: ["Em conferência", ""], ajuste: ["Falta um ajuste", "pede"], no_ar: ["No ar", "bom"], pausado: ["Pausado", ""], recusado: ["Não aprovado", "ruim"], encerrado: ["Encerrado", ""] };
@@ -22,18 +23,6 @@ const linhas = (t) => String(t ?? "").split("\n").map((x) => x.replace(/^\s*[-�
 const valor = (t) => { const x = String(t ?? "").replace(/[^\d.,]/g, ""); return !x ? "" : (x.includes(",") ? x.replace(/\./g, "").replace(",", ".") : /\.\d{3}$/.test(x) ? x.replace(/\./g, "") : x).replace(/\.(\d{2})\d+$/, ".$1"); };
 const emTexto = (n) => n == null || n === "" ? "" : String(Number(n).toFixed(Number(n) % 1 ? 2 : 0)).replace(".", ",");
 const uuid = () => crypto.randomUUID();
-
-/** O mesmo que anuncio_falta() no banco: o que impede o envio para a conferência. */
-export function faltaNoAnuncio(a, B) {
-  if (a.descricao.length < 60) return "Descreva o anúncio em pelo menos algumas linhas.";
-  if (!a.inclui?.length) return "Liste o que a pessoa recebe.";
-  if (a.tipo === "produto" && !a.fotos?.length) return "Coloque pelo menos uma foto do produto.";
-  if (a.tipo === "produto" && !a.estoque) return "Diga quantas peças você tem.";
-  if (a.tipo === "arquivo" && !a.arquivo) return "Envie o arquivo que a pessoa vai baixar.";
-  if (a.tipo === "hora" && a.datas?.length && !a.datas.some((d) => new Date(d) > new Date())) return "As datas marcadas já passaram.";
-  if (a.tipo === "hora" && !a.datas?.length && !B.horarios.length) return "Marque os seus horários da semana.";
-  return null;
-}
 
 // O que fotografar quando não há uma peça para mostrar.
 const FOTO = { hora: "Você atendendo, a sua mesa ou o seu material, com luz do dia.", mensagem: "As suas cartas, as suas runas ou a mesa em que você trabalha, com luz do dia.", arquivo: "A capa ou uma página do arquivo." };
@@ -171,7 +160,7 @@ export function formBanca(alvo, B, depois) {
     await rpc("banca_salvar", { p: { nome: v.nome, oficio: v.oficio, cidade: v.cidade, uf: v.uf, bio: v.bio, categoria: v.categoria, ...(B ? { destaques: linhas(v.destaques), retrato: v.retrato, capa: v.capa, foto: foto1[0] ?? "", foto_capa: fotoCapa[0] ?? "" } : { termos: v.termos ? VERSAO_TERMOS : "" }) } });
     if (!B) memoria.tirar(chave);
     toast(!B ? "A sua banca foi criada." : noAr ? "Salvo. O que mudou no texto vai para a equipe." : "Salvo.");
-    await depois(B ? null : "#inicio");
+    await depois(!B || abrindo(B) ? "#inicio" : null);
   });
 }
 

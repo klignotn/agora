@@ -59,7 +59,7 @@ Ficam fora do git (`.gitignore`) e nunca entram no repositório:
 | `mercado.html`, `comprar.html`, `pedido.html`, `meus-pedidos.html`, `vender.html`, `regras-do-mercado.html`, `termos-do-vendedor.html` | aberta | `mercado.js`, `comprar.js`, `pedido.js`, `meus-pedidos.js`, `vender.js` (+ `mercado-base.js`, `mercado-vistas.js`) | mercado | O Mercado. Rotas `/mercado...` e `/banca/...` montadas em `netlify/edge-functions/mercado.ts` |
 | `fontes-do-grau-i.html`, `sair.html` | aberta | `fontes.js`, `sair.js` | publico | Captura das fontes do Grau I e descadastro em um clique |
 | `beneficios.html`, `criador.html` | login | `beneficios.js`, `criador.js` | publico | O que o plano inclui (tutorias, rodas, devolutivas, cursos); espaço de quem cria cursos |
-| `minha-banca.html` | login | `minha-banca.js`, `banca-formularios.js`, `feriados.js` | mercado | O painel de quem vende |
+| `minha-banca.html` | login | `minha-banca.js`, `banca-passos.js`, `banca-formularios.js`, `feriados.js` | mercado | O painel de quem vende |
 
 Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e rodapé iguais às outras); `js/funil.js` registra os eventos do funil.
 | `404.html` | aberta | (nenhum) | (nenhum) | Erro |
