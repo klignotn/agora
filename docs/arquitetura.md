@@ -127,7 +127,7 @@ Qualquer página do membro ou o painel aberto com `?mock=1` usa `scripts/mock.js
 para o ofício e `scripts/mock-assinantes.js` para as funções dos assinantes)
 no lugar do banco: membro no Grau I, subgrau 2, com dupla, padrinho, monografia em
 rascunho e duas monografias para ler, sem login e sem tocar em nada real. É o jeito de revisar layout e
-fluxos. Exemplos: `portal.html?mock=1`, `perfil.html?mock=1#diario`, `entrar.html?mock=1&fila=1#cadastro`,
+fluxos. Exemplos: `portal.html?mock=1` (`&passagem=1.2` mostra a cena da passagem de grau), `perfil.html?mock=1#diario`, `entrar.html?mock=1&fila=1#cadastro`,
 `admin.html?mock=1`, `livro.html?mock=1`.
 
 | Parâmetro | Mostra |

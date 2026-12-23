@@ -21,7 +21,7 @@ vício, ofício, fios de Dante e de Agrippa, prática, prova) está em `grades`.
 (`graus_visiveis()`). A equipe lê todos.
 
 **Subgraus:** sobem sozinhos. Subgrau = 1 + número de encontros (`meetings`) depois da entrada no grau,
-até 4.
+até 4. Na noite do encontro, a virada é às 22h de Brasília (`subgrade_for()`).
 
 **Subir de grau:** `promote_due()` roda todo dia às 21h30 e promove, na data do selo, quem cumpriu
 `requirements_for()`:
@@ -313,6 +313,7 @@ Também para assinantes (quem não assina vê cada seção com o cadeado e o con
 | Tutoria Individual VIP (fora de venda) | Não aparece mais em nenhum lugar do site e o checkout recusa assinatura nova ou troca para ela (`FORA_DE_VENDA` em `util.ts`). Quem já assina continua: R$ 899,90/mês, 4 encontros individuais de 1 hora por mês e tudo do Círculo; a aba Níveis do painel segue marcando as tutorias |
 | Banner no Início | Logo abaixo da prática do dia (`js/portal-planos.js`): quem não assina vê o convite para assinar; quem assina, o convite para o Círculo. Some para a equipe e para quem já é do Círculo ou VIP; "Agora não" esconde por 14 dias |
 | Céu do Início | Só aparência (`js/portal-ceu.js`): céu com a Lua na fase de hoje, gravuras que giram e, no lugar do selo do grau, um selo em luz com o mesmo link. A leitura acende os anéis; a prática, a estrela; o diário, o sigilo; os 28 pontos são as mansões (`my_sky`) e o planeta em azul é o do grau. No Grau 0 o sigilo aparece apagado. A linha do diário, depois de guardada, queima. Clicar no selo mergulha por ele até "Caminho até o selo" (menos de 2 s); com o céu parado ou sem WebGL, o link salta como sempre. Com pouco movimento ou economia de dados no sistema, o céu fica parado; em aparelho lento, perde resolução e depois para |
+| Passagem de grau | Na primeira visita ao Início depois de entrar num grau ou de mudar de subgrau, uma cena em tela cheia (`js/portal-passagem.js`): o sigilo bate, muda de cor, enche um quarto por subgrau e voa até o selo da página, que guarda a mesma medida de luz. Em noite de encontro, só depois das 22h. Uma vez por passagem, guardada no aparelho e na conta (`user_metadata.passagem`); dá para pular. Página aberta antes das 22h recarrega quando a pessoa volta a ela. Com pouco movimento no sistema, só a imagem final; sem WebGL 2, o sigilo em CSS. A equipe revê com `portal.html?passagem=1.2` (ou `1.1`) |
 | Prancha do Início | Só aparência (`portal-rito.css` + `js/portal-rito.js`, carregados só em `portal.html`): botões como chapas de ouro, painéis com moldura e uma gravura que aparece perto do cursor, a tarefa cumprida que acende e os capítulos com uma lua, nova quando fechados e cheia quando abertos (a lua não mede progresso). Com pouco movimento no sistema, tudo troca sem animação |
 | Ranking dos mais constantes | No fim do Início (`js/portal-ranking.js` + RPC `ranking_membros`): os 5 primeiros dos últimos 30 dias, de todos os graus (o Grau 0 incluído), e a posição de quem vê. Ofício completo vale 3, presença e prática valem 1 cada (por dia). Fica de fora quem tem papel na equipe (`staff_roles`: fundadores e moderadores). Mostra só apelido ou primeiro nome com a inicial; "Não quero aparecer" grava `profiles.aparece_no_ranking = false`. |
 | Trocar de plano | No perfil (`assinar.html?trocar=1`): a nova assinatura começa a cobrar no fim do período pago |

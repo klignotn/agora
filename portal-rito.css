@@ -5,7 +5,7 @@
    3. vela: dentro do painel há uma gravura que só aparece perto do cursor;
    4. lua: cada capítulo tem uma lua, nova quando fechado e cheia quando aberto. */
 
-#app {
+#app, .passagem {
   --sai: cubic-bezier(.16, 1, .3, 1);
   --ouro-luz: #F0D9A0;
   --canto: 7px; /* raio do recorte da plaqueta */
@@ -17,11 +17,11 @@
 }
 
 /* ---------- 1. Botões ---------- */
-#app .btn {
+:is(#app, .passagem) .btn {
   position: relative; isolation: isolate; border-color: transparent; background: none; color: #14100a;
   transition: transform .35s var(--sai), filter .35s, color .25s;
 }
-#app .btn::before {
+:is(#app, .passagem) .btn::before {
   content: ""; position: absolute; inset: -1px; z-index: -2;
   background:
     linear-gradient(105deg, #fff0 42%, rgba(255, 250, 232, .85) 50%, #fff0 58%) 130% 0 / 300% 100% no-repeat,
@@ -29,22 +29,22 @@
   -webkit-mask: var(--chapa); mask: var(--chapa);
   -webkit-mask-size: 51% 51%; mask-size: 51% 51%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
 }
-#app .btn::after {
+:is(#app, .passagem) .btn::after {
   content: ""; position: absolute; inset: 2px; z-index: -1; pointer-events: none;
   border: 9px solid transparent; border-image: url("img/ceu/friso-dentro.svg") 12 / 9px stretch;
   transition: inset .35s var(--sai);
 }
-#app .btn .icon { transition: transform .45s var(--sai); }
-#app .btn:focus-visible { outline: 2px solid var(--ouro-luz); outline-offset: 4px; }
-#app .btn:active { transform: scale(.965); transition-duration: .08s; }
+:is(#app, .passagem) .btn .icon { transition: transform .45s var(--sai); }
+:is(#app, .passagem) .btn:focus-visible { outline: 2px solid var(--ouro-luz); outline-offset: 4px; }
+:is(#app, .passagem) .btn:active { transform: scale(.965); transition-duration: .08s; }
 
 /* Secundário: a mesma chapa, só no traço; a luz sobe de baixo */
-#app .btn-linha { color: var(--marfim); }
-#app .btn-linha::before {
+:is(#app, .passagem) .btn-linha { color: var(--marfim); }
+:is(#app, .passagem) .btn-linha::before {
   background: none; -webkit-mask: none; mask: none;
   border: 12px solid transparent; border-image: url("img/ceu/friso.svg") 12 fill / 12px stretch;
 }
-#app .btn-linha::after {
+:is(#app, .passagem) .btn-linha::after {
   inset: 0; border: 0; opacity: 0;
   background: radial-gradient(ellipse 70% 90% at 50% 115%, rgba(236, 200, 122, .6), rgba(201, 164, 90, .12) 60%, #0000);
   -webkit-mask: var(--chapa); mask: var(--chapa);
@@ -52,12 +52,12 @@
   transition: opacity .35s;
 }
 @media (hover: hover) {
-  #app .btn:not(:disabled):hover { color: #14100a; filter: drop-shadow(0 0 12px rgba(226, 184, 98, .5)); }
-  #app .btn:not(:disabled):hover::before { background-position: -30% 0, 0 0; transition: background-position .8s var(--sai); }
-  #app .btn:not(.btn-linha):hover::after { inset: 3.5px; }
-  #app .btn:hover .icon { transform: scale(1.18) rotate(-6deg); }
-  #app .btn-linha:not(:disabled):hover { color: #FFF6E0; filter: drop-shadow(0 0 9px rgba(226, 184, 98, .3)); }
-  #app .btn-linha:hover::after { opacity: 1; }
+  :is(#app, .passagem) .btn:not(:disabled):hover { color: #14100a; filter: drop-shadow(0 0 12px rgba(226, 184, 98, .5)); }
+  :is(#app, .passagem) .btn:not(:disabled):hover::before { background-position: -30% 0, 0 0; transition: background-position .8s var(--sai); }
+  :is(#app, .passagem) .btn:not(.btn-linha):hover::after { inset: 3.5px; }
+  :is(#app, .passagem) .btn:hover .icon { transform: scale(1.18) rotate(-6deg); }
+  :is(#app, .passagem) .btn-linha:not(:disabled):hover { color: #FFF6E0; filter: drop-shadow(0 0 9px rgba(226, 184, 98, .3)); }
+  :is(#app, .passagem) .btn-linha:hover::after { opacity: 1; }
   #app .link-ouro .icon { transition: transform .35s var(--sai); }
   #app .link-ouro:hover .icon { transform: translateX(4px); }
 }
@@ -252,4 +252,46 @@
 
 @media (prefers-reduced-motion: reduce) {
   #app *, #app *::before, #app *::after, .leitura-dia, .rito-onda::before, .rito-onda::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- A passagem de grau (js/portal-passagem.js): a cena do sigilo, em tela cheia ---------- */
+.em-passagem { overflow: hidden; }
+.passagem {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  overflow: hidden; background: #020308; color: var(--marfim); outline: none;
+}
+.passagem::backdrop { background: none; }
+.passagem-saindo { background: none; pointer-events: none; }
+.passagem-tela { position: absolute; left: 0; top: 0; display: block; opacity: 0; transition: opacity .9s; }
+.passagem-viva .passagem-tela { opacity: 1; }
+.passagem-texto {
+  position: absolute; left: 50%; top: 70%; width: min(38rem, 100% - 2.5rem); translate: -50% 0;
+  display: grid; justify-items: center; gap: var(--e-1); text-align: center; isolation: isolate;
+}
+.passagem-texto::before {
+  content: ""; position: absolute; z-index: -1; inset: -2.5rem -20% -4rem; opacity: 0; transition: opacity 1.2s;
+  background: radial-gradient(closest-side, rgba(2, 3, 8, .82), rgba(2, 3, 8, .55) 55%, rgba(2, 3, 8, 0));
+}
+.passagem-pronta .passagem-texto::before { opacity: 1; }
+.passagem-saindo .passagem-texto::before { opacity: 0; transition-duration: .3s; }
+.passagem-texto > * { opacity: 0; visibility: hidden; translate: 0 14px; transition: opacity 1.1s, translate 1.4s var(--sai), visibility 0s; }
+.passagem-texto h2 { margin: 0; font-size: clamp(2rem, 1.3rem + 3vw, 3.4rem); line-height: 1.08; text-wrap: balance; text-shadow: 0 0 28px rgba(2, 3, 8, .95), 0 0 60px rgba(236, 190, 104, .45); }
+.passagem-texto p { margin: 0; color: rgba(237, 231, 217, .88); text-wrap: balance; text-shadow: 0 0 14px #020308, 0 0 14px #020308; }
+.passagem-texto .btn { margin-top: var(--e-2); }
+.passagem-pronta .passagem-texto > * { opacity: 1; visibility: visible; translate: none; }
+.passagem-pronta .passagem-texto p { transition-delay: .35s; }
+.passagem-pronta .passagem-texto .btn { transition-delay: .8s; }
+.passagem-saindo .passagem-texto > * { opacity: 0; transition: opacity .3s; }
+.passagem-pular { position: absolute; right: max(1rem, env(safe-area-inset-right)); top: max(.75rem, env(safe-area-inset-top)); min-height: 2.75rem; padding: 0 .5rem; color: rgba(237, 231, 217, .7); }
+.passagem-saindo .passagem-pular { opacity: 0; }
+/* sem WebGL 2: o próprio sigilo, em prata, com a luz de ouro subindo por dentro dele */
+.passagem-simples { position: absolute; left: 50%; top: 41%; translate: -50% -50%; display: grid; color: #8E949E; animation: passagem-bate 1.2s ease-in-out 3 both, passagem-bate 2.8s ease-in-out 3.6s infinite; }
+.passagem-simples > * { grid-area: 1 / 1; }
+.passagem-luz { color: #F0C878; clip-path: inset(calc(100% - var(--para)) 0 0 0); animation: passagem-enche 3s ease-in-out .8s both; }
+@keyframes passagem-bate { 0%, 45%, 100% { transform: scale(1); filter: drop-shadow(0 0 4px rgba(236, 190, 104, .2)); } 15% { transform: scale(1.06); filter: drop-shadow(0 0 28px rgba(236, 190, 104, .85)); } }
+@keyframes passagem-enche { from { clip-path: inset(calc(100% - var(--de)) 0 0 0); } }
+@media (max-height: 30rem) { .passagem-texto { top: 61%; gap: 0; } .passagem-texto h2 { font-size: 1.75rem; } .passagem-texto .btn { margin-top: .5rem; } .passagem-simples { top: 33%; zoom: .55; } }
+@media (prefers-reduced-motion: reduce) {
+  .passagem-tela, .passagem-texto > * { transition: none; translate: none; }
+  .passagem-simples, .passagem-luz { animation: none; }
 }

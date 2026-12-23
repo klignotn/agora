@@ -87,13 +87,15 @@ Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e
 |---|---|---|---|
 | `sb.js` | 259 | Cliente Supabase (ou mock) e `requireSession()`. Datas no fuso de São Paulo (`formatDate`, `todayBR`), `authMessage`, `signedUrl`/`openFile`, `sealCard`, `avatar`, navegação | ui, `scripts/mock.js` (dinâmico) |
 | `ui.js` | 375 | Sistema visual: `el`, `icon`, `toast`, `GRAUS`/`grau()`, `romano`, gravuras, `esqueleto`, `vazio`, `MOCK`, `rascunho`, `aoSair`, `sino`, `transliterar` | (nenhum) |
-| `portal.js` | 705 | Portal do membro: a carga, `render()`, "Hoje", "Onde você está" e o índice de capítulos | agenda, dupla, oficio, origem, perfil-oficio, player, portal-*, sb, ui |
+| `portal.js` | 828 | Portal do membro: a carga, `render()`, "Hoje", "Onde você está" e o índice de capítulos | agenda, dupla, oficio, origem, perfil-oficio, player, portal-*, sb, ui |
 | `portal-estado.js` | 34 | O que o portal carregou (`me`, `current`, `reqs`, encontros, notas); só `portal.js` escreve, com `definirEstado()` | sb |
 | `portal-pessoas.js` | 323 | Capítulo "Pessoas e encontros": dupla, padrinho, próximo encontro, grupo, provas para ler | agenda, dupla, sb, ui |
 | `portal-ranking.js` | 50 | Ranking dos mais constantes no fim do Início (RPC `ranking_membros`; sem a equipe; "Não quero aparecer") | sb |
 | `portal-estudo.js` | 254 | Capítulo "Estudo do grau": busca, gravura, o mês e o estudo completo, grau a grau | agenda, notas, player, portal-estado, sb, ui |
 | `portal-trilha.js` | 147 | Capítulo "Caminho até o selo": escada, caminho lua a lua, metas | agenda, portal-estado, sb, ui |
-| `portal-ceu.js` | 475 | A aparência do Início em WebGL 2, atrás da página: segue os elementos com `data-ceu`; `ceu.estado()` recebe os dados; `queimarLinha()` é o efeito da linha guardada; `mergulhar()`, a passagem pelo selo. Sem WebGL, fica o fundo liso | (nenhum) |
+| `portal-ceu.js` | 488 | A aparência do Início em WebGL 2, atrás da página: segue os elementos com `data-ceu`; `ceu.estado()` recebe os dados; `queimarLinha()` é o efeito da linha guardada; `mergulhar()`, a passagem pelo selo. Sem WebGL, fica o fundo liso | (nenhum) |
+| `portal-passagem.js` | 236 | A cena da passagem de grau, em tela cheia (WebGL 2): `viverPassagem()` mostra, espera a pessoa entrar e leva o sigilo até o selo do Início | ui, portal-ceu, passagem |
+| `passagem.js` | 94 | Regras e tempo da cena: quem vê e quando (`passagemPendente`), as palavras e o quadro de cada instante; sem tela, testado em `_shared/passagem_test.ts` | (nenhum) |
 | `portal-rito.js` | 60 | Gestos do Início: luz do cursor nos painéis, anel no toque e capítulos que desenrolam | (nenhum) |
 | `portal-monografia.js` | 68 | Capítulo "Monografia do grau" | portal-estado, sb |
 | `perfil.js` | 171 | Perfil: as vistas, a navegação, a página do Diário e `render()` | diario, perfil-*, sb, ui |
@@ -175,7 +177,7 @@ Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e
 |---|---|---|
 | `base.css` | 552 | Tokens (cores, fontes), tipografia, botões, formulários, cabeçalho, componentes de `ui.js`; em todas as páginas |
 | `portal.css` | 931 | Layout e cartões das páginas do membro |
-| `portal-rito.css` | 255 | Botões, molduras e capítulos do Início (só `portal.html`, dentro de `#app`) |
+| `portal-rito.css` | 297 | Botões, molduras e capítulos do Início, e a cena da passagem de grau (só `portal.html`, dentro de `#app`) |
 | `perfil.css` | 600 | Perfil, monografias, meditação, avaliação |
 | `oficio.css` | 266 | Ofício, livro, diploma, florilégio, leituras |
 | `social.css` | 209 | Mural, conversas, cartões de pessoa |

@@ -18,10 +18,10 @@ const TRACOS = [
 ];
 
 const MES = 29.530588853; // lunação média; mesma referência de faseDaLua() em horas.js
-const RUIDO = `float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+export const RUIDO = `float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n(p);p=p*2.03+17.;a*=.5;}return s;}`;
-const VERTICE = "layout(location=0) in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
+export const VERTICE = "layout(location=0) in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
 // k é a cor em luz; no fim vira tela. p.y cresce para baixo, em px da janela, como no CSS.
 const CEU = `uniform vec2 S,M;uniform float D,t,rol,des,fase,hor,pul,ver;uniform vec3 selo,lua,luz,lado;uniform float nasce,desperto;uniform vec4 txt,cam;uniform float zum;uniform float ac[7];uniform sampler2D tS,tF,tC;out vec4 o;${RUIDO}
 vec3 est(vec2 p,float e,float den){
@@ -118,7 +118,7 @@ const QUEIMA = `uniform sampler2D m;uniform vec2 S;uniform float q,t;out vec4 o;
   k+=(vec3(1.,.36,.06)*b*1.2+vec3(1.,.8,.4)*b*b)*step(.01,p.a);o=vec4(k,max(a,b*.8*step(.01,p.a)));}`;
 
 /** @param {WebGL2RenderingContext} g */
-function compilar(g, vs, fs) {
+export function compilar(g, vs, fs) {
   const p = g.createProgram();
   for (const [tipo, fonte] of /** @type {[number, string][]} */ ([[g.VERTEX_SHADER, vs], [g.FRAGMENT_SHADER, fs]])) {
     const s = g.createShader(tipo);
@@ -135,7 +135,7 @@ function compilar(g, vs, fs) {
 }
 
 /** Um triângulo que cobre a tela toda. @param {WebGL2RenderingContext} g */
-function cobertura(g) {
+export function cobertura(g) {
   const v = g.createVertexArray();
   g.bindVertexArray(v);
   g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
@@ -145,8 +145,8 @@ function cobertura(g) {
   return v;
 }
 
-/** O desenho do selo: anéis e mansões no vermelho, heptagrama e planetas no verde, sigilo no azul. */
-function desenharSelo(tela, mansoes, hoje, sig) {
+/** O desenho do selo: anéis e mansões no vermelho, heptagrama e planetas no verde, sigilo no azul (com as partes de dentro acesas até `cheio`). */
+function desenharSelo(tela, mansoes, hoje, sig, dentro, cheio) {
   const x = tela.getContext("2d"), W = tela.width, m = W / 2, volta = Math.PI * 2;
   x.globalCompositeOperation = "source-over";
   x.fillStyle = "#000";
@@ -181,14 +181,19 @@ function desenharSelo(tela, mansoes, hoje, sig) {
     circulo(cx, cy, 50, 2.8);
     x.save(); x.translate(cx - 28, cy - 28); x.scale(56 / 24, 56 / 24); x.lineWidth = 2.2; x.stroke(new Path2D(traco)); x.restore();
   });
-  if (sig) {
-    const c = document.createElement("canvas"), h = 350, l = (h * sig.naturalWidth) / sig.naturalHeight, y = c.getContext("2d");
+  for (const [img, topo, cor] of [[sig, 0, "#00f"], [dentro, cheio ? 1 - nivelDoSigilo(cheio) : 1, "#00002e"]]) {
+    if (!img || topo >= 1) continue;
+    const c = document.createElement("canvas"), h = 350, l = (h * img.naturalWidth) / img.naturalHeight, y = c.getContext("2d");
     c.width = l; c.height = h;
-    y.drawImage(sig, 0, 0, l, h);
-    y.globalCompositeOperation = "source-in"; y.fillStyle = "#00f"; y.fillRect(0, 0, l, h);
+    y.drawImage(img, 0, 0, l, h);
+    y.globalCompositeOperation = "source-in"; y.fillStyle = cor; y.fillRect(0, h * topo, l, h);
+    if (topo) { y.globalCompositeOperation = "destination-in"; y.fillRect(0, h * topo, l, h); }
     x.drawImage(c, m - l / 2, m - h / 2);
   }
 }
+
+/** Até que altura do desenho (0 a 1) vai a luz de dentro do sigilo; as partes fechadas começam perto de .2. @param {number} cheio 0 a 1 */
+export const nivelDoSigilo = (cheio) => .2 + .82 * cheio;
 
 const poucoMovimento = () => matchMedia("(prefers-reduced-motion: reduce)").matches || Boolean(/** @type {any} */ (navigator).connection?.saveData);
 
@@ -196,7 +201,12 @@ const poucoMovimento = () => matchMedia("(prefers-reduced-motion: reduce)").matc
 export const ceu = {
   vivo: false,
   parado: poucoMovimento(),
-  /** @param {{ luz?: boolean[], mansoes?: any[] | null, hoje?: number | null, planeta?: number, desperto?: boolean }} _e */
+  /** Nada se desenha enquanto outra cena cobre a página (portal-passagem.js). */
+  pausa: false,
+  /** O selo fica apagado até acender() (o sigilo ainda está voando para ele). */
+  espera: false,
+  acender() {},
+  /** @param {{ luz?: boolean[], mansoes?: any[] | null, hoje?: number | null, planeta?: number, desperto?: boolean, cheio?: number }} _e */
   estado(_e) {},
   /** Brasas que saem de um retângulo (da janela) e sobem até o selo. @param {DOMRect} _r */
   brasas(_r) {},
@@ -246,19 +256,20 @@ function montar(tela, g) {
 
   const desenho = document.createElement("canvas");
   desenho.width = desenho.height = 1536;
-  const est = { luz: [0, 0, 0], mansoes: null, hoje: null, planeta: -1, desperto: 1 };
+  const est = { luz: [0, 0, 0], mansoes: null, hoje: null, planeta: -1, desperto: 1, cheio: 0 };
   /** @type {HTMLImageElement | null} */
-  let sig = null;
+  let sig = null, dentro = null;
   let assinatura = "";
   const refazerSelo = () => {
-    const nova = JSON.stringify([est.mansoes?.map((m) => m.state), est.hoje, Boolean(sig)]);
+    const nova = JSON.stringify([est.mansoes?.map((m) => m.state), est.hoje, est.cheio, Boolean(sig), Boolean(dentro)]);
     if (nova === assinatura) return;
     assinatura = nova;
-    desenharSelo(desenho, est.mansoes, est.hoje, sig);
+    desenharSelo(desenho, est.mansoes, est.hoje, sig, dentro, est.cheio);
     enviar(0, desenho);
   };
   refazerSelo();
   carregar("img/sigilo.png", (i) => { sig = i; refazerSelo(); });
+  carregar("img/ceu/sigilo-dentro.png", (i) => { dentro = i; refazerSelo(); });
 
   let W = 1, H = 1, D = 1, qualidade = 1, desenhado = 0, girada = 0, pulso = 0, inicioBrasas = -99, soma = 0, quadros = 0, antes = 0, relogio = 0;
   let de = [0, 0, 1, 1];
@@ -285,7 +296,7 @@ function montar(tela, g) {
     requestAnimationFrame(quadro);
     const dt = Math.min(.05, ms / 1000 - antes);
     antes = ms / 1000;
-    if (document.hidden || document.body.classList.contains("lendo")) return;
+    if (document.hidden || ceu.pausa || document.body.classList.contains("lendo")) return;
     const parado = ceu.parado;
     const mudando = est.luz.some((v, i) => v !== luz[i]) || est.planeta >= 0 && astros[est.planeta] !== 1;
     if (parado && !suja && !mudando && !viagem) return;
@@ -293,8 +304,8 @@ function montar(tela, g) {
     if (!parado) relogio += dt;
     const ir = (v, a, k) => (parado || Math.abs(a - v) < .001 ? a : v + (a - v) * (1 - Math.exp(-dt * k)));
     const rSelo = caixa("selo"), rLua = caixa("lua"), rTexto = caixa("texto"), rLado = caixa("lado"), rHor = caixa("horizonte");
-    const selo = meio(rSelo), lua = meio(rLua);
-    if (rSelo && rSelo.top + rSelo.height * .4 < H) desenhado = parado ? 1 : Math.min(1, desenhado + dt / 2.8);
+    const selo = meio(ceu.espera ? null : rSelo), lua = meio(rLua);
+    if (rSelo && !ceu.espera && rSelo.top + rSelo.height * .4 < H) desenhado = parado ? 1 : Math.min(1, desenhado + dt / 2.8);
     if (rLua && rLua.top < H * 2.5 && !fludd) { fludd = true; carregar("img/ceu/fludd.webp", (i) => enviar(1, i)); }
     if (rLua && lua[1] < H * .95) girada = parado ? 1 : Math.min(1, girada + dt / 3);
     est.luz.forEach((v, i) => { luz[i] = ir(luz[i], v, 2.4); });
@@ -374,9 +385,11 @@ function montar(tela, g) {
     if (e.hoje !== undefined) est.hoje = e.hoje;
     if (e.planeta !== undefined) est.planeta = e.planeta;
     if (e.desperto !== undefined) est.desperto = Number(e.desperto);
+    if (e.cheio !== undefined) est.cheio = e.cheio;
     refazerSelo();
     suja = true;
   };
+  ceu.acender = () => { desenhado = 1; pulso = 1; suja = true; };
   ceu.brasas = (r) => { de = [r.left + r.width / 2, r.top + r.height / 2 + scrollY, r.width * .85, r.height * .8]; inicioBrasas = relogio + .2; };
   ceu.camera = (fase, ms) => {
     const rects = Object.fromEntries(["selo", "lua", "texto", "lado", "horizonte"].map((n) => [n, medirCaixa(n)]));

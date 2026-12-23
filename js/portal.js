@@ -4,7 +4,7 @@ import {
 } from "./sb.js";
 import { describeMeeting, HORA, longDate } from "./agenda.js";
 import { horaCurta, proximaConversa, quandoCurto } from "./dupla.js";
-import { ehGrego, GRAUS, imagemGravura, selo, sigilo, transliterar } from "./ui.js";
+import { ehGrego, GRAUS, imagemGravura, MOCK, selo, sigilo, transliterar } from "./ui.js";
 import { renderOficio } from "./oficio.js";
 import { renderSelosEtapa } from "./perfil-oficio.js";
 import { playerLeitura } from "./player.js";
@@ -17,7 +17,9 @@ import { renderGrupo, renderNextMeeting, renderNextTalk, renderPair, renderSpons
 import { current, definirEstado, futureMeetings, me, meetings, reqs, subAtual } from "./portal-estado.js";
 import { logOpen, renderBusca, renderMonth, renderStudy, renderStudyHead } from "./portal-estudo.js";
 import { renderMonograph } from "./portal-monografia.js";
+import { palavras, passagem, passagemPendente, viradaDeHoje } from "./passagem.js";
 import { ceu, iniciarCeu, mergulhar, mergulho, queimarLinha } from "./portal-ceu.js";
+import { viverPassagem } from "./portal-passagem.js";
 import { renderBannerPlanos } from "./portal-planos.js";
 import { renderRanking } from "./portal-ranking.js";
 import { desenrolar, iniciarRito } from "./portal-rito.js";
@@ -35,6 +37,7 @@ let grupo = null;
 let oficio = null; // ofício de hoje (Grau I em diante): today_office()  // link do grupo dos assinantes (só vem para quem assina)
 let allMeetings = [], rel, reviews, presenca = null, meditacaoHoje = null;
 let ranking = null;
+let cena = null; // a passagem de grau que a pessoa ainda não viu: passagemPendente()
 let perguntaSelo = null; // pergunta_selo(): a nota da noite do selo, se ainda não respondida
 let pratica = { sky: null, badges: [], stage: null }; // etapas da prática do grau (selos de etapa)
 
@@ -54,9 +57,11 @@ function storage(fn) {
 
 /**
  * Compara o grau e o subgrau de agora com os da última visita. Se avançou, devolve o aviso
- * de conclusão (com animação discreta) e grava a posição nova.
+ * de conclusão (com animação discreta) e grava a posição nova. Em noite de encontro, espera a virada das
+ * 22h; quem vê a cena da passagem (portal-passagem.js) não precisa do aviso.
  */
 function renderProgressNews(grade, sub) {
+  if (viradaDeHoje(todayBR(), meetings, Date.now())) return null;
   const key = `agora:visto:${me.id}`;
   const now = { level: me.grade_level, sub: sub?.position ?? 1 };
   const before = storage((s) => JSON.parse(s.getItem(key) || "null"));
@@ -66,6 +71,7 @@ function renderProgressNews(grade, sub) {
   const novoSub = now.level === before.level && now.sub > before.sub;
   if (!subiuGrau && !novoSub) return null;
   definirEstado({ justCompleted: novoSub ? before.sub : null });
+  if (cena) return null;
   const nome = me.grade_level === 8 ? grade.name : `${gradeLabel(me.grade_level)} · ${grade.name}`;
   const box = el("section", { class: "concluido", role: "status" },
     icon(subiuGrau ? GRADE_ICONS[me.grade_level] : "check", "24"),
@@ -739,9 +745,12 @@ try {
   await prepararJornada(me);
   iniciarCeu();
   iniciarRito(app);
+  cena = passagemDaVisita();
   render();
   irParaAncora();
-  apresentarPortal(me, render);
+  if (cena) await mostrarPassagem(cena);
+  vigiarVirada();
+  setTimeout(() => apresentarPortal(me, render), cena ? 3000 : 0); // depois da cena, um respiro para ver o selo
   // "Entrar na sala" ganha destaque sozinho perto do horário.
   setInterval(() => {
     const n = document.querySelector(".dupla-proxima");
@@ -753,6 +762,47 @@ try {
   app.removeAttribute("aria-busy");
 }
 
+// ---------- A passagem de grau: a cena do sigilo, uma vez por passagem ----------
+
+function chavePassagem() { return `agora:passagem:${me.id}`; } // função: a página já a usa antes desta linha
+
+/** Qual cena esta visita mostra. A equipe e o modo de exemplo podem rever com ?passagem=1.2 (ou 1.1). */
+function passagemDaVisita() {
+  const pedida = /^([1-7])\.([1-4])$/.exec(new URLSearchParams(location.search).get("passagem") ?? "");
+  if (pedida && (MOCK || me.is_staff)) return { ...passagem(Number(pedida[1]), Number(pedida[2])), ensaio: true };
+  if (MOCK) return null;
+  // O que já foi visto fica neste aparelho e na conta: quem viu no celular não vê de novo no computador.
+  const vistos = [storage((s) => s.getItem(chavePassagem())), session.user?.user_metadata?.passagem];
+  const p = passagemPendente({ nivel: me.grade_level, sub: subAtual(), hoje: todayBR(), encontros: meetings, agora: Date.now() });
+  return p && vistos.includes(p.chave) ? null : p;
+}
+
+async function mostrarPassagem(p) {
+  const s = current.subgrades.find((x) => x.position === p.sub);
+  if (!s) return;
+  try {
+    await viverPassagem(p, palavras(p, { grau: gradeLabel(p.nivel), nomeGrau: GRAUS[p.nivel].nome, nome: s.name, sentido: s.meaning }), {
+      pagina: app,
+      vista() {
+        if (p.ensaio) return;
+        storage((x) => x.setItem(chavePassagem(), p.chave));
+        sb.auth.updateUser({ data: { passagem: p.chave } }).then(() => {}, () => {});
+      },
+    });
+  } catch (err) { console.error("passagem:", err); }
+}
+
+/** Página aberta antes das 22h da noite de encontro: ao voltar para ela depois, recarrega e a cena aparece. */
+function vigiarVirada() {
+  const virada = viradaDeHoje(todayBR(), meetings, Date.now());
+  if (!virada) return;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden || Date.now() < virada) return;
+    const escrevendo = [...document.querySelectorAll("textarea, input")].some((c) => /** @type {HTMLInputElement} */ (c).value !== /** @type {HTMLInputElement} */ (c).defaultValue);
+    if (!escrevendo) location.reload();
+  });
+}
+
 /** O que o selo desenhado mostra: as tarefas de hoje, as mansões da lunação e o planeta do grau. */
 function pintarSelo() {
   ceu.estado({
@@ -760,6 +810,7 @@ function pintarSelo() {
     mansoes: pratica.sky?.mansions ?? [], hoje: pratica.sky?.today ?? null,
     planeta: me.grade_level >= 1 && me.grade_level <= 7 ? me.grade_level - 1 : -1,
     desperto: me.grade_level > 0,
+    cheio: current.subgrades.length ? (subAtual() ?? 0) / 4 : 0,
   });
 }
 
