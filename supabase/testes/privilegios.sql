@@ -3,7 +3,8 @@
 --   se uma da lista deixar de ser chamável;
 -- * o anon ganhar leitura de alguma tabela fora de meetings e subgrades, ou qualquer escrita;
 -- * quem está logado ganhar escrita direta (insert, update ou delete) numa tabela fora da lista;
--- * alguma tabela de public ficar sem RLS, ou alguma função security definer sem search_path fixo.
+-- * alguma tabela de public ficar sem RLS, ou alguma função security definer sem search_path fixo;
+-- * alguma função tiver update ou delete sem "where", que o Supabase recusa no que vem do site.
 --
 -- Criou uma RPC para o navegador, ou deu grant de escrita numa tabela? Acrescente o nome aqui no
 -- mesmo commit. Função que não é para o navegador leva
@@ -164,6 +165,15 @@ begin
     raise exception E'Privilégios fora do esperado:\n- %', array_to_string(erros, E'\n- ');
   end if;
   raise notice 'privilegios.sql: ok';
+end $$;
+
+do $$
+declare v_sem text;
+begin
+  select string_agg(distinct p.proname, ', ') into v_sem
+    from pg_proc p, regexp_split_to_table(regexp_replace(p.prosrc, '--[^\n]*', '', 'g'), ';') s
+   where p.pronamespace = 'public'::regnamespace and s ~* '\m(update\s+[\w.]+(\s+\w+)?\s+set|delete\s+from)\M' and s !~* '\mwhere\M';
+  if v_sem is not null then raise exception 'update ou delete sem where (o Supabase recusa): %', v_sem; end if;
 end $$;
 
 rollback;

@@ -199,6 +199,7 @@ Tabelas (todas com RLS e sem leitura direta; o acesso é só pelas funções): `
 | `20261224000000_mercado_rituais` | A categoria Rituais |
 | `20261225000000_mercado_avisos` | Avise-me quando abrir, prazo em dias úteis, venda no celular, nota da banca no cartão e a equipe que também compra |
 | `20261226000000_mercado_frete` | Envio pelo CEP: pacote do anúncio, serviço no pedido, cotações e a conta do Melhor Envio |
+| `20261227000000_mercado_envio_where` | A chave do Melhor Envio passa a ser guardada (faltava o `where` que o Supabase exige) |
 
 | Rotina | Quando | O que faz |
 |---|---|---|

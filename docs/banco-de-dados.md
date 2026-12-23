@@ -288,6 +288,7 @@ mensagens novas na hora. A RLS vale também para o Realtime (`pode_ler_sala`).
 | `20261224000000_mercado_rituais` | A categoria Rituais no Mercado |
 | `20261225000000_mercado_avisos` | Avise-me quando abrir, prazo em dias úteis, notificação de venda e nota da banca no cartão |
 | `20261226000000_mercado_frete` | Envio pelo CEP no Mercado e a conta do Melhor Envio |
+| `20261227000000_mercado_envio_where` | Acerto da anterior: `where` nos updates da conta do Melhor Envio. **Todo `update` e `delete` em função precisa de `where`**, porque o Supabase recusa sem ele |
 
 ### Vídeo da dupla (sessao.html, js/video.js)
 
