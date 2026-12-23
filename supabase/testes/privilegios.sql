@@ -70,7 +70,7 @@ declare
     'banca_enviar', 'banca_escrever', 'banca_horarios_salvar', 'banca_pausar', 'banca_pedido', 'banca_responder',
     'banca_responder_avaliacao', 'banca_salvar', 'mercado_comprador', 'mercado_meus_salvos', 'mercado_salvar', 'meus_pedidos', 'minha_banca', 'pedidos_reenviar',
     'minha_pasta_mercado', 'staff_anuncio_decidir', 'staff_avaliacao_ocultar', 'staff_banca_decidir',
-    'staff_denuncia_resolver', 'staff_mercado', 'staff_mercado_banca', 'staff_mercado_contas', 'staff_mercado_esperas', 'staff_pedido', 'staff_pedido_escrever',
+    'staff_denuncia_resolver', 'staff_mercado', 'staff_mercado_banca', 'staff_mercado_contas', 'staff_mercado_envio', 'staff_mercado_esperas', 'staff_pedido', 'staff_pedido_escrever',
     'staff_pedido_liberar', 'staff_repasse', 'staff_repasses_preparar',
     'criador_apagar_aula', 'criador_enviar_revisao', 'criador_salvar_aula', 'criador_salvar_curso',
     'meu_nivel', 'meu_painel_criador', 'meus_cursos', 'meus_presentes', 'minhas_devolutivas',

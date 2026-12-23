@@ -287,6 +287,7 @@ mensagens novas na hora. A RLS vale também para o Realtime (`pode_ler_sala`).
 | `20261223000000_mercado`, `…000100_mercado_funcoes`, `…000200_mercado_painel`, `…000300_cursos_mesma_regra` | O Mercado ([mercado.md](mercado.md)); cursos passam a 80% e ao mesmo repasse |
 | `20261224000000_mercado_rituais` | A categoria Rituais no Mercado |
 | `20261225000000_mercado_avisos` | Avise-me quando abrir, prazo em dias úteis, notificação de venda e nota da banca no cartão |
+| `20261226000000_mercado_frete` | Envio pelo CEP no Mercado e a conta do Melhor Envio |
 
 ### Vídeo da dupla (sessao.html, js/video.js)
 

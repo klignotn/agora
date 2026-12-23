@@ -19,6 +19,7 @@
   - Edge Functions são publicadas colando no painel um arquivo gerado por script.
 - **Integrações:**
   - Asaas: Pix, cartão e Pix Automático (desligado);
+  - Melhor Envio: preço dos Correios no Mercado;
   - Resend (e-mail) e Anthropic (IA do diário);
   - Web Push (VAPID);
   - WhatsApp Cloud e Daily.co (opcionais);
@@ -300,5 +301,5 @@ flowchart TB
   - `nosniff` e `Referrer-Policy`;
   - `noindex` em `/supabase/*`, `/scripts/*`, `/docs/*`, `/README.md` e `/CLAUDE.md`.
 - **CSP:** a meta tag de CSP é a mesma nas 34 páginas.
-- **Mercado:** `netlify/edge-functions/mercado.ts` entrega `/mercado...` e `/banca/...` já montadas, com `js/mercado-vistas.js`; em erro, vale o HTML estático.
+- **Mercado:** `netlify/edge-functions/mercado.ts` entrega `/mercado...` e `/banca/...` já montadas, com `js/mercado-vistas.js`; em erro, vale o HTML estático. A mesma função entrega `/fotos/...`, as fotos das bancas liberadas para os buscadores.
 - **`_redirects`:** os links curtos (`/ig`, `/stories`, `/reels`, `/yt`, `/discord`) levam a `comecar.html` com UTM (302).

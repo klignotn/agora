@@ -2,7 +2,7 @@
 // A página de um pedido (pedido.html#t=<código>). O código chega por e-mail e abre sem conta.
 // Pagamento, entrega, conversa, remarcação, problema, devolução e avaliação acontecem aqui.
 import { abrirArquivo, botaoAnexo, cabecalho, campo, dialogo, escolhas, funcao, ligar, ligarAnexo, rpc, seletor, toast } from "./mercado-base.js";
-import { capa, CATEGORIAS, dataCurta, dia, estrelas, h, hora, linkAnuncio, linkBanca, montar, quando, reais } from "./mercado-vistas.js";
+import { capa, CATEGORIAS, dataCurta, dia, estrelas, h, hora, linkAnuncio, linkBanca, montar, plural, quando, reais } from "./mercado-vistas.js";
 
 const app = /** @type {HTMLElement} */ (document.getElementById("app"));
 const codigo = /^#t=([0-9a-f]{64})$/.exec(location.hash)?.[1] ?? "";
@@ -64,7 +64,7 @@ function lado() {
   if (k.arquivo) partes.push(h("h2", null, "Seu arquivo"), acao(`Baixar ${k.arquivo_nome ?? ""}`, () => abrirArquivo({ codigo }), ""));
   if (k.tipo === "hora" && ["pago", "entregue"].includes(s) && new Date(k.fim) > new Date()) partes.push(h("h2", null, "O encontro"),
     k.sala ? h("a", { class: "btn btn-largo", href: k.sala, target: "_blank", rel: "noopener noreferrer" }, "Entrar na sala") : h("p", { class: "medio" }, "O link da sala aparece aqui e chega por e-mail antes do horário."));
-  if (k.rastreio) partes.push(h("h2", null, "Envio"), h("p", null, `${k.transportadora ?? "Correios"}: `, h("b", null, k.rastreio)), /correios|sedex|pac/i.test(k.transportadora ?? "correios") ? h("a", { href: "https://rastreamento.correios.com.br/app/index.php", target: "_blank", rel: "noopener" }, "Rastrear nos Correios") : null);
+  if (k.rastreio) partes.push(h("h2", null, "Envio"), h("p", null, `${k.transportadora ?? "Correios"}: `, h("b", null, k.rastreio)), /correios|sedex|pac/i.test(k.transportadora ?? "correios") ? h("a", { href: "https://rastreamento.correios.com.br/app/index.php", target: "_blank", rel: "noopener" }, "Rastrear nos Correios") : null, k.envio && s === "enviado" ? h("p", { class: "medio pq" }, `Costuma chegar em até ${plural(k.envio.dias, "dia útil", "dias úteis")} depois da postagem.`) : null);
   if (k.pede && (s === "pago" || k.respostas && s === "entregue")) partes.push(k.respostas ? h("div", null, h("b", null, k.pede), h("p", { class: "medio" }, k.respostas), h("button", { class: "lk", type: "button", onclick: dados }, "Mudar")) : h("div", { class: "dica" }, h("p", null, `${k.banca.nome} precisa saber: ${k.pede}`), h("button", { class: "btn btn-pequeno", type: "button", onclick: dados }, "Preencher agora")));
   if (k.pode.confirmar) partes.push(h("h2", null, k.tipo === "hora" ? "Aconteceu?" : "Chegou?"), h("p", { class: "medio" }, `Quando você confirma, o pagamento é liberado para ${k.banca.nome}. Se você não disser nada, ele é liberado${k.conclui_em ? ` ${dia(k.conclui_em, true)}` : " em alguns dias"}.`),
     acao("Confirmar que recebi", async () => { await rpc("pedido_confirmar", { p_codigo: codigo }); toast("Confirmado. Obrigado!"); await ler(); }, chegou.some((m) => m.arquivo) ? "btn-linha btn-largo" : "btn-largo"));
@@ -74,7 +74,7 @@ function lado() {
   const mais = [k.pode.remarcar && k.anuncio ? acao("Remarcar", remarcar) : null, k.pode.cancelar ? acao("Cancelar e receber de volta", cancelar) : null, k.pode.problema ? acao("Tive um problema", problema) : null].filter(Boolean);
   if (mais.length) partes.push(h("div", { class: "m-acoes" }, mais));
   const cat = CATEGORIAS.find((c) => c.arte === k.arte)?.slug, e = k.endereco;
-  partes.push(h("ul", { class: "conta" }, h("li", null, h("span", { class: "item-compra" }, h("span", { class: "capa" }, capa({ foto: k.foto, categoria: cat })), k.quantidade > 1 ? `${k.quantidade} unidades` : k.titulo), reais(k.preco * k.quantidade)), Number(k.frete) ? h("li", null, h("span", null, "Envio"), reais(k.frete)) : null,
+  partes.push(h("ul", { class: "conta" }, h("li", null, h("span", { class: "item-compra" }, h("span", { class: "capa" }, capa({ foto: k.foto, categoria: cat })), k.quantidade > 1 ? `${k.quantidade} unidades` : k.titulo), reais(k.preco * k.quantidade)), Number(k.frete) ? h("li", null, h("span", null, k.envio ? `Envio, ${k.envio.nome}` : "Envio"), reais(k.frete)) : null,
     h("li", { class: "tot" }, h("span", null, `Total, ${k.metodo === "pix" ? "no Pix" : "no cartão"}`), h("b", null, reais(k.total)))));
   if (e) partes.push(h("p", { class: "medio pq" }, h("b", null, "Entrega: "), [e.rua, e.numero, e.complemento, e.bairro, `${e.cidade}/${e.uf}`, e.cep].filter(Boolean).join(", ")));
   if (k.vendedor) partes.push(h("details", null, h("summary", null, "Dados de quem vende"), h("p", null, `${k.vendedor.nome}, ${k.vendedor.tipo.toUpperCase()} ${k.vendedor.documento}`), h("p", null, k.vendedor.endereco)));

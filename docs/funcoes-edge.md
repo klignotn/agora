@@ -71,7 +71,7 @@ mesmo valor e para o mesmo documento.
 
 ## mercado
 
-`POST /functions/v1/mercado`, sem exigir login: compra, Pix, devolução, repasse, download e anexos do Mercado. A ação `conferir` (só o fundador) pergunta ao Asaas pelos repasses enviados. Ver
+`POST /functions/v1/mercado`, sem exigir login: compra, Pix, devolução, repasse, download e anexos do Mercado. A ação `conferir` (só o fundador) pergunta ao Asaas pelos repasses enviados; `frete` calcula o envio pelo CEP. Ver
 [mercado.md](mercado.md).
 
 ## analisar-diario
@@ -139,6 +139,8 @@ e grava o link em `relationships.call_url`. Fica desligada até existir `DAILY_A
 | `ASAAS_WEBHOOK_TOKEN` | asaas-webhook | Sim |
 | `PIX_AUTOMATIC_ENABLED` | checkout | Não (`true` liga o Pix Automático, junto com `pixAutomatic: true` em `config.js`) |
 | `SITE_ORIGIN` | todas (CORS e links) | Recomendada |
+| `MELHOR_ENVIO_CLIENT_ID`, `MELHOR_ENVIO_CLIENT_SECRET` | mercado | Só para o envio pelo CEP ([mercado.md](mercado.md)) |
+| `MELHOR_ENVIO_URL`, `MELHOR_ENVIO_CONTATO` | mercado | Não (têm padrão; a URL de testes é `https://sandbox.melhorenvio.com.br`) |
 | `ANTHROPIC_API_KEY` | analisar-diario | Só para a análise por IA |
 | `DAILY_API_KEY` | criar-sala | Só para as salas do Daily.co |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | asaas-webhook (members.ts) | Só para o WhatsApp |
@@ -156,6 +158,7 @@ Os valores nunca vão para o repositório nem para o chat. A chave da Resend fic
 | Serviço | Como entra | Onde configurar |
 |---|---|---|
 | Asaas | `checkout` cria cliente e assinatura; `asaas-webhook` recebe os eventos | README da raiz, "Configuração → 2. Asaas" (URL do webhook, token e a lista de eventos) |
+| Melhor Envio | `mercado` pergunta o preço dos Correios para o CEP de quem compra | Aplicativo na Área Dev. do Melhor Envio, os dois segredos e o botão no painel ([mercado.md](mercado.md)) |
 | Resend | SMTP do Supabase Auth (confirmação, recuperação, link de acesso) e `send_pending_emails()` pelo `pg_net` | Domínio verificado na Resend; chave no Vault; remetente em `settings.email_from` |
 | WhatsApp Cloud API | Modelos `agora_boas_vindas` (nome, link do grupo, data) e `agora_acesso_pausado` (nome), só para quem consentiu | README da raiz, "Configuração → 3. WhatsApp". Sem isso, as mensagens são feitas à mão pelo painel |
 | Anthropic | `analisar-diario` | `ANTHROPIC_API_KEY` |

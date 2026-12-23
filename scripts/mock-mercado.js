@@ -2,6 +2,7 @@
 // (mock-mercado-dados.js), com as datas trazidas para hoje.
 //   /mercado.html?mock=1            início; &v=<categoria ou anúncio>, &banca=<slug>
 //   &vazio=1      o Mercado antes da primeira banca
+//   &semfrete=1   a cotação pelo CEP desligada (sem a chave do Melhor Envio no servidor)
 //   &visitante=1  sem conta (comprar.html, meus-pedidos.html)
 //   &nova=1       minha-banca.html de quem ainda não tem banca; &rascunho=1, a banca antes de enviar
 import { DADOS } from "./mock-mercado-dados.js";
@@ -14,6 +15,10 @@ const hoje = (x) => Array.isArray(x) ? x.map(hoje) : x && typeof x === "object" 
   : typeof x === "string" && /^20\d\d-\d\d-\d\d$/.test(x) ? new Date(new Date(x).getTime() + anda).toISOString().slice(0, 10) : x;
 const D = hoje(DADOS);
 const CODIGO = "a".repeat(64);
+// A vela vai pelos Correios, com o preço calculado pelo CEP; as outras peças têm um valor só.
+for (const l of [D.itens, D.inicio.novidades, D.inicio.recomendados, Object.values(D.anuncios)]) for (const a of l) if (a.slug === "vela-de-lua-cheia") a.por_cep = true;
+for (const a of D.minha.anuncios) if (a.slug === "vela-de-lua-cheia") a.pacote = { peso: 500, c: 33, l: 20, a: 12 };
+for (const k of Object.values(D.bancaPedido)) if (k.titulo === "Vela de lua cheia") k.envio = { id: 1, nome: "PAC", empresa: "Correios", preco: k.frete, dias: 8 };
 const limpo = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 function buscar({ p = {} } = {}) {
@@ -31,9 +36,19 @@ function horarios() {
   });
 }
 
+/** CEP que começa com 0 é perto e com 9 não tem entrega, para ver as duas telas. */
+function frete(c) {
+  if (c.anuncio === undefined) return Promise.resolve({ ligado: !q.has("semfrete") });
+  const cep = String(c.cep).replace(/\D/g, ""), perto = cep[0] === "0", n = c.quantidade ?? 1;
+  if (cep.length !== 8) return Promise.reject(new Error("Confira o CEP: são 8 números."));
+  return new Promise((ok) => setTimeout(() => ok({ opcoes: cep[0] === "9" ? [] : [{ id: 1, nome: "PAC", empresa: "Correios", preco: (perto ? 19.4 : 27.85) + 4 * (n - 1), dias: perto ? 5 : 8 }, { id: 2, nome: "SEDEX", empresa: "Correios", preco: (perto ? 26.1 : 54.3) + 6 * (n - 1), dias: perto ? 1 : 3 }] }), 400));
+}
+
 /** O que a Edge Function mercado responderia. */
 export function funcao(c) {
   if (c.acao === "comprar") return Promise.resolve({ codigo: CODIGO });
+  if (c.acao === "frete") return frete(c);
+  if (c.acao === "ligar-envio") return Promise.resolve({ url: "admin.html?mock=1&envio=ligado#mercado" });
   if (c.acao === "pix") return Promise.resolve({ imagem: "", texto: "00020126-CODIGO-DE-EXEMPLO-NAO-PAGUE" });
   if (c.acao === "baixar") return Promise.resolve({ url: "img/gravuras/CREDITOS.md" });
   if (c.acao === "anexar") return Promise.resolve({ url: "", caminho: "exemplo" });
@@ -83,6 +98,7 @@ export function instalarMercado({ RPC }) {
     banca_entregar: ({ p_id, p }) => { Object.assign(D.bancaPedido[p_id], { status: "enviado", rastreio: p.rastreio ?? null }); return null; },
 
     staff_mercado: () => D.staff,
+    staff_mercado_envio: () => ({ ligado: !q.has("semfrete"), desde: q.has("semfrete") ? null : new Date(Date.now() - 5 * 864e5).toISOString().slice(0, 10), anuncios: 1 }),
     staff_mercado_esperas: () => [{ termo: "Rituais", n: 3 }, { termo: "Qualquer categoria", n: 1 }],
     staff_mercado_banca: ({ p_id }) => D.staffBanca[p_id],
     staff_banca_decidir: ({ p_id }) => tirar("bancas_fila", p_id),

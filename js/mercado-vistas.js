@@ -47,12 +47,18 @@ export const montar = (alvo, ...n) => alvo.replaceChildren(...n.flat(9).filter((
 // ---------- Formatos ----------
 
 export const CASA = "https://novaagora.org";
-let fotos = "";
-/** Onde ficam as fotos das bancas (endereço público do Supabase). */
-export const usarFotos = (supabaseUrl) => { fotos = `${supabaseUrl}/storage/v1/object/public/mercado/`; };
+let fotos = "", daCasa = false;
+/** Onde ficam as fotos das bancas (endereço público do Supabase). `casa`: o site responde em /fotos/ (no computador de quem desenvolve, não). */
+export const usarFotos = (supabaseUrl, casa = false) => { fotos = `${supabaseUrl}/storage/v1/object/public/mercado/`; daCasa = casa; };
 /** Cada foto tem duas medidas: a grande e a do cartão ("-m"). */
 export const foto = (caminho, media = false) => !caminho ? "" : /^(https?:|data:|blob:|\/)/.test(caminho) ? caminho
   : fotos + (media ? caminho.replace(/\.jpg$/, "-m.jpg") : caminho);
+export const FOTO = /^[0-9a-f-]{36}\/[0-9a-f-]{36}(-m)?\.jpg$/;
+/**
+ * A foto grande com o endereço do site (/fotos/, em netlify/edge-functions/mercado.ts). O Supabase manda os
+ * buscadores não mostrarem os arquivos dele; as miniaturas não precisam aparecer na busca e seguem direto de lá.
+ */
+export const fotoGrande = (caminho) => daCasa && FOTO.test(caminho ?? "") ? `/fotos/${caminho}` : foto(caminho);
 
 // Espaço que não quebra: "R$" nunca fica sozinho no fim da linha.
 export const reais = (n) => "R$\u00a0" + Number(n ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
@@ -121,7 +127,7 @@ const notaTexto = (x, vazio = "Ainda sem avaliação") => x.avaliacoes
 export function capa(x, media = true, carregar = "lazy") {
   const c = categoria(x.categoria);
   return x.foto
-    ? h("img", { src: foto(x.foto, media), alt: x.titulo ?? "", loading: carregar, decoding: "async", width: 400, height: 300 })
+    ? h("img", { src: media ? foto(x.foto, true) : fotoGrande(x.foto), alt: x.titulo ?? "", loading: carregar, decoding: "async", width: 400, height: 300 })
     : h("img", { src: `/img/mercado/${x.arte ?? c?.arte ?? "taro"}.svg`, alt: "", loading: carregar, width: 400, height: 300 });
 }
 const doDesenho = (arte) => CATEGORIAS.find((c) => c.arte === arte) ?? CATEGORIAS[0];
@@ -136,7 +142,7 @@ export const rosto = (b, classe = "") => h("span", { class: `rosto ${classe}`, s
 export const topoBanca = (b, titulo = "h1", { larga = false, nota = false, volta = null, acoes = null, fim = null } = {}) => h("section", { class: `banca-topo${larga ? " larga" : ""}`, style: `--c:${doDesenho(b.capa).cor}` },
   h("div", { class: "toldo", "aria-hidden": "true" }, h("i")), volta,
   h("div", { class: "banca-frente" },
-    h("div", { class: `cena${b.foto_capa ? " foto" : ""}` }, h("div", { class: "m-larg" }, b.foto_capa ? h("img", { src: foto(b.foto_capa), alt: "" }) : h("img", { src: `/img/mercado/${doDesenho(b.capa).arte}.svg`, alt: "", width: 400, height: 300 }))),
+    h("div", { class: `cena${b.foto_capa ? " foto" : ""}` }, h("div", { class: "m-larg" }, b.foto_capa ? h("img", { src: fotoGrande(b.foto_capa), alt: "" }) : h("img", { src: `/img/mercado/${doDesenho(b.capa).arte}.svg`, alt: "", width: 400, height: 300 }))),
     h("div", { class: "m-larg banca-quem" }, rosto(b, "g"), h("div", null, h(titulo, { class: "banca-nome" }, b.nome), h("p", null, [b.oficio, lugar(b)].filter(Boolean).join(", ")), nota ? h("p", { class: "banca-nota" }, b.avaliacoes ? [h("b", null, nota1(b.nota)), estrelas(Math.round(b.nota)), h("span", null, plural(b.avaliacoes, "avaliação", "avaliações"))] : h("span", null, "Ainda sem avaliação")) : null, acoes))),
   fim);
 
@@ -290,9 +296,19 @@ const trilha = (...l) => h("nav", { class: "trilha", "aria-label": "Você está 
 
 // ---------- Anúncio ----------
 
+/** Quando chega: a postagem da banca mais o caminho dos Correios. @param {any} a @param {any} o */
+export const chegaEm = (a, o) => `Chega em até ${plural((a.prazo || 1) + o.dias, "dia útil", "dias úteis")}`;
+export const SEM_ENTREGA = "Os Correios não levam este pacote até esse CEP. Confira o número ou pergunte à banca.";
+/** Quanto custa mandar para o CEP de quem está olhando. e: {cep, envios, freteErro, calculando} @param {any} a @param {any} e */
+const vFrete = (a, e) => h("form", { class: "frete", "data-f": "frete" }, h("label", { for: "frete-cep" }, "Envio para o seu CEP"),
+  h("div", { class: "frete-linha" }, h("input", { id: "frete-cep", name: "cep", type: "text", inputmode: "numeric", autocomplete: "postal-code", maxlength: 9, placeholder: "00000-000", value: e.cep || null, "aria-describedby": "frete-erro" }),
+    h("button", { class: "btn btn-linha", type: "submit", id: "frete-ok" }, e.calculando ? "Calculando…" : "Calcular")),
+  h("p", { class: "aviso-form", role: "alert", id: "frete-erro" }, e.freteErro ?? ""),
+  h("div", { role: "status" }, e.envios?.length ? h("ul", { class: "envios" }, e.envios.map((o) => h("li", null, h("span", null, h("b", null, o.nome), h("span", { class: "medio pq" }, chegaEm(a, o))), h("b", null, reais(o.preco))))) : null));
+
 /** O quadro de compra. e: {dias, dia, inicio, qtd, erro}; no servidor vem sem horários. */
 export function vCompra(a, e = {}) {
-  const entrega = a.tipo === "produto" ? [a.frete > 0 ? `Mais ${reais(a.frete)} de envio. ` : "Envio incluído. ", a.esgotado ? "" : `Sai em até ${uteis(a)}.`]
+  const entrega = a.tipo === "produto" ? [a.por_cep ? "Mais o envio pelos Correios. " : a.frete > 0 ? `Mais ${reais(a.frete)} de envio. ` : "Envio incluído. ", a.esgotado ? "" : `Sai em até ${uteis(a)}.`]
     : a.tipo === "mensagem" ? [`Chega em até ${uteis(a)}, na página do pedido.`]
     : a.tipo === "arquivo" ? ["O arquivo chega na hora, na página do pedido e no seu e-mail."] : [`${duracao(a.duracao)} por vídeo${a.vagas > 1 ? `, até ${a.vagas} pessoas` : ""}.`];
   const horas = e.dias?.find((d) => d.dia === e.dia)?.horas ?? [];
@@ -314,6 +330,7 @@ export function vCompra(a, e = {}) {
     a.tipo === "produto" && !a.esgotado && a.estoque > 1 ? h("label", { class: "qtd" }, "Quantidade", h("select", { "data-a": "qtd" },
       Array.from({ length: Math.min(10, a.estoque) }, (_, i) => h("option", { value: i + 1, selected: i + 1 === (e.qtd ?? 1) }, String(i + 1)))),
       a.estoque <= 5 ? h("span", { class: "medio pq" }, plural(a.estoque, "disponível", "disponíveis")) : null) : null,
+    a.por_cep && !a.esgotado ? vFrete(a, e) : null,
     a.esgotado ? h("p", { class: "medio" }, "Esgotado por enquanto. Pergunte à banca quando volta.")
       : lotado ? null : h("button", { class: "btn btn-largo comprar", type: "button", "data-a": "comprar", disabled: a.tipo === "hora" && !e.dias }, ic("sacola"), a.tipo === "hora" && !semHora ? `Comprar para ${quando(e.inicio)}` : "Comprar"),
     a.minha ? h("p", { class: "medio pq" }, "Este anúncio é da sua banca. O botão funciona só para quem compra.") : null,
@@ -344,7 +361,7 @@ export const paragrafos = (t) => String(t ?? "").split(/\n{2,}/).filter((x) => x
 /** O que a pessoa quer saber de relance, em pares: cada tipo de anúncio tem os seus. @param {any} a */
 const ficha = (a) => {
   const dias = `Até ${uteis(a)}`;
-  const pares = a.tipo === "produto" ? [["Detalhes", a.detalhe], ["Envio", a.frete > 0 ? `${reais(a.frete)} para todo o Brasil` : "Incluído no preço"], ["Postagem", dias], ["Disponível", a.esgotado ? "Esgotado" : plural(a.estoque, "unidade", "unidades")]]
+  const pares = a.tipo === "produto" ? [["Detalhes", a.detalhe], ["Envio", a.por_cep ? "Calculado pelo seu CEP" : a.frete > 0 ? `${reais(a.frete)} para todo o Brasil` : "Incluído no preço"], ["Postagem", dias], ["Disponível", a.esgotado ? "Esgotado" : plural(a.estoque, "unidade", "unidades")]]
     : a.tipo === "hora" ? [["Como é", a.detalhe || "Por vídeo"], ["Duração", duracao(a.duracao)], ["Pessoas", a.vagas > 1 ? `Turma de até ${a.vagas}` : "Só você"], ["Próxima data", a.data ? maiuscula(quando(a.data)) : ""]]
     : a.tipo === "mensagem" ? [["Como chega", a.detalhe || "Na página do pedido"], ["Prazo", dias]]
     : [["Formato", a.detalhe || "Arquivo para baixar"], ["Entrega", "Na hora, no pedido e no e-mail"]];
@@ -486,7 +503,7 @@ export const abertura = (a) => {
   return abre.endsWith("…") ? { abre: "", texto } : { abre, texto: texto.slice(igual[0].length).trim() };
 };
 const migalhas = (...l) => ({ "@type": "BreadcrumbList", itemListElement: l.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item: CASA + item })) });
-const imagem = (f) => f ? foto(f) : `${CASA}/img/og-mercado.jpg`;
+const imagem = (f) => f ? new URL(fotoGrande(f), CASA).href : `${CASA}/img/og-mercado.jpg`;
 const media = (x) => x.avaliacoes ? { "@type": "AggregateRating", ratingValue: Number(x.nota), reviewCount: x.avaliacoes, bestRating: 5, worstRating: 1 } : undefined;
 
 /** Título, descrição, endereço oficial, imagem e dados estruturados de cada tela. */
@@ -515,13 +532,14 @@ export function seo(r, d) {
     s.indexar = !d.previa;
     s.ld.push(migalhas(["Mercado", "/mercado"], [d.categoria_nome, `/mercado/${d.categoria}`], [d.titulo, linkAnuncio(d.slug)]), {
       "@type": "Product", name: d.titulo, description: corta(Object.values(abertura(d)).filter(Boolean).join(" "), 900), category: d.categoria_nome, url: s.url,
-      image: d.fotos?.length ? d.fotos.map((f) => foto(f)) : [s.imagem], brand: { "@type": "Brand", name: d.quem.nome }, aggregateRating: media(d),
+      image: d.fotos?.length ? d.fotos.map(imagem) : [s.imagem], brand: { "@type": "Brand", name: d.quem.nome }, aggregateRating: media(d),
       review: !d.opinioes?.length ? undefined : d.opinioes.slice(0, 5).map((o) => ({ "@type": "Review", author: { "@type": "Person", name: o.nome }, datePublished: String(o.em).slice(0, 10), reviewBody: o.texto || undefined, reviewRating: { "@type": "Rating", ratingValue: o.nota, bestRating: 5 } })),
       offers: { "@type": "Offer", price: Number(d.preco).toFixed(2), priceCurrency: "BRL", url: s.url, availability: `https://schema.org/${d.esgotado ? "OutOfStock" : "InStock"}`,
         seller: { "@type": "Organization", name: d.quem.nome, url: CASA + linkBanca(d.quem.slug) },
         // Devolver pelo correio só existe para produto; quem paga a volta é a banca (regras-do-mercado.html).
         hasMerchantReturnPolicy: d.tipo !== "produto" ? undefined : { "@type": "MerchantReturnPolicy", applicableCountry: "BR", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: 7, returnMethod: "https://schema.org/ReturnByMail", returnFees: "https://schema.org/FreeReturn" },
-        shippingDetails: d.tipo === "produto" ? { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: Number(d.frete).toFixed(2), currency: "BRL" }, shippingDestination: { "@type": "DefinedRegion", addressCountry: "BR" },
+        // Pelo CEP não há um valor só para dizer ao Google.
+        shippingDetails: d.tipo === "produto" && !d.por_cep ? { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: Number(d.frete).toFixed(2), currency: "BRL" }, shippingDestination: { "@type": "DefinedRegion", addressCountry: "BR" },
           deliveryTime: d.prazo ? { "@type": "ShippingDeliveryTime", businessDays: { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((x) => `https://schema.org/${x}`) }, handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: d.prazo, unitCode: "DAY" } } : undefined } : undefined },
     });
   } else {

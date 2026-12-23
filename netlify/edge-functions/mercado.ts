@@ -1,9 +1,9 @@
 // Monta as páginas do Mercado no servidor: título, descrição, imagem, dados estruturados e o conteúdo
 // já escritos no HTML, para o Google, o WhatsApp e quem está com a internet lenta. A tela é a mesma do
 // navegador (js/mercado-vistas.js), que depois assume. Se o banco não responder, a página vai como
-// está e o navegador monta sozinho. Também serve o mapa do site (/mercado-mapa.xml).
+// está e o navegador monta sozinho. Também serve o mapa do site (/mercado-mapa.xml) e as fotos (/fotos/).
 // Só lê o que é público, com a chave pública do config.js.
-import { CASA, carregar, existe, html, rotaDe, seo, usarFotos, vista } from "../../js/mercado-vistas.js";
+import { CASA, carregar, existe, FOTO, html, rotaDe, seo, usarFotos, vista } from "../../js/mercado-vistas.js";
 
 const SUPABASE = "https://okjqibsdatyozuqwqpxg.supabase.co";
 
@@ -33,19 +33,35 @@ function mapa(m: Record<string, { slug: string; em?: string; foto?: string }[]>)
   const url = (caminho: string, em?: string, foto?: string) => `<url><loc>${CASA}${esc(caminho)}</loc>${em ? `<lastmod>${em.slice(0, 10)}</lastmod>` : ""}${foto ? `<image:image><image:loc>${esc(foto)}</image:loc></image:image>` : ""}</url>`;
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${
     [url("/mercado", m.anuncios.map((a) => a.em ?? "").sort().at(-1)), ...m.categorias.map((c) => url(`/mercado/${c.slug}`, c.em)),
-      ...m.anuncios.map((a) => url(`/mercado/${a.slug}`, a.em, a.foto ? `${SUPABASE}/storage/v1/object/public/mercado/${a.foto}` : undefined)), ...m.bancas.map((b) => url(`/banca/${b.slug}`, b.em)), ...m.cursos.map((c) => url(`/curso.html?c=${c.slug}`, c.em))].join("\n")}\n</urlset>\n`;
+      ...m.anuncios.map((a) => url(`/mercado/${a.slug}`, a.em, a.foto ? `${CASA}/fotos/${a.foto}` : undefined)), ...m.bancas.map((b) => url(`/banca/${b.slug}`, b.em)), ...m.cursos.map((c) => url(`/curso.html?c=${c.slug}`, c.em))].join("\n")}\n</urlset>\n`;
+}
+
+/**
+ * A foto com o endereço do site. O Supabase manda "x-robots-tag: none" em todo arquivo público, e com isso o Google
+ * não mostra a foto na busca. O tipo é sempre JPEG: nada que alguém envie pode virar página dentro do nosso endereço.
+ */
+async function fotografia(req: Request, caminho: string) {
+  if (!FOTO.test(caminho)) return new Response("Foto não encontrada", { status: 404 });
+  const dela = `${SUPABASE}/storage/v1/object/public/mercado/${caminho}`;
+  const r = await fetch(dela, { method: req.method, signal: AbortSignal.timeout(8000) }).catch(() => null);
+  if (r?.ok) {
+    return new Response(r.body, { headers: { "Content-Type": "image/jpeg", "X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=604800", "Netlify-CDN-Cache-Control": "public, s-maxage=604800" } });
+  }
+  if (r && r.status < 500) return new Response("Foto não encontrada", { status: 404 });
+  return Response.redirect(dela, 302);
 }
 
 // deno-lint-ignore no-explicit-any
 export default async function mercado(req: Request, contexto: any): Promise<Response | undefined> {
   const u = new URL(req.url);
+  if (u.pathname.startsWith("/fotos/") && /^(GET|HEAD)$/.test(req.method)) return fotografia(req, u.pathname.slice(7));
   if (req.method !== "GET" || u.searchParams.has("mock")) return;
   // A caixa da busca pode mandar para o endereço antigo do arquivo; o endereço oficial é /mercado.
   if (u.pathname === "/mercado.html") return Response.redirect(`${u.origin}/mercado${u.search}`, 301);
   chave ??= publico(u.origin);
   try {
     const cfg = await chave;
-    usarFotos(cfg.url);
+    usarFotos(cfg.url, true);
     const ler = (nome: string, args: Record<string, unknown>) => rpc(cfg, nome, args);
     if (u.pathname === "/mercado-mapa.xml") {
       return new Response(mapa(await ler("mercado_mapa", {})), { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=900", "Netlify-CDN-Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600" } });
@@ -82,4 +98,4 @@ export default async function mercado(req: Request, contexto: any): Promise<Resp
   }
 }
 
-export const config = { path: ["/mercado", "/mercado.html", "/mercado/*", "/banca/*", "/mercado-mapa.xml"], cache: "manual", onError: "bypass" };
+export const config = { path: ["/mercado", "/mercado.html", "/mercado/*", "/banca/*", "/mercado-mapa.xml", "/fotos/*"], cache: "manual", onError: "bypass" };

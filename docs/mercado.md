@@ -104,6 +104,30 @@ cada tipo, e `parte(titulo, ...)` abre cada assunto. Informação nova entra na 
 | `produto` | Envio pela banca, com rastreio | 21 dias depois do envio |
 | `arquivo` | Download na hora | 7 dias depois do pagamento |
 
+## O envio dos produtos
+
+Cada anúncio de produto escolhe um dos dois jeitos:
+
+- **O preço dos Correios** (`anuncios.pacote`: peso em gramas e lados em centímetros). Quem compra põe o CEP na página do
+  item e vê PAC, SEDEX e Mini Envios com preço e prazo; na compra, escolhe um. Sai do CEP do endereço da banca.
+- **Um valor só** (`pacote` nulo): o valor de `anuncios.frete` para o Brasil todo. Anúncio antigo continua assim.
+
+O preço vem do Melhor Envio (`_shared/frete.ts`) e vale por 6 horas (`mercado_cotacoes`). Quem decide o valor cobrado é o
+servidor: o navegador manda só o serviço e o preço que viu. Se o preço mudou, a compra para e mostra o novo, sem cobrar. O
+serviço escolhido fica em `pedidos.envio`, e a banca faz a etiqueta na conta dela no Melhor Envio.
+
+### Ligar o Melhor Envio (uma vez)
+
+1. Crie uma conta em melhorenvio.com.br e, em Integrações → Área Dev., cadastre um aplicativo. O endereço de
+   redirecionamento é `https://<projeto>.supabase.co/functions/v1/mercado`, igual, sem barra no fim.
+2. Em Supabase → Edge Functions → Secrets, crie `MELHOR_ENVIO_CLIENT_ID` e `MELHOR_ENVIO_CLIENT_SECRET`.
+3. No painel, aba Mercado → Bancas, o fundador clica em "Ligar o Melhor Envio" e autoriza. A permissão é só a de cotar.
+
+A chave vale 30 dias e se troca por outra depois de uma semana, na primeira cotação, visita ao formulário ou
+abertura do painel (`mercado_envio_chave`, um só de cada vez). Sem uso por 45 dias, ou se o Melhor Envio a recusar, a equipe recebe um e-mail por
+dia e precisa ligar de novo. Enquanto está desligado, o formulário só oferece o valor único, e os anúncios pelo CEP pedem para
+tentar mais tarde em vez de vender com o frete errado.
+
 ## O caminho do dinheiro
 
 1. A compra cria o pedido (`mercado_iniciar_pedido`), que segura o horário ou a peça por 30 minutos, e a cobrança no
@@ -163,7 +187,8 @@ Opcionais, para melhorar:
 Tabelas (todas com RLS e sem leitura direta; o acesso é só pelas funções): `mercado_categorias`, `bancas`,
 `bancas_privado` (documento, endereço, Pix), `banca_horarios`, `banca_bloqueios`, `anuncios`, `pedidos`,
 `pedido_mensagens`, `mercado_avaliacoes`, `anuncio_perguntas`, `mercado_denuncias`, `mercado_salvos`, `repasses`,
-`banca_lancamentos`, `mercado_dias`, `mercado_buscas`, `mercado_termos`, `mercado_esperas`.
+`banca_lancamentos`, `mercado_dias`, `mercado_buscas`, `mercado_termos`, `mercado_esperas`, `mercado_cotacoes`,
+`mercado_envio_conta` (a chave do Melhor Envio; só o servidor lê).
 
 | Migração | O que traz |
 |---|---|
@@ -173,6 +198,7 @@ Tabelas (todas com RLS e sem leitura direta; o acesso é só pelas funções): `
 | `20261223000300_cursos_mesma_regra` | Cursos a 80% e no mesmo repasse |
 | `20261224000000_mercado_rituais` | A categoria Rituais |
 | `20261225000000_mercado_avisos` | Avise-me quando abrir, prazo em dias úteis, venda no celular, nota da banca no cartão e a equipe que também compra |
+| `20261226000000_mercado_frete` | Envio pelo CEP: pacote do anúncio, serviço no pedido, cotações e a conta do Melhor Envio |
 
 | Rotina | Quando | O que faz |
 |---|---|---|
@@ -182,7 +208,7 @@ Tabelas (todas com RLS e sem leitura direta; o acesso é só pelas funções): `
 
 | Bucket | Acesso | Conteúdo |
 |---|---|---|
-| `mercado` | Público; só a banca grava, na própria pasta | Fotos (até 3 MB) |
+| `mercado` | Público; só a banca grava, na própria pasta | Fotos (até 3 MB). A grande sai também em `/fotos/<caminho>` (`fotoGrande`), sem o `x-robots-tag: none` do Supabase: é o endereço que vai para o Google e para a prévia dos links |
 | `mercado-arquivos` | Privado: a banca, a equipe e quem comprou (link curto da Edge Function) | Arquivos à venda e anexos (até 50 MB) |
 
 As regras são provadas em `supabase/testes/mercado.sql`.
@@ -190,13 +216,14 @@ As regras são provadas em `supabase/testes/mercado.sql`.
 ## Edge Function `mercado`
 
 `verify_jwt = false`: comprar não pede conta. Ações (`POST`, campo `acao`): `comprar`, `pix`, `cancelar`, `devolver`,
-`repassar`, `baixar`, `anexar`, `anexado`. Cada uma confere o código do pedido ou a sessão. O CPF de quem compra vai
-direto para o Asaas e não é guardado.
+`repassar`, `baixar`, `anexar`, `anexado`, `frete`, `ligar-envio`. Cada uma confere o código do pedido ou a sessão. O CPF de quem compra vai
+direto para o Asaas e não é guardado. O único `GET` é a volta da autorização do Melhor Envio (`?code=…&state=…`).
 
 ## Ver sem banco
 
 `mercado.html?mock=1` (`&v=<categoria ou anúncio>`, `&banca=<banca>`, `&vazio=1`), `minha-banca.html?mock=1` (`&nova=1`,
-`&rascunho=1`), `admin.html?mock=1#mercado`. Os dados ficam em `scripts/mock-mercado-dados.js`.
+`&rascunho=1`), `admin.html?mock=1#mercado`. `&semfrete=1` mostra
+tudo sem o Melhor Envio ligado. Os dados ficam em `scripts/mock-mercado-dados.js`.
 
 ## Mudar
 

@@ -232,7 +232,7 @@ Mapa por tema (para achar onde algo nasceu):
 | Magia na Prática, tarô, círculos | `20261202000500_magia_na_pratica`, `20261204000100_assinantes` (círculos, práticas agendadas), `20261206000000_tarot_social`, `20261207000000_tarot_audio` |
 | Social, mural, push, vídeo | `20261202000600_conversa_anexos`, `20261203000300_push`, `20261206000000_tarot_social` (mural, companheiros, bloqueios, avisos), `20261208000000_video_dupla` |
 | Outros | `20261129090000_visual`, `…180000_grupo_assinantes`, `20261202000700_whatsapp_opcional`, `20261203000000_funil_origem`, `…000200_idade_google`, `…000400_busca`, `20261215000000_redefinir_senha` |
-| Mercado | `20261223000000_mercado` a `20261223000300_cursos_mesma_regra`, `20261224000000_mercado_rituais` |
+| Mercado | `20261223000000_mercado` a `20261223000300_cursos_mesma_regra`, `20261224000000_mercado_rituais`, `20261225000000_mercado_avisos`, `20261226000000_mercado_frete` |
 
 ## 7. Scripts (`scripts/`)
 

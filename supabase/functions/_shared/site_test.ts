@@ -40,3 +40,41 @@ Deno.test("dados estruturados: o JSON de todas as páginas é válido, e o do ri
   const [ritual] = dados["ritual.html"], js = ler("js/ritual.js"), de = (campo: string) => js.match(new RegExp(`^\\s*${campo}: "?([^",]+)`, "m"))?.[1];
   assertEquals([ritual.startDate, String(ritual.offers.price), ritual.offers.validThrough], [de("inicio"), de("preco"), de("fimOferta")]);
 });
+
+// Carregados na hora: o js/ tem a própria configuração de tipos (js/deno.json).
+const { seo, usarFotos, vista } = await import(new URL("js/mercado-vistas.js", raiz).href);
+const { default: mercado } = await import(new URL("netlify/edge-functions/mercado.ts", raiz).href);
+
+// O Supabase manda "x-robots-tag: none" em todo arquivo público: com o endereço dele, a foto não aparece na busca.
+const FOTO = "c855ed89-34a8-4f3e-a6ae-e9f0a32da72d/850a1437-a931-4e23-b033-af0e6a273207.jpg";
+Deno.test("fotos do Mercado: o que o Google lê aponta para o endereço da casa", () => {
+  usarFotos("https://banco.supabase.co", true);
+  const quem = { slug: "ana", nome: "Ana", avaliacoes: 0 };
+  const anuncio = { slug: "quadro", titulo: "Quadro", tipo: "produto", preco: 200, frete: 0, prazo: 3, categoria: "arte-e-joias", categoria_nome: "Arte e joias", cor: "#222222", foto: FOTO, fotos: [FOTO], quem, detalhes: {}, avaliacoes: 0, opinioes: [], parecidos: [] };
+  const banca = { ...quem, oficio: "Pintura", bio: "Pinto.", foto: FOTO, foto_capa: null, anuncios: [], destaques: [], opinioes: [] };
+  for (const [r, d] of [[{ tipo: "anuncio", slug: "quadro" }, anuncio], [{ tipo: "banca", slug: "ana" }, banca]]) {
+    const s = seo(r, d);
+    assertEquals(s.imagem, `${casa}/fotos/${FOTO}`);
+    assert(!JSON.stringify(s.ld).includes("supabase.co"), JSON.stringify(s.ld));
+  }
+  assert(JSON.stringify(vista({ tipo: "anuncio", slug: "quadro" }, anuncio)).includes(`"/fotos/${FOTO}"`), "a foto grande da página");
+});
+
+Deno.test("fotos do Mercado: /fotos/ entrega sem o aviso que proíbe a busca, e só o que é foto de banca", async () => {
+  const antes = globalThis.fetch, pedidos: string[] = [];
+  let volta = () => new Response("jpg", { headers: { "content-type": "text/html", "x-robots-tag": "none" } });
+  globalThis.fetch = (u) => { pedidos.push(String(u)); return Promise.resolve(volta()); };
+  try {
+    const abre = (caminho: string) => mercado(new Request(casa + caminho), {});
+    const boa = await abre(`/fotos/${FOTO}`);
+    assertEquals([boa?.status, boa?.headers.get("x-robots-tag"), boa?.headers.get("content-type"), boa?.headers.get("x-content-type-options"), await boa?.text()], [200, null, "image/jpeg", "nosniff", "jpg"]);
+    assert(pedidos[0].endsWith(`/storage/v1/object/public/mercado/${FOTO}`), pedidos[0]);
+    for (const ruim of ["/fotos/", "/fotos/config.js", `/fotos/${FOTO}.html`, `/fotos/..%2F..%2Fmercado-arquivos/${FOTO}`]) assertEquals((await abre(ruim))?.status, 404, ruim);
+    assertEquals(pedidos.length, 1, "endereço errado nem chega ao banco");
+    volta = () => new Response("", { status: 400 });
+    assertEquals((await abre(`/fotos/${FOTO}`))?.status, 404);
+    volta = () => new Response("", { status: 503 });
+    const fora = await abre(`/fotos/${FOTO}`);
+    assertEquals([fora?.status, fora?.headers.get("location")], [302, pedidos[0]]);
+  } finally { globalThis.fetch = antes; }
+});

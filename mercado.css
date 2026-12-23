@@ -237,6 +237,7 @@
 /* "Comprou sem conta?": o texto de um lado, o campo do outro. */
 @media (min-width: 901px) { .par-largo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: center; } }
 @media (min-width: 901px) { .so-fino { display: none; } .dois-acao > aside { grid-area: 1 / 2; } .dois-acao > section { grid-area: 1 / 1; } }
+.dois-acao > aside .medio + .btn { margin-top: .75rem; }
 .fotos .capa { aspect-ratio: 16 / 10; }
 .minis { display: flex; gap: .5rem; margin-top: .5rem; flex-wrap: wrap; }
 .minis button { width: 4.5rem; height: 3.5rem; padding: 0; border: 2px solid transparent; border-radius: 6px; overflow: hidden; background: none; cursor: pointer; }
@@ -292,6 +293,16 @@
 .dia[aria-pressed=true], .hora[aria-pressed=true] { border-color: var(--ouro); background: rgba(201, 164, 90, .18); }
 .qtd { display: flex; align-items: center; gap: .75rem; margin: 0; }
 .qtd select { width: auto; }
+/* O envio pelo CEP, no quadro de compra. */
+.frete { display: grid; gap: .5rem; border-top: 1px solid var(--filete); padding-top: 1rem; }
+.frete label { margin: 0; }
+.frete-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem; }
+.frete .aviso-form:empty { display: none; }
+.envios { list-style: none; display: grid; gap: .1rem; }
+.envios li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .45rem 0; }
+.envios li > span b, .envios li > span .medio { display: block; }
+.envios b { font-weight: 500; }
+.envios li > b { white-space: nowrap; }
 .garantias { list-style: none; border-top: 1px solid var(--filete); padding-top: .8rem; font-size: .9rem; color: var(--marfim-2); }
 .garantias li { display: flex; gap: .6rem; padding: .25rem 0; }
 .garantias .mi { width: 1.1rem; height: 1.1rem; margin-top: .15rem; color: var(--ouro); }
@@ -426,6 +437,8 @@
 /* ---------- Compra, pedido e formulários ---------- */
 .campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .campos .t { grid-column: 1 / -1; }
+.campos.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+@media (max-width: 420px) { .campos.tres label { font-size: var(--t-14); } }
 .campos .c3 { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; grid-column: 1 / -1; }
 @media (max-width: 560px) { .campos { grid-template-columns: minmax(0, 1fr); } }
 .campo label, .m .leg { display: block; font-weight: 500; font-size: .95rem; color: var(--marfim); margin-bottom: .4rem; }

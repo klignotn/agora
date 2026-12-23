@@ -1,8 +1,8 @@
 // @ts-check
 // O Mercado aberto a todos: início, busca e categorias, anúncio, banca e salvos (mercado.html).
 // O servidor já entrega a tela montada (netlify/edge-functions/mercado.ts); aqui ela ganha vida.
-import { cabecalho, campo, dialogo, escolhas, listaDeSalvos, marcarSalvos, partilhar, rpc, salvar, seletor, sessao, temConta, toast } from "./mercado-base.js";
-import { carregar, existe, foto, h, montar, rotaDe, seo, vBarra, vCompra, vista, vProxima, vVendedor } from "./mercado-vistas.js";
+import { cabecalho, campo, CEP, dialogo, escolhas, funcao, listaDeSalvos, marcarSalvos, mascaraCep, memoria, partilhar, rpc, salvar, seletor, sessao, temConta, toast } from "./mercado-base.js";
+import { carregar, existe, fotoGrande, h, montar, rotaDe, SEM_ENTREGA, seo, vBarra, vCompra, vista, vProxima, vVendedor } from "./mercado-vistas.js";
 
 const app = /** @type {HTMLElement} */ (document.getElementById("app"));
 const r = rotaDe(location.pathname, location.search);
@@ -21,13 +21,30 @@ function cabeca() {
 function compra() {
   const q = document.getElementById("compra"), b = document.getElementById("barra");
   if (!q || !b) return;
-  const foco = /** @type {HTMLElement | null} */ (document.activeElement), a = foco?.dataset?.a, v = foco?.dataset?.v;
+  const foco = /** @type {HTMLElement | null} */ (document.activeElement), a = foco?.dataset?.a, v = foco?.dataset?.v, id = q.contains(foco) ? foco?.id : "";
   const rola = q.querySelector(".dias")?.scrollLeft ?? 0;
   montar(q, vCompra(d, e));
   montar(b, vBarra(d, e));
   const dias = q.querySelector(".dias");
   if (dias) dias.scrollLeft = rola;
-  if (a && v) /** @type {HTMLElement | null} */ (q.querySelector(`[data-a="${a}"][data-v="${CSS.escape(v)}"]`))?.focus({ preventScroll: true });
+  if (id) document.getElementById(id)?.focus({ preventScroll: true });
+  else if (a && v) /** @type {HTMLElement | null} */ (q.querySelector(`[data-a="${a}"][data-v="${CSS.escape(v)}"]`))?.focus({ preventScroll: true });
+}
+
+/** Pergunta aos Correios quanto custa mandar este anúncio para o CEP digitado. */
+async function calcular() {
+  const cep = e.cep, qtd = e.qtd, atual = () => cep === e.cep && qtd === e.qtd;
+  if (cep.replace(/\D/g, "").length !== 8) { Object.assign(e, { envios: null, freteErro: "Confira o CEP: são 8 números." }); compra(); return; }
+  Object.assign(e, { calculando: true, freteErro: "" });
+  compra();
+  try {
+    const { opcoes } = await funcao({ acao: "frete", anuncio: d.slug, cep, quantidade: qtd });
+    if (!atual()) return;
+    memoria.por(CEP, cep);
+    Object.assign(e, { envios: opcoes, freteErro: opcoes.length ? "" : SEM_ENTREGA });
+  } catch (x) { if (!atual()) return; Object.assign(e, { envios: null, freteErro: x.message }); }
+  e.calculando = false;
+  compra();
 }
 
 /** Na página da banca: o primeiro horário livre do que ela atende com hora marcada. */
@@ -42,6 +59,7 @@ async function anuncio() {
   let termo = "";
   try { const t = JSON.parse(sessionStorage.getItem(TERMO) ?? "null"); if (t?.slug === r.slug) termo = t.q; sessionStorage.removeItem(TERMO); } catch { /* sem armazenamento */ }
   if (!d.minha) rpc("mercado_registrar", { p_evento: "abriu", p_slug: r.slug, p_termo: termo || null }).catch(() => {});
+  if (d.por_cep && !d.esgotado) { e.cep = memoria.ler(CEP) ?? ""; if (e.cep) await calcular(); }
   if (d.tipo !== "hora") return;
   e.dias = await rpc("mercado_horarios", { p_slug: r.slug }).catch(() => []);
   e.dia = e.dias[0]?.dia;
@@ -55,7 +73,7 @@ const acoes = {
   },
   foto(b) {
     const i = document.querySelector("#foto-grande img");
-    i?.setAttribute("src", foto(b.dataset.v));
+    i?.setAttribute("src", fotoGrande(b.dataset.v));
     for (const x of document.querySelectorAll(".minis button")) x.setAttribute("aria-pressed", String(x === b));
   },
   // No celular os filtros ficam fechados; abertos, valem só no "Ver anúncios", para escolher mais de um de uma vez.
@@ -104,8 +122,12 @@ app.addEventListener("click", (ev) => {
 });
 app.addEventListener("change", (ev) => {
   const c = /** @type {HTMLSelectElement} */ (ev.target);
-  if (c.dataset.a === "qtd") e.qtd = Number(c.value);
+  if (c.dataset.a === "qtd") { e.qtd = Number(c.value); if (e.envios) calcular(); }
   if (c.form?.dataset.f === "filtros" && !c.form.classList.contains("aberto")) c.form.requestSubmit();
+});
+app.addEventListener("input", (ev) => {
+  const c = /** @type {HTMLInputElement} */ (ev.target);
+  if (c.id === "frete-cep") e.cep = c.value = mascaraCep(c.value);
 });
 /** "Avise-me quando abrir": guarda o pedido e troca o formulário pela confirmação. @param {HTMLFormElement} f */
 async function avisar(f) {
@@ -124,6 +146,7 @@ app.addEventListener("submit", (ev) => {
   if (!f.dataset.f) return;
   ev.preventDefault();
   if (f.dataset.f === "avise") { avisar(f); return; }
+  if (f.dataset.f === "frete") { if (!e.calculando) calcular(); return; }
   // Só o que foi preenchido vai para o endereço.
   const p = new URLSearchParams([...new FormData(f)].map(([k, v]) => [k, String(v).trim()]).filter(([k, v]) => v && !(k === "ordem" && v === "recomendados")));
   if (f.dataset.f === "busca" && !p.size) p.set("ver", "tudo");

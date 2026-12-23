@@ -1,11 +1,12 @@
 // @ts-check
 // Os formulários de quem vende: a página da banca, os dados e a chave Pix, a agenda e o anúncio.
 // O banco confere tudo de novo (banca_salvar, banca_dados_salvar, banca_horarios_salvar, anuncio_salvar).
-import { ACEITA, campo, conta, dialogo, escolhas, ligar, mascaraCep, memoria, MOCK, preparar, reduzir, rpc, seletor, sessao, subir, toast, UFS } from "./mercado-base.js";
+import { ACEITA, campo, conta, dialogo, escolhas, funcao, ligar, mascaraCep, memoria, MOCK, preparar, reduzir, rpc, seletor, sessao, subir, toast, UFS } from "./mercado-base.js";
 import { capa, cartao, categoria, CATEGORIAS, dataCurta, dia, diaISO, foto, h, ic, linkAnuncio, montar, plural, topoBanca } from "./mercado-vistas.js";
 import { abrindo, faltaNoAnuncio, parteQueFalta } from "./banca-passos.js";
 import { acoesEtapa, emEtapas, etapa, trilha } from "./etapas.js";
 import { emBlocos, feriadosLivres } from "./feriados.js";
+import { caixaDe, CAIXAS, pacoteDe } from "./frete.js";
 
 export const SITUACAO_ANUNCIO = { rascunho: ["Rascunho", "pede"], em_conferencia: ["Em conferência", ""], ajuste: ["Falta um ajuste", "pede"], no_ar: ["No ar", "bom"], pausado: ["Pausado", ""], recusado: ["Não aprovado", "ruim"], encerrado: ["Encerrado", ""] };
 /** A versão de termos-do-vendedor.html que a pessoa aceita ao abrir a banca: a mesma de mercado_termos_versao() no banco. */
@@ -285,6 +286,10 @@ const COSTUMA_RITUAL = { hora: ["Participação por vídeo", "Gravação do ritu
 const frase = (t) => { const s = String(t ?? "").trim().replace(/\s+/g, " "), p = s.match(/^.{10,}?[.!?](?=\s|$)/)?.[0] ?? s; return p.length <= 160 ? p : `${p.slice(0, 158).replace(/\s+\S*$/, "")}…`; };
 const paraCampo = (iso) => new Date(new Date(iso).getTime() - 3 * 36e5).toISOString().slice(0, 16);
 
+/** O cálculo pelo CEP depende de uma chave no servidor: sem ela, fica só o valor único. @type {Promise<boolean> | undefined} */
+let cotacao;
+const cotacaoLigada = () => cotacao ??= funcao({ acao: "frete" }).then((r) => r.ligado === true, () => false);
+
 /** @type {ReturnType<typeof emEtapas> | null} */
 let guia = null;
 export const irParaFotos = () => { guia?.ir("fotos"); $("a-fotos")?.querySelector("input")?.focus({ preventScroll: true }); };
@@ -298,6 +303,8 @@ export function formAnuncio(alvo, B, a, depois, inicio = "", modelo = null) {
   // O que ainda não foi salvo fica neste aparelho: a câmera, uma ligação ou um toque errado não apagam o texto.
   const chave = `agora:mercado:rascunho:${B.banca.id}:${a?.id ?? (modelo ? `novo-${modelo.id}` : "novo")}`, antes = MOCK ? null : memoria.ler(chave), recuperado = antes && Date.now() - antes.em < 7 * 864e5;
   if (recuperado) { Object.assign(x, antes.x); imagens.splice(0, 9, ...antes.imagens); datas.splice(0, 99, ...antes.datas); marcadas = antes.marcadas; Object.assign(arq, antes.arq); }
+  if (x.pacote && !x.tamanho) Object.assign(x, { envio: "cep", tamanho: caixaDe(x.pacote), peso: String(x.pacote.peso / 1000), m_c: x.pacote.c, m_l: x.pacote.l, m_a: x.pacote.a });
+  let comCep = Boolean(x.pacote);
   if (x.resumo === frase(x.descricao)) x.resumo = ""; // veio da descrição: continua acompanhando
   const lembrar = () => { const f = $("f-an"); if (!f) return; guarda(f); if (!MOCK) memoria.por(chave, { em: Date.now(), x, imagens, datas, marcadas, arq, parte }); falta(); previa(); };
   /** O cartão da lista, ao lado do formulário, com o que está escrito agora. */
@@ -336,7 +343,8 @@ export function formAnuncio(alvo, B, a, depois, inicio = "", modelo = null) {
             h("fieldset", null, h("legend", null, "Quando"), escolhas("quando", [["semana", "Nos meus horários", "Os da agenda da semana"], ["datas", "Em datas marcadas", "Turmas e encontros"]], marcadas ? "datas" : "semana"), h("div", { id: "a-datas", class: "pilha", style: "gap:.5rem;margin-top:.75rem" })),
             campo("vagas", "Pessoas por horário", { type: "number", inputmode: "numeric", min: 1, max: 200, required: true }, { valor: String(x.vagas ?? 1), ajuda: "1 é individual. Mais de 1 vira turma." })]
           : t === "mensagem" ? h("div", { class: "campos par" }, preco, prazo("Prazo (dias úteis)", "Contados do dia seguinte ao pagamento."))
-          : t === "produto" ? h("div", { class: "campos par" }, preco, campo("frete", "Envio (R$)", { inputmode: "decimal", maxlength: 8, required: true }, { valor: emTexto(x.frete ?? 0), ajuda: "Um valor para o Brasil todo." }), campo("estoque", "Quantas peças", { type: "number", inputmode: "numeric", min: 0, max: 99999, required: true }, { valor: String(x.estoque ?? 1) }), prazo("Postagem (dias úteis)", "Contados do dia seguinte ao pagamento."))
+          : t === "produto" ? [h("div", { class: "campos par" }, preco, campo("estoque", "Quantas peças", { type: "number", inputmode: "numeric", min: 0, max: 99999, required: true }, { valor: String(x.estoque ?? 1) })),
+            h("div", { id: "a-envio", class: "pilha", style: "gap:1rem" }), h("div", { class: "campos par" }, prazo("Postagem (dias úteis)", "Contados do dia seguinte ao pagamento."))]
           : preco),
         novo || !rascunho ? null : h("p", { class: "dica", id: "a-falta" }),
         acoesEtapa(noAr ? "Salvar mudanças" : "Salvar", rascunho && B.banca.status !== "rascunho" && B.banca.status !== "ajuste" ? h("button", { class: "btn btn-linha", type: "button", id: "a-enviar" }, "Salvar e enviar para a conferência") : null),
@@ -347,7 +355,7 @@ export function formAnuncio(alvo, B, a, depois, inicio = "", modelo = null) {
     previa();
   };
 
-  const guarda = (f) => { for (const [k, v] of new FormData(f)) if (typeof v === "string") x[k] = k === "inclui" ? linhas(v) : k === "preco" || k === "frete" ? valor(v) : v; };
+  const guarda = (f) => { for (const [k, v] of new FormData(f)) if (typeof v === "string") x[k] = k === "inclui" ? linhas(v) : ["preco", "frete", "peso"].includes(k) ? valor(v) : v; };
   const vida = () => {
     const f = $("f-an");
     // Trocar o tipo muda as outras partes: redesenha e, se foi um toque, segue adiante.
@@ -368,6 +376,7 @@ export function formAnuncio(alvo, B, a, depois, inicio = "", modelo = null) {
     fotos($("a-fotos"), imagens, 6, (y) => enviarFoto(B.banca.id, y), "Pôr foto", lembrar);
     if ($("a-arquivo")) desenhaArquivo();
     if ($("a-datas")) { for (const r of f.elements.quando) r.addEventListener("change", () => { marcadas = r.value === "datas"; if (marcadas && !datas.length) datas.push(""); desenhaDatas(); lembrar(); }); desenhaDatas(); }
+    if ($("a-envio")) { desenhaEnvio(); cotacaoLigada().then((sim) => { if (sim && !comCep) { comCep = true; if ($("a-envio")) { guarda($("f-an")); desenhaEnvio(); } } }); }
     // Só a primeira abertura escolhe a parte; depois, a tela fica onde a pessoa estava.
     const abre = parte || inicio || (novo ? recuperado && x.tipo ? antes.parte || "texto" : modelo ? "texto" : "tipo" : (rascunho && parteQueFalta(comoEsta(), B)) || "texto");
     guia = emEtapas(f, { guiado: novo, inicio: abre, pula: modelo ? ["tipo", ...(x.inclui.length ? ["itens"] : [])] : [], aoMudar: (id) => { parte = id; if (novo && x.tipo && f.isConnected && (!modelo || x.titulo)) lembrar(); else falta(); } });
@@ -391,6 +400,22 @@ export function formAnuncio(alvo, B, a, depois, inicio = "", modelo = null) {
     if ($("a-arquivo")) desenhaArquivo();
     lembrar();
   } }))));
+  /** Pelo CEP, o tamanho e o peso do pacote; num valor só, o valor. Anúncio novo já começa pelo CEP. */
+  const desenhaEnvio = () => {
+    const pelo = comCep && (x.envio ? x.envio === "cep" : novo && !modelo), origem = B.dados?.endereco?.cep;
+    montar($("a-envio"), comCep ? h("fieldset", null, h("legend", null, "Envio"), escolhas("envio", [["cep", "O preço dos Correios", "Calculado pelo CEP de quem compra"], ["fixo", "Um valor só", "O mesmo para o Brasil todo"]], pelo ? "cep" : "fixo")) : null,
+      pelo ? [h("div", { class: "campos par" }, seletor("tamanho", "Pacote fechado", { "": "Escolha", ...Object.fromEntries(Object.entries(CAIXAS).map(([k, [t]]) => [k, t])), outra: "Outra medida" }, x.tamanho ?? "", { required: true, "data-erro": "Escolha o tamanho do pacote." }),
+          campo("peso", "Peso embalado (kg)", { inputmode: "decimal", maxlength: 6, required: true, placeholder: "0,5", autocomplete: "off" }, { valor: String(x.peso ?? "").replace(".", ",") })),
+        x.tamanho === "outra" ? h("div", { class: "campos tres" }, [["m_c", "Comprimento"], ["m_l", "Largura"], ["m_a", "Altura"]].map(([k, t]) => campo(k, t, { type: "number", inputmode: "numeric", min: 1, max: 100, required: true }, { valor: String(x[k] ?? "") }))) : null,
+        h("p", { class: "ajuda" }, x.tamanho === "outra" ? "Medidas em centímetros, já com a embalagem. " : "", origem ? `Sai do CEP ${mascaraCep(origem)}, o do seu endereço.` : "Sai do CEP do seu endereço, que você preenche em Seus dados.")]
+      : h("div", { class: "campos par" }, campo("frete", "Envio (R$)", { inputmode: "decimal", maxlength: 8, required: true }, { valor: emTexto(x.frete ?? 0), ajuda: "O mesmo valor para o Brasil todo. 0 é envio grátis." })));
+    for (const c of $("a-envio").querySelectorAll("[name=envio], [name=tamanho]")) c.addEventListener("change", () => {
+      guarda($("f-an"));
+      desenhaEnvio();
+      lembrar();
+      /** @type {HTMLElement | null} */ ($("a-envio").querySelector(c.type === "radio" ? "[name=envio]:checked" : "[name=tamanho]"))?.focus({ preventScroll: true });
+    });
+  };
   const desenhaDatas = () => montar($("a-datas"), marcadas ? [datas.map((d, i) => h("div", { class: "turno", style: "grid-template-columns:1fr auto" }, h("input", { type: "datetime-local", value: d, min: d && new Date(`${d}:00-03:00`) < new Date() ? null : paraCampo(Date.now()), "aria-label": `Data ${i + 1}, horário de Brasília`, oninput: (e) => { datas[i] = e.target.value; } }), h("button", { type: "button", class: "btn btn-linha btn-pequeno", "aria-label": `Tirar a data ${i + 1}`, onclick: () => { datas.splice(i, 1); desenhaDatas(); lembrar(); } }, "×"))),
     h("div", null, h("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: () => { datas.push(datas.at(-1) ? paraCampo(new Date(`${datas.at(-1)}:00-03:00`).getTime() + 7 * 864e5) : ""); desenhaDatas(); lembrar(); } }, datas.length ? "Pôr outra data" : "Pôr uma data")),
     h("p", { class: "medio pq" }, "Horário de Brasília. Quem compra escolhe uma das datas. Se são vários encontros, marque só o primeiro e diga os outros na descrição.")]
@@ -404,8 +429,9 @@ export function formAnuncio(alvo, B, a, depois, inicio = "", modelo = null) {
     if (t === "hora" && marcadas && !quais.length) guia?.ir("preco");
     if (t === "hora" && marcadas && !quais.length) throw new Error("Ponha pelo menos uma data.");
     if (!(Number(x.preco) >= 20)) throw new Error("O preço começa em R$ 20.");
+    const pacote = t === "produto" && comCep && x.envio === "cep" ? pacoteDe(x) : null;
     const p = { tipo: t, categoria: x.categoria, titulo: x.titulo, resumo: x.resumo || frase(x.descricao), descricao: x.descricao, detalhe: x.detalhe ?? "", inclui: x.inclui, cuidado: t === "produto" ? x.cuidado ?? "" : "", pede: t === "produto" ? "" : x.pede ?? "", fotos: imagens, preco: String(x.preco),
-      ...(t === "hora" ? { duracao_min: String(x.duracao_min), vagas: String(x.vagas), datas: quais } : {}), ...(t === "produto" ? { frete: String(x.frete || 0), estoque: String(x.estoque), prazo_dias: String(x.prazo_dias) } : {}), ...(t === "mensagem" ? { prazo_dias: String(x.prazo_dias) } : {}), ...(t === "arquivo" && arq.caminho ? { arquivo: arq.caminho, arquivo_nome: arq.nome } : {}) };
+      ...(t === "hora" ? { duracao_min: String(x.duracao_min), vagas: String(x.vagas), datas: quais } : {}), ...(t === "produto" ? { pacote, frete: String(x.frete || 0), estoque: String(x.estoque), prazo_dias: String(x.prazo_dias) } : {}), ...(t === "mensagem" ? { prazo_dias: String(x.prazo_dias) } : {}), ...(t === "arquivo" && arq.caminho ? { arquivo: arq.caminho, arquivo_nome: arq.nome } : {}) };
     const r = await rpc("anuncio_salvar", { p_id: a?.id ?? null, p });
     memoria.tirar(chave);
     let enviado = false;

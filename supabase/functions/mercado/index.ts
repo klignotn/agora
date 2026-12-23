@@ -1,4 +1,6 @@
 // POST /mercado — o que o Mercado faz com dinheiro e com arquivos. O corpo leva { acao, ... }:
+//   frete      quanto custa o envio de um anúncio para um CEP (Correios, pelo Melhor Envio); sem anúncio, diz se a cotação está ligada
+//   ligar-envio  o fundador autoriza o Melhor Envio; ele volta por GET nesta mesma função, com o código
 //   comprar    abre o pedido e a cobrança no Asaas (sem login; com login, o pedido fica na conta)
 //   pix        o QR Code de um pedido que espera pagamento
 //   cancelar   quem comprou desiste dentro das regras: o valor volta na hora
@@ -13,8 +15,9 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 import { asaas, AsaasError } from "../_shared/asaas.ts";
 import { clienteConhecido, clienteDaConta } from "../_shared/cliente-asaas.ts";
+import { type Casa, cotar, FreteError, type Opcao, paginaDeAutorizacao, pedirChave, type Pergunta } from "../_shared/frete.ts";
 import { resultadoDoRepasse } from "../_shared/repasse.ts";
-import { db, json, preflight, today } from "../_shared/util.ts";
+import { db, env, json, preflight, today } from "../_shared/util.ts";
 import { normalizeWhatsapp, validCpf } from "../_shared/validacao.ts";
 import { arquivoPermitido, ehCodigo, ehUuid, limpaEndereco, limpaNome, limpaTexto } from "./entrada.ts";
 
@@ -40,6 +43,94 @@ async function rpc<T = any>(sb: SupabaseClient, nome: string, args: Corpo): Prom
   throw error;
 }
 
+const SEM_FRETE = "Não conseguimos calcular o envio agora. Tente de novo em alguns minutos.";
+const melhorEnvio = (): Casa => ({ base: Deno.env.get("MELHOR_ENVIO_URL") || "https://melhorenvio.com.br", contato: Deno.env.get("MELHOR_ENVIO_CONTATO") || "https://novaagora.org" });
+const aplicativo = () => ({ client_id: Number(Deno.env.get("MELHOR_ENVIO_CLIENT_ID")), client_secret: Deno.env.get("MELHOR_ENVIO_CLIENT_SECRET") });
+/** O endereço de volta, igual ao cadastrado no aplicativo de lá. */
+const voltaDoEnvio = () => `${env("SUPABASE_URL")}/functions/v1/mercado`;
+const caiu = (sb: SupabaseClient) => sb.rpc("mercado_frete_aviso", { p_texto: "O Melhor Envio não aceita mais a nossa conexão. Os anúncios com envio pelo CEP param de vender até você ligar de novo: no painel, aba Mercado, Bancas, botão “Ligar o Melhor Envio”." });
+
+/** A chave para cotar, renovada quando já tem uma semana; vazia quando não há conexão. ja: a atual acabou de ser recusada. */
+async function chaveDoEnvio(sb: SupabaseClient, ja = false): Promise<string> {
+  const c = await rpc<{ acesso: string; vale: boolean; renovacao?: string } | null>(sb, "mercado_envio_chave", { p_ja: ja });
+  if (!c) return "";
+  if (!c.renovacao) return c.vale ? c.acesso : "";
+  try {
+    const n = await pedirChave(melhorEnvio(), { grant_type: "refresh_token", refresh_token: c.renovacao, ...aplicativo() });
+    await rpc(sb, "mercado_envio_guardar", { p_acesso: n.acesso, p_renovacao: n.renovacao, p_segundos: n.segundos, p_nova: false });
+    return n.acesso;
+  } catch (err) {
+    if (!(err instanceof FreteError)) throw err;
+    console.error("a chave do Melhor Envio não renovou:", err.status, err.message);
+    // 400 e 401: a renovação não serve mais, e só uma nova autorização resolve. O resto é passageiro.
+    if (!c.vale || err.status === 400 || err.status === 401) await caiu(sb);
+    return c.vale ? c.acesso : "";
+  }
+}
+
+/** As opções de envio de um anúncio para um CEP. A mesma pergunta vale por 6 horas: o preço visto é o preço cobrado. */
+async function opcoesDeEnvio(sb: SupabaseClient, anuncio: string, cep: unknown, quantidade: unknown, quem: string | null): Promise<Opcao[]> {
+  const d = await rpc<Pergunta & { chave: string; opcoes: Opcao[] | null }>(sb, "mercado_frete_dados", {
+    p_slug: anuncio, p_cep: String(cep ?? "").replace(/\D/g, ""), p_quantidade: Number.isInteger(Number(quantidade)) ? Number(quantidade) : 1, p_quem: quem,
+  });
+  if (d.opcoes) return d.opcoes;
+  const chave = await chaveDoEnvio(sb);
+  if (!chave) throw new Aviso(SEM_FRETE, 503);
+  try {
+    const l = await cotar(melhorEnvio(), chave, d).catch(async (err) => {
+      // Recusada antes da hora: outra pessoa pode ter acabado de renovar, ou é hora de renovar.
+      if (!(err instanceof FreteError) || err.status !== 401) throw err;
+      const outra = await chaveDoEnvio(sb, true);
+      if (!outra || outra === chave) throw err;
+      return await cotar(melhorEnvio(), outra, d);
+    });
+    if (l.length) await rpc(sb, "mercado_frete_guardar", { p_chave: d.chave, p_opcoes: l });
+    return l;
+  } catch (err) {
+    if (!(err instanceof FreteError)) throw err;
+    console.error("cotação do Melhor Envio falhou:", err.status, err.message);
+    if (err.status === 401 || err.status === 403) await caiu(sb);
+    throw new Aviso(SEM_FRETE, 502);
+  }
+}
+
+async function ligarEnvio(sb: SupabaseClient, req: Request) {
+  const user = await usuario(sb, req);
+  if (!user) throw new Aviso("Entre na sua conta.", 401);
+  const estado = await rpc<string>(sb, "mercado_envio_comecar", { p_quem: user.id }), { client_id, client_secret } = aplicativo();
+  if (!client_id || !client_secret) throw new Aviso("Antes, cadastre no Supabase os segredos MELHOR_ENVIO_CLIENT_ID e MELHOR_ENVIO_CLIENT_SECRET.");
+  return { url: paginaDeAutorizacao(melhorEnvio().base, String(client_id), voltaDoEnvio(), estado) };
+}
+
+/** O Melhor Envio devolve a pessoa aqui depois da autorização; daqui ela volta ao painel. */
+async function voltouDoEnvio(sb: SupabaseClient, q: URLSearchParams): Promise<Response> {
+  const casa = (Deno.env.get("SITE_ORIGIN") ?? "").split(",")[0].trim() || "https://novaagora.org";
+  const para = (situacao: string) => new Response(null, { status: 303, headers: { Location: `${casa}/admin.html?envio=${situacao}#mercado`, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
+  try {
+    if (!(await rpc<boolean>(sb, "mercado_envio_voltou", { p_estado: q.get("state") ?? "" }))) return para("vencido");
+    const codigo = q.get("code");
+    if (!codigo) return para("negado");
+    const n = await pedirChave(melhorEnvio(), { grant_type: "authorization_code", code: codigo, redirect_uri: voltaDoEnvio(), ...aplicativo() });
+    await rpc(sb, "mercado_envio_guardar", { p_acesso: n.acesso, p_renovacao: n.renovacao, p_segundos: n.segundos, p_nova: true });
+    return para("ligado");
+  } catch (err) {
+    console.error("autorização do Melhor Envio falhou:", err instanceof FreteError ? `${err.status} ${err.message}` : err);
+    return para("erro");
+  }
+}
+
+async function frete(sb: SupabaseClient, req: Request, c: Corpo) {
+  if (c.anuncio === undefined) return { ligado: Boolean(await chaveDoEnvio(sb)) };
+  return { opcoes: await opcoesDeEnvio(sb, limpaTexto(c.anuncio, 90), c.cep, c.quantidade, (await usuario(sb, req))?.id ?? null) };
+}
+
+/** O envio que a pessoa escolheu, com o preço conferido aqui. */
+async function envioEscolhido(sb: SupabaseClient, c: Corpo): Promise<Opcao> {
+  const o = (await opcoesDeEnvio(sb, limpaTexto(c.anuncio, 90), c.endereco?.cep, c.quantidade, null)).find((x) => x.id === Number(c.envio?.id));
+  if (!o || Math.abs(o.preco - Number(c.envio?.preco)) >= 0.01) throw new Aviso("O valor do envio mudou. Confira o novo total e pague de novo.", 409);
+  return o;
+}
+
 async function comprar(sb: SupabaseClient, req: Request, c: Corpo) {
   const user = await usuario(sb, req);
   const nome = limpaTexto(c.nome, 120);
@@ -51,11 +142,12 @@ async function comprar(sb: SupabaseClient, req: Request, c: Corpo) {
   // Quem já assina ou já comprou tem cadastro no Asaas: é o mesmo, e o CPF não é pedido de novo.
   const conhecido = user ? await clienteConhecido(sb, user.id) : null;
   if (!conhecido && !validCpf(cpf)) throw new Aviso("Confira o seu CPF: os números não batem.");
+  const envio = c.envio ? await envioEscolhido(sb, c) : null;
   const pedido = await rpc(sb, "mercado_iniciar_pedido", {
     p: {
       anuncio: limpaTexto(c.anuncio, 90), quantidade: String(c.quantidade ?? 1), inicio: c.inicio ?? null, nome, email, whatsapp,
       endereco: c.endereco ? limpaEndereco(c.endereco) : null, respostas: String(c.respostas ?? ""), recado: String(c.recado ?? ""),
-      metodo: c.metodo, comprador: user?.id ?? null,
+      metodo: c.metodo, comprador: user?.id ?? null, envio,
     },
   });
   try {
@@ -188,6 +280,7 @@ async function anexado(sb: SupabaseClient, req: Request, c: Corpo) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return preflight(req);
+  if (req.method === "GET" && new URL(req.url).searchParams.has("state")) return await voltouDoEnvio(db(), new URL(req.url).searchParams);
   if (req.method !== "POST") return json(req, { error: "Método não permitido." }, 405);
   let c: Corpo;
   try {
@@ -198,6 +291,8 @@ Deno.serve(async (req) => {
   const sb = db();
   try {
     switch (c?.acao) {
+      case "frete": return json(req, await frete(sb, req, c));
+      case "ligar-envio": return json(req, await ligarEnvio(sb, req));
       case "comprar": return json(req, await comprar(sb, req, c));
       case "pix": return json(req, await pix(sb, c));
       case "cancelar":

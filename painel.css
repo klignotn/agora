@@ -60,6 +60,8 @@
 .prazo-curto { color: var(--erro); font-size: var(--t-14); }
 .turma-nomes { font-size: var(--t-14); color: var(--marfim-2); }
 .linha-acao { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--e-2); }
+.envio-cep { display: grid; gap: var(--e-1); justify-items: start; margin-top: var(--e-5); }
+.envio-cep .linha-acao { justify-content: flex-start; }
 .linha-acao select { width: auto; min-height: 2.5rem; max-width: 100%; }
 .apagar { color: var(--erro); margin-right: auto; }
 .apagar:hover { color: var(--erro); }

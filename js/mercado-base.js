@@ -5,7 +5,7 @@ import { MOCK, toast } from "./ui.js";
 import { dom, h, ic, usarFotos } from "./mercado-vistas.js";
 
 const cfg = window.AGORA_CONFIG;
-usarFotos(cfg.supabaseUrl);
+usarFotos(cfg.supabaseUrl, !/^(localhost|127\.|\[)/.test(location.hostname));
 document.documentElement.classList.add("js");
 
 const guarda = {
@@ -15,6 +15,8 @@ const guarda = {
 };
 /** O que fica guardado só neste aparelho. */
 export const memoria = guarda;
+/** O último CEP que a pessoa digitou para calcular o envio: vale na página do anúncio e na compra. */
+export const CEP = "agora:mercado:cep";
 const parametros = new URLSearchParams(location.search);
 // O link de confirmação do e-mail chega com o acesso no endereço, antes de haver sessão guardada.
 const chegando = /[#&]access_token=/.test(location.hash) || (parametros.has("code") && !MOCK);
@@ -58,7 +60,7 @@ export async function funcao(corpo) {
     r = await fetch(`${cfg.functionsUrl}/mercado`, { method: "POST", headers: { "Content-Type": "application/json", ...(s ? { Authorization: `Bearer ${s.access_token}` } : {}) }, body: JSON.stringify(corpo) });
   } catch { throw new Error("Sem conexão com o servidor. Tente de novo."); }
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.error || "Algo não funcionou aqui. Tente de novo em alguns minutos.");
+  if (!r.ok) throw Object.assign(new Error(d.error || "Algo não funcionou aqui. Tente de novo em alguns minutos."), { status: r.status });
   return d;
 }
 

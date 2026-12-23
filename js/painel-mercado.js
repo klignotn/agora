@@ -41,10 +41,21 @@ function espera(iso) {
 }
 
 let aba = "fila";
+/** Por que o Melhor Envio não ligou (supabase/functions/mercado, voltouDoEnvio). @type {Record<string, string>} */
+const VOLTA = { negado: "A autorização não foi dada no Melhor Envio.", vencido: "O pedido de autorização venceu. Ligue de novo.", erro: "O Melhor Envio não concluiu a ligação. Confira o Client ID, o Secret e o endereço de volta." };
 
 export async function renderMercadoAdmin(area) {
-  const [d, esperas] = await Promise.all([rpc("staff_mercado"), rpc("staff_mercado_esperas").catch(() => [])]);
-  d.esperas = esperas;
+  const [d, esperas, envio] = await Promise.all([rpc("staff_mercado"), rpc("staff_mercado_esperas").catch(() => []), rpc("staff_mercado_envio").catch(() => null)]);
+  Object.assign(d, { esperas, envio });
+  // Perguntar já renova a chave do Melhor Envio, mesmo em semana sem nenhuma cotação.
+  if (envio?.desde) funcao({ acao: "frete" }).catch(() => {});
+  // De volta da página de autorização do Melhor Envio.
+  const volta = new URLSearchParams(location.search).get("envio");
+  if (volta) {
+    history.replaceState(null, "", `${location.pathname}#mercado`);
+    aba = "bancas";
+    run(() => { if (volta !== "ligado") throw new Error(VOLTA[volta] ?? VOLTA.erro); }, "Melhor Envio ligado.");
+  }
   const recarregar = () => renderMercadoAdmin(area).catch((e) => run(() => { throw e; }));
   const naFila = d.bancas_fila.length + d.anuncios_fila.length + d.problemas.length + d.atrasados.length + d.denuncias.length;
   const aPagar = (d.repasses ?? []).filter((r) => r.status === "preparado" || r.sem_retorno).length;
@@ -175,7 +186,7 @@ function verAnuncio(a, recarregar) {
       a.fotos.length ? el("div", { class: "mk-fotos" }, a.fotos.map((f) => el("a", { href: foto(f), target: "_blank", rel: "noopener" }, el("img", { src: foto(f, true), alt: "Foto do anúncio" })))) : fino("Sem fotos: aparece com a gravura da categoria."),
       el("h3", {}, "Resumo"), texto(a.resumo), el("h3", {}, "Descrição"), texto(a.descricao),
       a.inclui.length ? [el("h3", {}, "O que inclui"), el("ul", {}, a.inclui.map((t) => el("li", {}, t)))] : null, a.cuidado ? [el("h3", {}, "Cuidados"), texto(a.cuidado)] : null),
-    el("dl", { class: "ficha-dados" }, dado("Preço", reais(a.preco), a.frete > 0 ? ` + ${reais(a.frete)} de envio` : ""), dado("Categoria", categoria(a.categoria)?.nome ?? a.categoria), dado("Tipo", TIPO[a.tipo]),
+    el("dl", { class: "ficha-dados" }, dado("Preço", reais(a.preco), a.pacote ? ` + envio pelo CEP (${a.pacote.peso / 1000} kg, ${a.pacote.c} × ${a.pacote.l} × ${a.pacote.a} cm)` : a.frete > 0 ? ` + ${reais(a.frete)} de envio` : ""), dado("Categoria", categoria(a.categoria)?.nome ?? a.categoria), dado("Tipo", TIPO[a.tipo]),
       a.duracao_min ? dado("Duração", duracao(a.duracao_min)) : null, a.vagas > 1 ? dado("Vagas por horário", String(a.vagas)) : null, a.datas.length ? dado("Datas", a.datas.map((t) => quando(t)).join("; ")) : null,
       a.tipo === "produto" ? dado("Estoque", String(a.estoque)) : null, ["mensagem", "produto"].includes(a.tipo) ? dado("Prazo", `Até ${plural(a.prazo_dias, "dia útil", "dias úteis")}`) : null, a.pede ? dado("Pergunta a quem compra", a.pede) : null,
       arquivo ? dado("Arquivo à venda", el("button", { type: "button", class: "link", onclick: (ev) => openFile(ev, "mercado-arquivos", arquivo) }, a.revisao?.arquivo_nome ?? a.arquivo_nome ?? "Abrir")) : null),
@@ -240,7 +251,20 @@ function bancas(d, recarregar) {
     { label: "No prazo", render: (b) => b.no_prazo == null ? "Ainda sem dados" : `${b.no_prazo}%` },
   ], d.bancas.filter((b) => (!st.value || b.status === st.value) && b.nome.toLowerCase().includes(busca.value.trim().toLowerCase())), "Nenhuma banca aqui."));
   pinta();
-  return el("section", { class: "bloco" }, fino("Para convidar alguém, mande o endereço novaagora.org/vender. A pessoa cria a conta e a banca, e tudo passa por aqui antes de ir ao ar."), el("div", { class: "filtros" }, busca, st), alvo);
+  return el("section", { class: "bloco" }, fino("Para convidar alguém, mande o endereço novaagora.org/vender. A pessoa cria a conta e a banca, e tudo passa por aqui antes de ir ao ar."), el("div", { class: "filtros" }, busca, st), alvo, d.envio ? correios(d.envio) : null);
+}
+
+/** A cotação pelo CEP: uma autorização só, do fundador, e o servidor cuida do resto. */
+function correios(e) {
+  const ligar = async (ev) => {
+    const b = ev.currentTarget;
+    b.disabled = true;
+    const r = await run(() => funcao({ acao: "ligar-envio" }));
+    if (r?.url) location.assign(r.url); else b.disabled = false;
+  };
+  return el("section", { class: "bloco envio-cep" }, el("div", { class: "linha-acao" }, el("h3", {}, "Envio pelo CEP"), tag(e.ligado ? "Ligado" : "Desligado", e.ligado ? "ok" : "ouro")),
+    fino(e.ligado ? `Ligado ao Melhor Envio desde ${formatDate(e.desde)}. A chave se renova sozinha.` : "Sem a ligação com o Melhor Envio, quem vende só tem a opção de um valor único para o Brasil todo.", e.anuncios ? ` ${plural(e.anuncios, "anúncio no ar usa", "anúncios no ar usam")} o preço dos Correios.` : ""),
+    can("fundador") ? btn(e.ligado ? "Ligar de novo" : "Ligar o Melhor Envio", ligar) : e.ligado ? null : fino("Só o fundador pode ligar."));
 }
 
 // ---------- Repasses ----------
