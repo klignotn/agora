@@ -56,10 +56,10 @@ Ficam fora do git (`.gitignore`) e nunca entram no repositório:
 | `privacidade.html`, `termos.html` | aberta | (nenhum) | (só base) | Textos legais |
 | `cursos.html`, `curso.html` | aberta | `cursos.js`, `curso.js` (+ `compra.js`) | publico | Vitrine (em construção), convite a criadores, página e compra de cada curso |
 | `presente.html` | aberta (comprar e resgatar pedem login) | `presente.js` (+ `compra.js`) | publico | Assinatura de presente |
-| `mercado.html`, `comprar.html`, `pedido.html`, `meus-pedidos.html`, `vender.html`, `regras-do-mercado.html`, `termos-do-vendedor.html` | aberta | `mercado.js`, `comprar.js`, `pedido.js`, `meus-pedidos.js`, `vender.js` (+ `mercado-base.js`, `mercado-vistas.js`) | mercado | O Mercado. Rotas `/mercado...` e `/banca/...` montadas em `netlify/edge-functions/mercado.ts` |
+| `mercado.html`, `comprar.html`, `pedido.html`, `meus-pedidos.html`, `regras-do-mercado.html`, `termos-do-vendedor.html` | aberta | `mercado.js`, `comprar.js`, `pedido.js`, `meus-pedidos.js`, `mercado-texto.js` (+ `mercado-base.js`, `mercado-vistas.js`) | mercado | O Mercado. Rotas `/mercado...` e `/banca/...` montadas em `netlify/edge-functions/mercado.ts` |
 | `fontes-do-grau-i.html`, `sair.html` | aberta | `fontes.js`, `sair.js` | publico | Captura das fontes do Grau I e descadastro em um clique |
 | `beneficios.html`, `criador.html` | login | `beneficios.js`, `criador.js` | publico | O que o plano inclui (tutorias, rodas, devolutivas, cursos); espaço de quem cria cursos |
-| `minha-banca.html` | login | `minha-banca.js`, `banca-passos.js`, `banca-formularios.js`, `feriados.js` | mercado | O painel de quem vende |
+| `minha-banca.html` (`/vender` sem login, para abrir a banca) | login | `minha-banca.js`, `banca-passos.js`, `banca-formularios.js`, `etapas.js`, `feriados.js` | mercado | O painel de quem vende |
 
 Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e rodapé iguais às outras); `js/funil.js` registra os eventos do funil.
 | `404.html` | aberta | (nenhum) | (nenhum) | Erro |
@@ -232,7 +232,7 @@ Mapa por tema (para achar onde algo nasceu):
 | Magia na Prática, tarô, círculos | `20261202000500_magia_na_pratica`, `20261204000100_assinantes` (círculos, práticas agendadas), `20261206000000_tarot_social`, `20261207000000_tarot_audio` |
 | Social, mural, push, vídeo | `20261202000600_conversa_anexos`, `20261203000300_push`, `20261206000000_tarot_social` (mural, companheiros, bloqueios, avisos), `20261208000000_video_dupla` |
 | Outros | `20261129090000_visual`, `…180000_grupo_assinantes`, `20261202000700_whatsapp_opcional`, `20261203000000_funil_origem`, `…000200_idade_google`, `…000400_busca`, `20261215000000_redefinir_senha` |
-| Mercado | `20261223000000_mercado` a `20261223000300_cursos_mesma_regra` |
+| Mercado | `20261223000000_mercado` a `20261223000300_cursos_mesma_regra`, `20261224000000_mercado_rituais` |
 
 ## 7. Scripts (`scripts/`)
 

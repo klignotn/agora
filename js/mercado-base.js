@@ -172,11 +172,29 @@ export const campo = (id, rotulo, attrs = {}, { ajuda = "", classe = "", valor =
 export const seletor = (id, rotulo, opcoes, valor, { classe = "", ajuda = "", ...attrs } = /** @type {Record<string, any>} */ ({})) => h("div", { class: `campo ${classe}` }, h("label", { for: id }, rotulo),
   h("select", { id, name: id, ...attrs }, Object.entries(opcoes).map(([v, t]) => h("option", { value: v, selected: String(valor ?? "") === v }, t))), ajuda ? h("p", { class: "ajuda" }, ajuda) : null);
 /** Opções de marcar uma só: [valor, nome, explicação, ícone]. A bolinha à vista mostra que dá para escolher. */
-export const escolhas = (nome, opcoes, valor) => h("div", { class: "escolhas" }, opcoes.map(([v, t, d, i]) => h("label", { class: "escolha" }, h("input", { type: "radio", name: nome, value: v, checked: v === valor }), h("span", null, h("b", null, t), d), i ? ic(i) : null)));
+export const escolhas = (nome, opcoes, valor, attrs = {}) => h("div", { class: "escolhas" }, opcoes.map(([v, t, d, i]) => h("label", { class: "escolha" }, h("input", { type: "radio", name: nome, value: v, checked: v === valor, ...attrs }), h("span", null, h("b", null, t), d), i ? ic(i) : null)));
 
 export const mascaraCpf = (v) => v.replace(/\D/g, "").slice(0, 11).replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})\.(\d{3})(\d)/, "$1.$2.$3").replace(/(\d{3})(\d{1,2})$/, (m, a, b, o) => o > 7 ? `${a}-${b}` : m);
 export const mascaraCep = (v) => v.replace(/\D/g, "").slice(0, 8).replace(/(\d{5})(\d)/, "$1-$2");
 export const UFS = Object.fromEntries(["", ..."AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ")].map((u) => [u, u || "UF"]));
+
+/** Acha o primeiro campo com problema dentro de onde, explica no formulário e leva o foco a ele. true quando está tudo certo. */
+export function conferir(form, onde = form) {
+  const e = form.querySelector(".aviso-form"), diz = (t) => { if (e) e.textContent = t; };
+  e?.replaceChildren();
+  if (onde.querySelector('[aria-busy="true"]')) { diz("Espere o envio terminar."); return false; }
+  for (const c of form.querySelectorAll("[aria-invalid]")) c.removeAttribute("aria-invalid");
+  // O navegador só cobra o tamanho mínimo do que foi digitado agora; um rascunho recuperado passaria curto.
+  const curto = (c) => c.minLength > 0 && c.value !== "" && c.value.trim().length < c.minLength;
+  const ruim = [...form.elements].find((c) => onde.contains(c) && c.willValidate && (curto(c) || !c.checkValidity()));
+  if (!ruim) return true;
+  ruim.dispatchEvent(new Event("mostrar", { bubbles: true })); // num formulário em partes, abre a parte dele
+  ruim.setAttribute("aria-invalid", "true");
+  const nome = form.querySelector(`label[for="${ruim.id}"]`)?.textContent ?? "";
+  diz(ruim.dataset.erro ?? (ruim.validity.valueMissing ? `Falta preencher: ${nome.replace(/ \(.*$/, "").toLowerCase()}.` : curto(ruim) ? `${nome}: escreva um pouco mais.` : `Confira: ${nome.toLowerCase()}.`));
+  ruim.focus();
+  return false;
+}
 
 /** Liga um formulário: trava o botão, mostra o erro no próprio formulário e devolve o foco. */
 export function ligar(form, enviar) {
@@ -185,18 +203,7 @@ export function ligar(form, enviar) {
     ev.preventDefault();
     const b = /** @type {HTMLButtonElement | null} */ (form.querySelector("button[type=submit]"));
     const e = form.querySelector(".aviso-form");
-    if (b?.disabled) return;
-    e?.replaceChildren();
-    if (form.querySelector('[aria-busy="true"]')) { if (e) e.textContent = "Espere o envio terminar para salvar."; return; }
-    for (const c of form.querySelectorAll("[aria-invalid]")) c.removeAttribute("aria-invalid");
-    const ruim = [...form.elements].find((c) => c.willValidate && !c.checkValidity());
-    if (ruim) {
-      ruim.setAttribute("aria-invalid", "true");
-      const nome = form.querySelector(`label[for="${ruim.id}"]`)?.textContent ?? "";
-      if (e) e.textContent = ruim.dataset.erro ?? (ruim.validity.valueMissing ? `Falta preencher: ${nome.replace(/ \(.*$/, "").toLowerCase()}.` : ruim.validity.tooShort ? `${nome}: escreva um pouco mais.` : `Confira: ${nome.toLowerCase()}.`);
-      ruim.focus();
-      return;
-    }
+    if (b?.disabled || !conferir(form)) return;
     if (b) b.disabled = true;
     try { await enviar(Object.fromEntries(new FormData(form)), form); } catch (x) { if (e) { e.textContent = x.message; e.scrollIntoView({ block: "nearest" }); } else toast(x.message, "erro"); } finally { if (b) b.disabled = false; }
   });

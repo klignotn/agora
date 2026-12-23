@@ -2,16 +2,16 @@
 // Minha banca: o painel de quem vende no Mercado. Começa com um roteiro (contar quem é, criar o
 // anúncio, marcar horários, dados e Pix, enviar) e, no ar, vira o dia a dia: pedidos, conversa,
 // entrega, perguntas, agenda e dinheiro. Os formulários ficam em js/banca-formularios.js.
-import { abrirArquivo, ACEITA, anexar, botaoAnexo, cabecalho, campo, dialogo, funcao, ligar, ligarAnexo, rpc, sessao, toast } from "./mercado-base.js";
+import { abrirArquivo, ACEITA, anexar, botaoAnexo, cabecalho, campo, dialogo, funcao, ligar, ligarAnexo, MOCK, rpc, sessao, toast } from "./mercado-base.js";
 import { capa, dataCurta, dia, estrelas, h, hora, ic, linkAnuncio, linkBanca, montar, plural, quando, reais, rosto } from "./mercado-vistas.js";
 import { esquecerVolta } from "./volta.js";
 import { abrindo, faltam, passosDaBanca } from "./banca-passos.js";
-import { formAgenda, formAnuncio, formBanca, formDados, irParaFotos, lembreteFeriados, pedirFoto, semFoto, SITUACAO_ANUNCIO } from "./banca-formularios.js";
+import { comoFunciona, formAgenda, formAnuncio, formBanca, formDados, formSobre, irParaFotos, lembreteFeriados, pedirFoto, semFoto, SITUACAO_ANUNCIO } from "./banca-formularios.js";
 
 const app = /** @type {HTMLElement} */ (document.getElementById("app"));
 /** @type {any} */ let B = null;
 /** @type {any} */ let K = null;
-let relogio = 0;
+let relogio = 0, visitante = false;
 const $ = (id) => /** @type {any} */ (document.getElementById(id));
 const larg = (...f) => h("div", { class: "m-larg m-sec pilha", style: "gap:1.5rem" }, f);
 const noAr = () => ["no_ar", "pausada"].includes(B.banca.status);
@@ -106,7 +106,8 @@ async function abrirPedido(id) {
 
 const copiarBanca = async () => { await navigator.clipboard.writeText(`https://novaagora.org${linkBanca(B.banca.slug)}`); toast("Link copiado. Ponha na bio e mande para quem já conhece o seu trabalho."); };
 
-const botaoPasso = (p, classe) => h("a", { class: `btn btn-pequeno ${classe}`, href: p.link, "aria-label": `${p.botao}: ${p.titulo}` }, p.botao);
+/** No roteiro do celular só a primeira palavra fica à vista: "Criar", "Marcar". */
+const botaoPasso = (p, classe) => { const [a, ...b] = p.botao.split(" "); return h("a", { class: `btn btn-pequeno ${classe}`, href: p.link, "aria-label": `${p.botao}: ${p.titulo}` }, h("span", null, a, b.length ? h("span", { class: "resto" }, ` ${b.join(" ")}`) : null)); };
 /** O roteiro de quem está abrindo a banca: cada passo com o seu botão, e o próximo em destaque. */
 function roteiro() {
   const b = B.banca, falta = faltam(B), proximo = falta[0]?.link;
@@ -208,19 +209,29 @@ function casca(aba, ...conteudo) {
     dentro ? h("nav", { class: "chips", "aria-label": ABAS.find(([id]) => id === grupo)?.[1] }, dentro.map(([id, t]) => h("a", { class: "chip", href: `#${id}`, "aria-current": id === aba ? "page" : null }, t, id === grupo ? null : bolha(id)))) : null, proximoPasso(aba), h("div", { class: "pilha", style: "gap:2rem", id: "corpo" }, conteudo)));
 }
 
+/** Preencher pede a tela inteira: sem as abas nem o alto da banca, só o assunto e a saída. */
+const soUm = (titulo, sair) => montar(app, h("div", { class: "m-larg m-sec so-um" }, h("div", { class: "m-cab" }, h("h1", null, titulo), h("a", { href: sair }, "Sair")), h("div", { class: "pilha", id: "corpo" })));
+
 async function tela() {
   clearTimeout(relogio);
+  document.title = `${B ? "Minha banca" : "Abra a sua banca"} · Mercado da Ágora`;
   const [aba, id, parte] = (location.hash.slice(1) || "inicio").split("/");
-  if (!B) { montar(app, larg(h("div", null, h("h1", null, "Abra a sua banca"), h("p", { class: "medio" }, "Comece contando quem você é. Depois você muda tudo quando quiser.")), h("div", { class: "caixa", id: "corpo", style: "max-width:46rem" }))); formBanca($("corpo"), null, recarregar); return; }
+  if (!B) { montar(app, larg(h("div", null, h("h1", null, "Abra a sua banca"), h("p", { class: "medio" }, "O básico para começar. Depois você muda tudo quando quiser.", visitante ? [" Já tem uma banca? ", h("a", { href: "/entrar.html?volta=minha-banca.html" }, "Entre"), "."] : null)), comoFunciona(), h("div", { class: "caixa", id: "corpo", style: "max-width:46rem" }))); formBanca($("corpo"), null, recarregar, { visitante }); return; }
   if (aba === "pedido") await abrirPedido(id);
   else if (aba === "pedidos") casca("pedidos", vPedidos());
   else if (aba === "anuncios") casca("anuncios", vAnuncios());
-  else if (aba === "anuncio") { casca("anuncio"); formAnuncio($("corpo"), B, B.anuncios.find((a) => a.id === id), recarregar); if (parte === "fotos") setTimeout(irParaFotos); }
+  else if (aba === "anuncio") {
+    const a = B.anuncios.find((x) => x.id === id);
+    if (a) casca("anuncio"); else soUm("Criar anúncio", abrindo(B) ? "#inicio" : "#anuncios");
+    formAnuncio($("corpo"), B, a, recarregar, a ? parte : "");
+    if (a && parte === "fotos") setTimeout(irParaFotos);
+  }
   else if (aba === "agenda") { casca("agenda"); formAgenda($("corpo"), B, recarregar); }
   else if (aba === "perguntas") { casca("perguntas", vPerguntas()); for (const f of /** @type {NodeListOf<any>} */ (document.querySelectorAll(".responde"))) ligar(f, async (v) => { await rpc(f.dataset.f, { p_id: f.dataset.id, p_texto: Object.values(v)[0] }); toast("Resposta publicada."); await recarregar(); }); }
   else if (aba === "dinheiro") casca("dinheiro", vDinheiro());
-  else if (aba === "banca") { casca("banca", h("div", { id: "pagina" }), abrindo(B) && !B.anuncios.length ? null : h("section", { style: "max-width:46rem" }, vAnuncios(true))); formBanca($("pagina"), B, recarregar); }
-  else if (aba === "dados") { casca("dados"); formDados($("corpo"), B, recarregar); }
+  else if (aba === "banca" && id === "apresentacao" && abrindo(B) && B.banca.bio.length < 40) { soUm("Conte quem você é", "#inicio"); formSobre($("corpo"), B, recarregar); }
+  else if (aba === "banca") { casca("banca", h("div", { id: "pagina" }), abrindo(B) && !B.anuncios.length ? null : h("section", { style: "max-width:46rem" }, vAnuncios(true))); formBanca($("pagina"), B, recarregar, { inicio: id }); }
+  else if (aba === "dados") { if (B.dados) casca("dados"); else soUm("Seus dados e Pix", "#inicio"); formDados($("corpo"), B, recarregar, id); }
   else casca("inicio", vInicio());
   if (["inicio", "pedidos", "pedido"].includes(aba)) relogio = setTimeout(vigiar, 30000);
 }
@@ -236,10 +247,13 @@ async function vigiar() {
 
 cabecalho();
 try {
-  if (!await sessao()) location.replace("/entrar.html?volta=minha-banca.html");
+  // /vender abre esta página: quem ainda não tem conta preenche primeiro e cria a conta depois.
+  const vender = location.pathname === "/vender";
+  visitante = !await sessao();
+  if (visitante && !vender && !MOCK) location.replace("/entrar.html?volta=minha-banca.html");
   else {
-    esquecerVolta();
-    B = await rpc("minha_banca");
+    if (!visitante) { esquecerVolta(); B = await rpc("minha_banca"); }
+    if (B && vender) history.replaceState(null, "", `/minha-banca.html${location.hash}`);
     await tela();
     addEventListener("hashchange", () => { tela().catch((e) => montar($("corpo") ?? app, h("p", { class: "aviso-form" }, e.message))).then(() => scrollTo({ top: 0, behavior: "instant" })); });
   }

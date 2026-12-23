@@ -25,10 +25,12 @@ const FRASES = {
 
 // Quem chega para vender não procura o Grau 0: a página fala da banca.
 if (destino.startsWith("minha-banca.html")) {
+  let comRascunho = false;
+  try { comRascunho = localStorage.getItem("agora:mercado:rascunho:banca") != null; } catch { /* sem armazenamento */ }
   document.querySelector("#conteudo h1").textContent = "A sua banca";
   Object.assign(FRASES, {
     entrar: "Entre para cuidar da sua banca.",
-    cadastro: "Crie a sua conta. Em seguida você monta a banca, no seu ritmo.",
+    cadastro: comRascunho ? "Crie a sua conta para continuar. O que você escreveu está guardado." : "Crie a sua conta. Em seguida você monta a banca, no seu ritmo.",
     confira: "Falta só confirmar o e-mail. O link já abre a sua banca.",
   });
 }

@@ -284,6 +284,7 @@ mensagens novas na hora. A RLS vale também para o Realtime (`pode_ler_sala`).
 | `20261222000000_email_lua_cheia` | Desenho próprio do convite da Lua cheia de 23/12/2026 (`email_lua_cheia_2026_12()`), usado por `email_html` nos e-mails de tipo `lua-cheia:2026-12`. Não envia nada |
 | `20261222000100_email_convite_egregora` | Desenho do chamado às contas do antigo site (`email_convite_egregora_2026_12()`); os envios avulsos (`lua-cheia:`, `convite-egregora:`) deixam de contar no teto diário de `emails_disponiveis()`. Não envia nada |
 | `20261223000000_mercado`, `…000100_mercado_funcoes`, `…000200_mercado_painel`, `…000300_cursos_mesma_regra` | O Mercado ([mercado.md](mercado.md)); cursos passam a 80% e ao mesmo repasse |
+| `20261224000000_mercado_rituais` | A categoria Rituais no Mercado |
 
 ### Vídeo da dupla (sessao.html, js/video.js)
 

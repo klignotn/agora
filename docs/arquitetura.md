@@ -79,7 +79,7 @@
 | `leitura-do-dia.html` | `leitura-do-dia.js` | Público: a leitura de hoje |
 | `sigilo.html` | `sigilo.js` | Público: gerador de sigilo nos quadrados mágicos |
 | `glossario.html` | `publico.js` | Público: glossário da escola e da tradição |
-| `mercado.html`, `comprar.html`, `pedido.html`, `meus-pedidos.html`, `vender.html`, `minha-banca.html`, `regras-do-mercado.html`, `termos-do-vendedor.html` | `mercado.js` e os outros do Mercado | Público e quem vende: o Mercado ([mercado.md](mercado.md)). `/mercado...` e `/banca/...` passam pela função de borda `netlify/edge-functions/mercado.ts` |
+| `mercado.html`, `comprar.html`, `pedido.html`, `meus-pedidos.html`, `minha-banca.html` (também em `/vender`), `regras-do-mercado.html`, `termos-do-vendedor.html` | `mercado.js` e os outros do Mercado | Público e quem vende: o Mercado ([mercado.md](mercado.md)). `/mercado...` e `/banca/...` passam pela função de borda `netlify/edge-functions/mercado.ts` |
 | `entrar.html` | `entrar.js` | Entrar, criar conta (também com Google, quando ligado), esqueci a senha, fila de cadastro (`#fila`) |
 | `assinar.html` | `assinar-guarda.js`, `assinar.js` | Formulário de assinatura (também `?convite=` e `?fila=`) |
 | `pagamento.html` | `pagamento.js` | Estado do pagamento (em análise, QR do Pix Automático, ativa) |

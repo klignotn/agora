@@ -15,14 +15,14 @@ Deno.test("banca recém-criada: todo passo que falta tem um botão e um endereç
   assertEquals(p.length, 4);
   for (const x of p) {
     assert(x.botao.length > 3, x.titulo);
-    assert(/^#(banca|anuncio\/novo|agenda|dados)$/.test(x.link), x.link);
+    assert(/^#(banca\/apresentacao|anuncio\/novo|agenda|dados)$/.test(x.link), x.link);
   }
   assertEquals(titulos(banca()), ["Criar anúncio", "Preencher"]);
 });
 
 Deno.test("anúncio começado e incompleto leva ao próprio anúncio", () => {
   const [p] = faltam(banca({ anuncios: [anuncio({ inclui: [] })] }));
-  assertEquals([p.botao, p.link], ["Completar", "#anuncio/a1"]);
+  assertEquals([p.botao, p.link], ["Completar", "#anuncio/a1/itens"]);
   assertEquals(p.texto, "Liste o que a pessoa recebe.");
 });
 

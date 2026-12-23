@@ -12,4 +12,5 @@
 /mercado        /mercado.html   200
 /mercado/*      /mercado.html   200
 /banca/*        /mercado.html   200
-/vender         /vender.html    200
+/vender         /minha-banca.html   200
+/vender.html    /vender         301

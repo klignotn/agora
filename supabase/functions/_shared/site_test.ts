@@ -26,6 +26,15 @@ Deno.test("mapa do site: todas as páginas abertas, e só elas, com o mesmo ende
   assert(ler("robots.txt").includes(`Sitemap: ${casa}/sitemap.xml`));
 });
 
+Deno.test("Mercado: as categorias da tela são as do banco, com a mesma cor e o mesmo desenho", () => {
+  const sql = [...Deno.readDirSync(new URL("supabase/migrations/", raiz))].filter((e) => /mercado/.test(e.name)).map((e) => ler(`supabase/migrations/${e.name}`)).join("\n");
+  const noBanco = [...sql.matchAll(/^\s*\('([a-z0-9-]+)', '[^']+', '(#[0-9A-F]{6})', '([a-z]+)',/gm)].map((m) => m.slice(1).join(" ")).sort();
+  const naTela = [...ler("js/mercado-vistas.js").matchAll(/^\s*\{ slug: "([^"]+)", nome: "[^"]+", cor: "([^"]+)", arte: "([^"]+)" \}/gm)].map((m) => m.slice(1));
+  assert(naTela.length >= 9);
+  assertEquals(naTela.map((c) => c.join(" ")).sort(), noBanco);
+  for (const [, cor, arte] of naTela) assert(ler(`img/mercado/${arte}.svg`).includes(`fill="${cor}"`), `${arte}.svg: o fundo é a cor da categoria`);
+});
+
 Deno.test("dados estruturados: o JSON de todas as páginas é válido, e o do ritual é o da página", () => {
   const dados = Object.fromEntries(abertas.map((n) => [n, [...ler(n).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]))]));
   const [ritual] = dados["ritual.html"], js = ler("js/ritual.js"), de = (campo: string) => js.match(new RegExp(`^\\s*${campo}: "?([^",]+)`, "m"))?.[1];

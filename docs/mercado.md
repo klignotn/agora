@@ -12,8 +12,8 @@ a entrega, medeia problemas e repassa 80%.
 | `comprar.html?a=<anúncio>` | `comprar.js` | Dados de quem compra, Pix ou cartão |
 | `pedido.html#t=<código>` | `pedido.js` | O pedido, aberto pelo link do e-mail: Pix, conversa, entrega, remarcar, cancelar, problema, avaliação |
 | `meus-pedidos.html` | `meus-pedidos.js` | Pedidos da conta, ou o reenvio dos links por e-mail |
-| `/vender` (`vender.html`) | `vender.js` | Convite para abrir uma banca, com a conta de quanto a pessoa recebe |
-| `minha-banca.html` | `minha-banca.js`, `banca-passos.js`, `banca-formularios.js` | O painel de quem vende, em cinco abas (no celular, uma barra embaixo): Início, Pedidos, Anúncios (com perguntas e avaliações), Agenda e Dinheiro (com dados e Pix). A página da banca abre em "Editar a página", com a lista de anúncios depois do texto. Enquanto a banca não vai para a conferência, o Início lista o que falta, com um botão em cada passo, e as outras abas mostram o próximo passo no alto (`banca-passos.js`, testado em `_shared/banca_passos_test.ts`). `feriados.js` lembra os feriados em que a banca aparece livre |
+| `/vender` | `minha-banca.js` | A mesma `minha-banca.html`, aberta também para quem não tem conta: a pessoa preenche a banca, o texto fica no aparelho e o site pede a conta no fim. "Como funciona vender aqui" é uma sanfona fechada |
+| `minha-banca.html` | `minha-banca.js`, `banca-passos.js`, `banca-formularios.js`, `etapas.js` | O painel de quem vende, em cinco abas (no celular, uma barra embaixo): Início, Pedidos, Anúncios (com perguntas e avaliações), Agenda e Dinheiro (com dados e Pix). A página da banca abre em "Editar a página", com a lista de anúncios depois do texto. Enquanto a banca não vai para a conferência, o Início lista o que falta, com um botão em cada passo, e as outras abas mostram o próximo passo no alto (`banca-passos.js`, testado em `_shared/banca_passos_test.ts`). `feriados.js` lembra os feriados em que a banca aparece livre |
 | `regras-do-mercado.html` | (nenhum) | As regras de compra e venda |
 | `termos-do-vendedor.html` | (nenhum) | O contrato de quem vende, aceito ao abrir a banca |
 | `admin.html#mercado` | `painel-mercado.js` | A equipe confere bancas e anúncios, decide problemas, paga os repasses e vê os números |
@@ -23,6 +23,18 @@ telas sem depender do navegador: a mesma função roda no Netlify (`netlify/edge
 página pronta com título, descrição, imagem e dados estruturados para o Google, e gera `/mercado-mapa.xml` (categorias
 com algo à venda, anúncios, bancas e cursos publicados; o `sitemap.xml` leva até ele). Se essa função falhar, a página
 abre do mesmo jeito e se monta no navegador.
+
+## Os formulários em partes
+
+`js/etapas.js` divide um formulário em partes curtas, uma por tela. Serve para abrir a banca (2 passos), criar anúncio (5),
+os dados de quem vende (3) e editar a página.
+
+- Quem começa do zero segue passo a passo, sem o painel em volta. Tocar numa opção já avança, cada parte é conferida ao
+  sair dela, o "voltar" do aparelho volta uma parte e o rascunho guarda onde a pessoa parou.
+- Quem edita vê as partes como abas. O botão de salvar fica à vista, e a tela continua na mesma aba depois de salvar.
+- O link leva à parte: `#banca/capa`, `#dados/pix`, `#anuncio/<id>/fotos`. O roteiro do Início usa isso para abrir no que falta.
+- Se o campo com problema está noutra parte, `conferir()` (`mercado-base.js`) abre essa parte antes de levar o foco.
+- Campo novo vai dentro de uma `etapa(id, nome, titulo, ...)`. `emEtapas()` tem que ser chamado antes de `ligar()`.
 
 ## O aceite dos termos do vendedor
 
@@ -41,10 +53,15 @@ desenhos que ainda são os da categoria antiga acompanham.
 
 - `bancas.retrato` e `bancas.capa` guardam o desenho; `foto` e `foto_capa`, a foto, que vence o desenho.
 - Com a banca no ar, desenho troca na hora e foto nova espera a equipe. Tirar a foto volta ao desenho na hora.
-- Categoria nova pede uma linha em `mercado_categorias`, outra em `CATEGORIAS` (`mercado-vistas.js`) e um desenho 400×300
-  com o fundo na cor da categoria e o chão a 71,3% da altura, que é onde a capa continua o chão até as bordas.
+- Categoria nova pede uma linha em `mercado_categorias` (migração nova), outra em `CATEGORIAS` (`mercado-vistas.js`), o link
+  no rodapé das páginas do Mercado e um desenho 400×300 com o fundo na cor da categoria e o chão a 71,3% da altura, que é
+  onde a capa continua o chão até as bordas. `_shared/site_test.ts` confere que a tela e o banco têm as mesmas categorias.
+  A migração entra antes da publicação do site: sem ela, abrir uma banca na categoria nova dá erro.
 
 ## Os quatro tipos de anúncio
+
+A página do anúncio (`vAnuncio`) é feita de partes separadas por um filete: `ficha(a)` mostra os fatos em pares, diferentes em
+cada tipo, e `parte(titulo, ...)` abre cada assunto. Informação nova entra na ficha ou vira uma parte.
 
 | Tipo | Entrega | Sem resposta de quem comprou, conclui sozinho |
 |---|---|---|
@@ -120,6 +137,7 @@ Tabelas (todas com RLS e sem leitura direta; o acesso é só pelas funções): `
 | `20261223000100_mercado_funcoes` | O lado de quem compra |
 | `20261223000200_mercado_painel` | O lado de quem vende, a equipe, o servidor, as rotinas e as permissões |
 | `20261223000300_cursos_mesma_regra` | Cursos a 80% e no mesmo repasse |
+| `20261224000000_mercado_rituais` | A categoria Rituais |
 
 | Rotina | Quando | O que faz |
 |---|---|---|
@@ -148,7 +166,7 @@ direto para o Asaas e não é guardado.
 
 | Para mudar… | Mexa em |
 |---|---|
-| A comissão | `mercado_comissao()` (migração nova; vale para os pedidos seguintes), a conta de `js/vender.js` e os textos de `regras-do-mercado.html`, `termos-do-vendedor.html`, `vender.html` e `cursos.html` |
+| A comissão | `mercado_comissao()` (migração nova; vale para os pedidos seguintes), os textos de `js/banca-formularios.js` (a sanfona e o aceite), `regras-do-mercado.html`, `termos-do-vendedor.html` e `cursos.html` |
 | Categorias | `CATEGORIAS` em `js/mercado-vistas.js` e a tabela `mercado_categorias` (as duas iguais), com o desenho em `img/mercado` |
 | O que não pode ser vendido | `mercado_alertas` (avisos para a equipe) e `regras-do-mercado.html` |
 | Textos das telas | `js/mercado-vistas.js` |

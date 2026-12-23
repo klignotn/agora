@@ -486,7 +486,8 @@ export function mockClient() {
     // Sem o Netlify, os endereços do Mercado viram mercado.html?v=... e ?banca=...
     const m = url.origin === location.origin && url.pathname.match(/^\/(mercado|banca|vender)(?:\/([a-z0-9-]+))?$/);
     if (m) {
-      url.pathname = m[1] === "vender" ? "/vender.html" : "/mercado.html";
+      url.pathname = m[1] === "vender" ? "/minha-banca.html" : "/mercado.html";
+      if (m[1] === "vender") url.searchParams.set("nova", "1");
       if (m[2]) url.searchParams.set(m[1] === "banca" ? "banca" : "v", m[2]);
     }
     if (url.origin === location.origin && /\.html$/.test(url.pathname) && !url.searchParams.has("mock")) {

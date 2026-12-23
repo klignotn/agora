@@ -83,6 +83,7 @@ const responde = (m) => m == null ? null : m < 60 ? "menos de 1 hora" : m < 1440
 export const CATEGORIAS = [
   { slug: "taro-e-oraculos", nome: "Tarô e oráculos", cor: "#6B2440", arte: "taro" },
   { slug: "astrologia", nome: "Astrologia e numerologia", cor: "#24407A", arte: "mapa" },
+  { slug: "rituais", nome: "Rituais", cor: "#3B3F4A", arte: "calice" },
   { slug: "aulas-e-cursos", nome: "Aulas e cursos", cor: "#1F5A52", arte: "livro" },
   { slug: "velas-e-altar", nome: "Velas e altar", cor: "#8A4420", arte: "vela" },
   { slug: "pedras-e-cristais", nome: "Pedras e cristais", cor: "#2C5F6E", arte: "cristal" },
@@ -168,8 +169,8 @@ const equipe = () => h("section", { class: "m-sec", "aria-labelledby": "t-equipe
   h("ul", { class: "equipe" }, EQUIPE.map(([i, t, p]) => h("li", null, ic(i), h("h3", null, t), h("p", null, p)))));
 
 const convite = () => h("section", { class: "m-convite" }, h("div", { class: "m-larg" },
-  h("div", null, h("h2", null, "Você atende, ensina ou faz algo com as mãos?"), h("p", null, "Abra a sua banca de graça. Você define o preço e fica com 80% de cada venda. As taxas do pagamento saem da parte da Ágora.")),
-  h("a", { class: "btn btn-noite", href: "/vender.html" }, "Quero vender aqui")));
+  h("div", null, h("h2", null, "Você atende, ensina ou faz algo com as mãos?"), h("p", null, "Abra a sua banca no Mercado. Não há mensalidade.")),
+  h("a", { class: "btn btn-noite", href: "/vender" }, "Quero vender aqui")));
 
 const DUVIDAS = [
   ["Preciso ter conta para comprar?", "Não. Você paga e abre o pedido pelo link que chega no seu e-mail. Quem tem conta na Ágora encontra tudo em Meus pedidos."],
@@ -198,7 +199,7 @@ export function vInicio(d) {
       h("section", { class: "m-sec", "aria-label": "Procure por categoria" }, tipos(d.categorias)),
       vazio ? h("section", { class: "m-sec" }, h("div", { class: "vazio" }, h("h2", null, "As primeiras bancas estão chegando"),
         h("p", null, "Os anúncios entram aqui assim que a equipe terminar de conferir cada um. Se você atende, ensina ou cria, ainda dá tempo de abrir a sua banca nesta primeira leva."),
-        h("a", { class: "btn", href: "/vender.html" }, "Abrir a minha banca"))) : [
+        h("a", { class: "btn", href: "/vender" }, "Abrir a minha banca"))) : [
         h("section", { class: "m-sec" }, cabeca("Mais recomendados", "Pela nota, pelas entregas no prazo e pelas vendas recentes.",
           d.total > 8 ? h("a", { href: "/mercado?ver=tudo" }, `Ver os ${d.total}`) : null), grade(d.recomendados)),
         d.com_horario?.length ? h("section", { class: "m-sec" }, cabeca("Com horário nesta semana", null, h("a", { href: "/mercado?tipo=hora" }, "Ver todos")), grade(d.com_horario)) : null,
@@ -255,7 +256,7 @@ export function vLista(d, r) {
     d.itens.length ? grade(d.itens) : h("div", { class: "vazio" },
       h("h2", null, filtrado ? "Ninguém oferece isso ainda" : "Esta parte da praça abre em breve"),
       h("p", null, filtrado ? "A sua busca ficou anotada, sem o seu nome, e ajuda a equipe a convidar quem faça. Enquanto isso, veja se um destes caminhos serve:" : "A equipe está conferindo as primeiras bancas daqui. Se você trabalha com isso, abra a sua."),
-      filtrado ? intencoes() : h("a", { class: "btn", href: "/vender.html" }, "Abrir a minha banca")),
+      filtrado ? intencoes() : h("a", { class: "btn", href: "/vender" }, "Abrir a minha banca")),
     d.paginas > 1 ? h("nav", { class: "paginas", "aria-label": "Páginas" },
       d.pagina > 1 ? h("a", { class: "btn btn-linha", rel: "prev", href: linkLista(r.categoria, { ...f, pagina: d.pagina - 1 }) }, "Anterior") : null,
       h("span", { class: "medio" }, `Página ${d.pagina} de ${d.paginas}`),
@@ -318,32 +319,46 @@ const opiniao = (o, banca, comAnuncio = false) => h("article", { class: "aval" }
 
 export const paragrafos = (t) => String(t ?? "").split(/\n{2,}/).filter((x) => x.trim()).map((p) => h("p", null, p.split("\n").flatMap((l, i) => i ? [h("br"), l] : [l])));
 
+/** O que a pessoa quer saber de relance, em pares: cada tipo de anúncio tem os seus. @param {any} a */
+const ficha = (a) => {
+  const dias = `Até ${plural(a.prazo || 1, "dia", "dias")}`;
+  const pares = a.tipo === "produto" ? [["Detalhes", a.detalhe], ["Envio", a.frete > 0 ? `${reais(a.frete)} para todo o Brasil` : "Incluído no preço"], ["Postagem", dias], ["Disponível", a.esgotado ? "Esgotado" : plural(a.estoque, "unidade", "unidades")]]
+    : a.tipo === "hora" ? [["Como é", a.detalhe || "Por vídeo"], ["Duração", duracao(a.duracao)], ["Pessoas", a.vagas > 1 ? `Turma de até ${a.vagas}` : "Só você"], ["Próxima data", a.data ? maiuscula(quando(a.data)) : ""]]
+    : a.tipo === "mensagem" ? [["Como chega", a.detalhe || "Na página do pedido"], ["Prazo", dias]]
+    : [["Formato", a.detalhe || "Arquivo para baixar"], ["Entrega", "Na hora, no pedido e no e-mail"]];
+  return h("dl", { class: "ficha" }, pares.filter(([, v]) => v).map(([k, v]) => h("div", null, h("dt", null, k), h("dd", null, v))));
+};
+/** Uma parte da página do anúncio: um filete em cima, o título e o assunto. @param {any} titulo @param {any[]} filhos */
+const parte = (titulo, ...filhos) => h("section", { class: "parte" }, titulo ? h("h2", null, titulo) : null, filhos);
+
 export function vAnuncio(a, e) {
-  const q = a.quem, n = a.avaliacoes;
+  const q = a.quem, n = a.avaliacoes, texto = abertura(a);
   return [h("div", { class: "m-larg m-sec com-barra" },
     trilha(["Mercado", "/mercado"], [a.categoria_nome, `/mercado/${a.categoria}`]),
     a.previa ? h("p", { class: "faixa" }, "Prévia: só você e a equipe veem esta página. Ela abre para todos quando a equipe aprovar.") : null,
     h("div", { class: "dois" },
-      h("div", { class: "pilha" },
+      h("div", { class: "partes" },
         h("div", { class: "fotos" }, h("div", { class: "capa", id: "foto-grande", style: `--c:${a.cor}` }, capa(a, false, "eager")),
           a.fotos?.length > 1 ? h("div", { class: "minis" }, a.fotos.map((f, i) => h("button", { type: "button", "data-a": "foto", "data-v": f, "aria-pressed": String(i === 0), "aria-label": `Foto ${i + 1} de ${a.fotos.length}` }, h("img", { src: foto(f, true), alt: "", loading: "lazy" })))) : null),
-        h("div", null, h("h1", null, a.titulo),
-          h("a", { class: "quem quem-topo", href: linkBanca(q.slug) }, rosto(q), h("span", null, h("b", null, q.nome), h("span", { class: "medio pq" }, q.avaliacoes ? notaTexto(q) : null, h("span", null, [q.oficio, lugar(q)].filter(Boolean).join(", "))))),
-          h("p", { class: "sob" }, n ? h("a", { href: "#avaliacoes" }, `${plural(n, "avaliação", "avaliações")} deste anúncio`) : h("span", { class: "fraco" }, "Ainda sem avaliação"), a.vendas ? h("span", { class: "medio" }, plural(a.vendas, "venda", "vendas")) : null, h("span", { class: "medio" }, comoChega(a)),
-          h("button", { class: "lk", type: "button", "data-a": "partilhar" }, ic("partilhar"), "Compartilhar"))),
-        a.resumo ? h("p", { class: "abre" }, a.resumo) : null,
-        h("div", { class: "texto" }, paragrafos(a.descricao)),
-        a.inclui?.length ? h("div", null, h("h2", null, "O que você recebe"), h("ul", { class: "lista" }, a.inclui.map((x) => h("li", null, ic("ok"), x)))) : null,
-        a.pede ? h("p", null, h("b", null, "Para começar, a banca vai pedir: "), a.pede) : null,
-        a.cuidado ? h("p", { class: "caixa" }, h("b", null, "Cuidado: "), a.cuidado) : null,
-        a.tipo !== "produto" ? h("p", { class: "medio pq" }, SEM_PROMESSA) : null,
-        h("section", { class: "caixa pilha" }, h("h2", null, `Sobre ${q.nome}`), fatos(q), h("p", null, h("a", { href: linkBanca(q.slug) }, "Ver a página da banca"))),
-        h("section", { id: "avaliacoes" }, h("h2", null, "Avaliações de quem comprou"),
+        h("div", { class: "alto" }, h("h1", null, a.titulo),
+          h("p", { class: "de-quem" }, "de ", h("a", { href: linkBanca(q.slug) }, q.nome)),
+          h("div", { class: "m-linha" }, h("p", { class: "sob" }, n ? h("a", { class: "nota", href: "#avaliacoes" }, est(), nota1(a.nota), h("span", { class: "medio" }, `(${plural(n, "avaliação", "avaliações")})`)) : h("span", { class: "fraco" }, "Ainda sem avaliação"), a.vendas ? h("span", { class: "medio" }, plural(a.vendas, "venda", "vendas")) : null),
+            h("button", { class: "lk", type: "button", "data-a": "partilhar" }, ic("partilhar"), h("span", null, "Compartilhar")))),
+        ficha(a),
+        parte("Descrição", h("div", { class: "texto" }, texto.abre ? h("p", { class: "abre" }, texto.abre) : null, paragrafos(texto.texto)),
+          a.tipo !== "produto" ? h("p", { class: "fraco pq" }, SEM_PROMESSA) : null),
+        a.inclui?.length ? parte("O que você recebe", h("ul", { class: "lista" }, a.inclui.map((x) => h("li", null, ic("ok"), x)))) : null,
+        a.pede ? parte("O que a banca vai pedir", h("p", { class: "texto" }, a.pede)) : null,
+        a.cuidado ? parte("Cuidados", h("p", { class: "texto" }, a.cuidado)) : null,
+        parte("Quem vende", h("div", { class: "caixa vendedor" },
+          h("a", { class: "quem", href: linkBanca(q.slug) }, rosto(q), h("span", null, h("b", null, q.nome), q.avaliacoes ? notaTexto(q) : null, h("span", { class: "medio pq" }, [q.oficio, lugar(q)].filter(Boolean).join(", ")))),
+          fatos(q), h("a", { class: "btn btn-linha btn-pequeno", href: linkBanca(q.slug) }, "Ver a página da banca"))),
+        h("section", { class: "parte", id: "avaliacoes" }, h("h2", null, "Avaliações de quem comprou"),
           n ? [h("div", { class: "resumo-notas" }, h("div", null, h("b", { class: "gigante" }, nota1(a.nota)), h("p", { class: "medio pq" }, plural(n, "avaliação", "avaliações"))),
             h("div", { class: "dist" }, (a.distribuicao ?? []).map((x, k) => h("div", null, h("span", null, String(5 - k)), h("span", { class: "trilho" }, h("i", { style: `width:${Math.round(x / n * 100)}%` })), h("span", { class: "medio" }, String(x)))))),
             a.opinioes.map((o) => opiniao(o, q.nome))] : h("p", { class: "medio" }, "A primeira avaliação aparece quando a primeira pessoa concluir a compra. Só avalia quem comprou aqui.")),
-        a.perguntas?.length ? h("section", null, h("h2", null, "Perguntas"), a.perguntas.map((p) => h("div", { class: "aval" }, h("p", null, h("b", null, p.texto)), h("div", { class: "resp" }, h("b", null, `${q.nome} respondeu`), h("p", null, p.resposta))))) : null,
-        h("p", { class: "pq" }, h("button", { class: "lk", type: "button", "data-a": "denunciar" }, "Denunciar este anúncio"))),
+        a.perguntas?.length ? parte("Perguntas", a.perguntas.map((p) => h("div", { class: "aval" }, h("p", null, h("b", null, p.texto)), h("div", { class: "resp" }, h("b", null, `${q.nome} respondeu`), h("p", null, p.resposta))))) : null,
+        parte(null, h("button", { class: "lk pq", type: "button", "data-a": "denunciar" }, "Denunciar este anúncio"))),
       h("aside", { class: "caixa gruda pilha", id: "compra", "aria-label": "Comprar" }, vCompra(a, e))),
     a.parecidos?.length ? h("section", { class: "m-sec" }, cabeca("Veja também"), grade(a.parecidos)) : null),
   h("div", { class: "barra", id: "barra", hidden: a.esgotado || a.minha }, vBarra(a, e))];
@@ -409,6 +424,16 @@ export function vista(r, d) {
 // ---------- Google e redes ----------
 
 const corta = (s, n) => { const t = String(s ?? "").replace(/\s+/g, " ").trim(); return t.length <= n ? t : `${t.slice(0, n - 1).replace(/\s+\S*$/, "")}…`; };
+/**
+ * O resumo abre a página do anúncio. Quando ele é só o começo da descrição, o texto continua de onde ele parou,
+ * para a mesma frase não aparecer duas vezes. @param {any} a
+ */
+export const abertura = (a) => {
+  const abre = String(a.resumo ?? "").trim(), texto = String(a.descricao ?? "").trim();
+  const igual = abre && texto.match(new RegExp(`^${abre.replace(/…$/, "").split(/\s+/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+")}`));
+  if (!igual) return { abre, texto };
+  return abre.endsWith("…") ? { abre: "", texto } : { abre, texto: texto.slice(igual[0].length).trim() };
+};
 const migalhas = (...l) => ({ "@type": "BreadcrumbList", itemListElement: l.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item: CASA + item })) });
 const imagem = (f) => f ? foto(f) : `${CASA}/img/og-mercado.jpg`;
 const media = (x) => x.avaliacoes ? { "@type": "AggregateRating", ratingValue: Number(x.nota), reviewCount: x.avaliacoes, bestRating: 5, worstRating: 1 } : undefined;
@@ -425,7 +450,7 @@ export function seo(r, d) {
     const c = d.categoria, pag = d.pagina > 1 ? `, página ${d.pagina}` : "";
     // No Google entram as categorias que têm algo à venda; busca, filtro e a lista de tudo, não.
     s.indexar = Boolean(c) && !r.filtros.q && !r.filtros.tipo && !r.filtros.max && !r.filtros.nota && !r.filtros.ordem && d.total > 0;
-    s.titulo = c && !r.filtros.q ? `${c.titulo}${pag} · Mercado da Ágora` : `${r.filtros.q ? `“${r.filtros.q}”` : "Tudo"} no Mercado da Ágora`;
+    s.titulo = c && !r.filtros.q ? `${c.titulo ?? c.nome}${pag} · Mercado da Ágora` : `${r.filtros.q ? `“${r.filtros.q}”` : "Tudo"} no Mercado da Ágora`;
     if (c) s.descricao = corta(`${c.resumo}${c.menor ? ` A partir de ${reais(c.menor)}.` : ""}`, 160);
     s.url = `${CASA}/mercado${c ? `/${c.slug}` : "?ver=tudo"}${pag && c ? `?pagina=${d.pagina}` : ""}`;
     if (c) s.ld.push(migalhas(["Mercado", "/mercado"], [c.nome, `/mercado/${c.slug}`]),
@@ -433,12 +458,12 @@ export function seo(r, d) {
       ...(d.pagina === 1 && c.texto?.length ? [{ "@type": "FAQPage", mainEntity: c.texto.map((x) => ({ "@type": "Question", name: x.t, acceptedAnswer: { "@type": "Answer", text: x.p } })) }] : []));
   } else if (r.tipo === "anuncio") {
     s.titulo = `${corta(d.titulo, 60)} com ${d.quem.nome} · Mercado da Ágora`;
-    s.descricao = corta([corta([d.resumo, d.descricao].filter(Boolean).join(" "), 120), `${reais(d.preco)}.`, d.avaliacoes ? `Nota ${nota1(d.nota)} de ${plural(d.avaliacoes, "avaliação", "avaliações")}.` : ""].filter(Boolean).join(" "), 170);
+    s.descricao = corta([corta(Object.values(abertura(d)).filter(Boolean).join(" "), 120), `${reais(d.preco)}.`, d.avaliacoes ? `Nota ${nota1(d.nota)} de ${plural(d.avaliacoes, "avaliação", "avaliações")}.` : ""].filter(Boolean).join(" "), 170);
     s.url = CASA + linkAnuncio(d.slug);
     s.imagem = imagem(d.fotos?.[0]);
     s.indexar = !d.previa;
     s.ld.push(migalhas(["Mercado", "/mercado"], [d.categoria_nome, `/mercado/${d.categoria}`], [d.titulo, linkAnuncio(d.slug)]), {
-      "@type": "Product", name: d.titulo, description: corta([d.resumo, d.descricao].filter(Boolean).join(" "), 900), category: d.categoria_nome, url: s.url,
+      "@type": "Product", name: d.titulo, description: corta(Object.values(abertura(d)).filter(Boolean).join(" "), 900), category: d.categoria_nome, url: s.url,
       image: d.fotos?.length ? d.fotos.map((f) => foto(f)) : [s.imagem], brand: { "@type": "Brand", name: d.quem.nome }, aggregateRating: media(d),
       review: !d.opinioes?.length ? undefined : d.opinioes.slice(0, 5).map((o) => ({ "@type": "Review", author: { "@type": "Person", name: o.nome }, datePublished: String(o.em).slice(0, 10), reviewBody: o.texto || undefined, reviewRating: { "@type": "Rating", ratingValue: o.nota, bestRating: 5 } })),
       offers: { "@type": "Offer", price: Number(d.preco).toFixed(2), priceCurrency: "BRL", url: s.url, availability: `https://schema.org/${d.esgotado ? "OutOfStock" : "InStock"}`,

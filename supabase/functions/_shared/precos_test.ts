@@ -25,7 +25,7 @@ const permitidos = new Set([
 const permitidosLd = new Set(Object.values(PLANS).map((p) => p.price.toFixed(2)));
 
 // No Mercado o preço é de quem vende: o que se confere ali é a comissão e os limites, no último teste.
-const doMercado = ["regras-do-mercado.html", "termos-do-vendedor.html", "vender.html", "js/banca-formularios.js", "js/mercado-vistas.js", "js/minha-banca.js", "js/painel-mercado.js"];
+const doMercado = ["regras-do-mercado.html", "termos-do-vendedor.html", "js/banca-formularios.js", "js/mercado-vistas.js", "js/minha-banca.js", "js/painel-mercado.js"];
 
 function arquivosComPreco(): string[] {
   const html = [...Deno.readDirSync(raiz)].filter((e) => e.isFile && e.name.endsWith(".html")).map((e) => e.name);
@@ -86,14 +86,15 @@ Deno.test("Mercado: a comissão e os limites de preço escritos no site são os 
   const comissao = Number(sql.match(/function mercado_comissao\(\)[^$]*\$\$ select ([\d.]+) \$\$/)?.[1]);
   const [, min, max] = sql.match(/preco [^\n]*between (\d+) and (\d+)/) ?? [];
   assertEquals(comissao, 0.2);
-  const regras = ler("regras-do-mercado.html"), vender = ler("vender.html");
+  const regras = ler("regras-do-mercado.html"), abrir = ler("js/banca-formularios.js");
   assert(regras.includes(`comissão da Ágora é de ${comissao * 100}%`), "regras-do-mercado.html: comissão");
   assert(regras.includes(`${brl(Number(min))} a ${brl(Number(max))}`), "regras-do-mercado.html: limites de preço");
   const termos = ler("termos-do-vendedor.html");
   assert(termos.includes(`comissão da Ágora é de ${comissao * 100}%`), "termos-do-vendedor.html: comissão");
   assert(termos.includes(`${brl(Number(min))} e ${brl(Number(max))}`), "termos-do-vendedor.html: limites de preço");
-  const exemplo = 120;
-  for (const v of [exemplo, exemplo * comissao, exemplo * (1 - comissao)]) assert(vender.includes(brl(v)), `vender.html: ${brl(v)}`);
+  assert(abrir.includes(`["Comissão", "${comissao * 100}% por venda`), "js/banca-formularios.js: comissão na sanfona");
+  assert(abrir.includes(`Comissão de ${comissao * 100}% por venda`), "js/banca-formularios.js: comissão no aceite");
+  assert(abrir.includes(`De ${brl(Number(min))} a ${brl(Number(max))}`), "js/banca-formularios.js: limites de preço");
 });
 
 Deno.test("Mercado: a versão dos termos do vendedor é a mesma na página, no formulário e no banco", () => {
