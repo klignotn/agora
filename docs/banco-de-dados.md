@@ -182,6 +182,7 @@ O pg_cron roda em UTC. Brasília é UTC−3.
 |---|---|---|---|---|
 | `agora-fontes` | `40 * * * *` | de hora em hora | `enviar_sequencia_leads()` | Sequência de 3 e-mails das fontes do Grau I (só com `settings.fontes_grau1_url`) |
 | `agora-mercado` | `*/5 * * * *` | a cada 5 min | `mercado_rotina()` | Vence reservas, conclui pedidos e manda os lembretes do Mercado |
+| `agora-mercado-esperas` | `*/10 * * * *` | a cada 10 min | `mercado_avisar_esperas()` | Um e-mail a quem pediu aviso de quando uma categoria do Mercado abrisse |
 | `agora-mercado-diario` | `10 10 * * *` | 7h10 | `mercado_diario()` | Números das bancas, ordem dos anúncios, limpeza de dados pessoais e, na sexta, os repasses |
 | `agora-ritual` | `*/2 * * * *` | a cada 2 min | `enviar_emails_ritual()` | Confirmação da inscrição paga num ritual coletivo e, no dia (a partir das 9h), o link de `rituais.transmissao_url` |
 | `agora-renovacao` | `0 13 * * *` | 10h | `avisar_renovacao_anual()` | Aviso 7 dias antes de renovar um plano anual |
@@ -285,6 +286,7 @@ mensagens novas na hora. A RLS vale também para o Realtime (`pode_ler_sala`).
 | `20261222000100_email_convite_egregora` | Desenho do chamado às contas do antigo site (`email_convite_egregora_2026_12()`); os envios avulsos (`lua-cheia:`, `convite-egregora:`) deixam de contar no teto diário de `emails_disponiveis()`. Não envia nada |
 | `20261223000000_mercado`, `…000100_mercado_funcoes`, `…000200_mercado_painel`, `…000300_cursos_mesma_regra` | O Mercado ([mercado.md](mercado.md)); cursos passam a 80% e ao mesmo repasse |
 | `20261224000000_mercado_rituais` | A categoria Rituais no Mercado |
+| `20261225000000_mercado_avisos` | Avise-me quando abrir, prazo em dias úteis, notificação de venda e nota da banca no cartão |
 
 ### Vídeo da dupla (sessao.html, js/video.js)
 

@@ -399,6 +399,42 @@ select pg_temp.confere(mercado_preparar_repasses() = 1, 'banca encerrada recebe 
 select pg_temp.confere((select valor = 15 from repasses where status = 'preparado'), 'o resto inteiro');
 select staff_repasse((select id from repasses where status = 'preparado'), 'pago_por_fora', 'Pix manual');
 update bancas set status = 'no_ar' where id = (select v::uuid from t where k = 'banca');
+-- Prazo em dias úteis: pula fim de semana e feriado nacional e vale até o fim do dia.
+select pg_temp.confere(mercado_feriado('2027-03-26') and mercado_feriado('2026-04-03') and mercado_feriado('2026-12-25') and not mercado_feriado('2026-12-24') and not mercado_feriado('2027-02-09'), 'Sexta da Paixão e Natal são feriado; véspera e Carnaval, não');
+select pg_temp.confere(mercado_prazo('2026-12-22 21:00-03', 3) = '2026-12-28 23:59:59-03', 'terça, 3 dias, com o Natal no meio: segunda');
+select pg_temp.confere(mercado_prazo('2026-12-26 02:00Z', 1) = '2026-12-28 23:59:59-03', 'noite de sexta em Brasília: o dia útil seguinte é segunda');
+select pg_temp.confere(mercado_prazo('2027-01-04 10:00-03', 0) = '2027-01-05 23:59:59-03', 'zero vale um');
+select pg_temp.confere((select prazo_em = mercado_prazo(pago_em, 3) from pedidos where tipo = 'produto' and pago_em is not null and prazo_em > pago_em order by pago_em limit 1), 'a compra usa o prazo em dias úteis');
+-- Avise-me quando abrir: um aviso só, para quem espera por categoria que já tem anúncio.
+update bancas set status = 'pausada' where id = (select v::uuid from t where k = 'banca');
+select pg_temp.sou(null);
+insert into t select 'cat', categoria from anuncios where status = 'no_ar' limit 1;
+insert into t select 'vazia', slug from mercado_categorias c where not exists (select 1 from anuncios a where a.categoria = c.slug and a.status = 'no_ar') limit 1;
+set local role anon;
+select mercado_esperar(' Quer@Example.Invalid ', (select v from t where k = 'cat')); select mercado_esperar('quer@example.invalid', (select v from t where k = 'cat'));
+select mercado_esperar('quer@example.invalid'); select mercado_esperar('quer@example.invalid', (select v from t where k = 'vazia'));
+select pg_temp.barra('select mercado_esperar(''sem arroba'')', 'e-mail'); select pg_temp.barra('select mercado_esperar(''a@b.co'', ''nada'')', 'categoria');
+select pg_temp.barra('select * from mercado_esperas', 'permission'); select pg_temp.barra('select mercado_avisar_esperas()', 'permission'); select pg_temp.barra('select staff_mercado_esperas()', 'permission');
+reset role;
+select pg_temp.confere((select count(*) = 3 and bool_and(email = 'quer@example.invalid') from mercado_esperas), 'repetido não entra duas vezes');
+select pg_temp.confere(mercado_avisar_esperas() = 0, 'com a banca pausada ninguém é avisado');
+update bancas set status = 'no_ar' where id = (select v::uuid from t where k = 'banca');
+select pg_temp.confere(mercado_avisar_esperas() = 2 and mercado_avisar_esperas() = 0, 'avisa a categoria e o Mercado, uma vez');
+select pg_temp.confere((select count(*) = 2 from email_outbox where kind = 'mercado:abriu' and to_email = 'quer@example.invalid') and (select count(*) = 1 from mercado_esperas), 'quem foi avisado sai da lista; a categoria vazia espera');
+select pg_temp.sou('b1000000-0000-4000-8000-0000000000bb'); select pg_temp.barra('select staff_mercado_esperas()', 'equipe');
+select pg_temp.sou('e1000000-0000-4000-8000-0000000000ee'); select pg_temp.confere(staff_mercado_esperas() -> 0 ->> 'n' = '1', 'a equipe vê quantos esperam');
+-- A equipe compra como todo mundo: 'minha' é só de quem é dono da banca. O cartão leva a nota da banca.
+select pg_temp.confere((select count(*) > 0 and bool_and(mercado_anuncio(slug) ->> 'minha' = 'false' and mercado_anuncio(slug) ? 'banca_nota') from anuncios where status = 'no_ar'), 'para a equipe, o anúncio não é dela');
+select pg_temp.sou('a1000000-0000-4000-8000-0000000000aa'); select pg_temp.confere((select bool_and(mercado_anuncio(slug) ->> 'minha' = 'true') from anuncios where status = 'no_ar'), 'para quem é dono, é');
+select pg_temp.sou(null); select pg_temp.confere((select bool_and(mercado_anuncio(slug) ->> 'minha' = 'false') from anuncios where status = 'no_ar'), 'para o visitante, não');
+-- Notificação no celular: só para quem ligou, sem o texto da conversa.
+select mercado_email_banca((select v::uuid from t where k = 'banca'), 'Mensagem no pedido', 'segredo', 'mensagem');
+select pg_temp.confere(not exists (select 1 from push_outbox where kind like 'mercado-%'), 'sem aparelho, nada na fila');
+insert into push_subscriptions (profile_id, endpoint, p256dh, auth) select dono, 'https://fcm.googleapis.com/teste', 'x', 'y' from bancas where id = (select v::uuid from t where k = 'banca');
+select mercado_email_banca((select v::uuid from t where k = 'banca'), 'Mensagem no pedido', 'segredo', 'mensagem');
+select mercado_email_banca((select v::uuid from t where k = 'banca'), 'Nova venda: Vela', E'Ana comprou.\n\nPoste até 28/12.', 'venda');
+select mercado_email_banca((select v::uuid from t where k = 'banca'), 'Repasse feito', 'Mandamos.', 'repasse');
+select pg_temp.confere((select count(*) = 2 and bool_and(body not like '%segredo%') and bool_or(body = 'Ana comprou.') from push_outbox where kind like 'mercado-%'), 'venda e mensagem notificam; o texto da conversa não vai para a tela bloqueada');
 -- Sem pedidos abertos e sem saldo, a conta sai; os registros de venda ficam sem dono.
 update pedidos set status = 'concluido'; insert into banca_lancamentos (banca_id, tipo, valor, nota) select banca_id, 'ajuste', -sum(valor), 'zera' from banca_lancamentos group by banca_id;
 select pg_temp.sou('a1000000-0000-4000-8000-0000000000aa');

@@ -2,11 +2,12 @@
 // Minha banca: o painel de quem vende no Mercado. Começa com um roteiro (contar quem é, criar o
 // anúncio, marcar horários, dados e Pix, enviar) e, no ar, vira o dia a dia: pedidos, conversa,
 // entrega, perguntas, agenda e dinheiro. Os formulários ficam em js/banca-formularios.js.
-import { abrirArquivo, ACEITA, anexar, botaoAnexo, cabecalho, campo, dialogo, funcao, ligar, ligarAnexo, MOCK, rpc, sessao, toast } from "./mercado-base.js";
+import { abrirArquivo, ACEITA, anexar, botaoAnexo, cabecalho, campo, dialogo, funcao, ligar, ligarAnexo, memoria, MOCK, rpc, sessao, TEM_BANCA, toast } from "./mercado-base.js";
 import { capa, dataCurta, dia, estrelas, h, hora, ic, linkAnuncio, linkBanca, montar, plural, quando, reais, rosto } from "./mercado-vistas.js";
 import { esquecerVolta } from "./volta.js";
 import { abrindo, faltam, passosDaBanca } from "./banca-passos.js";
-import { comoFunciona, formAgenda, formAnuncio, formBanca, formDados, formSobre, irParaFotos, lembreteFeriados, pedirFoto, semFoto, SITUACAO_ANUNCIO } from "./banca-formularios.js";
+import { avisosNoCelular } from "./banca-avisos.js";
+import { comoFunciona, ferias, formAgenda, formAnuncio, formBanca, formDados, formSobre, irParaFotos, lembreteFeriados, pedirFoto, semFoto, SITUACAO_ANUNCIO } from "./banca-formularios.js";
 
 const app = /** @type {HTMLElement} */ (document.getElementById("app"));
 /** @type {any} */ let B = null;
@@ -154,6 +155,7 @@ function vInicio() {
     ...acabou.map((a) => h("li", null, h("a", { class: "lp", href: `#anuncio/${a.id}` }, h("b", null, a.titulo), h("span", { class: "medio pq" }, "Acabou o estoque. O anúncio aparece como esgotado.")), h("span", { class: "estado ruim" }, "Esgotado")))];
   return [aviso(), b.status === "em_conferencia" ? null : h("section", { class: "kpi", "aria-label": "Últimos 30 dias" }, [[reais(n.parte), "a sua parte em 30 dias"], [String(n.pedidos), "pedidos em 30 dias"], [b.nota ? Number(b.nota).toFixed(1).replace(".", ",") : "—", b.avaliacoes ? plural(b.avaliacoes, "avaliação", "avaliações") : "ainda sem avaliação"], [reais(B.dinheiro.disponivel), "sai no próximo repasse"]].map(([x, t]) => h("div", null, h("b", null, x), h("span", { class: "medio pq" }, t)))),
     h("section", null, h("h2", null, "Para fazer agora"), tarefas.length ? h("ul", { class: "linhas" }, tarefas) : h("p", { class: "medio" }, "Nada pendente.")),
+    ["suspensa", "encerrada"].includes(b.status) ? null : h("section", { id: "avisos", hidden: true }),
     noAr() ? lembreteFeriados(B, recarregar) : null,
     proximos.length ? h("section", null, h("h2", null, "Próximos encontros"), lista(proximos, "")) : null,
     b.status === "em_conferencia" ? null : h("div", { class: "dois" }, h("section", { class: "pilha" }, h("h2", null, "Do anúncio ao pedido"), h("div", null, barra("Apareceu na lista", n.apareceu, n.apareceu), barra("Abriram o anúncio", n.abriu, n.apareceu), barra("Foram para a compra", n.escolheu, n.apareceu), barra("Pagaram", n.pagou, n.apareceu)),
@@ -173,23 +175,25 @@ function vAnuncios(naPagina = false) {
     const [t, c] = a.revisao ? ["Mudança em conferência", "pede"] : mudancaRecusada(a) ? ["Recado da equipe", "pede"] : a.tipo === "produto" && a.status === "no_ar" && !a.estoque ? ["Esgotado", "ruim"] : SITUACAO_ANUNCIO[a.status];
     return h("li", null, h("a", { class: "item-compra lp2", href: `#anuncio/${a.id}` }, h("span", { class: "capa" }, capa({ ...a, foto: a.fotos?.[0] })), h("span", null, h("b", null, a.titulo), h("br"), h("span", { class: "medio pq" }, a.tipo === "produto" ? `${plural(a.estoque ?? 0, "peça", "peças")} a ${reais(a.preco)}` : `${reais(a.preco)}${a.avaliacoes ? `, nota ${String(a.nota).replace(".", ",")}` : ["no_ar", "pausado"].includes(a.status) ? ", ainda sem avaliação" : ""}`))),
       h("span", { class: `estado ${c}` }, t), h("span", { class: "m-acoes" }, h("a", { class: "btn btn-linha btn-pequeno", href: `#anuncio/${a.id}`, "aria-label": `Editar ${a.titulo}` }, "Editar"), semFoto(a) ? h("a", { class: "btn btn-linha btn-pequeno", href: `#anuncio/${a.id}/fotos`, "aria-label": `Pôr foto em ${a.titulo}` }, "Pôr foto") : null, a.publicado_em ? h("a", { class: "btn btn-linha btn-pequeno", href: linkAnuncio(a.slug), target: "_blank" }, "Ver") : null,
+        naPagina ? null : h("a", { class: "btn btn-linha btn-pequeno", href: `#anuncio/novo/${a.id}`, "aria-label": `Duplicar ${a.titulo}` }, "Duplicar"),
         naPagina ? null : a.status === "no_ar" ? botao("Pausar", acao(a, "pausar", "Anúncio pausado.")) : a.status === "pausado" ? botao("Voltar", acao(a, "retomar", "Anúncio no ar.")) : null));
   })) : h("div", { class: "vazio" }, h("h3", null, "O primeiro anúncio"), h("p", null, "Escolha o que você faz melhor. Dá para criar outros depois."), h("a", { class: "btn", href: "#anuncio/novo" }, "Criar anúncio"))];
 }
 
 const responder = (x, nome, f) => h("form", { class: "pilha responde", "data-id": x.id, "data-f": nome }, campo(`r-${x.id}`, "Sua resposta", { rows: 3, minlength: 2, maxlength: 1000, required: true }, { tag: "textarea" }), h("p", { class: "aviso-form", role: "alert" }), h("div", null, h("button", { class: "btn btn-pequeno", type: "submit" }, f)));
-const vPerguntas = () => [h("section", { class: "pilha" }, h("h2", null, "Perguntas"), h("p", { class: "medio" }, "A resposta aparece no anúncio e vai por e-mail para quem perguntou."), B.perguntas.length ? B.perguntas.map((q) => h("article", { class: "caixa pilha" }, h("div", null, h("p", { class: "medio pq" }, `${q.anuncio}, ${dia(q.em)}`), h("p", null, q.texto)), q.resposta ? h("div", { class: "resp" }, h("b", null, "Você respondeu"), h("p", null, q.resposta)) : responder(q, "banca_responder", "Responder"))) : h("p", null, "Nenhuma pergunta por enquanto.")),
-  h("section", { class: "pilha" }, h("h2", null, "Avaliações"), B.avaliacoes.length ? B.avaliacoes.map((v) => h("article", { class: "caixa pilha" }, h("div", null, estrelas(v.nota), h("p", { class: "medio pq" }, `${v.nome}, ${v.anuncio ?? ""}, ${dataCurta(v.em)}`), v.texto ? h("p", null, v.texto) : null), v.resposta ? h("div", { class: "resp" }, h("b", null, "Você respondeu"), h("p", null, v.resposta)) : v.texto ? responder(v, "banca_responder_avaliacao", "Responder em público") : null)) : h("p", null, "As avaliações aparecem quando os primeiros pedidos forem concluídos."))];
+const vPerguntas = () => h("div", { class: "cols" }, h("section", { class: "pilha" }, h("h2", null, "Perguntas"), h("p", { class: "medio" }, "A resposta aparece no anúncio e vai por e-mail para quem perguntou."), B.perguntas.length ? B.perguntas.map((q) => h("article", { class: "caixa pilha" }, h("div", null, h("p", { class: "medio pq" }, `${q.anuncio}, ${dia(q.em)}`), h("p", null, q.texto)), q.resposta ? h("div", { class: "resp" }, h("b", null, "Você respondeu"), h("p", null, q.resposta)) : responder(q, "banca_responder", "Responder"))) : h("p", null, "Nenhuma pergunta por enquanto.")),
+  h("section", { class: "pilha" }, h("h2", null, "Avaliações"), B.avaliacoes.length ? B.avaliacoes.map((v) => h("article", { class: "caixa pilha" }, h("div", null, estrelas(v.nota), h("p", { class: "medio pq" }, `${v.nome}, ${v.anuncio ?? ""}, ${dataCurta(v.em)}`), v.texto ? h("p", null, v.texto) : null), v.resposta ? h("div", { class: "resp" }, h("b", null, "Você respondeu"), h("p", null, v.resposta)) : v.texto ? responder(v, "banca_responder_avaliacao", "Responder em público") : null)) : h("p", null, "As avaliações aparecem quando os primeiros pedidos forem concluídos.")));
 
 const LANCAMENTO = { venda: "Venda", repasse: "Repasse", devolucao: "Devolução", ajuste: "Ajuste" };
 const REPASSE = { preparado: ["Em conferência", ""], enviado: ["Enviado ao banco", ""], pago: ["Pago", "bom"], falhou: ["Não saiu", "ruim"], cancelado: ["Cancelado", ""] };
 function vDinheiro() {
   const d = B.dinheiro, meio = (x) => dataCurta(`${x}T12:00:00-03:00`);
   return [h("h2", null, "Dinheiro"), h("section", { class: "kpi" }, [[d.disponivel, "disponível, sai no próximo repasse"], [d.a_liberar, d.proxima ? `liberado, cai a partir de ${meio(d.proxima)}` : "liberado, esperando o prazo do cartão"], [d.guardado, "guardado até a entrega ser confirmada"], [d.recebido, "já recebido"]].map(([x, t]) => h("div", null, h("b", null, reais(x)), h("span", { class: "medio pq" }, t)))),
-    h("div", { class: "dica" }, h("p", null, "Os repasses saem toda sexta-feira por Pix, a partir de R$ 20. No Pix, o valor fica disponível assim que quem comprou confirma. No cartão, cerca de 32 dias depois do pagamento, que é quando o banco paga."), Number(d.em_repasse) ? h("p", null, `${reais(d.em_repasse)} já estão num repasse em andamento.`) : null),
-    B.dados && !B.dados.pix_conferido_em && B.banca.status !== "rascunho" ? h("div", { class: "faixa" }, "A sua chave Pix está em conferência. O repasse sai depois que a equipe conferir.") : null,
-    h("section", null, h("h3", null, "Repasses"), B.repasses.length ? h("ul", { class: "linhas" }, B.repasses.map((r) => h("li", null, h("span", null, h("b", null, `Repasse nº ${r.numero}`), h("br"), h("span", { class: "medio pq" }, dataCurta(r.em))), h("span", { class: `estado ${REPASSE[r.status][1]}` }, REPASSE[r.status][0]), h("b", null, reais(r.valor)), r.comprovante ? h("a", { href: r.comprovante, target: "_blank", rel: "noopener" }, "Comprovante") : null))) : h("p", { class: "medio" }, "O primeiro aparece aqui depois da primeira venda concluída.")),
-    h("section", null, h("h3", null, "Extrato"), B.extrato.length ? h("ul", { class: "linhas" }, B.extrato.map((l) => h("li", null, h("span", null, h("b", null, LANCAMENTO[l.tipo] ?? l.tipo), l.nota ? ` ${l.nota}` : "", h("br"), h("span", { class: "medio pq" }, `${dataCurta(l.em)}${l.valor > 0 ? `, disponível em ${meio(l.disponivel_em)}` : ""}`)), h("b", null, `${l.valor < 0 ? "− " : ""}${reais(Math.abs(l.valor))}`)))) : h("p", { class: "medio" }, "Ainda sem movimento.")), h("p", null, h("a", { href: "#dados" }, "Mudar a chave Pix ou os meus dados"))];
+    h("div", { class: "dois" }, h("div", { class: "pilha", style: "gap:2rem" }, h("section", null, h("h3", null, "Repasses"), B.repasses.length ? h("ul", { class: "linhas" }, B.repasses.map((r) => h("li", null, h("span", null, h("b", null, `Repasse nº ${r.numero}`), h("br"), h("span", { class: "medio pq" }, dataCurta(r.em))), h("span", { class: `estado ${REPASSE[r.status][1]}` }, REPASSE[r.status][0]), h("b", null, reais(r.valor)), r.comprovante ? h("a", { href: r.comprovante, target: "_blank", rel: "noopener" }, "Comprovante") : null))) : h("p", { class: "medio" }, "O primeiro aparece aqui depois da primeira venda concluída.")),
+      h("section", null, h("h3", null, "Extrato"), B.extrato.length ? h("ul", { class: "linhas" }, B.extrato.map((l) => h("li", null, h("span", null, h("b", null, LANCAMENTO[l.tipo] ?? l.tipo), l.nota ? ` ${l.nota}` : "", h("br"), h("span", { class: "medio pq" }, `${dataCurta(l.em)}${l.valor > 0 ? `, disponível em ${meio(l.disponivel_em)}` : ""}`)), h("b", null, `${l.valor < 0 ? "− " : ""}${reais(Math.abs(l.valor))}`)))) : h("p", { class: "medio" },"Ainda sem movimento."))),
+    h("aside", { class: "caixa pilha antes" }, h("h3", null, "Como o dinheiro sai"), h("p", { class: "medio" }, "Os repasses saem toda sexta-feira por Pix, a partir de R$ 20. No Pix, o valor fica disponível assim que quem comprou confirma. No cartão, cerca de 32 dias depois do pagamento, que é quando o banco paga."), Number(d.em_repasse) ? h("p", null, `${reais(d.em_repasse)} já estão num repasse em andamento.`) : null,
+      B.dados && !B.dados.pix_conferido_em && B.banca.status !== "rascunho" ? h("div", { class: "faixa", style: "margin:0" }, "A sua chave Pix está em conferência. O repasse sai depois que a equipe conferir.") : null,
+      h("p", null, h("a", { href: "#dados" }, "Mudar a chave Pix ou os meus dados"))))];
 }
 
 // ---------- Casca e rotas ----------
@@ -201,10 +205,11 @@ function casca(aba, ...conteudo) {
   const b = B.banca, novas = B.pedidos.filter(espera).length, perg = B.perguntas.filter((q) => !q.resposta).length;
   const [grupo, dentro] = Object.entries(DENTRO).find(([, l]) => l.some(([id]) => id === aba)) ?? [aba === "anuncio" ? "anuncios" : aba, null];
   const conta = { pedidos: novas, anuncios: perg, perguntas: perg }, bolha = (id) => conta[id] ? h("span", { class: "bolha" }, String(conta[id])) : null;
-  montar(app, larg(h("div", { class: "m-cab", style: "margin-bottom:0" }, h("div", { class: "item-compra" }, rosto(b), h("div", null, h("h1", { style: "font-size:clamp(1.7rem,4vw,2.4rem)" }, b.nome), h("p", { class: "medio pq" }, { rascunho: "Ainda não foi para a conferência", em_conferencia: "Em conferência", ajuste: "Falta um ajuste", no_ar: b.pausada_ate ? "Pausada" : "No ar", pausada: "Pausada", suspensa: "Suspensa", encerrada: "Encerrada" }[b.status]))),
-    h("div", { class: "m-acoes" }, noAr() ? h("a", { class: "btn btn-linha btn-pequeno", href: linkBanca(b.slug), target: "_blank" }, "Ver a minha página") : null, h("a", { class: "btn btn-linha btn-pequeno", href: "#banca", "aria-current": aba === "banca" ? "page" : null }, "Editar a página"),
+  // No celular o alto é uma linha só: o nome, a situação e Editar. Criar anúncio fica na aba Anúncios.
+  montar(app, larg(h("div", { class: "m-cab cab-banca" }, h("div", { class: "item-compra" }, rosto(b), h("div", null, h("h1", null, b.nome), h("p", { class: "medio pq" }, { rascunho: "Ainda não foi para a conferência", em_conferencia: "Em conferência", ajuste: "Falta um ajuste", no_ar: b.pausada_ate ? "Pausada" : "No ar", pausada: "Pausada", suspensa: "Suspensa", encerrada: "Encerrada" }[b.status], noAr() ? h("span", { class: "so-celular" }, ". ", h("a", { href: linkBanca(b.slug), target: "_blank" }, "Ver a página")) : null))),
+    h("div", { class: "m-acoes" }, noAr() ? h("a", { class: "btn btn-linha btn-pequeno nao-celular", href: linkBanca(b.slug), target: "_blank" }, "Ver a minha página") : null, h("a", { class: "btn btn-linha btn-pequeno", href: "#banca", "aria-label": "Editar a página", "aria-current": aba === "banca" ? "page" : null }, h("span", null, "Editar", h("span", { class: "nao-celular" }, " a página"))),
       // Nas telas que já têm este botão, e com a banca fechada, ele não se repete aqui.
-      ["anuncios", "anuncio"].includes(aba) || ["suspensa", "encerrada"].includes(b.status) || abrindo(B) && !B.anuncios.length ? null : h("a", { class: "btn btn-linha btn-pequeno", href: "#anuncio/novo" }, "Criar anúncio"))),
+      ["anuncios", "anuncio"].includes(aba) || ["suspensa", "encerrada"].includes(b.status) || abrindo(B) && !B.anuncios.length ? null : h("a", { class: "btn btn-linha btn-pequeno nao-celular", href: "#anuncio/novo" }, "Criar anúncio"))),
     h("nav", { class: "abas-m abas-banca", "aria-label": "Minha banca" }, ABAS.map(([id, t, i]) => h("a", { href: `#${id}`, "aria-current": id === grupo ? id === aba ? "page" : "true" : null }, ic(i), t, bolha(id)))),
     dentro ? h("nav", { class: "chips", "aria-label": ABAS.find(([id]) => id === grupo)?.[1] }, dentro.map(([id, t]) => h("a", { class: "chip", href: `#${id}`, "aria-current": id === aba ? "page" : null }, t, id === grupo ? null : bolha(id)))) : null, proximoPasso(aba), h("div", { class: "pilha", style: "gap:2rem", id: "corpo" }, conteudo)));
 }
@@ -216,23 +221,24 @@ async function tela() {
   clearTimeout(relogio);
   document.title = `${B ? "Minha banca" : "Abra a sua banca"} · Mercado da Ágora`;
   const [aba, id, parte] = (location.hash.slice(1) || "inicio").split("/");
-  if (!B) { montar(app, larg(h("div", null, h("h1", null, "Abra a sua banca"), h("p", { class: "medio" }, "O básico para começar. Depois você muda tudo quando quiser.", visitante ? [" Já tem uma banca? ", h("a", { href: "/entrar.html?volta=minha-banca.html" }, "Entre"), "."] : null)), comoFunciona(), h("div", { class: "caixa", id: "corpo", style: "max-width:46rem" }))); formBanca($("corpo"), null, recarregar, { visitante }); return; }
+  if (!B) { montar(app, h("div", { class: "m-larg m-sec so-um" }, h("div", null, h("h1", null, "Abra a sua banca"), h("p", { class: "medio" }, "O básico para começar. Depois você muda tudo quando quiser.", visitante ? [" Já tem uma banca? ", h("a", { href: "/entrar.html?volta=minha-banca.html" }, "Entre"), "."] : null)), comoFunciona(), h("div", { class: "caixa", id: "corpo" }))); formBanca($("corpo"), null, recarregar, { visitante }); return; }
   if (aba === "pedido") await abrirPedido(id);
   else if (aba === "pedidos") casca("pedidos", vPedidos());
   else if (aba === "anuncios") casca("anuncios", vAnuncios());
   else if (aba === "anuncio") {
-    const a = B.anuncios.find((x) => x.id === id);
-    if (a) casca("anuncio"); else soUm("Criar anúncio", abrindo(B) ? "#inicio" : "#anuncios");
-    formAnuncio($("corpo"), B, a, recarregar, a ? parte : "");
+    // #anuncio/novo/<id> começa com uma cópia do anúncio que já existe.
+    const a = B.anuncios.find((x) => x.id === id), modelo = a ? null : B.anuncios.find((x) => x.id === parte);
+    if (a) casca("anuncio"); else soUm(modelo ? "Duplicar anúncio" : "Criar anúncio", abrindo(B) ? "#inicio" : "#anuncios");
+    formAnuncio($("corpo"), B, a, recarregar, a ? parte : "", modelo);
     if (a && parte === "fotos") setTimeout(irParaFotos);
   }
   else if (aba === "agenda") { casca("agenda"); formAgenda($("corpo"), B, recarregar); }
   else if (aba === "perguntas") { casca("perguntas", vPerguntas()); for (const f of /** @type {NodeListOf<any>} */ (document.querySelectorAll(".responde"))) ligar(f, async (v) => { await rpc(f.dataset.f, { p_id: f.dataset.id, p_texto: Object.values(v)[0] }); toast("Resposta publicada."); await recarregar(); }); }
   else if (aba === "dinheiro") casca("dinheiro", vDinheiro());
   else if (aba === "banca" && id === "apresentacao" && abrindo(B) && B.banca.bio.length < 40) { soUm("Conte quem você é", "#inicio"); formSobre($("corpo"), B, recarregar); }
-  else if (aba === "banca") { casca("banca", h("div", { id: "pagina" }), abrindo(B) && !B.anuncios.length ? null : h("section", { style: "max-width:46rem" }, vAnuncios(true))); formBanca($("pagina"), B, recarregar, { inicio: id }); }
+  else if (aba === "banca") { casca("banca", h("div", { id: "pagina" }), abrindo(B) && !B.anuncios.length ? null : h("div", { class: noAr() ? "dois" : "" }, h("section", null, vAnuncios(true)), noAr() ? ferias(recarregar) : null)); formBanca($("pagina"), B, recarregar, { inicio: id }); }
   else if (aba === "dados") { if (B.dados) casca("dados"); else soUm("Seus dados e Pix", "#inicio"); formDados($("corpo"), B, recarregar, id); }
-  else casca("inicio", vInicio());
+  else { casca("inicio", vInicio()); avisosNoCelular($("avisos")); }
   if (["inicio", "pedidos", "pedido"].includes(aba)) relogio = setTimeout(vigiar, 30000);
 }
 /** De tempos em tempos olha se chegou pedido ou mensagem, sem apagar o que a pessoa escreve. */
@@ -252,7 +258,7 @@ try {
   visitante = !await sessao();
   if (visitante && !vender && !MOCK) location.replace("/entrar.html?volta=minha-banca.html");
   else {
-    if (!visitante) { esquecerVolta(); B = await rpc("minha_banca"); }
+    if (!visitante) { esquecerVolta(); B = await rpc("minha_banca"); if (B) memoria.por(TEM_BANCA, 1); else memoria.tirar(TEM_BANCA); }
     if (B && vender) history.replaceState(null, "", `/minha-banca.html${location.hash}`);
     await tela();
     addEventListener("hashchange", () => { tela().catch((e) => montar($("corpo") ?? app, h("p", { class: "aviso-form" }, e.message))).then(() => scrollTo({ top: 0, behavior: "instant" })); });

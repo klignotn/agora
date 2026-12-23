@@ -2,7 +2,7 @@
 // Os formulários de quem vende: a página da banca, os dados e a chave Pix, a agenda e o anúncio.
 // O banco confere tudo de novo (banca_salvar, banca_dados_salvar, banca_horarios_salvar, anuncio_salvar).
 import { ACEITA, campo, conta, dialogo, escolhas, ligar, mascaraCep, memoria, MOCK, preparar, reduzir, rpc, seletor, sessao, subir, toast, UFS } from "./mercado-base.js";
-import { capa, categoria, CATEGORIAS, dataCurta, dia, diaISO, foto, h, ic, linkAnuncio, montar, plural, topoBanca } from "./mercado-vistas.js";
+import { capa, cartao, categoria, CATEGORIAS, dataCurta, dia, diaISO, foto, h, ic, linkAnuncio, montar, plural, topoBanca } from "./mercado-vistas.js";
 import { abrindo, faltaNoAnuncio, parteQueFalta } from "./banca-passos.js";
 import { acoesEtapa, emEtapas, etapa, trilha } from "./etapas.js";
 import { emBlocos, feriadosLivres } from "./feriados.js";
@@ -53,7 +53,7 @@ export function lembreteFeriados(B, depois) {
   if (!l.length) return null;
   const atende = (dias) => memoria.por(chave, [...vai, ...dias].slice(-40));
   const marcados = (d) => B.pedidos.filter((k) => k.status === "pago" && k.inicio && diaISO(k.inicio) === d).length;
-  return h("section", { class: "caixa", style: "max-width:46rem" }, h("form", { class: "pilha", onsubmit: async (e) => {
+  return h("section", { class: "caixa antes" }, h("form", { class: "pilha", onsubmit: async (e) => {
     e.preventDefault();
     const f = e.currentTarget, b = f.querySelector("[type=submit]"), fora = [...f.querySelectorAll("input:checked")].map((c) => c.value);
     if (!fora.length) { toast("Marque os dias em que não vai atender.", "erro"); return; }
@@ -65,7 +65,7 @@ export function lembreteFeriados(B, depois) {
       await depois();
     } catch (x) { toast(x.message, "erro"); b.disabled = false; }
   } }, h("div", null, h("h2", null, l.length > 1 ? "Feriados chegando" : "Feriado chegando"), h("p", { class: "medio" }, "Você aparece com horários livres nestes dias. Desmarque os que vai atender e bloqueie o resto.")),
-  h("div", { class: "pilha", style: "gap:.7rem" }, l.map((x) => { const n = marcados(x.dia); return h("label", { class: "aceite" }, h("input", { type: "checkbox", value: x.dia, checked: true }),
+  h("div", { class: "feriados" }, l.map((x) => { const n = marcados(x.dia); return h("label", { class: "aceite" }, h("input", { type: "checkbox", value: x.dia, checked: true }),
     h("span", null, h("b", null, x.nome), `, ${dia(`${x.dia}T12:00:00-03:00`, true)}`, n ? h("span", { class: "medio pq" }, `. ${plural(n, "encontro já marcado continua valendo", "encontros já marcados continuam valendo")}.`) : null)); })),
   h("div", { class: "m-acoes" }, h("button", { class: "btn btn-pequeno", type: "submit" }, "Bloquear os marcados"), h("button", { class: "btn btn-linha btn-pequeno", type: "button", onclick: async () => { atende(l.map((x) => x.dia)); await depois(); } }, "Vou atender em todos"))));
 }
@@ -123,6 +123,9 @@ export function formSobre(alvo, B, depois) {
   ligar(alvo.querySelector("form"), async (v) => { await rpc("banca_salvar", { p: { bio: v.bio } }); toast("Salvo."); await depois("#inicio"); });
 }
 
+/** Fica ao lado dos anúncios, em "Editar a página", para quem está no ar. */
+export const ferias = (depois) => h("section", { class: "caixa pilha" }, h("h3", null, "Férias ou agenda cheia"), h("p", { class: "medio" }, "Pausar esconde o botão de compra. Os pedidos já feitos continuam."), h("div", null, h("button", { class: "btn btn-linha", type: "button", onclick: () => dialogo("Pausar as vendas", campo("ate", "Voltar sozinha depois de (opcional)", { type: "date" }), { botao: "Pausar", enviar: async (v) => { await rpc("banca_pausar", { p_sim: true, p_ate: v.ate || null }); toast("Vendas pausadas."); await depois("#inicio"); } }) }, "Pausar as vendas")));
+
 /**
  * Quem abre a banca passa por duas telas: o que faz, e nome e cidade. A apresentação fica para depois, já dentro do painel.
  * @param {any} alvo @param {any} B @param {any} depois @param {{ visitante?: boolean, inicio?: string }} [opcoes] visitante ainda não tem conta: o texto fica neste aparelho e o site pede a conta no fim.
@@ -136,8 +139,8 @@ export function formBanca(alvo, B, depois, { visitante = false, inicio = "" } = 
   const quem = [campo("nome", "Nome da banca", { minlength: 2, maxlength: 80, required: true, autocomplete: "organization", placeholder: "O seu nome ou o do seu ateliê" }, { valor: b.nome ?? "" }),
     campo("oficio", "O que você faz", { minlength: 3, maxlength: 60, required: true, placeholder: "Taróloga, astrólogo, velas artesanais" }, { valor: b.oficio ?? "" }), h("div", { class: "campos par" }, lugar)];
   montar(alvo, B?.banca.revisao ? h("div", { class: "faixa" }, "A sua última mudança está em conferência. A versão anterior continua no ar.") : null,
-    h("form", { class: `etapas ${B ? "caixa" : ""}` }, trilha(), B ? [
-      h("div", { class: "previa-topo", id: "b-previa", role: "img", "aria-label": "Prévia do alto da sua página", hidden: true }),
+    h("form", { class: `etapas ${B ? "caixa com-previa" : ""}` }, trilha(), B ? [
+      h("div", { class: "previa-topo so-lado", id: "b-previa", role: "img", "aria-label": "Prévia do alto da sua página" }),
       etapa("nome", "Nome", "Nome e lugar", quem, seletor("categoria", "O que você mais oferece", Object.fromEntries(CATEGORIAS.map((c) => [c.slug, c.nome])), b.categoria)),
       etapa("apresentacao", "Sobre", "Quem é você", campoBio(b.bio ?? ""),
         campo("destaques", "Destaques, um por linha (opcional)", { rows: 3, maxlength: 300, placeholder: "Feito à mão\nAtende à noite" }, { tag: "textarea", valor: (b.destaques ?? []).join("\n") })),
@@ -147,8 +150,7 @@ export function formBanca(alvo, B, depois, { visitante = false, inicio = "" } = 
       etapa("categoria", "O que faz", "O que você mais oferece?", desenhos("categoria", b.categoria, "com-nome", "slug")),
       etapa("nome", "Nome", "Como é a sua banca?", quem, visitante ? null : aceite()),
     ], acoesEtapa(B ? "Salvar" : visitante ? "Criar a minha conta" : "Criar a minha banca"),
-    noAr ? h("p", { class: "medio pq" }, "Nome, texto e fotos novas passam pela equipe antes de trocar. Os desenhos trocam na hora.") : null),
-    noAr ? h("section", { class: "caixa pilha", style: "max-width:40rem" }, h("h3", null, "Férias ou agenda cheia"), h("p", { class: "medio" }, "Pausar esconde o botão de compra. Os pedidos já feitos continuam."), h("div", null, h("button", { class: "btn btn-linha", type: "button", onclick: () => dialogo("Pausar as vendas", campo("ate", "Voltar sozinha depois de (opcional)", { type: "date" }), { botao: "Pausar", enviar: async (v) => { await rpc("banca_pausar", { p_sim: true, p_ate: v.ate || null }); toast("Vendas pausadas."); await depois("#inicio"); } }) }, "Pausar as vendas"))) : null);
+    noAr ? h("p", { class: "medio pq" }, "Nome, texto e fotos novas passam pela equipe antes de trocar. Os desenhos trocam na hora.") : null));
   const form = alvo.querySelector("form");
   let visto = "";
   const previa = () => {
@@ -157,7 +159,7 @@ export function formBanca(alvo, B, depois, { visitante = false, inicio = "" } = 
     const igual = JSON.stringify(p);
     if (igual === visto) return;
     visto = igual;
-    montar($("b-previa"), topoBanca(p, "p"));
+    montar($("b-previa"), h("p", { class: "rotulo" }, "Como aparece no Mercado"), topoBanca(p, "p"));
   };
   form.addEventListener("input", previa);
   if (B) {
@@ -176,8 +178,8 @@ export function formBanca(alvo, B, depois, { visitante = false, inicio = "" } = 
     }
   } else if (!MOCK) form.addEventListener("input", () => { const { termos: _, ...v } = Object.fromEntries(new FormData(form)); memoria.por(chave, { em: Date.now(), v }); }); // o aceite não fica guardado
   previa();
-  // A prévia só acompanha o que muda nela: o retrato e a capa.
-  const guiaBanca = emEtapas(form, { guiado: !B, inicio: B ? inicio : b.categoria ? "nome" : "categoria", aoMudar: (id) => { if (B) $("b-previa").hidden = !["retrato", "capa"].includes(id); } });
+  // No celular a prévia só acompanha o que muda nela: o retrato e a capa.
+  const guiaBanca = emEtapas(form, { guiado: !B, inicio: B ? inicio : b.categoria ? "nome" : "categoria", aoMudar: (id) => { if (B) $("b-previa").classList.toggle("so-lado", !["retrato", "capa"].includes(id)); } });
   ligar(form, async (v) => {
     if (visitante) { memoria.por(chave, { em: Date.now(), v }); location.href = "/entrar.html?volta=minha-banca.html#cadastro"; return; }
     await rpc("banca_salvar", { p: { nome: v.nome, oficio: v.oficio, cidade: v.cidade, uf: v.uf, bio: v.bio, categoria: v.categoria, ...(B ? { destaques: linhas(v.destaques), retrato: v.retrato, capa: v.capa, foto: foto1[0] ?? "", foto_capa: fotoCapa[0] ?? "" } : { termos: v.termos ? VERSAO_TERMOS : "" }) } });
@@ -192,7 +194,7 @@ export function formBanca(alvo, B, depois, { visitante = false, inicio = "" } = 
 const PIX = { CPF: "O meu CPF", CNPJ: "O CNPJ da banca", EMAIL: "E-mail", PHONE: "Celular", EVP: "Chave aleatória" };
 export function formDados(alvo, B, depois, inicio = "") {
   const d = B.dados ?? {}, e = d.endereco ?? {}, travado = Boolean(B.dados && B.banca.aprovada_em);
-  montar(alvo, h("form", { class: "etapas caixa" }, trilha(),
+  const form = h("form", { class: "etapas caixa" }, trilha(),
     etapa("voce", "Você", "Quem vende", h("p", { class: "medio" }, "Nome, CPF ou CNPJ e endereço aparecem para quem compra, como pede a lei."),
       campo("nome_legal", "Nome completo ou razão social", { minlength: 5, maxlength: 160, required: true, autocomplete: "name" }, { valor: d.nome_legal ?? "" }),
       h("div", { class: "campos par" }, campo("documento", "CPF ou CNPJ", { maxlength: 18, minlength: 11, required: true, readonly: travado, autocomplete: "off" }, { valor: d.documento ?? "", ajuda: travado ? "Para trocar, fale com a equipe." : "" }),
@@ -205,9 +207,12 @@ export function formDados(alvo, B, depois, inicio = "") {
       campo("numero", "Número", { maxlength: 20, required: true }, { valor: e.numero ?? "" }), campo("complemento", "Complemento", { maxlength: 60, placeholder: "Opcional", autocomplete: "address-line2" }, { valor: e.complemento ?? "" }))),
     etapa("pix", "Pix", "Para onde vai o repasse", seletor("pix_tipo", "Chave Pix", PIX, d.pix_tipo ?? "CPF", { ajuda: "A conta precisa estar no mesmo nome." }),
       campo("pix_chave", "Qual é a chave", { maxlength: 140, autocomplete: "off", autocapitalize: "off", spellcheck: "false" }, { valor: ["CPF", "CNPJ"].includes(d.pix_tipo) ? "" : d.pix_chave ?? "" }),
-      B.dados ? h("p", { class: "medio pq" }, d.pix_conferido_em ? "Trocar a chave segura o próximo repasse até a equipe conferir a nova." : "A chave está em conferência.") : null,
+      d.pix_conferido_em ? h("p", { class: "medio pq" }, "Trocar a chave segura o próximo repasse até a equipe conferir a nova.") : null,
       campo("links", "Onde a equipe pode ver o seu trabalho", { rows: 2, maxlength: 600, placeholder: "Instagram, site ou outra loja" }, { tag: "textarea", valor: d.links ?? "", ajuda: "Só a equipe vê, para conferir." })),
-    acoesEtapa("Salvar"), B.dados ? h("p", { class: "medio pq" }, "Você aceitou os ", link("/termos-do-vendedor.html", "Termos do vendedor"), ` em ${dataCurta(B.banca.termos_em)} (versão de ${dataVersao(B.banca.termos_versao)}).`) : null));
+    acoesEtapa("Salvar"));
+  montar(alvo, !B.dados ? form : h("div", { class: "dois" }, form, h("aside", { class: "caixa pilha" }, h("h2", { style: "font-size:1.5rem" }, "Como está"),
+    h("dl", { class: "situacao" }, [["Chave Pix", d.pix_conferido_em ? "Conferida" : "Esperando a equipe conferir"], ["Repasses", "Toda sexta-feira, a partir de R$ 20"],
+      ["Termos do vendedor", [`Aceitos em ${dataCurta(B.banca.termos_em)}. `, link("/termos-do-vendedor.html", `Ler a versão de ${dataVersao(B.banca.termos_versao)}`)]]].map(([t, v]) => h("div", null, h("dt", null, t), h("dd", null, v)))))));
   const f = alvo.querySelector("form"), tipo = f.elements.pix_tipo, chave = $("pix_chave").closest(".campo");
   const ajusta = () => { const proprio = ["CPF", "CNPJ"].includes(tipo.value); chave.hidden = proprio; f.elements.pix_chave.required = !proprio; };
   tipo.addEventListener("change", ajusta);
@@ -233,13 +238,13 @@ const DIAS = { 1: "Segunda", 2: "Terça", 3: "Quarta", 4: "Quinta", 5: "Sexta", 
 const ordem = (x) => (Number(x.dia) || 7) * 10000 + Number(x.inicio.replace(":", ""));
 export function formAgenda(alvo, B, depois) {
   const turnos = B.horarios.map((x) => ({ ...x })), b = B.banca, hoje = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10);
-  montar(alvo, lembreteFeriados(B, depois), h("form", { class: "pilha", id: "f-agenda", style: "max-width:46rem" }, h("div", null, h("h2", null, "Horários da semana"), h("p", { class: "medio" }, "Quando você atende por vídeo. O site divide em horários do tamanho de cada anúncio e tira os que já foram vendidos. Horário de Brasília.")),
+  montar(alvo, h("div", { class: "dois" }, h("form", { class: "pilha", id: "f-agenda" }, h("div", null, h("h2", null, "Horários da semana"), h("p", { class: "medio" }, "Quando você atende por vídeo. O site divide em horários do tamanho de cada anúncio e tira os que já foram vendidos. Horário de Brasília.")),
     h("div", { class: "turnos", id: "turnos" }), h("div", { class: "m-acoes" }, h("button", { class: "btn btn-linha btn-pequeno", type: "button", id: "mais-turno" }, "Pôr um horário"), h("button", { class: "btn btn-linha btn-pequeno", type: "button", id: "copiar-turno" }, "Repetir a segunda até sexta")),
     h("div", { class: "campos" }, seletor("intervalo_min", "Descanso entre atendimentos", { 0: "Nenhum", 10: "10 minutos", 15: "15 minutos", 30: "30 minutos", 60: "1 hora" }, b.intervalo_min ?? 15), seletor("antecedencia_h", "Aceitar marcação até", { 2: "2 horas antes", 6: "6 horas antes", 12: "12 horas antes", 24: "1 dia antes", 48: "2 dias antes", 72: "3 dias antes" }, b.antecedencia_h ?? 12),
       campo("sala_url", "Sala de vídeo fixa (opcional)", { type: "url", maxlength: 240, placeholder: "https://meet.google.com/…", "data-erro": "O link começa com https://" }, { classe: "t", valor: b.sala_url ?? "", ajuda: "Se usar sempre a mesma sala, o link entra sozinho em cada pedido." })), pe("Salvar a agenda")),
-    h("section", { class: "pilha", style: "max-width:46rem" }, h("h2", null, "Dias sem atender"), B.bloqueios.length ? h("ul", { class: "linhas" }, B.bloqueios.map((x) => h("li", null, h("span", null, x.de === x.ate ? dataCurta(`${x.de}T12:00:00-03:00`) : `De ${dataCurta(`${x.de}T12:00:00-03:00`)} a ${dataCurta(`${x.ate}T12:00:00-03:00`)}`),
+    h("aside", { class: "ao-lado" }, lembreteFeriados(B, depois), h("section", { class: "caixa pilha" }, h("h2", null, "Dias sem atender"), B.bloqueios.length ? h("ul", { class: "linhas" }, B.bloqueios.map((x) => h("li", null, h("span", null, x.de === x.ate ? dataCurta(`${x.de}T12:00:00-03:00`) : `De ${dataCurta(`${x.de}T12:00:00-03:00`)} a ${dataCurta(`${x.ate}T12:00:00-03:00`)}`),
       h("button", { class: "btn btn-linha btn-pequeno", type: "button", onclick: async () => { await rpc("banca_bloquear", { p_de: null, p_ate: null, p_apagar: x.id }); await depois(); } }, "Tirar")))) : h("p", { class: "medio" }, "Feriado, viagem ou descanso: bloqueie aqui e ninguém marca."),
-      h("form", { class: "campos", id: "f-bloqueio" }, campo("de", "Do dia", { type: "date", min: hoje, required: true }), campo("ate", "Até o dia", { type: "date", min: hoje }), h("p", { class: "aviso-form t", role: "alert" }), h("div", { class: "t" }, h("button", { class: "btn btn-linha", type: "submit" }, "Bloquear")))));
+      h("form", { class: "campos", id: "f-bloqueio" }, campo("de", "Do dia", { type: "date", min: hoje, required: true }), campo("ate", "Até o dia", { type: "date", min: hoje }), h("p", { class: "aviso-form t", role: "alert" }), h("div", { class: "t" }, h("button", { class: "btn btn-linha", type: "submit" }, "Bloquear")))))));
   const caixa = $("turnos");
   const refaz = () => {
     turnos.sort((x, y) => ordem(x) - ordem(y));
@@ -284,15 +289,19 @@ const paraCampo = (iso) => new Date(new Date(iso).getTime() - 3 * 36e5).toISOStr
 let guia = null;
 export const irParaFotos = () => { guia?.ir("fotos"); $("a-fotos")?.querySelector("input")?.focus({ preventScroll: true }); };
 /** Anúncio novo segue passo a passo; o que já existe abre em abas. @param {any} alvo @param {any} B @param {any} a @param {any} depois @param {string} [inicio] a parte que abre primeiro */
-export function formAnuncio(alvo, B, a, depois, inicio = "") {
-  const novo = !a, x = { categoria: B.banca.categoria, inclui: [], fotos: [], datas: [], tipo: "", vagas: 1, duracao_min: 60, prazo_dias: 3, frete: 0, ...a, ...a?.revisao }, noAr = a && ["no_ar", "pausado"].includes(a.status), rascunho = novo || ["rascunho", "ajuste", "recusado"].includes(a.status);
+export function formAnuncio(alvo, B, a, depois, inicio = "", modelo = null) {
+  // Duplicar: vem tudo do anúncio modelo, menos o nome, as fotos, o arquivo e as datas.
+  const novo = !a, copia = modelo && { ...modelo, ...modelo.revisao, titulo: "", fotos: [], datas: [], arquivo: null, arquivo_nome: null };
+  const x = { categoria: B.banca.categoria, inclui: [], fotos: [], datas: [], tipo: "", vagas: 1, duracao_min: 60, prazo_dias: 3, frete: 0, ...copia, ...a, ...a?.revisao }, noAr = a && ["no_ar", "pausado"].includes(a.status), rascunho = novo || ["rascunho", "ajuste", "recusado"].includes(a.status);
   const imagens = [...x.fotos], datas = x.datas.map(paraCampo), arq = { caminho: x.arquivo ?? null, nome: x.arquivo_nome ?? null };
   let marcadas = datas.length > 0, parte = "", toque = false;
   // O que ainda não foi salvo fica neste aparelho: a câmera, uma ligação ou um toque errado não apagam o texto.
-  const chave = `agora:mercado:rascunho:${B.banca.id}:${a?.id ?? "novo"}`, antes = MOCK ? null : memoria.ler(chave), recuperado = antes && Date.now() - antes.em < 7 * 864e5;
+  const chave = `agora:mercado:rascunho:${B.banca.id}:${a?.id ?? (modelo ? `novo-${modelo.id}` : "novo")}`, antes = MOCK ? null : memoria.ler(chave), recuperado = antes && Date.now() - antes.em < 7 * 864e5;
   if (recuperado) { Object.assign(x, antes.x); imagens.splice(0, 9, ...antes.imagens); datas.splice(0, 99, ...antes.datas); marcadas = antes.marcadas; Object.assign(arq, antes.arq); }
   if (x.resumo === frase(x.descricao)) x.resumo = ""; // veio da descrição: continua acompanhando
-  const lembrar = () => { const f = $("f-an"); if (!f) return; guarda(f); if (!MOCK) memoria.por(chave, { em: Date.now(), x, imagens, datas, marcadas, arq, parte }); falta(); };
+  const lembrar = () => { const f = $("f-an"); if (!f) return; guarda(f); if (!MOCK) memoria.por(chave, { em: Date.now(), x, imagens, datas, marcadas, arq, parte }); falta(); previa(); };
+  /** O cartão da lista, ao lado do formulário, com o que está escrito agora. */
+  const previa = () => { const p = $("a-previa"); if (p) montar(p, cartao({ ...x, slug: a.slug, titulo: x.titulo || "O título do anúncio", banca: B.banca.nome, foto: imagens[0], preco: Number(x.preco) || 0, nota: a.nota, avaliacoes: a.avaliacoes })); };
   const comoEsta = () => ({ ...x, descricao: x.descricao ?? "", fotos: imagens, arquivo: arq.caminho, datas: marcadas ? datas.filter(Boolean) : [], estoque: Number(x.estoque) });
   const falta = () => {
     const p = $("a-falta"), semData = x.tipo === "hora" && marcadas && !datas.some(Boolean), t = p && (semData ? "Ponha pelo menos uma data." : faltaNoAnuncio(comoEsta(), B)), onde = p && (semData ? "preco" : parteQueFalta(comoEsta(), B));
@@ -305,11 +314,11 @@ export function formAnuncio(alvo, B, a, depois, inicio = "") {
     montar(alvo, novo ? null : h("div", { class: "m-cab", style: "margin:0" }, h("div", null, h("h2", null, a.titulo), rascunho ? null : h("p", { class: "medio pq" }, VENDE[t][0])), h("a", { href: "#anuncios" }, "Todos os anúncios")),
       a?.nota_equipe && !a.revisao ? h("div", { class: "dica" }, h("b", null, noAr ? "A mudança não entrou" : "A equipe pediu"), h("p", null, a.nota_equipe),
         noAr ? h("button", { class: "lk", type: "button", onclick: async () => { await rpc("anuncio_acao", { p_id: a.id, p_acao: "desfazer" }); await depois(); } }, "Entendi, deixar como está") : null) : null, a?.revisao ? h("div", { class: "faixa" }, h("p", null, "Esta mudança está em conferência. A versão anterior continua no ar."), h("button", { class: "lk", type: "button", onclick: async () => { await rpc("anuncio_acao", { p_id: a.id, p_acao: "desfazer" }); toast("Mudança desfeita."); await depois(); } }, "Desfazer a mudança")) : null,
-      recuperado ? h("div", { class: "faixa" }, h("p", null, novo ? "Você parou aqui da última vez." : "Recuperamos o que você tinha escrito e não salvou."), h("button", { class: "lk", type: "button", onclick: () => { memoria.tirar(chave); formAnuncio(alvo, B, a, depois); } }, novo ? "Começar de novo" : "Descartar")) : null,
+      recuperado ? h("div", { class: "faixa" }, h("p", null, novo ? "Você parou aqui da última vez." : "Recuperamos o que você tinha escrito e não salvou."), h("button", { class: "lk", type: "button", onclick: () => { memoria.tirar(chave); formAnuncio(alvo, B, a, depois, "", modelo); } }, novo ? "Começar de novo" : "Descartar")) : modelo ? h("div", { class: "faixa" }, h("p", null, `Cópia de “${modelo.titulo}”. Dê outro nome, ponha as fotos e confira o preço. O resto já veio preenchido.`)) : null,
       a?.status === "em_conferencia" ? h("div", { class: "faixa" }, "Este anúncio está com a equipe. A resposta chega por e-mail em até 2 dias úteis.") : null,
-      h("form", { class: "etapas caixa", id: "f-an" }, trilha(),
+      h("div", { class: novo ? "" : "dois" }, h("form", { class: "etapas caixa", id: "f-an" }, trilha(),
         rascunho ? etapa("tipo", "Tipo", "O que você vai vender?", h("div", { "data-toque": "" }, escolhas("tipo", Object.entries(VENDE).map(([k, v]) => [k, ...v]), t, { required: true, "data-erro": "Escolha uma das opções." }))) : null,
-        etapa("texto", "Texto", "Nome e descrição", campo("titulo", "Título", { minlength: 5, maxlength: 80, required: true, placeholder: t === "produto" ? "Vela de lua cheia" : x.categoria === "rituais" ? "Ritual de lua cheia" : "Mapa astral comentado" }, { valor: x.titulo ?? "" }),
+        etapa("texto", "Texto", "Nome e descrição", campo("titulo", "Título", { minlength: 5, maxlength: 80, required: true, placeholder: modelo ? modelo.titulo : t === "produto" ? "Vela de lua cheia" : x.categoria === "rituais" ? "Ritual de lua cheia" : "Mapa astral comentado" }, { valor: x.titulo ?? "" }),
           seletor("categoria", "Categoria", { "": "Escolha", ...Object.fromEntries(CATEGORIAS.map((c) => [c.slug, c.nome])) }, x.categoria ?? "", { required: true }),
           campo("descricao", "Descrição", { rows: 6, minlength: 60, maxlength: 4000, required: true, placeholder: t === "produto" ? "Do que é feita, o tamanho e para que serve." : "Para quem é, como acontece e o que esperar." }, { tag: "textarea", valor: x.descricao ?? "", ajuda: "Sem promessa de cura ou resultado. Sem telefone, links ou redes sociais." })),
         etapa("itens", "Itens", "O que a pessoa recebe", h("div", { class: "chips", role: "group", "aria-label": "Sugestões" }, (x.categoria === "rituais" && COSTUMA_RITUAL[t] || COSTUMA[t] || []).map((s) => h("button", { class: "chip", type: "button", "data-item": s, "aria-pressed": "false" }, s))),
@@ -326,15 +335,16 @@ export function formAnuncio(alvo, B, a, depois, inicio = "") {
           t === "hora" ? [h("div", { class: "campos par" }, preco, seletor("duracao_min", "Duração", { 15: "15 minutos", 30: "30 minutos", 45: "45 minutos", 60: "1 hora", 75: "1h15", 90: "1h30", 120: "2 horas", 150: "2h30", 180: "3 horas", 240: "4 horas", 360: "6 horas", 480: "8 horas" }, x.duracao_min ?? 60)),
             h("fieldset", null, h("legend", null, "Quando"), escolhas("quando", [["semana", "Nos meus horários", "Os da agenda da semana"], ["datas", "Em datas marcadas", "Turmas e encontros"]], marcadas ? "datas" : "semana"), h("div", { id: "a-datas", class: "pilha", style: "gap:.5rem;margin-top:.75rem" })),
             campo("vagas", "Pessoas por horário", { type: "number", inputmode: "numeric", min: 1, max: 200, required: true }, { valor: String(x.vagas ?? 1), ajuda: "1 é individual. Mais de 1 vira turma." })]
-          : t === "mensagem" ? h("div", { class: "campos par" }, preco, prazo("Prazo (dias)", "Contados do pagamento."))
-          : t === "produto" ? h("div", { class: "campos par" }, preco, campo("frete", "Envio (R$)", { inputmode: "decimal", maxlength: 8, required: true }, { valor: emTexto(x.frete ?? 0), ajuda: "Um valor para o Brasil todo." }), campo("estoque", "Quantas peças", { type: "number", inputmode: "numeric", min: 0, max: 99999, required: true }, { valor: String(x.estoque ?? 1) }), prazo("Postagem (dias)", "Contados do pagamento."))
+          : t === "mensagem" ? h("div", { class: "campos par" }, preco, prazo("Prazo (dias úteis)", "Contados do dia seguinte ao pagamento."))
+          : t === "produto" ? h("div", { class: "campos par" }, preco, campo("frete", "Envio (R$)", { inputmode: "decimal", maxlength: 8, required: true }, { valor: emTexto(x.frete ?? 0), ajuda: "Um valor para o Brasil todo." }), campo("estoque", "Quantas peças", { type: "number", inputmode: "numeric", min: 0, max: 99999, required: true }, { valor: String(x.estoque ?? 1) }), prazo("Postagem (dias úteis)", "Contados do dia seguinte ao pagamento."))
           : preco),
         novo || !rascunho ? null : h("p", { class: "dica", id: "a-falta" }),
         acoesEtapa(noAr ? "Salvar mudanças" : "Salvar", rascunho && B.banca.status !== "rascunho" && B.banca.status !== "ajuste" ? h("button", { class: "btn btn-linha", type: "button", id: "a-enviar" }, "Salvar e enviar para a conferência") : null),
         noAr ? h("p", { class: "medio pq" }, "Preço, envio, estoque e prazo mudam na hora. Texto e fotos passam pela equipe.") : null),
-      novo ? null : h("div", { class: "m-acoes", style: "gap:1.5rem" }, h("a", { href: linkAnuncio(a.slug), target: "_blank" }, "Ver como fica"),
-        h("button", { class: "lk", type: "button", onclick: () => dialogo("Apagar o anúncio?", h("p", null, `“${a.titulo}” sai do Mercado. Os pedidos já feitos continuam.`), { botao: "Apagar", cancelar: "Manter", perigo: true, enviar: async () => { await rpc("anuncio_acao", { p_id: a.id, p_acao: "apagar" }); toast("Anúncio apagado."); await depois("#anuncios"); } }) }, "Apagar o anúncio")));
+      novo ? null : h("aside", { class: "ao-lado gruda" }, h("div", { class: "caixa so-lado" }, h("p", { class: "medio pq", style: "margin-bottom:.8rem" }, "Como aparece na lista"), h("div", { id: "a-previa", inert: true })), h("div", { class: "m-acoes", style: "gap:1.5rem" }, h("a", { href: linkAnuncio(a.slug), target: "_blank" }, "Ver a página do anúncio"), h("a", { href: `#anuncio/novo/${a.id}` }, "Duplicar o anúncio"),
+        h("button", { class: "lk", type: "button", onclick: () => dialogo("Apagar o anúncio?", h("p", null, `“${a.titulo}” sai do Mercado. Os pedidos já feitos continuam.`), { botao: "Apagar", cancelar: "Manter", perigo: true, enviar: async () => { await rpc("anuncio_acao", { p_id: a.id, p_acao: "apagar" }); toast("Anúncio apagado."); await depois("#anuncios"); } }) }, "Apagar o anúncio")))));
     vida();
+    previa();
   };
 
   const guarda = (f) => { for (const [k, v] of new FormData(f)) if (typeof v === "string") x[k] = k === "inclui" ? linhas(v) : k === "preco" || k === "frete" ? valor(v) : v; };
@@ -359,8 +369,8 @@ export function formAnuncio(alvo, B, a, depois, inicio = "") {
     if ($("a-arquivo")) desenhaArquivo();
     if ($("a-datas")) { for (const r of f.elements.quando) r.addEventListener("change", () => { marcadas = r.value === "datas"; if (marcadas && !datas.length) datas.push(""); desenhaDatas(); lembrar(); }); desenhaDatas(); }
     // Só a primeira abertura escolhe a parte; depois, a tela fica onde a pessoa estava.
-    const abre = parte || inicio || (novo ? recuperado && x.tipo ? antes.parte || "texto" : "tipo" : (rascunho && parteQueFalta(comoEsta(), B)) || "texto");
-    guia = emEtapas(f, { guiado: novo, inicio: abre, aoMudar: (id) => { parte = id; if (novo && x.tipo && f.isConnected) lembrar(); else falta(); } });
+    const abre = parte || inicio || (novo ? recuperado && x.tipo ? antes.parte || "texto" : modelo ? "texto" : "tipo" : (rascunho && parteQueFalta(comoEsta(), B)) || "texto");
+    guia = emEtapas(f, { guiado: novo, inicio: abre, pula: modelo ? ["tipo", ...(x.inclui.length ? ["itens"] : [])] : [], aoMudar: (id) => { parte = id; if (novo && x.tipo && f.isConnected && (!modelo || x.titulo)) lembrar(); else falta(); } });
     ligar(f, () => salvar(f));
     $("a-enviar")?.addEventListener("click", () => {
       const envia = () => { enviarDepois = true; f.requestSubmit(); };

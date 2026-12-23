@@ -43,7 +43,8 @@ function espera(iso) {
 let aba = "fila";
 
 export async function renderMercadoAdmin(area) {
-  const d = await rpc("staff_mercado");
+  const [d, esperas] = await Promise.all([rpc("staff_mercado"), rpc("staff_mercado_esperas").catch(() => [])]);
+  d.esperas = esperas;
   const recarregar = () => renderMercadoAdmin(area).catch((e) => run(() => { throw e; }));
   const naFila = d.bancas_fila.length + d.anuncios_fila.length + d.problemas.length + d.atrasados.length + d.denuncias.length;
   const aPagar = (d.repasses ?? []).filter((r) => r.status === "preparado" || r.sem_retorno).length;
@@ -176,7 +177,7 @@ function verAnuncio(a, recarregar) {
       a.inclui.length ? [el("h3", {}, "O que inclui"), el("ul", {}, a.inclui.map((t) => el("li", {}, t)))] : null, a.cuidado ? [el("h3", {}, "Cuidados"), texto(a.cuidado)] : null),
     el("dl", { class: "ficha-dados" }, dado("Preço", reais(a.preco), a.frete > 0 ? ` + ${reais(a.frete)} de envio` : ""), dado("Categoria", categoria(a.categoria)?.nome ?? a.categoria), dado("Tipo", TIPO[a.tipo]),
       a.duracao_min ? dado("Duração", duracao(a.duracao_min)) : null, a.vagas > 1 ? dado("Vagas por horário", String(a.vagas)) : null, a.datas.length ? dado("Datas", a.datas.map((t) => quando(t)).join("; ")) : null,
-      a.tipo === "produto" ? dado("Estoque", String(a.estoque)) : null, ["mensagem", "produto"].includes(a.tipo) ? dado("Prazo", `Até ${plural(a.prazo_dias, "dia corrido", "dias corridos")}`) : null, a.pede ? dado("Pergunta a quem compra", a.pede) : null,
+      a.tipo === "produto" ? dado("Estoque", String(a.estoque)) : null, ["mensagem", "produto"].includes(a.tipo) ? dado("Prazo", `Até ${plural(a.prazo_dias, "dia útil", "dias úteis")}`) : null, a.pede ? dado("Pergunta a quem compra", a.pede) : null,
       arquivo ? dado("Arquivo à venda", el("button", { type: "button", class: "link", onclick: (ev) => openFile(ev, "mercado-arquivos", arquivo) }, a.revisao?.arquivo_nome ?? a.arquivo_nome ?? "Abrir")) : null),
     ["no_ar", "em_conferencia", "pausado", "ajuste"].includes(a.status) ? p(abre(linkAnuncio(a.slug), "Ver como fica na página")) : null,
     esperaBanca ? fino("Este anúncio espera a banca ser aprovada.") : null,
@@ -315,12 +316,12 @@ const cartaoNumero = (n, rotulo) => el("div", { class: "numero-card" }, el("p", 
 
 function numeros(d) {
   const n = d.numeros, alto = Math.max(1, ...d.categorias.map((c) => Number(c.vendido)));
-  const lista = (titulo, l, vazio) => el("div", {}, el("h4", {}, titulo), l.length ? el("ol", { class: "lista-filetes compacta" }, l.map((x) => el("li", { class: "linha-acao" }, x.termo, el("span", { class: "ajuda" }, plural(x.n, "vez", "vezes"))))) : fino(vazio));
+  const lista = (titulo, l, vazio, um = "vez", mais = "vezes") => el("div", {}, el("h4", {}, titulo), l.length ? el("ol", { class: "lista-filetes compacta" }, l.map((x) => el("li", { class: "linha-acao" }, x.termo, el("span", { class: "ajuda" }, plural(x.n, um, mais))))) : fino(vazio));
   return [
     fino("Últimos 30 dias."),
     el("div", { class: "numeros mk-numeros" }, cartaoNumero(reais(n.vendido), plural(n.pedidos, "pedido pago", "pedidos pagos")), cartaoNumero(reais(n.comissao), "comissão da Ágora"), cartaoNumero(reais(n.comissao - n.taxas), `comissão depois de ${reais(n.taxas)} de taxas do Asaas`),
       cartaoNumero(String(n.pessoas), `${n.pessoas === 1 ? "pessoa comprou" : "pessoas compraram"}; ${plural(n.voltaram, "já voltou", "já voltaram")}`), cartaoNumero(String(n.problemas), n.problemas === 1 ? "pedido com problema" : "pedidos com problema"), cartaoNumero(String(n.devolvidos), n.devolvidos === 1 ? "pedido devolvido" : "pedidos devolvidos")),
     el("section", { class: "bloco" }, el("h3", {}, "Vendas por categoria"), el("ul", { class: "barras barras-largas" }, d.categorias.map((c) => el("li", {}, el("span", { class: "barras-rotulo" }, `${c.nome} (${c.anuncios})`), el("span", { class: "barras-trilho" }, el("span", { class: "barras-valor", style: `width:${Math.round(Number(c.vendido) / alto * 100)}%` })), el("span", { class: "barras-numero" }, reais(c.vendido))))), fino("Entre parênteses, os anúncios no ar.")),
-    el("section", { class: "bloco" }, el("h3", {}, "O que procuram"), el("div", { class: "mk-dupla" }, lista("Mais buscado", d.buscas, "Ninguém buscou ainda."), lista("Buscaram e não acharam", d.buscas_vazias, "Toda busca achou alguma coisa.")), fino("O que falta aqui mostra que tipo de banca convidar.")),
+    el("section", { class: "bloco" }, el("h3", {}, "O que procuram"), el("div", { class: "mk-dupla" }, lista("Mais buscado", d.buscas, "Ninguém buscou ainda."), lista("Buscaram e não acharam", d.buscas_vazias, "Toda busca achou alguma coisa."), lista("Pediram aviso de quando abrir", d.esperas, "Ninguém está esperando.", "pessoa", "pessoas")), fino("O que falta aqui mostra que tipo de banca convidar.")),
   ];
 }

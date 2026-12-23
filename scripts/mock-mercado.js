@@ -56,7 +56,7 @@ export function instalarMercado({ RPC }) {
     mercado_banca: ({ p_slug }) => D.bancas[p_slug] ?? null,
     mercado_horarios: horarios,
     mercado_vendedor: () => ({ nome: "Pessoa de Exemplo", tipo: "cpf", documento: "***.982.247-**", cidade: "Belo Horizonte", uf: "MG", endereco: null }),
-    mercado_registrar: nada, mercado_perguntar: nada, mercado_denunciar: nada, mercado_salvar: nada, pedidos_reenviar: nada,
+    mercado_registrar: nada, mercado_esperar: nada, mercado_perguntar: nada, mercado_denunciar: nada, mercado_salvar: nada, pedidos_reenviar: nada,
     mercado_meus_salvos: () => D.itens.slice(0, 2),
     pedido_ver: () => D.pedido,
     pedido_escrever: ({ p_texto }) => conversa(D.pedido.mensagens, "comprador", p_texto),
@@ -83,6 +83,7 @@ export function instalarMercado({ RPC }) {
     banca_entregar: ({ p_id, p }) => { Object.assign(D.bancaPedido[p_id], { status: "enviado", rastreio: p.rastreio ?? null }); return null; },
 
     staff_mercado: () => D.staff,
+    staff_mercado_esperas: () => [{ termo: "Rituais", n: 3 }, { termo: "Qualquer categoria", n: 1 }],
     staff_mercado_banca: ({ p_id }) => D.staffBanca[p_id],
     staff_banca_decidir: ({ p_id }) => tirar("bancas_fila", p_id),
     staff_anuncio_decidir: ({ p_id }) => tirar("anuncios_fila", p_id),

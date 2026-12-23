@@ -299,9 +299,20 @@
   /* Cabeçalho preso no alto: depois do topo, o "Criar conta grátis" aparece ao lado do "Entrar" */
   html { scroll-padding-top: 5rem; }
   .cabecalho { position: sticky; top: 0; z-index: 10; background: rgba(13, 14, 24, .94); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  /* O Mercado fica no alto em qualquer tela, com o mesmo desenho de barraca do Portal. */
+  .btn-mercado { gap: .45rem; border-color: var(--ouro); }
+  .btn-mercado .icon { width: 1.15rem; height: 1.15rem; }
   .cta-topo { transition: opacity .25s, visibility .25s; }
   .js-topo:not(.passou-topo) .cta-topo { opacity: 0; visibility: hidden; }
   @media (min-width: 800px) and (max-width: 1099px) { .navegacao .so-medio { display: none; } }
+  /* No celular não cabem os três: passada a abertura, o Mercado vira só o desenho e Entrar dá lugar a Criar conta. */
+  @media (max-width: 799px) {
+    .navegacao .cta-topo, .passou-topo .navegacao .entrar-topo { display: none; }
+    .passou-topo .navegacao .cta-topo { display: inline-flex; }
+    .passou-topo .btn-mercado { width: 2.75rem; padding: 0; justify-content: center; }
+    .passou-topo .btn-mercado span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .cabecalho .navegacao { gap: .6rem; }
+  }
   @media (prefers-reduced-motion: reduce) { .cta-topo { transition: none; } }
   .rodape .rodape-legal { display: flex; flex-wrap: wrap; gap: 0 var(--e-3); margin-top: var(--e-1); }
 </style>
@@ -313,14 +324,14 @@
   <div class="wrap">
     <a class="marca" href="index.html">Ágora</a>
     <nav class="navegacao" aria-label="Seções">
-      <a class="so-largo" href="/mercado">Mercado</a>
       <a class="so-largo" href="#acesso">Planos</a>
       <a class="so-largo so-medio" href="#abertas">Ferramentas</a>
       <a class="so-largo" href="#como-estudamos">A escada</a>
       <a class="so-largo so-medio" href="#calendario">Encontros</a>
       <a class="so-largo so-medio" href="#perguntas">Perguntas</a>
       <a class="btn btn-pequeno cta-topo" href="entrar.html#cadastro">Criar conta grátis</a>
-      <a class="btn btn-linha btn-pequeno" href="entrar.html">Entrar</a>
+      <a class="btn btn-linha btn-pequeno btn-mercado" href="/mercado"><svg class="icon" aria-hidden="true"><use href="icons.svg#mercado"/></svg><span>Mercado</span></a>
+      <a class="btn btn-linha btn-pequeno entrar-topo" href="entrar.html">Entrar</a>
     </nav>
   </div>
 </header>
@@ -354,6 +365,7 @@
         <li><strong>R$ 0</strong> para os graus 0 e I</li>
       </ul>
       <nav class="atalhos" aria-label="Atalhos da página">
+        <a href="/mercado">Mercado esotérico</a>
         <a href="#acesso">Planos e preços</a>
         <a href="#abertas">Ferramentas grátis</a>
         <a href="#como-estudamos">Os oito graus</a>

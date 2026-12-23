@@ -14,10 +14,11 @@ export const acoesEtapa = (texto, ...mais) => [h("p", { class: "aviso-form", rol
 
 /**
  * Chamar antes de ligar(): enquanto não é a última parte, o envio só avança.
- * @param {any} form @param {{ guiado?: boolean, inicio?: string, aoMudar?: (id: string) => void }} [opcoes]
+ * As partes em pula não aparecem, mas o que está nelas vai junto no envio.
+ * @param {any} form @param {{ guiado?: boolean, inicio?: string, pula?: string[], aoMudar?: (id: string) => void }} [opcoes]
  */
-export function emEtapas(form, { guiado = false, inicio = "", aoMudar = () => {} } = {}) {
-  const partes = /** @type {HTMLElement[]} */ ([...form.querySelectorAll("[data-etapa]")]), alto = form.querySelector(".trilha");
+export function emEtapas(form, { guiado = false, inicio = "", pula = [], aoMudar = () => {} } = {}) {
+  const partes = /** @type {HTMLElement[]} */ ([...form.querySelectorAll("[data-etapa]")]).filter((p) => !pula.includes(p.dataset.etapa ?? "")), alto = form.querySelector(".trilha");
   const botao = form.querySelector("button[type=submit]"), volta = form.querySelector("[data-voltar]"), fim = botao.textContent;
   const id = (/** @type {number} */ n) => partes[n].dataset.etapa ?? "", onde = (/** @type {string} */ x) => partes.findIndex((p) => p.dataset.etapa === x);
   let i = Math.max(0, onde(inicio)), espera = 0;

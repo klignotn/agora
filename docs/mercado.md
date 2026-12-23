@@ -36,6 +36,10 @@ os dados de quem vende (3) e editar a página.
 - Se o campo com problema está noutra parte, `conferir()` (`mercado-base.js`) abre essa parte antes de levar o foco.
 - Campo novo vai dentro de uma `etapa(id, nome, titulo, ...)`. `emEtapas()` tem que ser chamado antes de `ligar()`.
 
+**Largura no computador.** Uma coisa só para preencher (`.so-um`: abrir a banca, criar anúncio) fica numa coluna no meio da tela.
+No painel, `.dois` põe o formulário à esquerda e o que ajuda a preencher à direita. Nenhuma tela usa `max-width` solto, que deixava
+a metade direita vazia. No celular vira uma coluna só: `.antes` sobe para o alto e `.so-lado` não aparece.
+
 ## O aceite dos termos do vendedor
 
 A banca só nasce com o aceite: `banca_salvar` exige a versão que vale hoje (`mercado_termos_versao()`) e guarda
@@ -58,7 +62,37 @@ desenhos que ainda são os da categoria antiga acompanham.
   onde a capa continua o chão até as bordas. `_shared/site_test.ts` confere que a tela e o banco têm as mesmas categorias.
   A migração entra antes da publicação do site: sem ela, abrir uma banca na categoria nova dá erro.
 
+## A página de quem vende
+
+`vBanca` (`/banca/<banca>`) abre com `topoBanca`: o toldo, a cena na cor do desenho (ou a foto de capa) e quem atende, com a nota
+geral. Depois vêm o que a banca oferece, em cartões grandes, quem atende, o próximo horário livre (o navegador busca) e as
+avaliações. A prévia de "Editar a página" usa o mesmo `topoBanca`, estreito.
+
+- "Voltar" leva à página de onde a pessoa veio dentro do site; quem chegou por um link de fora vai para o Mercado.
+- A nota geral soma as avaliações de todos os anúncios da banca. Vai também no cartão da lista (`banca_nota`, `banca_avaliacoes`) e
+  ao lado do nome dela na página do anúncio. Sem avaliação, não aparece nota.
+- O botão Comprar aparece para todos, menos quando acabou. Em anúncio com hora marcada, sem horário escolhido, ele leva aos
+  horários. Quem é dono da banca vê o botão e um recado de que não compra de si mesmo; a equipe compra como todo mundo.
+
+## Os avisos
+
+- **Avise-me quando abrir.** Categoria ou Mercado sem nada à venda mostra um campo de e-mail (`mercado_esperar`). Quando um anúncio
+  entra no ar, `mercado_avisar_esperas` manda um e-mail só e apaga o endereço. A equipe vê quantas pessoas esperam por
+  categoria em Números, sem os e-mails.
+- **Venda no celular.** No Início do painel, quem vende liga as notificações (`banca-avisos.js`, com a mesma inscrição do portal).
+  `mercado_notificar_banca` manda venda, pergunta, mensagem, problema, horário remarcado, lembrete, prazo e recado da equipe. O texto de
+  mensagem e de problema não vai na notificação, porque ela aparece na tela bloqueada. O e-mail continua saindo.
+
+## Prazo em dias úteis
+
+O prazo do anúncio conta dias úteis a partir do dia seguinte ao pagamento, sem fim de semana nem feriado nacional
+(`mercado_prazo`, `mercado_feriado`). A lista de feriados segue a de `js/feriados.js`: mudou uma, mude a outra. Pedido pago antes da migração
+`20261225000000` fica com a data que já tinha.
+
 ## Os quatro tipos de anúncio
+
+"Duplicar", na lista de anúncios, abre um anúncio novo com tudo preenchido, menos título, fotos, arquivo e datas.
+
 
 A página do anúncio (`vAnuncio`) é feita de partes separadas por um filete: `ficha(a)` mostra os fatos em pares, diferentes em
 cada tipo, e `parte(titulo, ...)` abre cada assunto. Informação nova entra na ficha ou vira uma parte.
@@ -129,7 +163,7 @@ Opcionais, para melhorar:
 Tabelas (todas com RLS e sem leitura direta; o acesso é só pelas funções): `mercado_categorias`, `bancas`,
 `bancas_privado` (documento, endereço, Pix), `banca_horarios`, `banca_bloqueios`, `anuncios`, `pedidos`,
 `pedido_mensagens`, `mercado_avaliacoes`, `anuncio_perguntas`, `mercado_denuncias`, `mercado_salvos`, `repasses`,
-`banca_lancamentos`, `mercado_dias`, `mercado_buscas`, `mercado_termos`.
+`banca_lancamentos`, `mercado_dias`, `mercado_buscas`, `mercado_termos`, `mercado_esperas`.
 
 | Migração | O que traz |
 |---|---|
@@ -138,10 +172,12 @@ Tabelas (todas com RLS e sem leitura direta; o acesso é só pelas funções): `
 | `20261223000200_mercado_painel` | O lado de quem vende, a equipe, o servidor, as rotinas e as permissões |
 | `20261223000300_cursos_mesma_regra` | Cursos a 80% e no mesmo repasse |
 | `20261224000000_mercado_rituais` | A categoria Rituais |
+| `20261225000000_mercado_avisos` | Avise-me quando abrir, prazo em dias úteis, venda no celular, nota da banca no cartão e a equipe que também compra |
 
 | Rotina | Quando | O que faz |
 |---|---|---|
 | `agora-mercado` (`mercado_rotina`) | a cada 5 min | Vence reservas, conclui pedidos, manda lembretes |
+| `agora-mercado-esperas` (`mercado_avisar_esperas`) | a cada 10 min | Avisa por e-mail quem pediu para saber quando uma categoria abrisse, e apaga o endereço |
 | `agora-mercado-diario` (`mercado_diario`) | 7h10 de Brasília | Números das bancas, ordem dos anúncios, limpeza de dados pessoais com 90 dias e, na sexta, os repasses |
 
 | Bucket | Acesso | Conteúdo |

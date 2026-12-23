@@ -161,10 +161,25 @@ export async function listaDeSalvos() {
 
 // ---------- Telas ----------
 
-/** O cabeçalho muda para quem tem conta: Pedidos e Portal no lugar de Entrar. */
+/** Este aparelho já abriu o painel de uma banca? O menu do celular mostra "Minha banca" no lugar de "Vender". */
+export const TEM_BANCA = "agora:mercado:banca";
+
+/** O cabeçalho muda para quem tem conta: Pedidos e Portal no lugar de Entrar. No celular, o que não cabe mora num menu. */
 export function cabecalho() {
-  const e = document.getElementById("m-entrar");
-  if (e && temConta) e.replaceWith(dom(h("a", { href: "/meus-pedidos.html", "aria-current": /meus-pedidos/.test(location.pathname) ? "page" : null }, "Pedidos")), dom(h("a", { class: "so-largo", href: "/portal.html" }, "Portal")));
+  const e = document.getElementById("m-entrar"), nav = document.querySelector(".m-topo .navegacao"), aqui = location.pathname;
+  if (e && temConta) e.replaceWith(dom(h("a", { class: "so-largo", href: "/meus-pedidos.html", "aria-current": /meus-pedidos/.test(aqui) ? "page" : null }, "Pedidos")), dom(h("a", { class: "so-largo", href: "/portal.html" }, "Portal")));
+  if (!nav) return;
+  const vender = guarda.ler(TEM_BANCA) && temConta ? ["Minha banca", "/minha-banca.html"] : ["Vender no Mercado", "/vender"];
+  const itens = temConta ? [vender, ["Meus pedidos", "/meus-pedidos.html"], ["Salvos", "/mercado?ver=salvos"], ["Portal", "/portal.html"]] : [["Entrar", "/entrar.html"], vender, ["Encontrar um pedido", "/meus-pedidos.html"]];
+  const lista = dom(h("div", { id: "m-menu", hidden: true }, itens.map(([t, u]) => h("a", { href: u, class: u === "/entrar.html" ? "so-mini" : null, "aria-current": aqui === u ? "page" : null }, t))));
+  const botao = dom(h("button", { type: "button", "aria-expanded": "false", "aria-controls": "m-menu", "aria-label": temConta ? "Sua conta" : "Menu", onclick: () => abre(lista.hidden) }, ic(temConta ? "pessoa" : "menu")));
+  const abre = (/** @type {boolean} */ sim) => { lista.hidden = !sim; botao.setAttribute("aria-expanded", String(sim)); };
+  const menu = dom(h("div", { class: "menu-m" }));
+  menu.append(botao, lista);
+  nav.append(menu);
+  document.addEventListener("click", (x) => { if (!menu.contains(/** @type {Node} */ (x.target))) abre(false); });
+  menu.addEventListener("focusout", (x) => { if (x.relatedTarget && !menu.contains(/** @type {Node} */ (x.relatedTarget))) abre(false); });
+  menu.addEventListener("keydown", (x) => { if (x.key === "Escape" && !lista.hidden) { abre(false); botao.focus(); } });
 }
 
 export const campo = (id, rotulo, attrs = {}, { ajuda = "", classe = "", valor = "", tag = "input" } = {}) => h("div", { class: `campo ${classe}` }, h("label", { for: id }, rotulo),

@@ -8,7 +8,7 @@ const link = (k) => `/pedido.html${MOCK ? "?mock=1" : ""}#t=${k.codigo}`;
 const SITUACAO = { aguardando: ["Falta pagar", "pede"], pago: ["Em preparo", ""], enviado: ["A caminho", "pede"], entregue: ["Entregue", "pede"], problema: ["Com a equipe", "ruim"], concluido: ["Concluído", "bom"], cancelado: ["Cancelado", ""], devolvido: ["Devolvido", ""] };
 const situacao = (k) => k.status === "pago" && k.tipo === "hora" ? (new Date(k.inicio) > new Date() ? ["Marcado", "bom"] : ["Confirme o encontro", "pede"]) : k.status === "concluido" && !k.avaliado ? ["Falta avaliar", "pede"] : SITUACAO[k.status];
 
-const buscar = () => h("section", { class: "caixa pilha", style: "max-width:40rem" }, h("h2", null, "Comprou sem conta?"), h("p", { class: "medio" }, "Escreva o e-mail da compra e mandamos os links dos seus pedidos dos últimos 12 meses."),
+const buscar = () => h("section", { class: "caixa pilha par-largo" }, h("div", null, h("h2", null, "Comprou sem conta?"), h("p", { class: "medio" }, "Escreva o e-mail da compra e mandamos os links dos seus pedidos dos últimos 12 meses.")),
   h("form", { class: "pilha", id: "f-reenviar" }, campo("email", "E-mail da compra", { type: "email", autocomplete: "email", required: true, maxlength: 160 }), h("p", { class: "aviso-form", role: "alert" }), h("button", { class: "btn", type: "submit" }, "Mandar os links")));
 
 function tela(l) {

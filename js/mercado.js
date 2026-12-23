@@ -1,8 +1,8 @@
 // @ts-check
 // O Mercado aberto a todos: início, busca e categorias, anúncio, banca e salvos (mercado.html).
 // O servidor já entrega a tela montada (netlify/edge-functions/mercado.ts); aqui ela ganha vida.
-import { cabecalho, campo, dialogo, escolhas, listaDeSalvos, marcarSalvos, partilhar, rpc, salvar, temConta, toast } from "./mercado-base.js";
-import { carregar, existe, foto, h, montar, rotaDe, seo, vBarra, vCompra, vista, vVendedor } from "./mercado-vistas.js";
+import { cabecalho, campo, dialogo, escolhas, listaDeSalvos, marcarSalvos, partilhar, rpc, salvar, seletor, sessao, temConta, toast } from "./mercado-base.js";
+import { carregar, existe, foto, h, montar, rotaDe, seo, vBarra, vCompra, vista, vProxima, vVendedor } from "./mercado-vistas.js";
 
 const app = /** @type {HTMLElement} */ (document.getElementById("app"));
 const r = rotaDe(location.pathname, location.search);
@@ -22,12 +22,20 @@ function compra() {
   const q = document.getElementById("compra"), b = document.getElementById("barra");
   if (!q || !b) return;
   const foco = /** @type {HTMLElement | null} */ (document.activeElement), a = foco?.dataset?.a, v = foco?.dataset?.v;
-  const rola = q.querySelector(".dias")?.scrollTop ?? 0;
+  const rola = q.querySelector(".dias")?.scrollLeft ?? 0;
   montar(q, vCompra(d, e));
   montar(b, vBarra(d, e));
   const dias = q.querySelector(".dias");
-  if (dias) dias.scrollTop = rola;
+  if (dias) dias.scrollLeft = rola;
   if (a && v) /** @type {HTMLElement | null} */ (q.querySelector(`[data-a="${a}"][data-v="${CSS.escape(v)}"]`))?.focus({ preventScroll: true });
+}
+
+/** Na página da banca: o primeiro horário livre do que ela atende com hora marcada. */
+async function proxima() {
+  const alvo = document.getElementById("proxima"), a = d.anuncios.find((/** @type {any} */ x) => x.tipo === "hora");
+  if (!alvo || !a) return;
+  const inicio = (await rpc("mercado_horarios", { p_slug: a.slug }).catch(() => []))[0]?.horas[0]?.inicio;
+  if (inicio) { montar(alvo, vProxima(a, inicio)); alvo.hidden = false; }
 }
 
 async function anuncio() {
@@ -53,20 +61,28 @@ const acoes = {
   // No celular os filtros ficam fechados; abertos, valem só no "Ver anúncios", para escolher mais de um de uma vez.
   filtrar(b) { b.setAttribute("aria-expanded", String(b.form.classList.toggle("aberto"))); },
   dia(b) { e.dia = b.dataset.v; e.inicio = null; compra(); },
+  rolar(b) { const f = b.closest("fieldset")?.querySelector(".dias"); f?.scrollBy({ left: Number(b.dataset.v) * f.clientWidth * .85, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); },
   hora(b) { e.inicio = b.dataset.v; compra(); },
   descer() { document.getElementById("compra")?.scrollIntoView({ block: "center" }); },
   comprar() {
+    if (d.minha) { toast("Este anúncio é da sua banca. Para testar a compra, use outra conta."); return; }
+    if (d.previa) { toast("Esta é uma prévia. A compra abre quando o anúncio for ao ar."); return; }
+    // Falta a hora: diz isso junto dos horários e leva o foco ao primeiro.
+    if (d.tipo === "hora" && !e.inicio) { e.falta = true; compra(); /** @type {HTMLElement | null} */ (document.querySelector("#compra .hora"))?.focus(); return; }
     const p = new URLSearchParams({ a: d.slug });
     if (e.inicio) p.set("i", e.inicio);
     if (e.qtd > 1) p.set("n", e.qtd);
     location.href = `/comprar.html?${p}${new URLSearchParams(location.search).has("mock") ? "&mock=1" : ""}`;
   },
   partilhar() { partilhar(document.title); },
+  // Na página da banca, a pergunta é sobre um dos anúncios dela.
   perguntar() {
-    dialogo(`Perguntar a ${d.quem.nome}`, [h("p", { class: "medio pq" }, "A resposta chega no seu e-mail e aparece neste anúncio, sem o seu nome."),
+    const varios = r.tipo === "banca" ? d.anuncios : null;
+    dialogo(`Perguntar a ${varios ? d.nome : d.quem.nome}`, [h("p", { class: "medio pq" }, `A resposta chega no seu e-mail e aparece ${varios ? "no" : "neste"} anúncio, sem o seu nome.`),
+      varios?.length > 1 ? seletor("anuncio", "Sobre qual anúncio", Object.fromEntries(varios.map((x) => [x.slug, x.titulo])), varios[0].slug) : null,
       campo("texto", "Sua pergunta", { rows: 4, maxlength: 600, minlength: 5, required: true }, { tag: "textarea" }),
       temConta ? null : campo("email", "Seu e-mail", { type: "email", autocomplete: "email", maxlength: 160, required: true })],
-    { botao: "Enviar a pergunta", enviar: async (v) => { await rpc("mercado_perguntar", { p_slug: d.slug, p_texto: v.texto, p_email: v.email ?? null }); toast("Pergunta enviada."); } });
+    { botao: "Enviar a pergunta", enviar: async (v) => { await rpc("mercado_perguntar", { p_slug: varios ? v.anuncio ?? varios[0].slug : d.slug, p_texto: v.texto, p_email: v.email ?? null }); toast("Pergunta enviada."); } });
   },
   denunciar() {
     dialogo("Denunciar este anúncio", [h("p", { class: "medio pq" }, "A equipe lê todas as denúncias e pode tirar o anúncio do ar. Quem vende não sabe quem avisou."),
@@ -82,6 +98,8 @@ app.addEventListener("click", (ev) => {
   if (b && b.localName === "button" && !b.disabled) return acoes[b.dataset.a ?? ""]?.(b);
   // Leva a busca até o anúncio, para quem vende saber o que as pessoas procuravam (sem saber quem).
   const a = /** @type {HTMLElement | null} */ (alvo.closest("a[data-slug]"));
+  // Voltar leva à página de onde a pessoa veio; quem chegou por um link de fora vai para o Mercado.
+  if (b?.dataset.a === "voltar" && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && history.length > 1 && document.referrer.startsWith(`${location.origin}/`)) { ev.preventDefault(); history.back(); return; }
   if (a && r.filtros.q) try { sessionStorage.setItem(TERMO, JSON.stringify({ slug: a.dataset.slug, q: r.filtros.q })); } catch { /* sem armazenamento */ }
 });
 app.addEventListener("change", (ev) => {
@@ -89,10 +107,23 @@ app.addEventListener("change", (ev) => {
   if (c.dataset.a === "qtd") e.qtd = Number(c.value);
   if (c.form?.dataset.f === "filtros" && !c.form.classList.contains("aberto")) c.form.requestSubmit();
 });
+/** "Avise-me quando abrir": guarda o pedido e troca o formulário pela confirmação. @param {HTMLFormElement} f */
+async function avisar(f) {
+  const c = /** @type {HTMLInputElement} */ (f.querySelector("input")), b = /** @type {HTMLButtonElement} */ (f.querySelector("button")), email = c.value.trim();
+  b.disabled = true;
+  try {
+    await rpc("mercado_esperar", { p_email: email, p_categoria: f.dataset.v || null });
+    const ok = document.createElement("p");
+    Object.assign(ok, { className: "avisado", tabIndex: -1, textContent: `Pronto. O aviso vai para ${email}.` });
+    f.replaceWith(ok);
+    ok.focus({ preventScroll: true });
+  } catch (x) { f.querySelector(".aviso-form")?.replaceChildren(x.message); b.disabled = false; }
+}
 app.addEventListener("submit", (ev) => {
   const f = /** @type {HTMLFormElement} */ (ev.target);
   if (!f.dataset.f) return;
   ev.preventDefault();
+  if (f.dataset.f === "avise") { avisar(f); return; }
   // Só o que foi preenchido vai para o endereço.
   const p = new URLSearchParams([...new FormData(f)].map(([k, v]) => [k, String(v).trim()]).filter(([k, v]) => v && !(k === "ordem" && v === "recomendados")));
   if (f.dataset.f === "busca" && !p.size) p.set("ver", "tudo");
@@ -119,7 +150,10 @@ async function iniciar() {
     return;
   }
   marcarSalvos();
+  const espera = /** @type {HTMLInputElement | null} */ (document.getElementById("avise-email"));
+  if (espera && temConta) sessao().then((s) => { espera.value ||= s?.user.email ?? ""; }).catch(() => {});
   if (r.tipo === "anuncio" && existe(r, d)) await anuncio();
+  if (r.tipo === "banca" && existe(r, d)) await proxima();
 }
 cabecalho();
 iniciar();

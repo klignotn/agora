@@ -21,8 +21,7 @@ function tela(a, eu) {
         h("div", { class: "campos" },
           campo("nome", "Nome completo", { autocomplete: "name", minlength: 5, maxlength: 120, required: true }, { classe: "t", valor: eu?.name ?? "" }),
           campo("email", "E-mail", { type: "email", autocomplete: "email", maxlength: 160, required: true, readonly: Boolean(eu?.email) }, { valor: eu?.email ?? "", ajuda: eu ? "O e-mail da sua conta." : "É por ele que você abre o pedido." }),
-          eu?.cadastro ? null : campo("cpf", "CPF", { inputmode: "numeric", maxlength: 14, required: true, autocomplete: "off", "data-erro": "Confira o CPF." }, { ajuda: temConta ? "Só na primeira compra, para o Asaas emitir a cobrança." : "Só para o Asaas emitir a cobrança." }),
-          campo("whatsapp", "WhatsApp com DDD (opcional)", { type: "tel", inputmode: "tel", autocomplete: "tel-national", maxlength: 20 }, { classe: "t", valor: (eu?.whatsapp ?? "").replace(/^55/, ""), ajuda: "Usado só pela equipe da Ágora, se houver problema com o pagamento." })),
+          eu?.cadastro ? null : campo("cpf", "CPF", { inputmode: "numeric", maxlength: 14, required: true, autocomplete: "off", "data-erro": "Confira o CPF." }, { ajuda: temConta ? "Só na primeira compra, para o Asaas emitir a cobrança." : "Só para o Asaas emitir a cobrança." })),
         a.tipo === "produto" ? h("section", { class: "pilha" }, h("h2", null, "Onde entregar"), h("div", { class: "campos" },
           campo("cep", "CEP", { inputmode: "numeric", autocomplete: "postal-code", maxlength: 9, minlength: 9, required: true, "data-erro": "Confira o CEP." }, { valor: mascaraCep(c.cep ?? "") }),
           campo("bairro", "Bairro", { autocomplete: "address-level3", maxlength: 80, required: true }, { valor: c.bairro ?? "" }),
@@ -32,14 +31,18 @@ function tela(a, eu) {
           campo("cidade", "Cidade", { autocomplete: "address-level2", minlength: 2, maxlength: 80, required: true }, { valor: c.cidade ?? eu?.city ?? "" }),
           seletor("uf", "Estado", UFS, c.uf ?? "", { required: true, autocomplete: "address-level1" }))) : null,
         a.pede ? campo("respostas", a.pede, { rows: 3, maxlength: 1000 }, { tag: "textarea", ajuda: `Só ${a.quem.nome} vê. Se preferir, preencha depois, na página do pedido.` }) : null,
-        campo("recado", `Recado para ${a.quem.nome} (opcional)`, { rows: 2, maxlength: 1000 }, { tag: "textarea" }),
-        h("fieldset", null, h("legend", null, "Como você quer pagar"), escolhas("metodo", [["pix", "Pix", "Confirma na hora"], ["cartao", "Cartão de crédito", "À vista, na página segura do Asaas"]], "pix"))),
+        h("fieldset", null, h("legend", null, "Como você quer pagar"), escolhas("metodo", [["pix", "Pix", "Confirma na hora"], ["cartao", "Cartão de crédito", "À vista, na página segura do Asaas"]], "pix")),
+        // O que é opcional fica fechado: o caminho até o botão é curto.
+        h("details", null, h("summary", null, "Recado e WhatsApp (opcional)"), h("div", { class: "pilha", style: "padding-block:.5rem 1.25rem" },
+          campo("recado", `Recado para ${a.quem.nome}`, { rows: 2, maxlength: 1000 }, { tag: "textarea" }),
+          campo("whatsapp", "WhatsApp com DDD", { type: "tel", inputmode: "tel", autocomplete: "tel-national", maxlength: 20 }, { valor: (eu?.whatsapp ?? "").replace(/^55/, ""), ajuda: "Usado só pela equipe da Ágora, se houver problema com o pagamento." })))),
       h("aside", { class: "caixa gruda pilha" },
-        h("div", { class: "item-compra" }, h("div", { class: "capa" }, capa(a)), h("div", null, h("h3", null, a.titulo), h("p", { class: "medio pq" }, a.quem.nome), h("p", { class: "medio pq" }, inicio && a.tipo === "hora" ? quando(inicio, true) : comoChega(a)))),
+        h("div", { class: "item-compra so-lado" }, h("div", { class: "capa" }, capa(a)), h("div", null, h("h3", null, a.titulo), h("p", { class: "medio pq" }, a.quem.nome), h("p", { class: "medio pq" }, inicio && a.tipo === "hora" ? quando(inicio, true) : comoChega(a)))),
         h("ul", { class: "conta" }, h("li", null, h("span", null, qtd > 1 ? `${qtd} unidades` : a.tipo === "produto" || a.tipo === "arquivo" ? "Produto" : "Serviço"), reais(itens)),
           a.tipo === "produto" ? h("li", null, h("span", null, "Envio"), Number(a.frete) ? reais(a.frete) : "Incluído") : null, h("li", { class: "tot" }, h("span", null, "Total"), h("b", null, reais(total)))),
-        h("p", { class: "aviso-form", role: "alert" }),
-        h("button", { class: "btn btn-largo", type: "submit" }, `Pagar ${reais(total)}`),
+        // No celular este bloco fica preso embaixo, com o total sempre à vista.
+        h("div", { class: "pagar" }, h("p", { class: "aviso-form", role: "alert" }), h("p", { class: "so-fino" }, "Total", h("b", null, reais(total))),
+          h("button", { class: "btn btn-largo", type: "submit" }, h("span", null, "Pagar", h("span", { class: "so-lado" }, ` ${reais(total)}`)))),
         h("p", { class: "medio pq" }, "O valor fica guardado com a Ágora até você receber. Ao pagar, você concorda com as ", h("a", { href: "/regras-do-mercado.html", target: "_blank" }, "regras do Mercado"), "."),
         h("a", { class: "pq", href: linkAnuncio(a.slug) }, "Voltar ao anúncio")))));
   const form = /** @type {HTMLFormElement} */ (app.querySelector("form"));

@@ -21,7 +21,7 @@ declare
     'candidatar_criador', 'curso_publico', 'descadastrar_lead', 'pedir_fontes',
     'registrar_evento', 'vitrine_cursos',
     -- Mercado (20261223000100)
-    'mercado_anuncio', 'mercado_banca', 'mercado_buscar', 'mercado_denunciar', 'mercado_horarios', 'mercado_inicio',
+    'mercado_anuncio', 'mercado_banca', 'mercado_buscar', 'mercado_denunciar', 'mercado_esperar', 'mercado_horarios', 'mercado_inicio',
     'mercado_mapa', 'mercado_perguntar', 'mercado_registrar', 'mercado_vendedor', 'pedido_avaliar', 'pedido_confirmar',
     'pedido_escrever', 'pedido_problema', 'pedido_remarcar', 'pedido_responder_dados', 'pedido_ver', 'pedidos_reenviar'];
   -- Tudo o que o navegador chama (js/), mais as funções usadas dentro de policies (has_role,
@@ -63,14 +63,14 @@ declare
     'candidatar_criador', 'curso_publico', 'descadastrar_lead', 'pedir_fontes',
     'registrar_evento', 'vitrine_cursos',
     -- Mercado (20261223000100)
-    'mercado_anuncio', 'mercado_banca', 'mercado_buscar', 'mercado_denunciar', 'mercado_horarios', 'mercado_inicio',
+    'mercado_anuncio', 'mercado_banca', 'mercado_buscar', 'mercado_denunciar', 'mercado_esperar', 'mercado_horarios', 'mercado_inicio',
     'mercado_mapa', 'mercado_perguntar', 'mercado_registrar', 'mercado_vendedor', 'pedido_avaliar', 'pedido_confirmar',
     'pedido_escrever', 'pedido_problema', 'pedido_remarcar', 'pedido_responder_dados', 'pedido_ver',
     'anuncio_acao', 'anuncio_enviar', 'anuncio_salvar', 'banca_bloquear', 'banca_dados_salvar', 'banca_entregar',
     'banca_enviar', 'banca_escrever', 'banca_horarios_salvar', 'banca_pausar', 'banca_pedido', 'banca_responder',
     'banca_responder_avaliacao', 'banca_salvar', 'mercado_comprador', 'mercado_meus_salvos', 'mercado_salvar', 'meus_pedidos', 'minha_banca', 'pedidos_reenviar',
     'minha_pasta_mercado', 'staff_anuncio_decidir', 'staff_avaliacao_ocultar', 'staff_banca_decidir',
-    'staff_denuncia_resolver', 'staff_mercado', 'staff_mercado_banca', 'staff_mercado_contas', 'staff_pedido', 'staff_pedido_escrever',
+    'staff_denuncia_resolver', 'staff_mercado', 'staff_mercado_banca', 'staff_mercado_contas', 'staff_mercado_esperas', 'staff_pedido', 'staff_pedido_escrever',
     'staff_pedido_liberar', 'staff_repasse', 'staff_repasses_preparar',
     'criador_apagar_aula', 'criador_enviar_revisao', 'criador_salvar_aula', 'criador_salvar_curso',
     'meu_nivel', 'meu_painel_criador', 'meus_cursos', 'meus_presentes', 'minhas_devolutivas',
