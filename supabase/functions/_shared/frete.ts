@@ -3,7 +3,7 @@
 // https://docs.melhorenvio.com.br/reference/calculo-de-fretes-por-produtos
 
 /** Só os Correios: têm agência em todo lugar, e quem vende posta onde estiver. 1 PAC, 2 SEDEX, 17 Mini Envios. */
-export const SERVICOS = [1, 2, 17];
+export const CORREIOS = [1, 2, 17];
 
 export interface Opcao { id: number; nome: string; empresa: string; preco: number; dias: number }
 export interface Pergunta { origem: string; destino: string; pacote: { peso: number; c: number; l: number; a: number }; quantidade: number; valor: number }
@@ -15,13 +15,13 @@ export class FreteError extends Error {
 export const corpoDaCotacao = (p: Pergunta) => ({
   from: { postal_code: p.origem }, to: { postal_code: p.destino },
   products: [{ id: "1", width: p.pacote.l, height: p.pacote.a, length: p.pacote.c, weight: p.pacote.peso / 1000, insurance_value: Number(p.valor), quantity: p.quantidade }],
-  options: { receipt: false, own_hand: false }, services: SERVICOS.join(","),
+  options: { receipt: false, own_hand: false }, services: CORREIOS.join(","),
 });
 
 /** Da resposta ficam os serviços que atendem, do mais barato para o mais caro; o que custa mais e demora igual ou mais sai. */
 export function opcoes(resposta: unknown): Opcao[] {
   // deno-lint-ignore no-explicit-any
-  const l = (Array.isArray(resposta) ? resposta : []).filter((x: any) => x && !x.error && SERVICOS.includes(Number(x.id))).map((x: any) => ({
+  const l = (Array.isArray(resposta) ? resposta : []).filter((x: any) => x && !x.error && CORREIOS.includes(Number(x.id))).map((x: any) => ({
     id: Number(x.id), nome: String(x.name ?? "").slice(0, 40), empresa: String(x.company?.name ?? "Correios").slice(0, 40),
     // Os campos "custom" já trazem o que a conta configurou no painel deles.
     preco: Math.round(Number(x.custom_price ?? x.price) * 100) / 100, dias: Number(x.custom_delivery_time ?? x.delivery_time),
