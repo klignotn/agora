@@ -11,7 +11,7 @@ await requireSession();
 document.getElementById("b-sair").addEventListener("click", () => sb.auth.signOut());
 
 const DURACAO = 20 * 60;
-let d, grade, me;
+let d, grade, me, pergunta;
 
 function render() {
   const prox = proximaConversa(d);
@@ -63,7 +63,7 @@ function render() {
     el("div", { class: "sessao-lado" },
       el("section", { class: "sessao-pergunta", "aria-labelledby": "t-pergunta" },
         el("p", { class: "rotulo", id: "t-pergunta" }, "Pergunta do mês"),
-        el("p", { class: "sessao-pergunta-texto" }, grade?.journal_question || PERGUNTA_PADRAO)),
+        el("p", { class: "sessao-pergunta-texto" }, pergunta || grade?.journal_question || PERGUNTA_PADRAO)),
       cronometro,
       el("section", { class: "sessao-guia", "aria-labelledby": "t-roteiro" },
         el("p", { class: "rotulo", id: "t-roteiro" }, "Três perguntas para guiar"),
@@ -165,7 +165,9 @@ try {
   if (!d || (id && id !== d.group_id)) throw new Error("Esta dupla não é a sua atual. Volte ao portal para ver a sua dupla.");
   setGradeAccent(me.grade_level);
   ajustarNavegacao(me);
-  const g = await sb.rpc("graus_visiveis");
+  const [g, s] = await Promise.all([sb.rpc("graus_visiveis"),
+    sb.from("subgrades").select("grade_level, position, journal_question")]);
+  pergunta = s.data?.find((x) => x.grade_level === me.grade_level && x.position === me.subgrade)?.journal_question; // a da lua atual
   grade = g.data?.find((x) => x.level === (d.grade_level ?? me.grade_level)) ?? {};
   render();
 } catch (err) {

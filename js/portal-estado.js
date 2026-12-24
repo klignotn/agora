@@ -30,5 +30,7 @@ export function definirEstado(e) {
  * então a posição real vem do perfil (my_profile.subgrade); null nos graus sem subgraus.
  */
 export const subAtual = () => (current?.subgrade == null ? null : (me?.subgrade ?? current.subgrade));
+/** A pergunta do diário no mês: a da lua atual ou, sem ela, a do grau. */
+export const perguntaDoMes = () => current?.subgrades?.find((s) => s.position === subAtual())?.journal_question || current?.grade?.journal_question;
 
 export const futureMeetings = () => meetings.filter((m) => m.date > todayBR());

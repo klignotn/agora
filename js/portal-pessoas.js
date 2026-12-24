@@ -8,12 +8,13 @@ import {
   abrirComoFunciona, baixarIcs, descreveHorario, horaCurta, linkGoogleAgenda, nomeSala, PERGUNTA_PADRAO, proximaConversa, quandoCurto, salaAberta, salaValida,
 } from "./dupla.js";
 import { vazio } from "./ui.js";
+import { perguntaDoMes } from "./portal-estado.js";
 
 // ---------- Sua dupla (irmão de selo) ----------
 
-/** ctx: { me, rel, current } */
+/** ctx: { me, rel } */
 export function renderPair(ctx, grade) {
-  const { me, rel, current } = ctx;
+  const { me, rel } = ctx;
   const section = el("section", { class: "bloco dupla", id: "dupla", "aria-labelledby": "t-dupla" },
     el("div", { class: "bloco-topo" },
       el("h2", { id: "t-dupla" }, "Sua dupla"),
@@ -40,7 +41,7 @@ export function renderPair(ctx, grade) {
     renderNextTalk(d),
     renderSchedule(d, redraw),
     renderRoom(d, redraw),
-    renderCalendar(d, current.grade.journal_question) ?? "");
+    renderCalendar(d, perguntaDoMes()) ?? "");
 
   const min = grade.min_checkins;
   section.append(el("div", { class: "dupla-acoes" },

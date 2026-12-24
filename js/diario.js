@@ -20,7 +20,7 @@ const horaAgora = () => new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sa
 const etiquetas = (s) => [...new Set(s.split(/[,;]+/).map((t) => t.trim().toLowerCase()).filter(Boolean))].slice(0, 20);
 
 /**
- * ctx: { me, grade (linha de grades), journal (todas as entradas), analyses, refresh() }.
+ * ctx: { me, grade (linha de grades), pergunta (a da lua atual, ou null), journal (todas as entradas), analyses, refresh() }.
  * Devolve a seção #diario com as quatro abas.
  */
 export function renderDiario(ctx) {
@@ -134,7 +134,8 @@ function guardarRascunho(campo, chave) {
 
 // ---------- Grau ----------
 
-function abaGrau({ me, grade, journal, refresh }) {
+function abaGrau({ me, grade, pergunta: daLua, journal, refresh }) {
+  const pergunta = daLua || grade?.journal_question;
   const text = el("textarea", { id: "diario-novo", class: "folha-escrita", maxlength: "20000", rows: "5", placeholder: "Escreva com a mão solta. Uma frase basta." });
   const local = guardarRascunho(text, `diario-grau:${me.id}`);
   const botao = el("button", { class: "btn", type: "submit" }, "Guardar no livro");
@@ -150,8 +151,8 @@ function abaGrau({ me, grade, journal, refresh }) {
     toast("Anotação guardada no livro.");
     await refresh("#diario-grau");
   } },
-  el("p", { class: "folha-rotulo" }, grade?.journal_question ? "A pergunta do grau" : "Para hoje"),
-  el("h2", { class: "folha-pergunta" }, el("label", { for: "diario-novo" }, grade?.journal_question || "O que a leitura ou o encontro de hoje despertou em você?")),
+  el("p", { class: "folha-rotulo" }, daLua ? "A pergunta do mês" : pergunta ? "A pergunta do grau" : "Para hoje"),
+  el("h2", { class: "folha-pergunta" }, el("label", { for: "diario-novo" }, pergunta || "O que a leitura ou o encontro de hoje despertou em você?")),
   text,
   el("div", { class: "folha-pe" },
     el("p", { class: "ajuda" }, "Fica com a data de hoje e vira matéria-prima da monografia."),
@@ -338,7 +339,8 @@ function abaSonhos(ctx) {
       : vazio({ nivel: me.grade_level || 1, texto: "Nenhum sonho registrado ainda.", acao: { label: "Escrever o primeiro", onclick: () => texto.focus() } }));
 }
 
-function abrirIncubacao({ me, grade, refresh }) {
+function abrirIncubacao({ me, grade, pergunta: daLua, refresh }) {
+  const pergunta = daLua || grade?.journal_question;
   const intencao = el("textarea", { id: "inc-intencao", maxlength: "1000", rows: "3", placeholder: "Uma frase, no presente." });
   const dlg = el("dialog", { "aria-labelledby": "t-incubar" },
     el("form", { method: "dialog", class: "dialogo", onsubmit: async (e) => {
@@ -354,8 +356,8 @@ function abrirIncubacao({ me, grade, refresh }) {
     } },
     el("h2", { id: "t-incubar" }, "Incubar o sonho"),
     el("div", { class: "incubar-sigilo" }, sigilo(96)),
-    grade?.journal_question && el("p", { class: "incubar-pergunta" }, grade.journal_question),
-    el("p", { class: "secundario" }, "Leia a pergunta do grau, escreva a intenção da noite e durma com ela."),
+    pergunta && el("p", { class: "incubar-pergunta" }, pergunta),
+    el("p", { class: "secundario" }, `Leia a pergunta do ${daLua ? "mês" : "grau"}, escreva a intenção da noite e durma com ela.`),
     el("label", { for: "inc-intencao" }, "Intenção desta noite"), intencao,
     el("div", { class: "dialogo-acoes" },
       el("button", { type: "button", class: "btn btn-linha", onclick: () => dlg.close() }, "Cancelar"),

@@ -166,7 +166,7 @@ Os valores nunca vão para o repositório nem para o chat. A chave da Resend fic
 | Serviços de push dos navegadores | `enviar-push` manda o lembrete do ofício cifrado; `sw.js` mostra a notificação e abre o portal no toque | Chaves VAPID (segredos da função e `vapidPublicKey` no `config.js`) |
 | Google (login) | Provedor do Supabase Auth | Authentication → Providers → Google, endereços de volta e `googleLogin: true` |
 | YouTube | Vídeos das aulas e do Primeiro Selo (`youtube-nocookie.com`, só depois do clique) | Na CSP das páginas |
-| Google Drive | Links das leituras centrais (só assinantes) | `readings.url` |
+| Google Drive e edições livres na internet (Domínio Público, Wikisource, teses da USP, hadnu.org…) | Links das leituras (só assinantes) | `readings.url` |
 
 ## Publicar uma função
 

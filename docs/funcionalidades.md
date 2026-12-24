@@ -84,9 +84,11 @@ Organizado em capítulos numerados (I, II, III…), montados só com o que vale 
 1. **Hoje:** o ofício do dia, a pergunta da noite do selo (quando há), a próxima ação, a prática do dia e
    o oniromante (leitura de sonhos).
 2. **Seu grau:** onde a pessoa está (grau, subgrau, objetivo) e a trilha até o próximo selo.
-3. **Estudo do grau:** o cabeçalho do estudo, o Caderno de Instrução, "Este mês" (passo, prática,
-   pergunta, prova) e o estudo completo (palavra do selo, Dante, Agrippa, textos da Ágora, aulas e
-   leituras com "marcar como lida" e "Minhas anotações").
+3. **Estudo do grau:** o cabeçalho do estudo, o Caderno da lua (o do subgrau em que a pessoa está, com
+   a Instrução do grau num link ao lado; enquanto a lua não tem Caderno com texto, a Instrução ocupa o
+   lugar), "Este mês" (passo, prática, pergunta da lua, prova) e o estudo completo (palavra do selo,
+   Dante, Agrippa, textos da Ágora, aulas e leituras com "Abrir o texto", "marcar como lida" e "Minhas
+   anotações").
 4. **Monografia:** a prova do grau, quando já abriu.
 5. **Pessoas:** a dupla, o padrinho, o próximo encontro, o grupo dos assinantes e as monografias para
    avaliar.

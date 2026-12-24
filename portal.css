@@ -740,6 +740,7 @@ a.msg-anexo:hover { background: var(--noite-3); }
 .instrucao-resumo { font-family: var(--serif); font-size: var(--t-20); line-height: 1.4; color: var(--marfim); max-width: 44rem; }
 .instrucao-destaque .ajuda { margin-top: var(--e-2); max-width: 44rem; }
 .instrucao-destaque .item-acoes { margin-top: var(--e-3); }
+.instrucao-base { margin: var(--e-3) 0 0; font-size: var(--t-14); color: var(--marfim); }
 .instrucao-destaque .leitura-voz { margin: var(--e-3) 0 0; }
 /* No topo do Início, no celular, o cartão fica enxuto: sem a gravura, para a mesa do dia aparecer logo. */
 @media (max-width: 719px) {

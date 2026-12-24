@@ -29,10 +29,10 @@ const GRADES = [
 ];
 
 const SUBGRADES = [
-  { grade_level: 1, position: 1, name: "Katharmós", meaning: "Purificação", practice_step: "Olhar a Lua toda noite e anotar a fase." },
-  { grade_level: 1, position: 2, name: "Parádosis", meaning: "Transmissão", practice_step: "Escrever a Carta do Limiar na primeira página do diário." },
-  { grade_level: 1, position: 3, name: "Epopteía", meaning: "Visão", practice_step: "Anotar onde a Lua nasce, durante um ciclo inteiro." },
-  { grade_level: 1, position: 4, name: "Stemmátōn epíthesis", meaning: "Coroação", practice_step: "Reler o diário do grau e preparar a monografia." },
+  { grade_level: 1, position: 1, name: "Katharmós", meaning: "Purificação", practice_step: "Limpar o altar, a casa e o corpo. Firmar o horário.", journal_question: "O que eu deixo na porta?" },
+  { grade_level: 1, position: 2, name: "Parádosis", meaning: "Transmissão", practice_step: "Receber a chave e o rito. Aprender a abrir e fechar.", journal_question: "Que porta eu pedi para abrir?" },
+  { grade_level: 1, position: 3, name: "Epopteía", meaning: "Visão", practice_step: "Olhar o sigilo e os sonhos. Selar o que se viu.", journal_question: "O que eu pedi para ver?" },
+  { grade_level: 1, position: 4, name: "Stemmátōn epíthesis", meaning: "Coroação", practice_step: "Tecer a coroa de nove nós. Consagrar o talismã.", journal_question: "O que ficou firme em mim?" },
 ];
 
 const MEETINGS = [
@@ -129,6 +129,8 @@ function gradeContent(level) {
     { id: "l-1", subgrade_position: 1, layer: "central", author: "Apuleio", title: "O asno de ouro", excerpt: "livro XI", url: "https://drive.google.com/", audio_path: "grau-1/exemplo.mp3", read: true, locked: lock(1) },
     { id: "l-2", subgrade_position: 2, layer: "central", author: "Calímaco", title: "Hino a Ártemis", excerpt: null, url: "https://drive.google.com/", audio_path: "grau-1/exemplo-2.mp3", read: false, locked: lock(2) },
     { id: "l-3", subgrade_position: 2, layer: "complementar", author: "Walter Burkert", title: "Religião grega", excerpt: "cap. III.3", read: false, locked: lock(2) },
+    { id: "l-6", subgrade_position: 2, layer: "complementar", author: "Hinos Órficos", title: "Hinos 2 (Prothyraia) e 36 (Ártemis)", excerpt: null, note: "páginas 98 e 167 do PDF", url: "https://www.teses.usp.br/", read: false, locked: lock(2) },
+    { id: "l-7", subgrade_position: 1, layer: "complementar", author: "Pastor de Hermas", title: "Parábola IX.16", excerpt: null, note: '"o selo é a água" · em inglês: Similitude 9, cap. 16', url: "https://www.newadvent.org/fathers/02013.htm", read: false, locked: lock(1) },
     { id: "l-4", subgrade_position: 3, layer: "central", author: "João", title: "Apocalipse", excerpt: "cap. 12", read: false, locked: lock(3) },
     { id: "l-5", subgrade_position: 4, layer: "central", author: "Cícero", title: "O sonho de Cipião", excerpt: null, read: false, locked: lock(4) },
   ] : [];
@@ -406,6 +408,7 @@ const RPC = {
 
 const TABLES = {
   grades: () => GRADES,
+  subgrades: () => SUBGRADES,
   meetings: () => MEETINGS,
   member_monographs: () => state.monos,
   journal_entries: () => state.journal,

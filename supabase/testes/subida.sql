@@ -28,6 +28,9 @@ begin
     raise exception 'o Grau 0 não pode ter requisito além da Porta de Prata: %', requirements_for('a2000000-0000-4000-8000-0000000000a1') -> 'items';
   end if;
 
+  if pergunta_do_mes(1, 2) <> 'Que porta eu pedi para abrir?' then raise exception 'a pergunta do 1.2 é a da lua: %', pergunta_do_mes(1, 2); end if;
+  if pergunta_do_mes(2, 1) is distinct from (select journal_question from grades where level = 2) then raise exception 'sem pergunta da lua vale a do grau'; end if;
+
   perform promote_due(porta);
   if (select grade_level from profiles where id = 'a2000000-0000-4000-8000-0000000000a1') <> 1 then raise exception 'quem chegou antes devia entrar no Grau I'; end if;
   if (select subgrade_for(grade_level, grade_since) from profiles where id = 'a2000000-0000-4000-8000-0000000000a1') <> 1 then raise exception 'quem entra começa no 1.1'; end if;

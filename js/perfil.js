@@ -6,7 +6,7 @@ import { renderCeuSection, renderFlorilegioSection } from "./perfil-oficio.js";
 import { capaDiario, renderDiario } from "./diario.js";
 import { apresentarParte } from "./jornada.js";
 import { marcarTermos } from "./termos.js";
-import { analyses, aoDesenhar, badges, eventos, flor, grade, journal, load, me, offices, refresh, sky, usarSessao } from "./perfil-comum.js";
+import { analyses, aoDesenhar, badges, eventos, flor, grade, journal, load, me, offices, perguntaDoMes, refresh, sky, usarSessao } from "./perfil-comum.js";
 import { renderCard, renderConquistas, renderInvites, renderProximoGrau } from "./perfil-voce.js";
 import { openCurrentMonograph, renderAgoraTexts, renderMonographs } from "./perfil-estudo.js";
 import { renderHistory, renderMyData, renderPersonal, renderSecurity, renderSubscription, renderVisibilidade } from "./perfil-conta.js";
@@ -94,7 +94,7 @@ function render() {
 /** A página do Diário: título, as abas e o campo de escrever logo no alto. */
 function renderPaginaDiario() {
   spy?.disconnect();
-  const diario = renderDiario({ me, grade: grade(me.grade_level), journal, analyses, refresh: async (hash) => {
+  const diario = renderDiario({ me, grade: grade(me.grade_level), pergunta: perguntaDoMes, journal, analyses, refresh: async (hash) => {
     if (hash) history.replaceState(null, "", hash);
     await refresh();
   } });

@@ -6,6 +6,8 @@ import { ajustarNavegacao, el, gradeLabel, sb, setGradeAccent } from "./sb.js";
 
 /** Sessão de quem entrou: perfil.js passa com usarSessao(), antes de load(). */
 export let session, uid;
+/** @type {string | null} a pergunta do diário na lua atual (sem ela, vale a do grau) */
+export let perguntaDoMes = null;
 export let me, grades, reqs, monos, journal, rel, invites = [], analyses = [], eventos = [];
 export let offices = [], sky = null, badges = [], flor = null; // ofício diário
 
@@ -16,7 +18,7 @@ export function usarSessao(s) {
 
 export async function load() {
   const umAno = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10);
-  const [p, g, r, m, j, rl, iv, an, ev, of, sk, bd, fl] = await Promise.all([
+  const [p, g, r, m, j, rl, iv, an, ev, of, sk, bd, fl, sg] = await Promise.all([
     sb.rpc("my_profile"),
     sb.rpc("graus_visiveis"), // a doutrina só vem até o grau da pessoa
     sb.rpc("my_requirements"),
@@ -30,10 +32,12 @@ export async function load() {
     sb.rpc("my_sky"),
     sb.rpc("insignias_de", { p_profile: uid }),
     sb.rpc("my_florilegio"),
+    sb.from("subgrades").select("grade_level, position, journal_question"),
   ]);
   for (const x of [p, g, r, m, j, rl, iv]) if (x.error) throw x.error;
   if (!p.data) throw new Error("Não encontramos o seu perfil. Saia e entre de novo; se continuar, fale com a gente.");
   me = p.data; grades = g.data; reqs = r.data; monos = m.data; journal = j.data; rel = rl.data; invites = iv.data ?? [];
+  perguntaDoMes = sg.data?.find((s) => s.grade_level === me.grade_level && s.position === me.subgrade)?.journal_question ?? null;
   analyses = an.data ?? []; eventos = ev.data ?? [];
   offices = of.data ?? []; sky = sk.data ?? null; badges = bd.data ?? []; flor = fl.data ?? null;
   ajustarNavegacao(me);

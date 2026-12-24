@@ -6,7 +6,7 @@ import { contagemPorta } from "./porta.js";
 
 // Porta de Prata: a contagem entra antes de tudo, no alto da página.
 const porta = contagemPorta({
-  texto: "Na noite de lua cheia, quem chegou à Ágora depois de 24 de novembro atravessa a porta e tem o seu sigilo ativado.",
+  texto: "Na noite de lua cheia, quem criou a conta até a véspera atravessa a porta e tem o seu sigilo ativado.",
   acao: { href: "entrar.html#cadastro", label: "Criar conta grátis" },
 });
 if (porta) document.getElementById("porta-prata")?.append(porta);

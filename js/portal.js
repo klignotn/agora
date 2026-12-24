@@ -43,7 +43,7 @@ let pratica = { sky: null, badges: [], stage: null }; // etapas da prática do g
 
 // Contagem até a Porta de Prata: um nó só, reaproveitado a cada render().
 const porta = contagemPorta({
-  texto: "Quem chegou depois de 24 de novembro atravessa a porta e tem o sigilo ativado. Antes das 21h, separe uma vela, o sigilo, uma tigela com água e uma chave. O link da transmissão sai no grupo, no próprio dia.",
+  texto: "Quem está no Grau 0 atravessa a porta e tem o sigilo ativado. Quem já atravessou abre o próximo subgrau, às 22h. O link da transmissão sai no grupo, no próprio dia.",
 });
 
 // O lugar da Lua e da gravura, atrás da contagem (só desenho: js/portal-ceu.js).
@@ -150,8 +150,8 @@ function render() {
   blocos.push(renderJornada(me, { oficio, redesenhar: render }));
   blocos.push(renderManual());
   blocos.push(renderOnde(grade, subs, sub));
-  // O Caderno de Instrução é o texto que funda o grau: fica no topo, antes da mesa do dia.
-  blocos.push(renderInstrucao(grade));
+  // O Caderno da lua em que a pessoa está fica no topo, antes da mesa do dia.
+  blocos.push(renderCaderno(grade, sub));
   blocos.push(el("div", { class: "mesa", "data-ceu": "lado" },
     el("section", { class: "mesa-hoje", "aria-labelledby": "t-hoje" },
       el("h2", { id: "t-hoje", class: "mesa-titulo" }, "Hoje"),
@@ -434,11 +434,15 @@ function renderEstaSemana(grade) {
 }
 
 /**
- * O Caderno de Instrução do grau, em destaque logo abaixo do "Você está aqui": é o texto que
- * funda o grau, então vem antes da trilha e das tarefas. Trancado para quem não assina, com o convite.
+ * O Caderno do subgrau atual, em destaque logo abaixo do "Você está aqui", com a Instrução do grau num link
+ * ao lado. Na primeira lua, ou se o Caderno da lua ainda não tem texto, o destaque é a própria Instrução,
+ * que funda o grau (trancada para quem não assina, com o convite).
  */
-function renderInstrucao(grade) {
-  const t = (current.texts ?? []).find((x) => x.kind === "instrucao");
+function renderCaderno(grade, sub) {
+  const textos = current.texts ?? [];
+  const instrucao = textos.find((x) => x.kind === "instrucao");
+  const daLua = sub && textos.find((x) => x !== instrucao && x.subgrade_position === sub.position && !x.locked && (x.has_body || x.pdf_path));
+  const t = daLua || instrucao;
   if (!t) return null;
   const trancado = t.locked === "assinatura";
   if (t.locked && !trancado) return null; // abre num subgrau futuro: fica só na lista do Estudo
@@ -452,14 +456,17 @@ function renderInstrucao(grade) {
   return el("section", { class: `instrucao-destaque${trancado ? " bloqueado" : ""}`, "aria-labelledby": "t-instrucao" },
     el("figure", { class: "instrucao-gravura" }, imagemGravura(me.grade_level, { decorativa: true })),
     el("div", { class: "instrucao-texto" },
-      el("p", { class: "rotulo" }, `O texto do ${gradeLabel(me.grade_level)}`),
-      el("h2", { id: "t-instrucao" }, el("span", { class: "instrucao-tipo" }, `Caderno de ${t.code || "Instrução"}`), t.title),
+      el("p", { class: "rotulo" }, daLua ? `O texto do subgrau ${me.grade_level}.${sub.position}` : `O texto do ${gradeLabel(me.grade_level)}`),
+      el("h2", { id: "t-instrucao" }, el("span", { class: "instrucao-tipo" }, textLabel({ ...t, title: null })), t.title),
       t.summary && el("p", { class: "instrucao-resumo" }, t.summary),
       el("p", { class: "ajuda" }, trancado
         ? "O Caderno de Instrução abre o grau: o que ele pede, o céu que ele rege e por onde começar. É para assinantes."
+        : daLua ? "É o Caderno desta lua: leia antes das leituras do mês."
         : `É a base do ${grade?.name ? `grau de ${grade.name}` : "grau"}: leia antes das leituras do mês e volte a ele ao longo do grau.`),
       el("div", { class: "item-acoes" }, ...acoes.filter(Boolean)),
-      voz));
+      voz,
+      daLua && instrucao?.has_body && el("p", { class: "instrucao-base" }, "Para reler: ",
+        el("a", { class: "link link-ouro", href: `caderno.html?id=${instrucao.id}` }, textLabel(instrucao), icon("seta", "16")))));
 }
 
 /** Minutos entre agora e o horário fixo (Brasília), pelo caminho mais curto no relógio. */

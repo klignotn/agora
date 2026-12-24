@@ -5,7 +5,7 @@ import { dateParts, DISCORD } from "./agenda.js";
 import { esqueleto, GRAVURAS, imagemGravura } from "./ui.js";
 import { palavras } from "./notas.js";
 import { playerLeitura } from "./player.js";
-import { current, futureMeetings, me, notas } from "./portal-estado.js";
+import { current, futureMeetings, me, notas, perguntaDoMes } from "./portal-estado.js";
 
 /** Registra que a pessoa abriu o texto do mês (medida de engajamento). */
 export function logOpen(textId, kind) {
@@ -65,7 +65,7 @@ export function renderMonth(grade, sub) {
   const items = [
     ler.length && { icon: "ler", verb: "Ler", text: ler, link: { href: anchor, label: "Ver as leituras", open: anchor } },
     practice && { icon: "praticar", verb: "Praticar", text: practice, link: grade.practice ? { href: "#pratica", label: "Ver a prática do grau" } : null },
-    grade.journal_question && { icon: "escrever", verb: "Escrever", text: grade.journal_question, link: { href: "perfil.html#diario", label: "Abrir o diário" } },
+    perguntaDoMes() && { icon: "escrever", verb: "Escrever", text: perguntaDoMes(), link: { href: "perfil.html#diario", label: "Abrir o diário" } },
     debate
       ? { icon: "conversar", verb: "Conversar", text: `${debate.title}, ${formatDateTime(debate.starts_at)}`, link: debate.link ? { href: debate.link, label: "Entrar na sala", ext: true } : null }
       : { icon: "conversar", verb: "Conversar", text: "A roda do mês acontece na semana seguinte à lua cheia.", link: { href: DISCORD, label: "Combinar no Discord", ext: true } },
@@ -245,7 +245,7 @@ function renderReading(r) {
     [r.excerpt, r.note].some(Boolean) && el("p", { class: "item-det" }, [r.excerpt, r.note].filter(Boolean).join(" · ")),
     r.locked !== "subgrau" && el("div", { class: "item-acoes" },
       !r.locked && r.pdf_path && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: (e) => openFile(e, "textos", r.pdf_path) }, icon("arquivo", "16"), "Abrir PDF"),
-      !r.locked && r.url && el("a", { class: "btn btn-linha btn-pequeno", href: r.url, target: "_blank", rel: "noopener" }, icon("seta-fora", "16"), r.pdf_path ? "Link" : "Abrir PDF"),
+      !r.locked && r.url && el("a", { class: "btn btn-linha btn-pequeno", href: r.url, target: "_blank", rel: "noopener" }, icon("seta-fora", "16"), "Abrir o texto"),
       readToggle(r)),
     !r.locked && r.audio_path && playerLeitura({ bucket: "textos", path: r.audio_path, rotulo: "Leitura em voz alta" }),
     !r.locked && renderNotes(r),

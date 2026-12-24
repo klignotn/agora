@@ -66,7 +66,7 @@ Todas com RLS e sem policies: o acesso é só pelas funções (`nivel_assinatura
 | Tabela | Para quê |
 |---|---|
 | `grades` | Os graus 0 a 8 e a doutrina de cada um: nome, planeta, metal, cor, palavra do selo, vício, ofício, quadrado mágico, fios de Dante e de Agrippa, prática, pergunta do diário, prova, tema e tamanho da monografia, requisitos (`min_moons`, `requires_monograph`, `min_checkins`) |
-| `subgrades` | Os quatro subgraus de cada grau (passo, prática, pergunta, prova) |
+| `subgrades` | Os quatro subgraus de cada grau (passo, prática, prova) e, quando a lua tem uma só dela, a pergunta do diário (`journal_question`; sem ela vale a do grau) |
 | `profiles` | A conta: nome, foto, nº de membro, `grade_level`, `grade_since`, `horario_fixo` (padrão 21:00), `ai_consent_at`, `show_badges`, `is_staff`, `origem` (o primeiro contato, limpo por `origem_limpa`), `emails_escola` (boas-vindas e resgate; padrão ligado) |
 | `grade_history` | Cada mudança de grau (gatilho `track_grade_change`) |
 | `selo_respostas` | A nota da noite do selo (0 a 10, ou nula quando a pessoa dispensou) e o porquê, uma por subida de grau. Sem política: só pelas funções; a equipe vê sem nomes |
@@ -291,6 +291,8 @@ mensagens novas na hora. A RLS vale também para o Realtime (`pode_ler_sala`).
 | `20261227000000_mercado_envio_where` | Acerto da anterior: `where` nos updates da conta do Melhor Envio. **Todo `update` e `delete` em função precisa de `where`**, porque o Supabase recusa sem ele |
 | `20261228000000_subgrau_as_22h` | Na noite de encontro, o subgrau vira às 22h de Brasília, depois do rito, e não mais à meia-noite (`subgrade_for`). A subida de grau e as luas dos requisitos não mudam |
 | `20261229000000_grau0_sem_leituras` | O Grau 0 deixa de exigir as leituras centrais marcadas como lidas (`grades.requires_readings`): para o Grau I basta a Porta de Prata. Conferido em `testes/subida.sql` |
+| `20261230000000_pergunta_por_lua` | Os passos do Grau I com as frases do Grimório e uma pergunta de diário por lua (`subgrades.journal_question`). `pergunta_do_mes(grau, subgrau)` decide qual vale, e `grade_content` e `pair_reminders` passam a usá-la. Conferido em `testes/subida.sql` |
+| `20261231000000_links_leituras` | Link do texto de 50 leituras que não tinham nenhum (edições livres; a nota diz a língua quando não é português). Só preenche o que está vazio |
 
 ### Vídeo da dupla (sessao.html, js/video.js)
 
