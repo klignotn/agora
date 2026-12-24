@@ -31,7 +31,7 @@ até 4. Na noite do encontro, a virada é às 22h de Brasília (`subgrade_for()`
 | Luas cheias no grau | Pelo menos `grades.min_moons` (padrão 3) |
 | Leituras centrais | Todas as leituras centrais do grau marcadas como lidas |
 | Monografia | Com "passa", quando `requires_monograph` |
-| Conversas com a dupla | `grades.min_checkins` (no Grau III, 6) |
+| Reuniões de quinta | `grades.min_checkins` (no Grau III, 6) |
 | Assinatura | Ativa, do Grau II em diante |
 
 Do Grau 0 ao Grau I não há requisito: sobe, na Porta de Prata, quem criou a conta antes do dia dela.
@@ -90,7 +90,7 @@ Organizado em capítulos numerados (I, II, III…), montados só com o que vale 
    Dante, Agrippa, textos da Ágora, aulas e leituras com "Abrir o texto", "marcar como lida" e "Minhas
    anotações").
 4. **Monografia:** a prova do grau, quando já abriu.
-5. **Pessoas:** a dupla, o padrinho, o próximo encontro, o grupo dos assinantes e as monografias para
+5. **Pessoas:** o padrinho, o próximo encontro, o grupo dos assinantes e as monografias para
    avaliar.
 6. **Como funciona:** a explicação da escada, recolhida.
 
@@ -158,7 +158,7 @@ Quatro vistas, com abas fixas no celular e navegação lateral no computador:
 
 | Vista | Seções |
 |---|---|
-| Você | Cartão de membro (foto, nº, grau, padrinho, irmão de selo, núcleo, ofício), "Céu, vela e insígnias" (céu do grau, vela dos últimos 14 dias, calendário de presença, insígnias, selos de etapa), convites e, do Grau III em diante, a bolsa solidária |
+| Você | Cartão de membro (foto, nº, grau, padrinho, núcleo, ofício), "Céu, vela e insígnias" (céu do grau, vela dos últimos 14 dias, calendário de presença, insígnias, selos de etapa), convites e, do Grau III em diante, a bolsa solidária |
 | Diário | O diário em abas: Grau (com o link do livro do grau), Sonhos, Meditação e Mês |
 | Estudo | Florilégio, monografias, Cadernos |
 | Conta | Assinatura, dados pessoais (horário fixo, lembrete do ofício por e-mail ou notificação, "E-mails da escola"), segurança (senha), histórico, "Baixar meus dados" e excluir conta |
@@ -184,7 +184,7 @@ paga ativa, pede o cancelamento antes.
 
 ## E-mails da escola
 
-Além dos e-mails do serviço (confirmação, dupla, avaliações), a função `enviar_jornada()` manda, a cada
+Além dos e-mails do serviço (confirmação, lembrete da reunião, avaliações), a função `enviar_jornada()` manda, a cada
 30 minutos e pela mesma fila (`email_outbox`):
 
 | E-mail | Quando |
@@ -243,18 +243,20 @@ Na entrega, o banco sorteia avaliadores. Em `avaliar.html` eles leem um cartão 
 leitura, com o formulário fixo ao lado: quatro critérios de sim ou não. Empate chama um terceiro
 avaliador. A equipe (escada) acompanha na aba Provas e pode trocar ou acrescentar avaliadores.
 
-## Dupla (irmão de selo)
+## Reunião de quinta
 
-- **Sorteio:** todo dia às 10h, `sortear_duplas_pendentes()` forma duplas entre quem está do Grau I ao
-  VII sem dupla, turma por turma. Quem ficou sozinho na turma por 7 dias ou mais forma dupla com outra
-  pessoa sozinha do mesmo grau; se sobrar uma, ela entra na dupla mais recente, que vira trio. Cada
-  pessoa recebe um e-mail com o nome da dupla. A equipe também pode sortear na aba Turmas.
-- **Combinar:** dia fixo (terça ou sábado, sempre às 21h), sala fixa (um link do Meet, ou do Daily.co se
-  ligado; links de outros sites são recusados) e agenda (Google ou `.ics`).
-- **A conversa (`sessao.html?dupla=…`):** quem é a dupla, a pergunta do mês, um roteiro, cronômetro de
-  20 min e "Conversamos". Uma conversa por semana ISO.
-- **Lembretes:** e-mail 1 h antes; depois de 2 semanas sem conversa, um convite gentil para pedir troca.
-- **Troca:** sem motivo, pelo portal; a equipe resolve na aba Turmas.
+- **O que é:** toda quinta, às 21h, todos os graus conversam sobre uma leitura. A pauta (tabela `reunioes`)
+  tem o tema, um resumo, o trecho para ler antes, o link do texto quando a leitura é do grau da pessoa, e as
+  perguntas da conversa. As primeiras 14 vão de 07/01 a 15/04/2027, sem a Quinta-feira Santa (25/03).
+- **No portal (`js/reunioes.js`):** a roda com 12 quintas (acesas, as que a pessoa foi), o tema da vez,
+  "Para conversar" e "Próximas quintas". No dia, o cartão sobe para antes do estudo.
+- **Entrar:** a sala abre às 20h30 e fica até a meia-noite, no link da pauta ou no Discord. Entrar pelo portal
+  marca a presença; até o fim da sexta, quem entrou por fora toca em "Estive na reunião".
+- **Conta em:** assiduidade (até 15 pontos), ranking (3 por reunião) e requisito do Grau III (6 reuniões).
+- **Lembrete:** só para quem toca em "Me lembre", às 20h, por notificação ou e-mail.
+- **Equipe:** a pauta em Painel → Conteúdo; quem foi, com incluir e tirar, em Painel → Turmas.
+- **O fim das duplas:** um aviso único conta a mudança a quem já tinha conta (marcado no aparelho e em
+  `user_metadata.aviso`). As mensagens das duplas que estavam ativas ficam em Conversa, só para ler.
 
 ## Padrinho e convites
 
@@ -271,8 +273,8 @@ avaliador. A equipe (escada) acompanha na aba Provas e pode trocar ou acrescenta
 
 ## Conversas (`conversa.html`)
 
-Duas salas por pessoa: a do grau (todos do mesmo grau) e a da dupla (só a dupla ou o trio atual; quando
-a dupla é desfeita, a conversa antiga some). Em tempo real. Não há e-mail de mensagem: o portal mostra
+O mural, a sala do grau (todos do mesmo grau) e as conversas particulares, em tempo real. Quem tinha
+mensagens com a dupla quando elas acabaram vê também a aba "Antiga dupla", só para ler. Não há e-mail de mensagem: o portal mostra
 quantas há de novas.
 
 Uma mensagem pode levar um anexo: o ofício completo do dia, uma insígnia, uma leitura, um Caderno ou um
@@ -344,10 +346,10 @@ a tela só esconde o que o papel não pode usar. O primeiro fundador entra com u
 |---|---|---|
 | Membros | membros, acolhimento | Busca, ficha, grau, notas, padrinho, boas-vindas pendente |
 | Provas | escada | Fila das monografias, avaliadores |
-| Conteúdo | escada, ritos | Leituras, aulas, textos, debates, Magia na Prática |
+| Conteúdo | escada, ritos | Leituras, aulas, textos, a pauta das reuniões de quinta, Magia na Prática |
 | Ofício | escada, ritos | Calendário editorial das leituras do dia, importação de CSV, lacunas dos próximos 30 dias, editor das etapas da prática (com o áudio guiado de cada etapa) |
 | Assiduidade | membros, acolhimento | Índice, listas de atenção, registro de contato |
-| Turmas | acolhimento, ritos | Turmas por encontro, sorteio de duplas, trocas e a noite do selo (respostas, nota média, NPS e os porquês mais recentes, sem nomes) |
+| Turmas | acolhimento, ritos | Quem esteve em cada reunião de quinta (com correção), turmas por encontro e a noite do selo (respostas, nota média, NPS e os porquês mais recentes, sem nomes) |
 | Assinaturas | membros | Status, "remover do grupo", reenviar boas-vindas e as bolsas solidárias (padrinhos, afilhados que assinam, cupons abertos e se já foram usados) |
 | Livros impressos | membros | Pedidos do plano anual com livro: PDF, endereço, situação (recebido, em impressão, enviado, cancelado) e rastreio; ao marcar enviado, a pessoa recebe um e-mail |
 | Círculos | escada | Criar e editar os círculos de leitura de cada grau (leitura, próximo encontro, link da sala, vagas, aberto) e tirar participantes |

@@ -10,9 +10,6 @@ window.AGORA_CONFIG = {
   // true: Pix Automático. Só ligue depois que o Asaas liberar o recurso na conta
   // e com PIX_AUTOMATIC_ENABLED=true no Supabase.
   pixAutomatic: false,
-  // true: mostra "Criar sala automaticamente" na dupla (Edge Function criar-sala, com
-  // DAILY_API_KEY no Supabase). false: a dupla cria a sala no Google Meet e cola o link.
-  dailyRooms: false,
   // true: mostra "Continuar com o Google" em entrar.html. Só ligue depois de configurar o provedor
   // Google no Supabase (Authentication → Providers) e o endereço de volta (portal.html).
   googleLogin: true,

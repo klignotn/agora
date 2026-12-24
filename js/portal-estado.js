@@ -11,6 +11,8 @@ export let current = null;
 export let reqs = null;
 /** Próximos encontros, a partir de hoje. */
 export let meetings = [];
+/** reunioes_de_quinta(): as pautas, a presença e o lembrete (ver reunioes.js). */
+export let reunioes = null;
 /** Anotações da pessoa em cada leitura, por reading_id. */
 export let notas = new Map();
 /** Subgrau concluído desde a última visita (a trilha marca a passagem), ou null. */
@@ -21,6 +23,7 @@ export function definirEstado(e) {
   if ("current" in e) current = e.current;
   if ("reqs" in e) reqs = e.reqs;
   if ("meetings" in e) meetings = e.meetings;
+  if ("reunioes" in e) reunioes = e.reunioes;
   if ("notas" in e) notas = e.notas;
   if ("justCompleted" in e) justCompleted = e.justCompleted;
 }

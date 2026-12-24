@@ -202,7 +202,7 @@ export async function requireSession() {
 
 /**
  * Marca que a pessoa abriu esta página hoje (só o nome da página, no máximo a cada 15 minutos).
- * Serve à equipe para ver quem está presente e para formar as duplas entre quem é assíduo.
+ * Serve à equipe para ver quem está presente.
  */
 function registrarAcesso() {
   const pagina = location.pathname.split("/").pop().replace(/\.html$/, "") || "inicio";
@@ -238,7 +238,7 @@ export function ajustarNavegacao(me, { avaliar = false } = {}) {
 }
 
 /**
- * Número de novidades ao lado de "Conversa" na navegação: mensagens novas (grau, dupla e particulares),
+ * Número de novidades ao lado de "Conversa" na navegação: mensagens novas (grau, particulares e a antiga dupla),
  * pedidos de companhia e a atividade do mural (curtidas, comentários, pedidos aceitos).
  */
 export async function mostrarNovas() {

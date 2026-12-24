@@ -7,7 +7,6 @@ interface AgoraConfig {
   supabaseUrl: string;
   supabaseAnonKey: string;
   pixAutomatic?: boolean;
-  dailyRooms?: boolean;
   googleLogin?: boolean;
   vapidPublicKey?: string;
   planoApoiador?: boolean;

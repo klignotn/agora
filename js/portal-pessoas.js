@@ -1,198 +1,30 @@
-// Portal: o capítulo "Pessoas e encontros". A dupla (a conversa da semana, o dia, a sala, a agenda e o
-// pedido de troca), o padrinho e os afilhados com os três encontros, as monografias para avaliar, o
-// próximo encontro da Ágora e o grupo dos assinantes. portal.js carrega o estado e passa a cada função
-// o que ela usa.
+// Portal: o capítulo "Pessoas e encontros". O padrinho e os afilhados com os três encontros, as
+// monografias para avaliar, o próximo encontro da Ágora e o grupo dos assinantes. portal.js carrega o
+// estado e passa a cada função o que ela usa. A reunião de quinta tem o cartão dela (reunioes.js).
 import { assinarHref, authMessage, avatar, el, formatDate, gradeLabel, icon, sb, toast } from "./sb.js";
 import { describeMeeting, DISCORD, HORA, longDate } from "./agenda.js";
-import {
-  abrirComoFunciona, baixarIcs, descreveHorario, horaCurta, linkGoogleAgenda, nomeSala, PERGUNTA_PADRAO, proximaConversa, quandoCurto, salaAberta, salaValida,
-} from "./dupla.js";
 import { vazio } from "./ui.js";
-import { perguntaDoMes } from "./portal-estado.js";
 
-// ---------- Sua dupla (irmão de selo) ----------
+// ---------- Padrinho (e afilhados) no Grau I ----------
 
-/** ctx: { me, rel } */
-export function renderPair(ctx, grade) {
-  const { me, rel } = ctx;
-  const section = el("section", { class: "bloco dupla", id: "dupla", "aria-labelledby": "t-dupla" },
-    el("div", { class: "bloco-topo" },
-      el("h2", { id: "t-dupla" }, "Sua dupla"),
-      el("button", { type: "button", class: "link link-ouro", onclick: abrirComoFunciona }, "Como funciona")));
-  const d = rel?.dupla;
-  const redraw = () => section.replaceWith(renderPair(ctx, grade));
+const TEXTO_PADRINHO = "Quem te convidou. Acompanha seus primeiros passos no Grau I: uma conversa antes da sua primeira Porta de Prata, uma depois da sua primeira reunião de quinta e uma antes do 2º selo.";
+const REGRAS = [
+  ["Sem autoridade", "O padrinho não manda em você. É companhia de caminho."],
+  ["Sem avaliação", "As monografias são lidas por outras pessoas, sorteadas."],
+];
 
-  if (!d) {
-    section.append(vazio({
-      nivel: Math.max(1, me.grade_level),
-      texto: me.grade_level === 0
-        ? "Sua dupla sai no sorteio de quem entrou junto com você e aparece aqui."
-        : "Sua dupla sai no sorteio da turma e aparece aqui.",
-      acao: { label: "Como funciona", onclick: abrirComoFunciona },
-    }));
-    return section;
-  }
-
-  section.append(
-    el("p", { class: "ajuda dupla-intro" }, "Vinte minutos por semana, entre iguais, sobre a leitura e a prática do mês."),
-    el("ul", { class: "dupla-membros" }, (d.membros ?? []).map((m) => el("li", {},
-      avatar(m, "m"),
-      el("p", { class: "dupla-nome" }, m.nickname ? `${m.nickname} (${m.name})` : m.name)))),
-    renderNextTalk(d),
-    renderSchedule(d, redraw),
-    renderRoom(d, redraw),
-    renderCalendar(d, perguntaDoMes()) ?? "");
-
-  const min = grade.min_checkins;
-  section.append(el("div", { class: "dupla-acoes" },
-    d.checked_this_week
-      ? el("p", { class: "tag tag-ok" }, icon("check", "16"), `Conversa desta semana registrada${d.checked_by_name ? ` por ${d.checked_by_name}` : ""}`)
-      : el("a", { class: "btn btn-linha btn-pequeno", href: `sessao.html?dupla=${d.group_id}` }, icon("video", "16"), "Entrar na sala"),
-    el("a", { class: "btn btn-linha btn-pequeno", href: "conversa.html#dupla" }, "Mensagens da dupla"),
-    d.open_swap
-      ? el("p", { class: "ajuda" }, "Pedido de troca enviado à equipe.")
-      : el("button", { type: "button", class: "link", onclick: () => openSwap(d, redraw) }, "Pedir troca")),
-  el("p", { class: "ajuda" }, min > 0
-    ? `${Math.min(d.my_checkins, min)} de ${min} conversas para o próximo selo.`
-    : `${d.my_checkins} ${d.my_checkins === 1 ? "conversa registrada" : "conversas registradas"} neste grau.`));
-  return section;
-}
-
-/** "Próxima conversa: quarta, 20h · Entrar na sala" (em destaque de 10 min antes a 30 min depois). */
-export function renderNextTalk(d) {
-  const prox = proximaConversa(d);
-  if (!prox) return el("p", { class: "dupla-proxima secundario" }, "Escolham o dia da conversa: terça ou sábado, às 21h.");
-  const aberta = salaAberta(prox);
-  return el("div", { class: `dupla-proxima${aberta ? " agora" : ""}` },
-    icon("calendario", "16"),
-    el("p", {}, "Próxima conversa: ", el("strong", {}, `${quandoCurto(prox)}, ${horaCurta(d.time_local)}`)),
-    el("a", { class: `btn btn-pequeno${aberta ? "" : " btn-linha"}`, href: `sessao.html?dupla=${d.group_id}` },
-      icon("video", "16"), aberta ? "Entrar na sala agora" : "Entrar na sala"));
-}
-
-function renderSchedule(d, redraw) {
-  const box = el("div", { class: "dupla-linha" });
-  const recente = d.schedule_at && Date.now() - new Date(d.schedule_at).getTime() < 14 * 86400000;
-  const view = () => box.replaceChildren(
-    el("p", {}, el("span", { class: "rotulo" }, "Horário"), " ",
-      descreveHorario(d) ? `${[0, 6].includes(d.weekday) ? "todo" : "toda"} ${descreveHorario(d)}` : "não combinado",
-      !d.schedule_by_me && recente && d.schedule_by_name
-        ? el("span", { class: "ajuda" }, `, alterado por ${d.schedule_by_name} em ${formatDate(d.schedule_at)}`) : null),
-    el("button", { type: "button", class: "link link-ouro", onclick: edit }, descreveHorario(d) ? "Mudar o dia" : "Escolher o dia"));
-  // A conversa é sempre às 21h (Brasília); a dupla escolhe terça ou sábado.
-  const edit = () => {
-    const opcoes = [[2, "Toda terça, 21h"], [6, "Todo sábado, 21h"]].map(([v, label]) => el("label", { class: "opcao" },
-      el("input", { type: "radio", name: "dupla-dia", value: v, checked: d.weekday === v }), label));
-    box.replaceChildren(el("form", { class: "dupla-form dupla-form-dia", onsubmit: async (e) => {
-      e.preventDefault();
-      const escolha = box.querySelector("input[name=dupla-dia]:checked");
-      if (!escolha) return toast("Escolha terça ou sábado.", "erro");
-      const dia = Number(escolha.value);
-      const { error } = await sb.rpc("set_seal_schedule", { p_group: d.group_id, p_weekday: dia, p_time: "21:00" });
-      if (error) return toast(authMessage(error), "erro");
-      Object.assign(d, { weekday: dia, time_local: "21:00", schedule_by_me: true, schedule_at: new Date().toISOString() });
-      toast("Dia salvo. A dupla vê a mudança no portal.");
-      redraw();
-    } },
-    el("fieldset", {}, el("legend", {}, "Dia da conversa (horário de Brasília)"), opcoes),
-    el("div", { class: "dupla-form-acoes" },
-      el("button", { type: "submit", class: "btn btn-pequeno" }, "Salvar"),
-      el("button", { type: "button", class: "link", onclick: view }, "Cancelar"))));
-    box.querySelector("input[name=dupla-dia]").focus();
-  };
-  view();
-  return box;
-}
-
-function renderRoom(d, redraw) {
-  const box = el("div", { class: "dupla-linha" });
-  const view = () => box.replaceChildren(
-    el("p", {}, el("span", { class: "rotulo" }, "Sala"), " ",
-      d.call_url ? `aqui no site, ou o link de vocês (${nomeSala(d.call_url)})` : "aqui no site, por vídeo direto entre vocês"),
-    el("button", { type: "button", class: "link link-ouro", onclick: edit }, d.call_url ? "Trocar o link" : "Usar outro serviço"));
-  const edit = () => {
-    const input = el("input", { id: "dupla-sala", type: "url", inputmode: "url", placeholder: "https://meet.google.com/abc-defg-hij", value: d.call_url ?? "" });
-    const msg = el("p", { class: "erro", role: "alert", hidden: true });
-    const auto = window.AGORA_CONFIG?.dailyRooms
-      ? el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async (e) => {
-        const botao = e.currentTarget;
-        botao.disabled = true;
-        try {
-          const { data: { session } } = await sb.auth.getSession();
-          const res = await fetch(`${window.AGORA_CONFIG.functionsUrl}/criar-sala`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-            body: JSON.stringify({ group_id: d.group_id }),
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok) throw new Error(data.error || "Não foi possível criar a sala.");
-          d.call_url = data.url;
-          toast("Sala criada.");
-          redraw();
-        } catch (err) { msg.textContent = err.message; msg.hidden = false; botao.disabled = false; }
-      } }, "Criar sala automaticamente")
-      : null;
-    box.replaceChildren(el("form", { class: "dupla-form dupla-form-sala", onsubmit: async (e) => {
-      e.preventDefault();
-      const url = input.value.trim();
-      if (url && !salaValida(url)) {
-        msg.textContent = "Use um link do Google Meet, Zoom, Whereby ou Daily, começando com https://.";
-        msg.hidden = false;
-        return;
-      }
-      const { error } = await sb.rpc("set_seal_room", { p_group: d.group_id, p_url: url });
-      if (error) { msg.textContent = authMessage(error); msg.hidden = false; return; }
-      d.call_url = url || null;
-      toast(url ? "Sala salva. O link vale para todas as semanas." : "Link da sala apagado.");
-      redraw();
-    } },
-    el("p", { class: "ajuda" }, "A dupla já tem uma sala aqui no site. Se preferirem outro serviço (Google Meet, Zoom), um de vocês cria a sala uma vez e cola o link aqui: ele aparece como opção dentro da sala, todas as semanas."),
-    el("div", { class: "item-acoes" },
-      el("a", { class: "btn btn-linha btn-pequeno", href: "https://meet.google.com/new", target: "_blank", rel: "noopener" }, "Criar sala no Google Meet", icon("seta-fora", "16")),
-      auto),
-    el("label", { for: "dupla-sala" }, "Cole aqui o link da sala"), input, msg,
-    el("div", { class: "dupla-form-acoes" },
-      el("button", { type: "submit", class: "btn btn-pequeno" }, "Salvar"),
-      el("button", { type: "button", class: "link", onclick: view }, "Cancelar"))));
-    input.focus();
-  };
-  view();
-  return box;
-}
-
-/** Botões de agenda da conversa; a pergunta do diário do grau vai na descrição do evento. */
-function renderCalendar(d, perguntaDoGrau) {
-  if (!descreveHorario(d)) return null;
-  const pergunta = perguntaDoGrau || PERGUNTA_PADRAO;
-  return el("div", { class: "dupla-linha" },
-    el("p", {}, el("span", { class: "rotulo" }, "Agenda")),
-    el("div", { class: "item-acoes" },
-      el("a", { class: "btn btn-linha btn-pequeno", href: linkGoogleAgenda(d, pergunta), target: "_blank", rel: "noopener" }, "Google Agenda", icon("seta-fora", "16")),
-      el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: () => baixarIcs(d, pergunta) }, "Baixar .ics (outras agendas)")));
-}
-
-function openSwap(d, done) {
-  const dlg = el("dialog", {},
-    el("form", { method: "dialog", class: "dialogo", onsubmit: async (e) => {
-      e.preventDefault();
-      const { error } = await sb.rpc("request_seal_swap", { p_group: d.group_id, p_reason: "" });
-      if (error) return toast(authMessage(error), "erro");
-      d.open_swap = true;
-      dlg.close();
-      toast("Pedido de troca enviado à equipe.");
-      done();
-    } },
-    el("h2", {}, "Pedir troca de dupla"),
-    el("p", { class: "secundario" }, "A equipe sorteia ou indica outra dupla. Não precisa explicar o motivo, e a outra pessoa não é avaliada por isso."),
-    el("div", { class: "dialogo-acoes" },
-      el("button", { type: "button", class: "btn btn-linha", onclick: () => dlg.close() }, "Cancelar"),
-      el("button", { type: "submit", class: "btn" }, "Pedir troca"))));
+function abrirComoFunciona() {
+  const dlg = el("dialog", { class: "largo", "aria-labelledby": "t-como-vinculos" },
+    el("div", { class: "dialogo como-vinculos" },
+      el("h2", { id: "t-como-vinculos" }, "Padrinho ou madrinha"),
+      el("p", {}, TEXTO_PADRINHO),
+      el("ul", { class: "regras" }, REGRAS.map(([t, x]) => el("li", {}, el("strong", {}, t), `. ${x}`))),
+      el("p", { class: "ajuda" }, "Ninguém vê o seu e-mail nem o seu WhatsApp: vocês combinam pela Conversa ou pelo Discord."),
+      el("div", { class: "dialogo-acoes" }, el("button", { type: "button", class: "btn", onclick: () => dlg.close() }, "Entendi"))));
   dlg.addEventListener("close", () => dlg.remove());
   document.body.append(dlg);
   dlg.showModal();
 }
-
-// ---------- Padrinho (e afilhados) no Grau I ----------
 
 /** Datas sugeridas dos três encontros, a partir do início do vínculo e do calendário (allMeetings). */
 export function sponsorPlan(since, allMeetings) {
@@ -202,7 +34,7 @@ export function sponsorPlan(since, allMeetings) {
   const mais = (iso, dias) => iso && new Date(new Date(`${iso}T12:00:00-03:00`).getTime() + dias * 86400000).toISOString().slice(0, 10);
   return [
     { step: 1, label: "Antes da primeira Porta de Prata", date: mais(porta, -3) },
-    { step: 2, label: "Depois da primeira roda", date: mais(porta, 10) },
+    { step: 2, label: "Depois da primeira reunião de quinta", date: mais(porta, 10) },
     { step: 3, label: "Antes do 2º selo", date: mais(selo, -7) },
   ];
 }
@@ -246,7 +78,7 @@ export function renderSponsor(ctx) {
     if (p) {
       section.append(
         el("div", { class: "vinculo-linha" }, avatar(p, "m"),
-          el("div", {}, el("p", { class: "dupla-nome" }, p.nickname || p.name),
+          el("div", {}, el("p", { class: "vinculo-nome" }, p.nickname || p.name),
             el("p", { class: "ajuda" }, "Acompanha seus primeiros passos no Grau I. Não manda em você nem avalia seu trabalho."))),
         sponsorChecklist(p, redraw, allMeetings));
     } else {
@@ -262,7 +94,7 @@ export function renderSponsor(ctx) {
     for (const a of afilhados) {
       section.append(el("div", { class: "afilhado" },
         el("div", { class: "vinculo-linha" }, avatar(a, "s"),
-          el("p", { class: "dupla-nome" }, a.nickname || a.name, el("span", { class: "ajuda" }, ` · ${gradeLabel(a.grade_level)}`))),
+          el("p", { class: "vinculo-nome" }, a.nickname || a.name, el("span", { class: "ajuda" }, ` · ${gradeLabel(a.grade_level)}`))),
         sponsorChecklist(a, redraw, allMeetings)));
     }
   }
@@ -270,6 +102,17 @@ export function renderSponsor(ctx) {
 }
 
 // ---------- Avaliar, encontros e o grupo ----------
+
+/** Só para quem tinha mensagens com a dupla quando elas acabaram: a conversa continua guardada. */
+export function renderAntigaDupla(rel) {
+  const d = rel?.antiga_dupla;
+  if (!d) return null;
+  const nomes = d.membros.map((m) => m.nickname || m.name.split(" ")[0]).join(" e ");
+  return el("section", { class: "bloco", "aria-labelledby": "t-antiga-dupla" },
+    el("h2", { id: "t-antiga-dupla" }, "Sua antiga dupla"),
+    el("p", { class: "secundario prosa" }, `As duplas viraram a reunião de quinta. As mensagens com ${nomes} continuam guardadas, e dá para seguir a conversa em Particular.`),
+    el("a", { class: "btn btn-linha btn-pequeno", href: "conversa.html#dupla" }, "Ver as mensagens"));
+}
 
 /** Provas atribuídas para ler (avaliadores). */
 export function renderToReview(reviews) {

@@ -138,7 +138,7 @@ function renderMetrics(m) {
     el("div", { class: "numeros" }, [
       ["Leram o texto do mês", `${m.leram_texto_mes} de ${m.ativos_portal}`, "abriram o PDF ou o áudio nos últimos 30 dias"],
       ["Marcaram leituras", m.marcaram_leitura, "contas com leitura marcada nos últimos 30 dias"],
-      ["Conversas de dupla", m.conversas_semana, "registradas nesta semana"],
+      ["Reunião de quinta", m.ultima_quinta, "pessoas na última"],
       ["Provas", `${m.provas_abertas} abertas`, `${m.provas_passa} passa · ${m.provas_ainda_nao} ainda não (total)`],
     ].map(([k, v, d]) => el("div", { class: "numero-card" },
       el("p", { class: "rotulo" }, k), el("p", { class: "numero-valor" }, String(v)), el("p", { class: "ajuda" }, d)))));

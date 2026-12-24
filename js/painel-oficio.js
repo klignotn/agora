@@ -36,7 +36,7 @@ export async function renderOficioAdmin(area) {
     });
     chave.replaceChildren(
       el("label", { class: "check", for: "of-grau0" }, caixa, " Liberar a prática diária do Grau I para quem está no Grau 0"),
-      el("p", { class: "secundario" }, "Ofício diário, vela e presença, meditação com o sigilo, horário fixo, lembrete por e-mail e análise por IA (só assinantes). O grau continua 0 no cartão; leituras, monografia, dupla e a trilha até a Porta de Prata não mudam."));
+      el("p", { class: "secundario" }, "Ofício diário, vela e presença, meditação com o sigilo, horário fixo, lembrete por e-mail e análise por IA (só assinantes). O grau continua 0 no cartão; leituras, monografia e a trilha até a Porta de Prata não mudam."));
   }
 
   /** Primeira leitura do dia a partir de hoje e última data publicada: mostram o período coberto. */

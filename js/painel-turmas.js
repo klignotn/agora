@@ -1,31 +1,19 @@
 // @ts-check
-// Painel: aba Turmas (papéis acolhimento e ritos). Pedidos de troca de dupla e quem está sem padrinho
-// (só acolhimento), as turmas de cada grau com o sorteio de duplas, e a nota da noite do selo.
-import { el, formatDate, gradeLabel, toast } from "./sb.js";
+// Painel: aba Turmas (papéis acolhimento e ritos). As reuniões de quinta com quem esteve, quem está sem
+// padrinho (só acolhimento), as turmas de cada grau e a nota da noite do selo.
+import { el, formatDate, gradeLabel, icon, toast } from "./sb.js";
 import { vazio } from "./ui.js";
-import { can, rpc, run, select } from "./painel-comum.js";
+import { can, dialog, rpc, run, select, table } from "./painel-comum.js";
 
 export async function renderTurmasAdmin(area) {
-  const [cohorts, queue] = await Promise.all([
+  const [reunioes, cohorts, queue] = await Promise.all([
+    rpc("staff_reunioes"),
     rpc("staff_cohorts"),
     can("acolhimento") ? rpc("staff_relations_queue") : Promise.resolve(null),
   ]);
-  const parts = [];
+  const parts = [renderReunioes(reunioes, cohorts, () => renderTurmasAdmin(area))];
 
   if (queue) {
-    parts.push(el("section", { class: "bloco" }, el("h2", {}, "Pedidos de troca de dupla"),
-      queue.trocas.length ? el("ul", { class: "lista-filetes" }, queue.trocas.map((t) => el("li", { class: "linha-acao" },
-        el("div", {}, el("p", {}, `${t.name} pediu troca (dupla: ${t.dupla ?? "—"})`),
-          el("p", { class: "ajuda" }, `${formatDate(t.created_at)}${t.reason ? ` · motivo: ${t.reason}` : " · sem motivo"}`)),
-        el("div", { class: "item-acoes" },
-          el("button", { type: "button", class: "btn btn-pequeno", onclick: async () => {
-            if (await run(() => rpc("staff_resolve_swap", { p_request: t.id, p_redraw: true }), "Dupla desfeita e novo sorteio feito.")) renderTurmasAdmin(area);
-          } }, "Desfazer e sortear"),
-          el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async () => {
-            if (await run(() => rpc("staff_resolve_swap", { p_request: t.id, p_redraw: false }), "Dupla desfeita.")) renderTurmasAdmin(area);
-          } }, "Só desfazer")))))
-        : vazio({ nivel: 0, texto: "Nenhum pedido aberto." })));
-
     const vols = queue.voluntarios;
     parts.push(el("section", { class: "bloco" }, el("h2", {}, "Sem padrinho ou madrinha"),
       el("p", { class: "secundario prosa intro-aba" }, `${vols.length} ${vols.length === 1 ? "voluntário" : "voluntários"} para apadrinhar (Grau III em diante).`),
@@ -41,23 +29,60 @@ export async function renderTurmasAdmin(area) {
   }
 
   parts.push(el("section", { class: "bloco" }, el("h2", {}, "Turmas"),
-    el("p", { class: "secundario prosa intro-aba" }, "Quem entrou em cada grau em cada data (a turma). O sorteio forma duplas entre quem ainda não tem, evitando repetir pares."),
+    el("p", { class: "secundario prosa intro-aba" }, "Quem entrou em cada grau em cada data (a turma)."),
     cohorts.length ? el("div", { class: "fila" }, cohorts.map((c) => {
-      const semDupla = c.membros.filter((m) => !m.dupla).length;
       return el("article", { class: "fila-item" },
         el("div", { class: "fila-cabeca" },
           el("p", { class: "fila-titulo" }, `${gradeLabel(c.grade_level)} · turma de ${formatDate(c.cohort)}`),
           el("span", { class: "ajuda" }, `${c.membros.length} ${c.membros.length === 1 ? "pessoa" : "pessoas"}`)),
-        el("p", { class: "turma-nomes" }, c.membros.map((m) => m.name || "(sem nome)").join(", ")),
-        c.grade_level >= 0 && c.grade_level <= 7 && semDupla >= 2 && el("div", { class: "item-acoes" },
-          el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async () => {
-            const n = await run(() => rpc("staff_draw_pairs", { p_level: c.grade_level, p_cohort: c.cohort }));
-            if (n !== false) { toast(`${n} dupla(s) sorteada(s).`); renderTurmasAdmin(area); }
-          } }, `Sortear duplas (${semDupla} sem dupla)`)));
+        el("p", { class: "turma-nomes" }, c.membros.map((m) => m.name || "(sem nome)").join(", ")));
     })) : vazio({ nivel: 0, texto: "Nenhuma turma ainda." })));
   const sat = await rpc("staff_satisfacao", { p_dias: 180 }).catch(() => null);
   if (sat) parts.push(renderSatisfacao(sat));
   area.replaceChildren(...parts);
+}
+
+/** As quintas já feitas e a próxima, com quem marcou presença. */
+function renderReunioes(reunioes, cohorts, recarregar) {
+  return el("section", { class: "bloco", "aria-labelledby": "t-reunioes" }, el("h2", { id: "t-reunioes" }, "Reuniões de quinta"),
+    el("p", { class: "secundario prosa intro-aba" }, "A presença se marca sozinha quando a pessoa entra pelo portal. Aqui você acerta: inclui quem entrou direto no Discord e tira quem não foi. As pautas ficam em Conteúdo."),
+    table([
+      { label: "Quinta", render: (r) => formatDate(r.data) },
+      { label: "Tema", render: (r) => r.titulo },
+      { label: "Presentes", class: "numero", render: (r) => (r.passou || r.pessoas.length ? String(r.pessoas.length) : "—") },
+      { label: "", class: "dir", render: (r) => r.passou && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: () => abrirPresenca(r, cohorts, recarregar) }, "Lista") },
+    ], reunioes, "Nenhuma pauta marcada."));
+}
+
+function abrirPresenca(r, cohorts, recarregar) {
+  const todos = new Map(cohorts.flatMap((c) => c.membros.map((m) => [m.id, { id: m.id, nome: m.name || "(sem nome)", grau: c.grade_level }])));
+  const rotulo = (p) => `${p.nome} · ${gradeLabel(p.grau)}`;
+  let mudou = false;
+  const lista = el("ul", { class: "presentes" });
+  const nomes = el("datalist", { id: "nomes-reuniao" });
+  const campo = el("input", { type: "search", list: "nomes-reuniao", placeholder: "Nome de quem esteve", "aria-label": "Incluir uma pessoa" });
+  const marcar = async (p, esteve) => {
+    if (!await run(() => rpc("staff_presenca_reuniao", { p_data: r.data, p_profile: p.id, p_esteve: esteve }), esteve ? "Presença incluída." : "Presença retirada.")) return;
+    mudou = true;
+    r.pessoas = esteve ? [...r.pessoas, p].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")) : r.pessoas.filter((x) => x.id !== p.id);
+    desenhar();
+  };
+  const desenhar = () => {
+    const foi = new Set(r.pessoas.map((p) => p.id));
+    lista.replaceChildren(...(r.pessoas.length ? r.pessoas.map((p) => el("li", {}, el("span", {}, rotulo(p)),
+      el("button", { type: "button", class: "link", "aria-label": `Tirar ${p.nome}`, onclick: () => marcar(p, false) }, icon("fechar", "16"), "Tirar")))
+      : [el("li", { class: "secundario" }, "Ninguém marcou presença.")]));
+    nomes.replaceChildren(...[...todos.values()].filter((p) => !foi.has(p.id)).map((p) => el("option", { value: rotulo(p) })));
+  };
+  const incluir = el("form", { class: "filtros", onsubmit: (e) => {
+    e.preventDefault();
+    const p = [...todos.values()].find((x) => rotulo(x) === campo.value.trim() && !r.pessoas.some((y) => y.id === x.id));
+    if (!p) return toast("Escolha um nome da lista.", "erro");
+    campo.value = "";
+    marcar(p, true);
+  } }, campo, nomes, el("button", { type: "submit", class: "btn btn-pequeno" }, "Incluir"));
+  desenhar();
+  dialog(`${formatDate(r.data)} · ${r.titulo}`, el("div", {}, incluir, lista)).addEventListener("close", () => { if (mudou) recarregar(); });
 }
 
 /** A nota da noite do selo (de 0 a 10), sem nomes: média, NPS e os porquês mais recentes. */

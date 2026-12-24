@@ -93,7 +93,7 @@ export async function renderEmailsAdmin(area) {
   busca.addEventListener("input", () => { clearTimeout(t); t = setTimeout(buscar, 400); });
 
   area.replaceChildren(...[
-    el("p", { class: "secundario prosa intro-aba" }, "Para quem diz que o e-mail não chegou: busque a pessoa, veja o que foi enviado e reenvie. A confirmação de conta e o link de acesso saem pelo Auth; os avisos do sistema (dupla, grau, provas…) saem em lote a cada minuto pela Resend, e o que ela recusar volta para a fila sozinho."),
+    el("p", { class: "secundario prosa intro-aba" }, "Para quem diz que o e-mail não chegou: busque a pessoa, veja o que foi enviado e reenvie. A confirmação de conta e o link de acesso saem pelo Auth; os avisos do sistema (reunião, grau, provas…) saem em lote a cada minuto pela Resend, e o que ela recusar volta para a fila sozinho."),
     el("section", { class: "bloco", "aria-labelledby": "t-busca-email" },
       el("h2", { id: "t-busca-email" }, "Buscar uma pessoa"),
       el("div", { class: "filtros" }, busca),

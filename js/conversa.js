@@ -1,5 +1,6 @@
-// Conversa: o mural (publicações de todos), a sala do grau (todos do mesmo grau), a da dupla (só a dupla
-// ou o trio atual) e as particulares (entre companheiros). Lê e escreve pelas funções conversa(),
+// Conversa: o mural (publicações de todos), a sala do grau (todos do mesmo grau) e as particulares (entre
+// companheiros). Quem tinha mensagens com a dupla quando elas acabaram ainda vê essa conversa, só para ler.
+// Lê e escreve pelas funções conversa(),
 // conversa_particular(), enviar_mensagem(), enviar_particular() e apagar_mensagem(); o Realtime só avisa
 // que algo mudou e a página relê. Sem Realtime (ou no modo de exemplo), relê a cada 20 s.
 // Endereços: #mural, #post-<id>, #grau, #dupla, #particular, #com-<id da pessoa>.
@@ -81,8 +82,7 @@ async function carregar({ rolar = false } = {}) {
   const msgs = data?.mensagens ?? [];
   const perto = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 80;
   lista.replaceChildren(...(msgs.length ? msgs.map(linha) : [el("li", { class: "conversa-vazia secundario" },
-    sala === "dupla" ? "Ainda não há mensagens. Que tal combinar o dia da conversa?"
-      : sala === "par" ? "Ainda não há mensagens entre vocês." : "Ainda não há mensagens. Comece a conversa do grau.")]));
+    sala === "par" ? "Ainda não há mensagens entre vocês." : "Ainda não há mensagens. Comece a conversa do grau.")]));
   const novoUltimo = msgs.at(-1)?.id ?? null;
   if (rolar || perto || novoUltimo !== ultimo) lista.scrollTop = lista.scrollHeight;
   ultimo = novoUltimo;
@@ -119,9 +119,8 @@ function desenharAbas() {
   abas.replaceChildren(
     botao("mural", "Mural"),
     botao("grau", gradeLabel(me.grade_level), sala === "grau" ? 0 : novas.grau),
-    dupla ? botao("dupla", "Dupla", sala === "dupla" ? 0 : novas.dupla)
-      : el("button", { type: "button", disabled: true, title: "Sua dupla sai no sorteio da turma." }, "Dupla"),
-    botao("par", "Particular", (novas.particular ?? 0) + (novas.pedidos ?? 0)));
+    botao("par", "Particular", (novas.particular ?? 0) + (novas.pedidos ?? 0)),
+    ...(dupla ? [botao("dupla", "Antiga dupla", sala === "dupla" ? 0 : novas.dupla)] : []));
   const nAvisos = novas.avisos ?? 0;
   sino.replaceChildren(...filhos(icon("pendente", "16"), "Atividade", contador(nAvisos)));
   sino.setAttribute("aria-label", nAvisos ? `Atividade, ${nAvisos} ${nAvisos === 1 ? "nova" : "novas"}` : "Atividade");
@@ -152,7 +151,7 @@ function aoMudarEndereco() {
 const INTRO = {
   mural: "Publicações de todos os membros, ou só dos seus companheiros. Curta, comente e leve para a conversa.",
   grau: "A sala do grau reúne todos do seu grau. O que é dito aqui fica aqui.",
-  dupla: "A sala da dupla é só de vocês.",
+  dupla: "As duplas viraram a reunião de quinta. O que vocês escreveram continua aqui, só para ler.",
   par: "Conversas a dois, entre companheiros de caminho. Adicione pessoas pelo nome delas na sala do grau, no mural ou na busca abaixo.",
 };
 
@@ -273,7 +272,7 @@ function formulario() {
     const p_anexo = anexo ? { tipo: anexo.tipo, ref: String(anexo.ref) } : undefined;
     const { error } = sala === "par"
       ? await sb.rpc("enviar_particular", { p_com: com, p_corpo: corpo, ...(p_anexo ? { p_anexo } : {}) })
-      : await sb.rpc("enviar_mensagem", { p_corpo: corpo, ...(sala === "dupla" ? { p_dupla: dupla.group_id } : {}), ...(p_anexo ? { p_anexo } : {}) });
+      : await sb.rpc("enviar_mensagem", { p_corpo: corpo, ...(p_anexo ? { p_anexo } : {}) });
     enviar.disabled = false;
     if (error) return toast(authMessage(error), "erro");
     texto.value = "";
@@ -316,6 +315,12 @@ async function desenharArea() {
       "Só companheiros conversam a dois. ", el("a", { class: "link link-ouro", href: pessoaHref(com) }, "Ver o perfil"));
     return area.replaceChildren(topo, lista, aviso || formulario());
   }
+  if (sala === "dupla") {
+    return area.replaceChildren(lista, el("div", { class: "conversa-encerrada" },
+      el("p", { class: "ajuda" }, "Para seguir a conversa, continue em Particular:"),
+      el("div", { class: "item-acoes" }, dupla.membros.map((m) => el("button", { type: "button", class: "btn btn-linha btn-pequeno",
+        onclick: (e) => abrirCartaoPessoa(m.id, e.currentTarget) }, avatar(m, "s"), m.nickname || m.name)))));
+  }
   area.replaceChildren(lista, formulario());
 }
 
@@ -324,7 +329,7 @@ async function desenharArea() {
 // e a barra do navegador do celular, e uma altura fixa deixava a última mensagem atrás da caixa.
 function ajustarLista() {
   if (!lista.isConnected) return;
-  const form = area.querySelector(".conversa-form");
+  const form = area.querySelector(".conversa-form, .conversa-encerrada");
   const alto = window.visualViewport?.height ?? innerHeight;
   const topo = lista.getBoundingClientRect().top + scrollY;
   const embaixo = form ? form.offsetHeight + (parseFloat(getComputedStyle(form).bottom) || 0) : 0;
@@ -364,7 +369,7 @@ try {
   const [p, r] = await Promise.all([sb.rpc("my_profile"), sb.rpc("my_relationships")]);
   if (p.error) throw p.error;
   me = p.data;
-  dupla = r.data?.dupla ?? null;
+  dupla = r.data?.antiga_dupla ?? null;
   lerEndereco();
   setGradeAccent(me.grade_level);
   ajustarNavegacao(me);

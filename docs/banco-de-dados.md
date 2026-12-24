@@ -21,7 +21,7 @@ Regras que valem para o projeto todo:
   política para a equipe: nem o fundador lê.
 - **O que é calculado vem por RPC `SECURITY DEFINER`**, com `search_path` fixo e a checagem de quem chama
   logo no início (`require_role`, `auth.uid()`). O cliente nunca escreve direto em tabelas de regra
-  (insígnias, promoções, presenças do ofício, duplas).
+  (insígnias, promoções, presenças).
 - **Histórico da equipe:** `audit_trigger()` grava em `audit_log` as mudanças feitas por quem é da equipe.
 
 ## Tabelas por domínio
@@ -74,7 +74,7 @@ Todas com RLS e sem policies: o acesso é só pelas funções (`nivel_assinatura
 | `readings` | As leituras de cada grau (livros, capítulos; `url` e `pdf_path` só para assinantes) |
 | `lessons` | Aulas em vídeo (`youtube_id`, `requires_subscription`) |
 | `texts` | Os Cadernos: `kind` `instrucao` ou `monografia`, `body` em Markdown, PDF e áudio no bucket `textos` |
-| `debates` | Os temas de debate dos encontros |
+| `reunioes` | A pauta de cada quinta, para todos os graus: tema, resumo, `leitura` (o trecho, como se lê na tela), `reading_id`, `perguntas` e `link` (vazio: Discord). Uma por dia. A presença fica em `meeting_presence`, `kind` `reuniao` |
 | `reading_progress` | "Marcar como lida" |
 | `reading_notes` | As anotações do membro em cada leitura (só do dono) |
 | `text_opens` | Registro de abertura dos Cadernos (`log_text_open`) |
@@ -106,9 +106,9 @@ Todas com RLS e sem policies: o acesso é só pelas funções (`nivel_assinatura
 
 | Tabela | Para quê |
 |---|---|
-| `relationships` | Duplas e trios (`kind` `irmao_selo`, com `weekday`, `time_local`, `call_url`) e padrinhos (`kind` `padrinho`) |
-| `seal_checkins` | As conversas da dupla (uma por semana ISO) e os três encontros do padrinho (`step` 1 a 3) |
-| `swap_requests` | Pedidos de troca de dupla |
+| `relationships` | Padrinhos (`kind` `padrinho`) e o histórico das duplas (`kind` `irmao_selo`, todas encerradas) |
+| `seal_checkins` | Os três encontros do padrinho (`step` 1 a 3) e o histórico das conversas das duplas |
+| `swap_requests` | Histórico dos pedidos de troca de dupla; nada escreve mais aqui |
 | `invites` | Convites `AGORA-XXXXXX` (Grau III+, até 3 abertos, 30 dias) |
 | `member_monographs` | A monografia de cada membro em cada grau: `rascunho` → `enviada` → `em_leitura` → `passa` / `ainda_nao` |
 | `monograph_reviews` | As avaliações (quatro critérios de sim ou não; empate chama um terceiro) |
@@ -117,8 +117,8 @@ Todas com RLS e sem policies: o acesso é só pelas funções (`nivel_assinatura
 
 | Tabela | Para quê |
 |---|---|
-| `mensagens` | Mensagens da sala do grau e da sala da dupla e das conversas particulares (`para`), com anexo opcional (`{tipo, ref}` montado pelo banco) |
-| `video_tentativas` | Uma linha por tentativa de ligação de vídeo da dupla: `resultado` (`conectou`/`falhou`), `rota` (`host`, `srflx`, `prflx`, `relay`), `segundos`, `navegador`. Sem conteúdo. Escrita só por `registrar_video()`, sem leitura pelo app |
+| `mensagens` | Mensagens da sala do grau e das conversas particulares (`para`), com anexo opcional (`{tipo, ref}` montado pelo banco). As das antigas duplas (`dupla`) são só para ler |
+| `video_tentativas` | Histórico das ligações de vídeo das duplas (resultado, rota, segundos, navegador), sem conteúdo; nada escreve mais aqui |
 | `mensagens_lidas` | Até onde cada pessoa leu cada sala |
 | `magia` | Os itens de Magia na Prática: ritual do mês, oficinas, biblioteca, encontro ao vivo. Membros leem só por `magia_lista()` |
 | `sortes` | A sorte do dia de cada pessoa (um parágrafo de uma leitura passada), uma por dia |
@@ -160,7 +160,8 @@ exigem papel da equipe.
 | Ofício diário | `today_office`, `complete_task`, `recover_day`, `current_stage` / `etapa_atual`, `my_sky`, `my_florilegio`, `award_badges` / `conceder_insignias` / `dar_insignia`, `insignias_de`, `mansao_do_dia`, `mansao_nome`, `planeta_do_dia`, `lua_cheia_ate`, `vigil_open`, `no_horario_fixo`, `enviar_lembretes_oficio`, `staff_oficio_pendencias` |
 | Presença e assiduidade | `registrar_presenca`, `marcar_presenca_encontro`, `assiduidade`, `my_assiduidade`, `nivel_assiduidade`, `nivel_pratica`, `recalcular_assiduidade`, `staff_assiduidade`, `staff_assiduidade_listas`, `staff_registrar_contato` |
 | Diário e IA | `ai_gate`, `my_ai_status`, `set_ai_consent` |
-| Dupla e padrinho | `my_relationships`, `draw_seal_siblings`, `sortear_duplas_pendentes`, `in_my_seal_group`, `sou_da_dupla`, `seal_checkin`, `set_seal_day`, `set_seal_room`, `set_seal_schedule`, `valid_call_url`, `request_seal_swap`, `set_sponsor_step`, `pair_reminders`, `trocar_duplas_inativas`, `apto_para_dupla`, `ausente_da_dupla` |
+| Reunião de quinta | `reunioes_de_quinta`, `marcar_presenca_reuniao`, `lembrar_reuniao`, `staff_reunioes`, `staff_presenca_reuniao` |
+| Padrinho e a antiga dupla | `my_relationships`, `in_my_seal_group`, `sou_da_dupla` (só leitura das mensagens), `set_sponsor_step` |
 | Convites | `can_invite`, `create_invite`, `new_invite_code`, `give_invite_code`, `my_invites`, `redeem_invite`, `set_pending_invite`, `link_invite`, `on_member_active_invite` (gatilho) |
 | Monografias | `monograph_words`, `guard_member_monograph` (gatilho), `on_monograph_submitted` (gatilho), `assign_reviewers`, `on_review_assigned`, `my_reviews`, `submit_review`, `evaluate_monograph`, `criteria_missing`, `set_monograph_status` |
 | Conversas | `conversa`, `enviar_mensagem`, `apagar_mensagem`, `mensagens_novas`, `pode_ler_sala`, `montar_anexo`, `conversa_particular`, `enviar_particular`, `particulares`, `sala_par` |
@@ -192,12 +193,11 @@ O pg_cron roda em UTC. Brasília é UTC−3.
 | `agora-circulos` | `0 * * * *` | de hora em hora | `lembrar_circulos()` | Lembrete do encontro do círculo, um dia antes, para cada participante |
 | `agora-lembretes` | `0 12 * * *` | 9h | `send_reminders()` | Lembretes por e-mail (encontros, prazos) |
 | `agora-bolsas` | `15 9 * * *` | 6h15 | `abrir_bolsas_padrinhos()` | Abre as bolsas solidárias que faltam (uma a cada três afilhados que assinam) |
-| `agora-sortear-duplas` | `0 13 * * *` | 10h | `sortear_duplas_pendentes()` | Desfaz as duplas com alguém há 14 dias sem entrar (`trocar_duplas_inativas()`) e forma duplas para quem está sem uma (Grau I a VII) entre quem entrou nos últimos 7 dias, juntando ritmos parecidos |
+| `agora-reuniao` | `0 23 * * *` | 20h | `lembrar_reuniao()` | No dia de reunião, avisa quem pediu o lembrete (notificação ou e-mail) |
 | `agora-jornada` | `*/30 * * * *` | a cada 30 min | `enviar_jornada()` | E-mails da escola: boas-vindas, resgate e avisos de pagamento |
 | `agora-push` | `*/5 * * * *` | a cada 5 min | `disparar_push()` | Chama a Edge Function `enviar-push` quando há notificação na fila (com o segredo do Vault `push_cron_secret`; sem ele, não chama) |
 | `agora-emails` | `* * * * *` | a cada minuto | `send_pending_emails()` | Envia a `email_outbox` pela Resend (era a cada 10 min até `20261211000000_emails.sql`) |
 | `agora-saude` | `20 12 * * *` | 9h20 | `verificar_saude()` | Confere as rotinas (cron, fila de e-mails, convites, notificações, pg_net) e manda e-mail ao fundador só se achar problema |
-| `agora-dupla` | `*/10 * * * *` | a cada 10 min | `pair_reminders()` | E-mail 1 h antes da conversa e convite para trocar depois de 2 semanas sem conversa |
 | `agora-lembrete-oficio` | `*/15 * * * *` | a cada 15 min | `enviar_lembretes_oficio()` | Lembrete do ofício perto do horário fixo: notificação para quem tem aparelho inscrito, e-mail para os demais |
 | `agora-fila-cadastro` | `* * * * *` | a cada minuto | `enviar_fila_cadastro()` | Manda o link de acesso a quem chegou a vez (lotes de 2) |
 | `agora-primeiro-acesso` | `* * * * *` | a cada minuto | `enviar_primeiro_acesso()` | Manda o link aos importados do Primeiro Selo (lotes de 3). Temporária: se desagenda sozinha quando `primeiro_acesso_fila` esvazia |
@@ -293,40 +293,17 @@ mensagens novas na hora. A RLS vale também para o Realtime (`pode_ler_sala`).
 | `20261229000000_grau0_sem_leituras` | O Grau 0 deixa de exigir as leituras centrais marcadas como lidas (`grades.requires_readings`): para o Grau I basta a Porta de Prata. Conferido em `testes/subida.sql` |
 | `20261230000000_pergunta_por_lua` | Os passos do Grau I com as frases do Grimório e uma pergunta de diário por lua (`subgrades.journal_question`). `pergunta_do_mes(grau, subgrau)` decide qual vale, e `grade_content` e `pair_reminders` passam a usá-la. Conferido em `testes/subida.sql` |
 | `20261231000000_links_leituras` | Link do texto de 50 leituras que não tinham nenhum (edições livres; a nota diz a língua quando não é português). Só preenche o que está vazio |
+| `20270101000000_reunioes_de_quinta` | A reunião de quinta no lugar das duplas: `debates` (vazia) vira `reunioes` com 14 pautas; presença na assiduidade, no ranking e no Grau III; lembrete a pedido. Encerra as duplas ativas e tira o sorteio, a troca, a sala de vídeo e os lembretes. Conferido em `testes/reunioes.sql` |
 
-### Vídeo da dupla (sessao.html, js/video.js)
-
-A chamada de vídeo da dupla vai direto entre os navegadores (WebRTC), sem servidor de vídeo. Os recados
-para os aparelhos se acharem (oferta, resposta e candidatos de caminho) passam por um canal privado do
-Realtime, `video:<group_id>`, com broadcast e presence. As políticas "vídeo da dupla: ouvir" e "vídeo da
-dupla: falar" em `realtime.messages` só deixam entrar quem `pode_usar_canal_video(topic)`, isto é, quem é da
-dupla (ou trio) atual. Só um lado faz a oferta (o de chave menor); o outro sempre responde. Ainda não há
-servidor de retransmissão (TURN): para medir quantas ligações falham sem ele, cada tentativa vai para
-`video_tentativas` por `registrar_video()`.
-
-```sql
--- Taxa de falha nos últimos 30 dias, por navegador
-select navegador, count(*) filter (where resultado = 'falhou') as falhas, count(*) as tentativas
-  from video_tentativas where created_at > now() - interval '30 days'
- group by 1 order by 3 desc;
-```
-
-### Atividade e duplas entre quem é assíduo (aba Atividade, js/painel-atividade.js)
+### Atividade (aba Atividade, js/painel-atividade.js)
 
 Cada página logada chama `registrar_acesso(pagina)` ao abrir (no máximo a cada 15 minutos por página),
 que grava em `acessos` o dia e o nome da página. O "último sinal" de uma pessoa (`ultimo_sinal()`) é o
 mais recente entre `acessos`, a vela (`presencas`) e o último login; um "dia ativo" é um dia com acesso,
 vela ou ofício (`dias_ativos()`).
 
-- **Sorteio**: `draw_seal_siblings()` e `sortear_duplas_pendentes()` só põem em dupla quem deu sinal nos
-  últimos 7 dias (`apto_para_dupla()`), ordenando por dias ativos nos últimos 14 para juntar ritmos parecidos.
-- **Troca por ausência**: antes do sorteio diário, `trocar_duplas_inativas()` encerra (`ended_reason =
-  'troca por ausência'`) toda dupla com 14 dias ou mais em que alguém está há 14 dias sem sinal
-  (`ausente_da_dupla()`, contado a partir de 01/12/2026, quando o registro começou). Quem está presente
-  recebe um e-mail e entra no sorteio do mesmo dia; quem sumiu volta ao sorteio quando voltar a entrar.
 - **Painel**: `staff_atividade(p_dias)` (papéis membros e acolhimento) devolve o resumo, as pessoas ativas
-  por dia, o que fizeram (só contagens), as páginas mais abertas, cada pessoa com o último acesso e cada
-  dupla com o último acesso dos dois. Não lê diário, anotações, conteúdo de mensagens nem pagamento.
+  por dia, o que fizeram (só contagens), as páginas mais abertas e cada pessoa com o último acesso. Não lê diário, anotações, conteúdo de mensagens nem pagamento.
 
 ### E-mails do sistema e aba E-mails (js/painel-emails.js)
 

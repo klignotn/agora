@@ -1,10 +1,8 @@
 // @ts-check
 // Painel: aba Atividade (papéis membros e acolhimento). Quem está entrando no portal e o que está
-// fazendo, cada pessoa com o último acesso e cada dupla com o último acesso dos dois. As duplas são
-// formadas só entre quem deu sinal nos últimos 7 dias e desfeitas quando alguém fica 14 dias sem
-// entrar (ver supabase/migrations/20261210000000_atividade_duplas.sql). Só datas e contagens:
+// fazendo, e cada pessoa com o último acesso. Só datas e contagens:
 // nada de diário, anotações, mensagens ou pagamento.
-import { authMessage, avatar, el, formatDate, gradeLabel, sb, toast } from "./sb.js";
+import { avatar, el, formatDate, gradeLabel, sb } from "./sb.js";
 import { vazio } from "./ui.js";
 
 const ATIVIDADES = {
@@ -13,15 +11,15 @@ const ATIVIDADES = {
   texto: "Textos abertos (PDF ou áudio)",
   leitura: "Leituras marcadas",
   pratica: "Práticas registradas",
-  conversa: "Conversas da dupla registradas",
-  video: "Chamadas de vídeo da dupla",
+  reuniao: "Presenças nas reuniões de quinta",
   mensagem: "Mensagens nas conversas",
   mural: "Publicações no mural",
-  encontro: "Presenças em encontros e rodas",
+  encontro: "Presenças nas luas cheias e nos selos",
+  padrinho: "Encontros com padrinho",
   taro: "Aulas de tarô estudadas",
 };
 const PAGINAS = {
-  portal: "Portal", perfil: "Perfil e diário", sessao: "Conversa da dupla (vídeo)", conversa: "Conversas",
+  portal: "Portal", perfil: "Perfil e diário", conversa: "Conversas",
   caderno: "Cadernos", leituras: "Leituras", livro: "Livros", magia: "Magia e tarô", meditacao: "Meditação",
   florilegio: "Florilégio", busca: "Busca", pessoa: "Perfil de outra pessoa", avaliar: "Avaliar provas",
   diploma: "Diploma", pagamento: "Pagamento",
@@ -112,70 +110,6 @@ function barras(itens, rotulo) {
       el("span", { class: "barras-numero" }, i.numero ?? String(i.valor)))));
 }
 
-/**
- * Troca de dupla pela equipe: quem sai (de uma dupla, ou uma pessoa sem dupla) e a nova dupla, do
- * mesmo grau. Quem ficar sozinho nos grupos desfeitos forma dupla entre si, se forem dois do mesmo grau.
- */
-function abrirTroca(a, { grupo = null, pessoa = null }, recarregar) {
-  const porId = new Map(a.pessoas.map((p) => [p.id, p]));
-  const membros = grupo ? grupo.membros.map((m) => porId.get(m.id)).filter(Boolean) : [porId.get(pessoa)];
-  const parceiros = (p) => {
-    const g = a.duplas.find((d) => d.group_id === p.dupla);
-    return g ? g.membros.filter((m) => m.id !== p.id).map((m) => m.name).join(" e ") : null;
-  };
-  const quem = seletor(membros.map((p) => [p.id, `${p.name} (${quando(p.visto)})`]), membros[0].id, { id: "troca-quem" });
-  const nova = el("select", { id: "troca-nova" });
-  const juntar = el("input", { type: "checkbox", checked: true });
-  const avisar = el("input", { type: "checkbox", checked: true });
-  const preencher = () => {
-    const eu = porId.get(quem.value);
-    const opcoes = a.pessoas
-      .filter((p) => p.id !== eu.id && p.grade_level === eu.grade_level && !(grupo && p.dupla === grupo.group_id))
-      .sort((x, y) => (x.dupla ? 1 : 0) - (y.dupla ? 1 : 0) || (diasDesde(x.visto) ?? 1e9) - (diasDesde(y.visto) ?? 1e9));
-    nova.replaceChildren(
-      el("option", { value: "" }, "Ninguém: só tirar da dupla"),
-      ...opcoes.map((p) => el("option", { value: p.id }, `${p.name} · ${quando(p.visto)} · ${parceiros(p) ? `hoje com ${parceiros(p)}` : "sem dupla"}`)));
-    const livre = opcoes.find((p) => !p.dupla && situacao(p.visto) === "semana");
-    nova.value = livre ? livre.id : "";
-  };
-  quem.addEventListener("change", preencher);
-  preencher();
-
-  const enviar = el("button", { type: "submit", class: "btn", form: "form-troca" }, "Trocar dupla");
-  const form = el("form", { id: "form-troca", class: "formulario" },
-    el("label", { for: "troca-quem" }, "Quem sai da dupla atual"), quem,
-    el("label", { for: "troca-nova" }, "Nova dupla (mesmo grau)"), nova,
-    el("p", { class: "ajuda" }, "A lista começa por quem está sem dupla e entrou há menos tempo. Se a pessoa escolhida já tem dupla, ela sai dela."),
-    el("label", { class: "check" }, juntar, " Juntar quem ficar sozinho (se forem dois do mesmo grau)"),
-    el("label", { class: "check" }, avisar, " Avisar por e-mail as duplas novas e quem ficar sem dupla"));
-  const dlg = el("dialog", { class: "largo" },
-    el("div", { class: "dialogo" },
-      el("div", { class: "dialogo-topo" }, el("h2", {}, "Trocar dupla"),
-        el("button", { type: "button", class: "link", onclick: () => dlg.close() }, "Fechar")),
-      form,
-      el("div", { class: "dialogo-acoes" },
-        el("button", { type: "button", class: "btn btn-linha", onclick: () => dlg.close() }, "Cancelar"), enviar)));
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    enviar.disabled = true;
-    try {
-      const { data, error } = await sb.rpc("staff_trocar_dupla", {
-        p_pessoa: quem.value, p_nova: nova.value || null, p_juntar: juntar.checked, p_avisar: avisar.checked });
-      if (error) throw error;
-      const sos = data?.sozinhos ?? [];
-      toast(`Dupla trocada.${sos.length ? ` Sem dupla agora: ${sos.join(", ")} (entra no sorteio diário).` : ""}`);
-      dlg.close();
-      recarregar();
-    } catch (err) {
-      toast(authMessage(err), "erro");
-      enviar.disabled = false;
-    }
-  });
-  dlg.addEventListener("close", () => dlg.remove());
-  document.body.append(dlg);
-  dlg.showModal();
-}
-
 export async function renderAtividadeAdmin(area, dias = 30) {
   const { data: a, error } = await sb.rpc("staff_atividade", { p_dias: dias });
   if (error) throw error;
@@ -191,8 +125,6 @@ export async function renderAtividadeAdmin(area, dias = 30) {
   const grau = seletor([["", "Todos os graus"], ...Array.from({ length: 9 }, (_, l) => [l, gradeLabel(l)])], "", { "aria-label": "Filtrar por grau" });
   const sit = seletor(SITUACOES, "", { "aria-label": "Filtrar por situação" });
   const lista = el("div", {});
-  const nomeDupla = new Map();
-  for (const d of a.duplas) nomeDupla.set(d.group_id, d.membros);
   const filtrar = () => {
     const termo = busca.value.trim().toLocaleLowerCase("pt-BR");
     const linhas = a.pessoas.filter((p) =>
@@ -210,12 +142,6 @@ export async function renderAtividadeAdmin(area, dias = 30) {
         { label: "Atividades", render: (p) => (p.atividades
           ? el("span", { title: Object.entries(p.feito ?? {}).map(([k, v]) => `${ATIVIDADES[k] ?? k}: ${v}`).join("\n") }, String(p.atividades))
           : "—") },
-        { label: "Dupla", render: (p) => {
-          const outros = (nomeDupla.get(p.dupla) ?? []).filter((m) => m.id !== p.id);
-          if (!(p.grade_level >= 0 && p.grade_level <= 7)) return "—";
-          return el("span", {}, outros.length ? outros.map((m) => `${m.name} (${quando(m.visto)})`).join(", ") : "sem dupla", " ",
-            el("button", { type: "button", class: "link link-ouro", onclick: () => abrirTroca(a, { pessoa: p.id }, recarregar) }, outros.length ? "trocar" : "formar dupla"));
-        } },
       ], mostradas, "Ninguém com esses filtros."));
   };
   let t;
@@ -223,9 +149,7 @@ export async function renderAtividadeAdmin(area, dias = 30) {
   grau.addEventListener("change", filtrar);
   sit.addEventListener("change", filtrar);
 
-  const recarregar = () => renderAtividadeAdmin(area, a.dias);
   const atividades = a.atividades.filter((x) => ATIVIDADES[x.chave]);
-  const emRisco = a.duplas.filter((d) => d.membros.some((m) => situacao(m.visto) !== "semana"));
 
   area.replaceChildren(...[
     el("div", { class: "linha-acao" },
@@ -255,24 +179,6 @@ export async function renderAtividadeAdmin(area, dias = 30) {
         a.paginas.length
           ? barras(a.paginas.slice(0, 12).map((x) => ({ rotulo: PAGINAS[x.pagina] ?? x.pagina, valor: x.pessoas })), "Pessoas por página")
           : vazio({ nivel: 0, texto: "O registro de páginas começou agora; os números aparecem nos próximos dias." }))),
-
-    el("section", { class: "bloco", "aria-labelledby": "t-duplas" },
-      el("h2", { id: "t-duplas" }, `Duplas (${a.duplas.length})`),
-      el("p", { class: "ajuda intro-aba" }, "O sorteio diário (10h) só forma duplas entre quem entrou nos últimos 7 dias e junta quem tem ritmo parecido. Se alguém fica 14 dias sem entrar, a dupla é desfeita e quem está presente ganha outra no mesmo dia, com um aviso por e-mail. Quem sumiu volta ao sorteio quando voltar a entrar. Para trocar à mão, use “Trocar” na dupla ou “formar dupla” na lista de pessoas."),
-      emRisco.length ? el("p", { class: "ajuda" }, `${emRisco.length} ${emRisco.length === 1 ? "dupla tem" : "duplas têm"} alguém sem entrar há 7 dias ou mais (no topo da lista).`) : null,
-      tabela([
-        { label: "Grau", render: (d) => gradeLabel(d.grade_level) },
-        { label: "Quem", render: (d) => el("ul", { class: "dupla-acessos" }, d.membros.map((m) =>
-          el("li", {}, el("span", {}, m.name), " ", ultimoAcesso(m.visto), m.ausente ? el("span", { class: "ajuda" }, " · troca no próximo sorteio") : null))) },
-        { label: `Conversas (${a.dias} dias)`, class: "numero", render: (d) => String(d.conversas) },
-        { label: "Desde", render: (d) => formatDate(d.desde) },
-        { label: "", class: "dir", render: (d) => el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: () => abrirTroca(a, { grupo: d }, recarregar) }, "Trocar") },
-      ], a.duplas, "Nenhuma dupla formada.")),
-
-    a.trocas.length ? el("section", { class: "bloco", "aria-labelledby": "t-trocas" },
-      el("h2", { id: "t-trocas" }, "Duplas desfeitas por ausência"),
-      el("ul", { class: "lista-filetes compacta" }, a.trocas.map((x) =>
-        el("li", {}, `${formatDate(x.quando)} · ${gradeLabel(x.grade_level)} · ${(x.nomes ?? []).join(" e ")}`)))) : null,
 
     el("section", { class: "bloco", "aria-labelledby": "t-pessoas" },
       el("h2", { id: "t-pessoas" }, "Pessoas"),

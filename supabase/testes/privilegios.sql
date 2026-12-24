@@ -36,28 +36,28 @@ declare
     'enviar_mensagem', 'enviar_particular', 'fila_cadastro_status', 'grade_content', 'graus_visiveis',
     'grupo_assinantes', 'has_active_subscription', 'has_role', 'in_my_seal_group', 'insignias_de',
     'is_staff', 'leitura_arquivo', 'leitura_publica', 'leituras_arquivo', 'log_text_open',
-    'magia_lista', 'marcar_presenca_encontro', 'mensagens_novas', 'meu_grau', 'meu_livro_impresso',
+    'magia_lista', 'marcar_presenca_encontro', 'marcar_presenca_reuniao', 'mensagens_novas', 'meu_grau', 'meu_livro_impresso',
     'meus_avisos', 'meus_dados_assinatura', 'meus_dados_sociais', 'minha_bolsa_padrinho',
     'minhas_respostas_selo', 'mural_apagar', 'mural_apagar_comentario', 'mural_comentar',
     'mural_comentarios_de', 'mural_curtir', 'mural_denuncia_resolver', 'mural_denunciar',
     'mural_denuncias_abertas', 'mural_feed', 'mural_post', 'mural_publicar', 'my_ai_status',
     'my_assiduidade', 'my_florilegio', 'my_invites', 'my_profile', 'my_relationships',
     'my_requirements', 'my_reviews', 'my_sky', 'nivel_pratica', 'particulares', 'pedir_livro',
-    'perfil_de', 'pergunta_selo', 'pessoas_buscar', 'pode_ler_sala', 'pode_usar_canal_video',
+    'perfil_de', 'pergunta_selo', 'pessoas_buscar', 'pode_ler_sala',
     'pode_ver_foto_mural', 'posicao_na_fila', 'push_cancelar', 'push_inscrever',
     'push_meus_aparelhos', 'ranking_membros', 'reading_allowed', 'recover_day', 'redeem_invite', 'registrar_acesso',
-    'registrar_origem', 'registrar_presenca', 'registrar_video', 'request_seal_swap',
-    'responder_selo', 'sair_circulo', 'salvar_nascimento', 'seal_checkin', 'set_ai_consent',
-    'set_pending_invite', 'set_seal_room', 'set_seal_schedule', 'set_sponsor_step',
+    'registrar_origem', 'registrar_presenca',
+    'responder_selo', 'reunioes_de_quinta', 'sair_circulo', 'salvar_nascimento', 'set_ai_consent',
+    'set_pending_invite', 'set_sponsor_step',
     'staff_add_reviewer', 'staff_assiduidade', 'staff_assiduidade_listas', 'staff_atividade',
-    'staff_audit', 'staff_bolsas_padrinhos', 'staff_circulos', 'staff_cohorts', 'staff_draw_pairs',
+    'staff_audit', 'staff_bolsas_padrinhos', 'staff_circulos', 'staff_cohorts',
     'staff_emails', 'staff_finance', 'staff_funil', 'staff_me', 'staff_member', 'staff_members',
     'staff_metrics', 'staff_oficio_pendencias', 'staff_pedido_livro', 'staff_pedidos_livro',
-    'staff_pedir_email_auth', 'staff_pratica_grau0', 'staff_reenviar_email',
+    'staff_pedir_email_auth', 'staff_pratica_grau0', 'staff_presenca_reuniao', 'staff_reenviar_email',
     'staff_registrar_contato', 'staff_relations_queue', 'staff_replace_reviewer',
-    'staff_resolve_swap', 'staff_resultado_pedido', 'staff_reviews_queue', 'staff_satisfacao',
+    'staff_resultado_pedido', 'staff_reunioes', 'staff_reviews_queue', 'staff_satisfacao',
     'staff_set_grade', 'staff_set_notes', 'staff_set_password', 'staff_set_pratica_grau0',
-    'staff_set_role', 'staff_set_sponsor', 'staff_team', 'staff_trocar_dupla', 'submit_review',
+    'staff_set_role', 'staff_set_sponsor', 'staff_team', 'submit_review',
     'tarot_audio_gratuito', 'tarot_aula', 'tarot_lista', 'tarot_marcar', 'tirar_sorte', 'today_br',
     'today_office',
     -- Níveis, cursos e captação (20261216000300)
@@ -82,10 +82,10 @@ declare
     'staff_salvar_devolutiva', 'staff_salvar_roda', 'staff_tutoria'];
   anon_leitura text[] := array['meetings', 'subgrades'];
   auth_escrita text[] := array[
-    'circulo_membros', 'circulos', 'coupons', 'daily_readings', 'debates', 'journal_analyses',
+    'circulo_membros', 'circulos', 'coupons', 'daily_readings', 'journal_analyses',
     'journal_entries', 'lessons', 'magia', 'meetings', 'member_monographs', 'members',
     'practice_stages', 'praticas_agendadas', 'reading_notes', 'reading_progress', 'readings',
-    'removal_queue', 'settings', 'staff_roles', 'swap_requests', 'texts'];
+    'removal_queue', 'reunioes', 'settings', 'staff_roles', 'swap_requests', 'texts'];
   atual   text[];
   novas   text[];
   sumiram text[];

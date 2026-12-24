@@ -57,10 +57,11 @@ const PASSOS = [
   },
   {
     id: "conversa", titulo: "Encontre as outras pessoas",
-    resumo: "O mural, a sala do seu grau e, quando houver, a sua dupla.",
+    resumo: "O mural, a sala do seu grau e a reunião de toda quinta, às 21h.",
     acao: "Abrir a conversa", href: "conversa.html",
     paginas: [{ titulo: "A conversa", texto: [
       "No mural fala toda a Ágora. Na sala do grau, quem está no mesmo céu que você. Dá para só ler no começo.",
+      "Toda quinta, às 21h, a Ágora se reúne no Discord para conversar sobre uma leitura. A pauta fica no Início.",
       "Ninguém deve obediência a ninguém, e você pode perguntar tudo.",
       "Só um silêncio é pedido: o que alguém conta da própria experiência não sai daqui sem permissão."] }],
   },

@@ -98,7 +98,7 @@ export async function renderAssiduidadeAdmin(area) {
   const l = await rpc("staff_assiduidade_listas");
   const recarregar = () => renderAssiduidadeAdmin(area);
   area.replaceChildren(
-    el("p", { class: "secundario prosa intro-aba" }, "Índice dos últimos 90 dias, recalculado todo dia: presença nos encontros, leituras, conversas da dupla, monografia no prazo, avaliações, presença diária e encontros de padrinho. Só a equipe vê; não muda a subida de grau e nunca usa o diário."),
+    el("p", { class: "secundario prosa intro-aba" }, "Índice dos últimos 90 dias, recalculado todo dia: presença nas luas cheias, leituras, reuniões de quinta, monografia no prazo, avaliações, presença diária e encontros de padrinho. Só a equipe vê; não muda a subida de grau e nunca usa o diário."),
     el("section", { class: "bloco", "aria-labelledby": "t-cuidar" },
       el("h2", { id: "t-cuidar" }, `Para cuidar (${l.cuidar.length})`),
       el("p", { class: "ajuda intro-aba" }, "Quem caiu de faixa nas últimas 4 semanas ou está “esfriando” há 30 dias."),

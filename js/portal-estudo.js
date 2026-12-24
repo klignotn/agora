@@ -1,11 +1,12 @@
 // Portal, capítulo "Estudo do grau": a busca, o topo com a gravura, o que ler neste mês e o estudo
 // completo, grau a grau (cadernos, aulas e leituras, com o atalho para as anotações no Diário).
-import { assinarHref, authMessage, el, formatDateTime, gradeLabel, icon, openFile, sb, textLabel } from "./sb.js";
-import { dateParts, DISCORD } from "./agenda.js";
+import { assinarHref, authMessage, el, gradeLabel, icon, openFile, sb, textLabel } from "./sb.js";
+import { dateParts } from "./agenda.js";
 import { esqueleto, GRAVURAS, imagemGravura } from "./ui.js";
 import { palavras } from "./notas.js";
 import { playerLeitura } from "./player.js";
-import { current, futureMeetings, me, notas, perguntaDoMes } from "./portal-estado.js";
+import { current, futureMeetings, me, notas, perguntaDoMes, reunioes } from "./portal-estado.js";
+import { dataReuniao, reuniaoAtual } from "./reunioes.js";
 
 /** Registra que a pessoa abriu o texto do mês (medida de engajamento). */
 export function logOpen(textId, kind) {
@@ -60,15 +61,13 @@ export function renderMonth(grade, sub) {
   const ler = [text && textLabel(text),
     central && `Leitura central: ${[central.author, central.title, central.excerpt].filter(Boolean).join(", ")}`].filter(Boolean);
   const practice = sub?.practice_step || grade.practice;
-  const debate = current.debates.find((d) => !d.locked);
+  const quinta = reuniaoAtual(reunioes);
 
   const items = [
     ler.length && { icon: "ler", verb: "Ler", text: ler, link: { href: anchor, label: "Ver as leituras", open: anchor } },
     practice && { icon: "praticar", verb: "Praticar", text: practice, link: grade.practice ? { href: "#pratica", label: "Ver a prática do grau" } : null },
     perguntaDoMes() && { icon: "escrever", verb: "Escrever", text: perguntaDoMes(), link: { href: "perfil.html#diario", label: "Abrir o diário" } },
-    debate
-      ? { icon: "conversar", verb: "Conversar", text: `${debate.title}, ${formatDateTime(debate.starts_at)}`, link: debate.link ? { href: debate.link, label: "Entrar na sala", ext: true } : null }
-      : { icon: "conversar", verb: "Conversar", text: "A roda do mês acontece na semana seguinte à lua cheia.", link: { href: DISCORD, label: "Combinar no Discord", ext: true } },
+    quinta && { icon: "conversar", verb: "Conversar", text: [quinta.titulo, `Reunião de ${dataReuniao(quinta)}`], link: { href: "#reunioes", label: "Ver a pauta" } },
   ].filter(Boolean).slice(0, 4);
 
   return el("section", { class: "bloco", "aria-labelledby": "t-mes" },

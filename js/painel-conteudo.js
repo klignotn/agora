@@ -1,6 +1,6 @@
 // @ts-check
-// Painel: aba Conteúdo (papéis escada e ritos). Cadastro dos Cadernos, leituras, aulas, debates,
-// Magia na Prática e encontros, com envio de PDF e áudio ao Storage. Cada tipo diz o papel que o edita,
+// Painel: aba Conteúdo (papéis escada e ritos). Cadastro dos Cadernos, leituras, aulas, reuniões
+// de quinta, Magia na Prática e encontros, com envio de PDF e áudio ao Storage. Cada tipo diz o papel que o edita,
 // as colunas da lista e os campos do formulário (CONTENT).
 import { authMessage, el, formatDate, formatDateTime, gradeLabel, sb, toast } from "./sb.js";
 import { can, dialog, gradeOptions, run, select, table, toLocalInput } from "./painel-comum.js";
@@ -33,12 +33,13 @@ const CONTENT = {
       ["youtube_id", "Código do vídeo no YouTube (11 caracteres)", "text"], ["duration_min", "Duração (min)", "number"],
       ["requires_subscription", "Só para assinantes, mesmo nos graus grátis", "checkbox"], ["position", "Ordem", "number"]],
   },
-  debates: {
-    label: "Debates", role: "ritos", order: ["starts_at"],
-    cols: [["Quando", (r) => formatDateTime(r.starts_at)], ["Grau", (r) => gradeLabel(r.grade_level)], ["Debate", (r) => r.title]],
-    fields: [["grade_level", "Grau", "grade"], ["subgrade_position", "Subgrau", "sub"], ["title", "Título", "text"],
-      ["starts_at", "Data e hora (Brasília)", "datetime"], ["link", "Link da sala", "text"], ["location", "Local presencial", "text"],
-      ["description", "Descrição", "textarea"]],
+  reunioes: {
+    label: "Reuniões de quinta", role: "ritos", order: ["starts_at"],
+    ajuda: "A pauta de cada quinta: aparece no Início de todos, com o trecho e as perguntas. Quem foi a cada reunião está em Turmas.",
+    cols: [["Quando", (r) => formatDateTime(r.starts_at)], ["Tema", (r) => r.title], ["Leitura", (r) => r.leitura || "—"]],
+    fields: [["title", "Tema", "text"], ["starts_at", "Data e hora (Brasília)", "datetime"], ["description", "Do que se trata, em uma ou duas frases", "textarea"],
+      ["leitura", "Trecho para ler antes (ex.: Apuleio, livro XI, capítulos 1 e 2)", "text"], ["reading_id", "Leitura do grau com o link do texto", "reading"],
+      ["perguntas", "Perguntas para a conversa, uma por linha", "linhas"], ["link", "Link da sala (vazio: Discord da Ágora)", "text"]],
   },
   magia: {
     label: "Magia na Prática", role: "escada", bucket: "magia", order: ["kind", "position"],
@@ -79,7 +80,7 @@ export async function renderConteudoAdmin(area) {
     for (const o of spec.order) q = q.order(o, { ascending: true, nullsFirst: true });
     const { data, error } = await q;
     if (error) throw error;
-    list.replaceChildren(table([
+    list.replaceChildren(spec.ajuda ? el("p", { class: "secundario prosa intro-aba" }, spec.ajuda) : "", table([
       ...spec.cols.map(([label, render]) => ({ label, render })),
       { label: "", class: "dir", render: (r) => el("button", { type: "button", class: "link link-ouro", onclick: () => editRow(which.value, r, load) }, "editar") },
     ], data, "Nada cadastrado com este filtro."));
@@ -93,8 +94,16 @@ export async function renderConteudoAdmin(area) {
   await load();
 }
 
-function editRow(kind, row, reload) {
+/** As leituras do grau que têm link ou PDF, para ligar à pauta de uma reunião. */
+async function leiturasComTexto() {
+  const { data } = await sb.from("readings").select("id, grade_level, subgrade_position, author, title, excerpt, url, pdf_path").order("grade_level").order("subgrade_position");
+  return [["", "Nenhuma (só o trecho escrito)"], ...(data ?? []).filter((r) => r.url || r.pdf_path)
+    .map((r) => [r.id, `${gradeLabel(r.grade_level)}.${r.subgrade_position ?? "—"} · ${[r.author, r.title, r.excerpt].filter(Boolean).join(", ")}`])];
+}
+
+async function editRow(kind, row, reload) {
   const spec = CONTENT[kind];
+  const leituras = spec.fields.some((f) => f[2] === "reading") ? await leiturasComTexto() : [];
   const inputs = {};
   const files = {};
   const body = el("form", { class: "formulario", id: "form-conteudo", onsubmit: (e) => { e.preventDefault(); save(); } },
@@ -106,6 +115,8 @@ function editRow(kind, row, reload) {
       else if (type === "sub") input = select(SUB, value ?? "", { id });
       else if (Array.isArray(type)) input = select(type, value ?? type[0][0], { id });
       else if (type === "textarea") { input = el("textarea", { id }); input.value = value ?? ""; }
+      else if (type === "linhas") { input = el("textarea", { id, rows: "5" }); input.value = (value ?? []).join("\n"); }
+      else if (type === "reading") input = select(leituras, value ?? "", { id });
       else if (type === "checkbox") {
         input = el("input", { id, type: "checkbox", checked: Boolean(value) });
         inputs[name] = input;
@@ -130,6 +141,7 @@ function editRow(kind, row, reload) {
       else if (type === "file") out[name] = inp.value ?? null;
       else if (type === "number" || type === "grade") out[name] = inp.value === "" ? (type === "number" ? 0 : null) : Number(inp.value);
       else if (type === "sub") out[name] = inp.value === "" ? null : Number(inp.value);
+      else if (type === "linhas") out[name] = inp.value.split("\n").map((x) => x.trim()).filter(Boolean);
       else if (type === "datetime") out[name] = inp.value ? new Date(`${inp.value}:00-03:00`).toISOString() : null;
       else out[name] = inp.value.trim() === "" ? null : inp.value.trim();
     }

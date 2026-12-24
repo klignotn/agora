@@ -12,7 +12,7 @@
   - 64 tabelas, todas com RLS;
   - 237 funções em `public`: 226 chamáveis e 11 de trigger. 208 das chamáveis são `SECURITY DEFINER`, todas com `search_path` fixo;
   - o navegador chama ~130 RPCs.
-- **Edge Functions:** 6, em Deno/TS, só onde há segredo ou terceiro: `checkout`, `asaas-webhook`, `pausar`, `analisar-diario`, `criar-sala` e `enviar-push`.
+- **Edge Functions:** 6, em Deno/TS, só onde há segredo ou terceiro: `checkout`, `asaas-webhook`, `pausar`, `analisar-diario`, `mercado` e `enviar-push`.
 - **Assíncrono:** 13 jobs no pg_cron, mais 1 temporário, drenam filas e outbox. O HTTP de saída vai por `pg_net` para Resend, Auth e Edge Functions.
 - **Hospedagem:** o Netlify publica a raiz do repo a cada push em `main`.
   - Migrations são aplicadas pelo workflow Migrations (ou coladas no SQL Editor, registrando a versão); o histórico `supabase_migrations.schema_migrations` está completo.
@@ -22,7 +22,7 @@
   - Melhor Envio: preço dos Correios no Mercado;
   - Resend (e-mail) e Anthropic (IA do diário);
   - Web Push (VAPID);
-  - WhatsApp Cloud e Daily.co (opcionais);
+  - WhatsApp Cloud (opcional);
   - login Google e YouTube (`youtube-nocookie`).
 
 ## 2. Padrão arquitetural: banco espesso, cliente fino (BaaS)
@@ -33,7 +33,7 @@
 | Acesso a dados | supabase-js 2.45.4 (ESM do jsDelivr), em `js/sb.js` | `sb.from(tabela)` para CRUD simples sob RLS; `sb.rpc(fn)` para tudo que tem regra |
 | Domínio | funções SQL `SECURITY DEFINER` em `public` | Checam `auth.uid()`, papel (`has_role`), grau e assinatura; gravam; devolvem `jsonb` ou linhas |
 | Integrações | `supabase/functions/*` | Segredos e APIs de terceiros; falam com o banco com a service role |
-| Assíncrono | pg_cron → função SQL → pg_net | E-mails, push, lembretes, promoção de grau, sorteio de duplas, bolsas |
+| Assíncrono | pg_cron → função SQL → pg_net | E-mails, push, lembretes, promoção de grau, lembrete da reunião de quinta, bolsas |
 | Borda | `_headers`, `_redirects`, `<meta>` CSP, `robots.txt`, `sw.js` | Cabeçalhos de segurança, links curtos com UTM, service worker só de notificações |
 
 Padrões de apoio:
@@ -57,7 +57,7 @@ Padrões de apoio:
 flowchart LR
   subgraph NAV["Navegador"]
     HTML["34 páginas HTML (CSP em cada uma)"] --> ENTRY["js/(página).js: módulo de entrada"]
-    ENTRY --> FEAT["módulos de recurso: oficio, social, mural, dupla, video, horas..."]
+    ENTRY --> FEAT["módulos de recurso: oficio, social, mural, reunioes, horas..."]
     ENTRY --> UI["js/ui.js: el, icon, toast, GRAUS"]
     ENTRY --> SBJS["js/sb.js: cliente, requireSession, datas"]
     SBJS -.->|"?mock=1"| MOCK["scripts/mock*.js"]
@@ -92,7 +92,6 @@ flowchart LR
   EF --> ANTH["Anthropic"]
   EF --> PUSHS["serviços de push"]
   EF --> WA["WhatsApp Cloud (opcional)"]
-  EF --> DAILY["Daily.co (opcional)"]
 ```
 
 ## 4. Fluxo de uma requisição (página do membro)
@@ -202,14 +201,10 @@ flowchart TB
 4. `enviar-push` executa `push_reservar(100)`, assina VAPID só com WebCrypto e envia. Endpoints que respondem 404 ou 410 são apagados.
 5. `sw.js` mostra a notificação; ao clicar, abre só URLs do próprio site. Ele não faz cache de nada.
 
-## 9. Tempo real e vídeo da dupla
+## 9. Tempo real
 
 - **Conversas (`conversa.js`):** usa `postgres_changes` em `public.mensagens`, a única tabela na publicação `supabase_realtime`. A RLS de `mensagens` decide quem recebe.
-- **Vídeo (`video.js` + `sessao.js`):** canal privado `video:<grupo>` (broadcast e presence) para a sinalização WebRTC.
-  - As policies em `realtime.messages` ("vídeo da dupla: ouvir/falar") limitam o canal à dupla.
-  - A mídia vai direto entre os aparelhos, só com STUN (Google e Cloudflare) e sem TURN.
-  - As tentativas ficam em `video_tentativas`, via `registrar_video`.
-- **Alternativa opcional:** sala no Daily.co pela função `criar-sala`, com a flag `dailyRooms`.
+- **Vídeo:** não há sala de vídeo própria desde o fim das duplas. A reunião de quinta acontece no Discord ou no link da pauta.
 
 ## 10. Decisões arquiteturais críticas
 
@@ -250,7 +245,7 @@ flowchart TB
 - **Grau:** a escada vai de 0 a VIII. Grau 0 e Grau I são grátis; do II em diante exige assinatura ativa (`members.status = 'ativo'`).
 - **Helpers usados nas policies:**
   - `has_active_subscription`, `reading_allowed`, `meu_grau`;
-  - `pode_ler_sala`, `pode_usar_canal_video`, `pode_ver_foto_mural`;
+  - `pode_ler_sala`, `pode_ver_foto_mural`;
   - `can_see_avatar`, `can_read_text_file`, `can_review_file`, `tarot_audio_gratuito`;
   - `in_my_seal_group`, `has_role`, `is_staff`.
 - **Social:** bloqueios (`bloqueios`) e companheiros (`companheiros`) são checados dentro das RPCs sociais.
@@ -283,7 +278,7 @@ flowchart TB
   - `asaas-webhook`: token do cabeçalho;
   - `enviar-push`: `PUSH_CRON_SECRET`;
   - `mercado`: código do pedido (compra sem conta) ou sessão.
-- **As demais** (`analisar-diario`, `criar-sala`, `pausar`) exigem o JWT do usuário e reconferem as permissões no banco.
+- **As demais** (`analisar-diario`, `pausar`) exigem o JWT do usuário e reconferem as permissões no banco.
 - **CORS:** só as origens de `SITE_ORIGIN` (`_shared/util.ts`).
 
 ### 12.6 Storage

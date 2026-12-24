@@ -1,5 +1,5 @@
 // Peças sociais usadas em várias páginas: o cartão rápido de uma pessoa (com "Adicionar"), o diálogo
-// de compartilhar (sala do grau, dupla ou um companheiro), a lista de atividade (avisos) e os nomes
+// de compartilhar (sala do grau ou um companheiro), a lista de atividade (avisos) e os nomes
 // das conquistas de estudo. Tudo passa pelas funções do banco (perfil_de, companheiro_pedir...).
 import { authMessage, avatar, el, gradeLabel, icon, sb, toast } from "./sb.js";
 import { filhos } from "./ui.js";
@@ -118,7 +118,7 @@ export async function abrirCartaoPessoa(id, ancora) {
 // ---------- Compartilhar: escolher para onde vai ----------
 
 /**
- * Diálogo para mandar um anexo ({tipo, ref, titulo}) na sala do grau, na dupla ou para um companheiro,
+ * Diálogo para mandar um anexo ({tipo, ref, titulo}) na sala do grau ou para um companheiro,
  * com uma frase opcional. Usado pelo tarô e pelo mural.
  */
 export async function dialogoCompartilhar(anexo, { me } = {}) {
@@ -133,14 +133,14 @@ export async function dialogoCompartilhar(anexo, { me } = {}) {
   document.body.append(dlg);
   dlg.addEventListener("close", () => dlg.remove());
   dlg.showModal();
-  const [rel, comp] = await Promise.all([sb.rpc("my_relationships"), sb.rpc("companheiros_lista")]);
+  const comp = await sb.rpc("companheiros_lista");
   const enviar = async (destino, botao) => {
     botao.disabled = true;
     const p_anexo = { tipo: anexo.tipo, ref: String(anexo.ref) };
     const corpo = texto.value.trim();
     const { error } = destino.com
       ? await sb.rpc("enviar_particular", { p_com: destino.com, p_corpo: corpo, p_anexo })
-      : await sb.rpc("enviar_mensagem", { p_corpo: corpo, p_anexo, ...(destino.dupla ? { p_dupla: destino.dupla } : {}) });
+      : await sb.rpc("enviar_mensagem", { p_corpo: corpo, p_anexo });
     if (error) { botao.disabled = false; return toast(authMessage(error), "erro"); }
     toast(`Enviado para ${destino.nome}.`);
     dlg.close();
@@ -149,10 +149,8 @@ export async function dialogoCompartilhar(anexo, { me } = {}) {
     const b = el("button", { type: "button", class: "compartilhar-opcao", onclick: (e) => enviar(destino, e.currentTarget) }, visual, el("span", {}, destino.nome));
     return el("li", {}, b);
   };
-  const dupla = rel.data?.dupla;
   lista.replaceChildren(...filhos(
     opcao({ nome: `Sala do ${me ? gradeLabel(me.grade_level) : "grau"}` }, icon("grupo", "20")),
-    dupla && opcao({ nome: "Dupla", dupla: dupla.group_id }, icon("conversar", "20")),
     ...(comp.data?.companheiros ?? []).map((c) => opcao({ nome: c.nome, com: c.id }, avatar(c, "s")))));
   texto.focus();
 }

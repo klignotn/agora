@@ -8,6 +8,8 @@ Arquivos SQL que conferem as regras de acesso. Cada um roda dentro de uma transa
 | `privilegios.sql` | Quais funções o `anon` e quem está logado podem chamar, quem escreve direto em cada tabela, RLS em todas as tabelas e `search_path` fixo nas funções `security definer`. Falha quando aparece uma função exposta nova. |
 | `rls.sql` | Cria três pessoas de teste e confere o diário, o estudo do tarô, os perfis, a trava da monografia, as mensagens e os papéis da equipe. |
 | `subida.sql` | Na Porta de Prata, o Grau 0 entra no Grau I sem outro requisito; quem chegou no próprio dia espera a próxima; do Grau I em diante, os requisitos valem. |
+| `reunioes.sql` | A reunião de quinta: a janela da presença, uma marca por reunião, link do livro só para assinantes, os pontos, o lembrete, e a conversa da antiga dupla só para ler. |
+| `mercado.sql` | As regras do Mercado: anúncio, pedido, repasse e quem vê o quê. |
 
 Não são testes pgTAP: `supabase test db` não roda estes arquivos. Use o `psql`.
 

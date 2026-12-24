@@ -7,7 +7,6 @@ export const HORA = "21h";
 export function describeMeeting(name = "") {
   if (/porta de prata/i.test(name)) return "Lua cheia: acolhida de novos participantes e início do módulo do mês.";
   if (/selo|oitava/i.test(name)) return "Passagem de grau: quem cumpriu o que o grau pede sobe ao seguinte.";
-  if (/roda/i.test(name)) return "Roda de conversa sobre as leituras do mês.";
   return "Encontro da escola.";
 }
 
@@ -23,7 +22,7 @@ export async function fetchMeetings(limit = 4) {
   return res.json();
 }
 
-/** Onde a Ágora combina a roda do mês e avisa as datas que ainda não estão marcadas. */
+/** Onde acontecem as reuniões de quinta e saem as datas que ainda não estão marcadas. */
 export const DISCORD = "https://discord.com/invite/agoraobscur";
 
 /** "qua., 23 de dezembro" */

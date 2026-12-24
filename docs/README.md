@@ -8,9 +8,9 @@ assinatura. Tudo roda em páginas estáticas e no Supabase. Não existe servidor
 |---|---|
 | [arquitetura.md](arquitetura.md) | A stack, a hospedagem, a segurança (CSP e cabeçalhos), as pastas, os módulos JS, o modo de exemplo e o deploy |
 | [banco-de-dados.md](banco-de-dados.md) | As tabelas por domínio, o modelo de RLS, as funções (RPC) por grupo, o pg_cron, o Storage e a lista de migrações |
-| [funcionalidades.md](funcionalidades.md) | O que cada página faz e para quem: as páginas abertas, a escada dos graus, os subgraus, o ofício diário, o diário e o livro do grau, a busca, as monografias, a dupla, o padrinho e a bolsa solidária, Magia na Prática, as conversas, os e-mails da escola, a assinatura e o painel |
+| [funcionalidades.md](funcionalidades.md) | O que cada página faz e para quem: as páginas abertas, a escada dos graus, os subgraus, o ofício diário, o diário e o livro do grau, a busca, as monografias, a reunião de quinta, o padrinho e a bolsa solidária, Magia na Prática, as conversas, os e-mails da escola, a assinatura e o painel |
 | [mercado.md](mercado.md) | O Mercado: páginas, dinheiro, devoluções, o que ligar no Asaas, rotina da equipe |
-| [funcoes-edge.md](funcoes-edge.md) | As Edge Functions (checkout, asaas-webhook, analisar-diario, enviar-push, criar-sala), os segredos e as integrações (Asaas, Resend, WhatsApp, Anthropic, Daily.co, serviços de push, Google) |
+| [funcoes-edge.md](funcoes-edge.md) | As Edge Functions (checkout, asaas-webhook, analisar-diario, enviar-push), os segredos e as integrações (Asaas, Resend, WhatsApp, Anthropic, serviços de push, Google) |
 | [operacao.md](operacao.md) | O dia a dia: publicar o site e as funções, aplicar migrações, ligar o que vem desligado, cadastrar leituras, testes e CI, e problemas comuns |
 
 Para agentes de IA (Claude Code, Cursor etc.) há um resumo denso em [`ai-context/`](ai-context/README.md)
@@ -29,9 +29,9 @@ Estes documentos explicam o sistema inteiro e apontam para lá quando o passo a 
  ├─ Auth (e-mail e senha;          ├─ checkout ──────────► Asaas (Pix, cartão)
  │   Google, quando ligado)        ├─ asaas-webhook ◄───── Asaas (eventos)
  ├─ Postgres + RLS + RPCs          ├─ analisar-diario ───► API da Anthropic
- ├─ pg_cron (rotinas)     ─────────►├─ enviar-push ───────► serviços de push dos navegadores
+ ├─ pg_cron (rotinas)     ─────────►└─ enviar-push ───────► serviços de push dos navegadores
  ├─ pg_net + Vault ───────────────────────────────────► Resend (e-mails)
- ├─ Storage (textos, avatars,      └─ criar-sala ────────► Daily.co (opcional)
+ ├─ Storage (textos, avatars,
  │   magia, monografias)
  └─ Realtime (conversas)
 ```
@@ -40,7 +40,7 @@ Estes documentos explicam o sistema inteiro e apontam para lá quando o passo a 
   abertas (horas planetárias, leitura do dia, gerador de sigilo, glossário), a assinatura
   (`assinar.html`, `pagamento.html`), o login (`entrar.html`), os termos e a política de privacidade.
 - **Membro (logado):** o portal, a busca, o perfil, o diário, o livro do grau, a meditação, os Cadernos, o
-  Florilégio, Magia na Prática, as conversas e a tela da conversa da dupla.
+  Florilégio, Magia na Prática e as conversas.
 - **Equipe:** `admin.html` (o painel, com abas por papel) e `avaliar.html` (as provas).
 
 ## Palavras da casa
@@ -54,7 +54,7 @@ Estes documentos explicam o sistema inteiro e apontam para lá quando o passo a 
 | Porta de Prata | O encontro de entrada (é ele que tira do Grau 0) |
 | Ofício diário | As três tarefas do dia: a leitura, a prática da etapa e uma linha no diário |
 | Lunação | O ciclo de lua cheia a lua cheia; no Grau I, cada dia completo acende uma das 28 mansões da Lua |
-| Dupla (irmão de selo) | Duas (ou três) pessoas do mesmo grau, com uma conversa por semana |
+| Reunião de quinta | Toda quinta, às 21h: todos os graus conversam sobre uma leitura. Tomou o lugar das duplas (irmão de selo) em janeiro de 2027 |
 | Padrinho | Quem convidou. Acompanha o afilhado em três encontros no Grau 0 e no Grau I |
 | Monografia | A prova escrita de cada grau, do I ao VII, lida por avaliadores anônimos |
 | Cadernos | Os textos da Ágora (Caderno de Instrução, Caderno I.1…) |

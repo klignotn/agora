@@ -123,12 +123,6 @@ há fila), nunca pelo site.
 - Sem as chaves VAPID, não há o que mandar: o perfil não oferece a notificação enquanto
   `vapidPublicKey` estiver vazio no `config.js`, e o lembrete segue por e-mail.
 
-## criar-sala (opcional)
-
-`POST /functions/v1/criar-sala` com `{ group_id }` e o token do usuário. Cria a sala da dupla no Daily.co
-e grava o link em `relationships.call_url`. Fica desligada até existir `DAILY_API_KEY` e
-`dailyRooms: true` em `config.js`. Sem ela, a dupla cola um link do Google Meet.
-
 ## Segredos (Supabase → Edge Functions → Secrets)
 
 | Variável | Usada por | Obrigatória |
@@ -142,7 +136,6 @@ e grava o link em `relationships.call_url`. Fica desligada até existir `DAILY_A
 | `MELHOR_ENVIO_CLIENT_ID`, `MELHOR_ENVIO_CLIENT_SECRET` | mercado | Só para o envio pelo CEP ([mercado.md](mercado.md)) |
 | `MELHOR_ENVIO_URL`, `MELHOR_ENVIO_CONTATO` | mercado | Não (têm padrão; a URL de testes é `https://sandbox.melhorenvio.com.br`) |
 | `ANTHROPIC_API_KEY` | analisar-diario | Só para a análise por IA |
-| `DAILY_API_KEY` | criar-sala | Só para as salas do Daily.co |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | asaas-webhook (members.ts) | Só para o WhatsApp |
 | `WHATSAPP_TEMPLATE_WELCOME`, `WHATSAPP_TEMPLATE_EXIT` | members.ts | Só para o WhatsApp |
 | `WHATSAPP_API_VERSION`, `WHATSAPP_TEMPLATE_LANG` | members.ts | Não (têm padrão) |
@@ -162,7 +155,6 @@ Os valores nunca vão para o repositório nem para o chat. A chave da Resend fic
 | Resend | SMTP do Supabase Auth (confirmação, recuperação, link de acesso) e `send_pending_emails()` pelo `pg_net` | Domínio verificado na Resend; chave no Vault; remetente em `settings.email_from` |
 | WhatsApp Cloud API | Modelos `agora_boas_vindas` (nome, link do grupo, data) e `agora_acesso_pausado` (nome), só para quem consentiu | README da raiz, "Configuração → 3. WhatsApp". Sem isso, as mensagens são feitas à mão pelo painel |
 | Anthropic | `analisar-diario` | `ANTHROPIC_API_KEY` |
-| Daily.co | `criar-sala` | `DAILY_API_KEY` e `dailyRooms: true` |
 | Serviços de push dos navegadores | `enviar-push` manda o lembrete do ofício cifrado; `sw.js` mostra a notificação e abre o portal no toque | Chaves VAPID (segredos da função e `vapidPublicKey` no `config.js`) |
 | Google (login) | Provedor do Supabase Auth | Authentication → Providers → Google, endereços de volta e `googleLogin: true` |
 | YouTube | Vídeos das aulas e do Primeiro Selo (`youtube-nocookie.com`, só depois do clique) | Na CSP das páginas |

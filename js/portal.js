@@ -3,7 +3,6 @@ import {
   assinarHref, authMessage, el, formatDate, gradeLabel, icon, openFile, ajustarNavegacao, praticaLiberada, requireSession, sb, setGradeAccent, textLabel, toast, todayBR,
 } from "./sb.js";
 import { describeMeeting, HORA, longDate } from "./agenda.js";
-import { horaCurta, proximaConversa, quandoCurto } from "./dupla.js";
 import { ehGrego, GRAUS, imagemGravura, MOCK, selo, sigilo, transliterar } from "./ui.js";
 import { renderOficio } from "./oficio.js";
 import { renderSelosEtapa } from "./perfil-oficio.js";
@@ -13,8 +12,8 @@ import { esquecerVolta, lerVolta } from "./volta.js";
 import { contagemPorta } from "./porta.js";
 import { apresentarPortal, botaoRever, prepararJornada, renderJornada } from "./jornada.js";
 import { marcarTermos } from "./termos.js";
-import { renderGrupo, renderNextMeeting, renderNextTalk, renderPair, renderSponsor, renderToReview, sponsorPlan } from "./portal-pessoas.js";
-import { current, definirEstado, futureMeetings, me, meetings, reqs, subAtual } from "./portal-estado.js";
+import { renderAntigaDupla, renderGrupo, renderNextMeeting, renderSponsor, renderToReview, sponsorPlan } from "./portal-pessoas.js";
+import { current, definirEstado, futureMeetings, me, meetings, reqs, reunioes, subAtual } from "./portal-estado.js";
 import { logOpen, renderBusca, renderMonth, renderStudy, renderStudyHead } from "./portal-estudo.js";
 import { renderMonograph } from "./portal-monografia.js";
 import { palavras, passagem, passagemPendente, viradaDeHoje } from "./passagem.js";
@@ -23,6 +22,7 @@ import { viverPassagem } from "./portal-passagem.js";
 import { renderBannerPlanos } from "./portal-planos.js";
 import { renderRanking } from "./portal-ranking.js";
 import { desenrolar, iniciarRito } from "./portal-rito.js";
+import { avisarMudanca, carregarReunioes, momento, quandoReuniao, renderReuniao, reuniaoAtual } from "./reunioes.js";
 import { luaSvg, renderEscadaSecao, renderTrilha } from "./portal-trilha.js";
 
 const app = document.getElementById("app");
@@ -76,7 +76,7 @@ function renderProgressNews(grade, sub) {
   const box = el("section", { class: "concluido", role: "status" },
     icon(subiuGrau ? GRADE_ICONS[me.grade_level] : "check", "24"),
     el("p", {}, subiuGrau
-      ? `Você subiu para o ${nome}. As leituras, a prática e a nova dupla já estão aqui.`
+      ? `Você subiu para o ${nome}. As leituras e a prática do novo céu já estão aqui.`
       : `Subgrau ${before.level}.${before.sub} concluído. Começa agora o ${now.level}.${now.sub} · ${sub?.name ?? ""}.`),
     el("button", { type: "button", class: "link", "aria-label": "Fechar", onclick: () => box.remove() }, icon("fechar")));
   return box;
@@ -152,12 +152,17 @@ function render() {
   blocos.push(renderOnde(grade, subs, sub));
   // O Caderno da lua em que a pessoa está fica no topo, antes da mesa do dia.
   blocos.push(renderCaderno(grade, sub));
+  // A reunião de quinta: no dia dela, antes da mesa; nos outros, logo depois.
+  const quinta = renderReuniao({ me, dados: reunioes, redesenhar: redesenharReuniao });
+  const hojeTem = quinta && quandoReuniao(/** @type {any} */ (reuniaoAtual(reunioes))) === "hoje";
+  if (hojeTem) blocos.push(quinta);
   blocos.push(el("div", { class: "mesa", "data-ceu": "lado" },
     el("section", { class: "mesa-hoje", "aria-labelledby": "t-hoje" },
       el("h2", { id: "t-hoje", class: "mesa-titulo" }, "Hoje"),
       ...[of, renderPractice(grade), renderBannerPlanos(me), renderPerguntaSelo()].filter(Boolean)),
     el("aside", { class: "mesa-lado", "aria-label": "Objetivo, leituras e semana" },
       ...[renderObjetivo(grade), renderParaLer(sub), renderEstaSemana(grade)].filter(Boolean))));
+  if (!hojeTem) blocos.push(quinta);
 
   const caps = [
     ["grau", "Caminho até o selo", resumoGrau(grade, sub), [renderEscadaSecao(sub), renderTrilha(subs), renderSelosEtapa(pratica)]],
@@ -167,8 +172,8 @@ function render() {
         renderStudy())]],
     ["monografia", "Monografia do grau", resumoMonografia(grade), [mono]],
     ["pessoas", "Pessoas e encontros", resumoPessoas(),
-      [el("div", { class: "pessoas-grade" }, [renderPair({ me, rel, current }, grade), renderSponsor({ me, rel, allMeetings }), renderNextMeeting(meetings), renderGrupo({ me, grupo }), renderToReview(reviews)].filter(Boolean))]],
-    ["como", "Como funciona", "Graus, subgraus, etapas, selos, monografia, dupla e padrinho.", [renderHowItWorks()]],
+      [el("div", { class: "pessoas-grade" }, [renderSponsor({ me, rel, allMeetings }), renderNextMeeting(meetings), renderGrupo({ me, grupo }), renderToReview(reviews), renderAntigaDupla(rel)].filter(Boolean))]],
+    ["como", "Como funciona", "Graus, subgraus, etapas, selos, monografia, reunião de quinta e padrinho.", [renderHowItWorks()]],
   ].filter(([, , , filhos]) => filhos.some((f) => f && !(f.classList?.contains("pessoas-grade") && !f.childElementCount)));
   blocos.push(el("h2", { class: "indice-titulo" }, "Todo o grau"));
   caps.forEach(([id, titulo, resumo, filhos]) => blocos.push(capitulo(id, titulo, resumo, filhos)));
@@ -237,7 +242,7 @@ function abrirAte(alvo) {
   for (let d = alvo.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
 }
 
-// Um link interno (#estudo, #monografia, #dupla...) abre o capítulo fechado antes de rolar até ele.
+// Um link interno (#estudo, #monografia, #padrinho...) abre o capítulo fechado antes de rolar até ele.
 app.addEventListener("click", (e) => {
   const a = e.target.closest?.('a[href^="#"]');
   if (!a || a.getAttribute("href").length < 2) return;
@@ -280,12 +285,8 @@ function resumoMonografia(grade) {
 }
 
 function resumoPessoas() {
-  const d = rel?.dupla;
-  const prox = d && proximaConversa(d);
-  const dupla = prox && `Conversa da dupla ${quandoCurto(prox)} às ${horaCurta(d.time_local)}.`;
   const next = meetings[0];
-  const encontro = next && `${next.name}: ${longDate(next.date)}, ${HORA}.`;
-  return [dupla, encontro].filter(Boolean).join(" ") || "Sua dupla, quem te acompanha e quando a Ágora se reúne.";
+  return next ? `${next.name}: ${longDate(next.date)}, ${HORA}.` : "Quem te acompanha e quando a Ágora se reúne.";
 }
 
 /** Depois do ofício completo, um convite discreto para quem não assina (some com "Hoje não" até amanhã). */
@@ -418,7 +419,7 @@ function renderParaLer(sub) {
     el("a", { class: "link faixa-todas", href: ancora }, "Todas as leituras do grau"));
 }
 
-/** "Esta semana": a próxima coisa marcada (conversa da dupla, prazo, encontro), em linha, sem cartão. */
+/** "Esta semana": a próxima coisa marcada (reunião de quinta, prazo, encontro), em linha, sem cartão. */
 function renderEstaSemana(grade) {
   const acao = nextAction(grade);
   if (!acao) return null;
@@ -550,14 +551,10 @@ function nextActionResto(grade) {
     return { rotulo: "Esperando você", texto: `${abertas.length} ${abertas.length === 1 ? "monografia espera" : "monografias esperam"} a sua leitura.`,
       det: `Prazo mais próximo: ${formatDate(prazo)}.`, link: { href: "avaliar.html", label: "Ler e avaliar" } };
   }
-  const d = rel?.dupla;
-  const prox = d && proximaConversa(d);
-  if (d && prox && !d.checked_this_week && prox.inicio - Date.now() < 2 * 86400000) {
-    const nomes = (d.membros ?? []).map((m) => m.nickname || m.name.split(" ")[0]).join(" e ");
-    return { rotulo: "Esta semana", texto: `Conversa com ${nomes}, ${quandoCurto(prox)} às ${horaCurta(d.time_local)}.`,
-      det: "Vinte minutos sobre a leitura e a prática do mês.",
-      link: { href: `sessao.html?dupla=${d.group_id}`, label: "Entrar na sala" }, link2: null };
-  }
+  const quinta = reuniaoAtual(reunioes);
+  const acaoQuinta = quinta && { rotulo: "Reunião de quinta", texto: `${quinta.titulo}, ${quandoReuniao(quinta)}, ${HORA}.`,
+    det: quinta.leitura && `Para ler antes: ${quinta.leitura}.`, link: { href: "#reunioes", label: "Ver a pauta" } };
+  if (quinta && !quinta.estive && Date.parse(quinta.quando) - Date.now() < 2 * 86400000) return acaoQuinta;
   const mono = reqs?.items?.find((i) => i.key === "monografia");
   const prazoMono = reqs?.next_date ? new Date(`${reqs.next_date}T12:00:00-03:00`).getTime() - 14 * 86400000 : null;
   if (mono && !mono.done && (subAtual() ?? 4) >= 3 && prazoMono && !/Enviada|leitura/.test(mono.detail)
@@ -576,6 +573,7 @@ function nextActionResto(grade) {
   }
   // A leitura da semana fica em "Para ler" (renderParaLer), não aqui.
   const next = meetings[0];
+  if (quinta && !quinta.estive && (!next || quinta.quando < `${next.date}T23`)) return acaoQuinta;
   if (next) {
     return { rotulo: "Próximo encontro", texto: `${next.name}, ${longDate(next.date)}, ${HORA}.`, det: describeMeeting(next.name) };
   }
@@ -603,16 +601,17 @@ function renderObjetivo(grade) {
 
 function renderHowItWorks() {
   const qa = [
-    ["O que é um grau?", "Um degrau da escada, com cerca de três meses de leituras, uma prática e uma roda por mês. São sete graus, da Lua a Saturno, e a Oitava. Antes deles fica o Grau 0, a porta."],
+    ["O que é um grau?", "Um degrau da escada, com cerca de três meses de leituras e uma prática. São sete graus, da Lua a Saturno, e a Oitava. Antes deles fica o Grau 0, a porta."],
     ["E uma etapa?", "Um passo da prática do grau. A etapa avança a cada sete dias de prática, sem passar à frente do subgrau."],
     ["O que é um subgrau?", "Cada grau tem quatro subgraus, um por lua cheia. A cada lua cheia abre o subgrau seguinte, com um novo texto e uma nova leitura central."],
     ["O que é um selo?", "O encontro que marca a passagem de um grau para o seguinte, nos solstícios e equinócios. Quem cumpriu os requisitos sobe automaticamente na data do selo."],
     ["O que são os Cadernos?", "Os textos que a Ágora escreve para você ler: o Caderno de Instrução e três Cadernos por grau, um a cada subgrau. “Monografia” é só o que você escreve."],
     ["Como se sobe de grau?", "Do Grau I ao VII você escreve uma monografia por grau, sobre o tema do grau. Ela abre no subgrau 3 e vai até 14 dias antes do selo. Dois membros sorteados respondem quatro perguntas com sim ou não; quatro “sim” passam. Com “ainda não”, você revê e tenta de novo no selo seguinte, sem punição. O diário é privado e não é avaliado."],
-    ["Padrinho e dupla", "O padrinho é quem te convidou e acompanha seus primeiros passos no Grau I. A dupla é alguém do seu grau, sorteado a cada novo grau, para uma conversa de 20 minutos por semana. Ninguém avalia ninguém, e a troca de dupla é livre."],
+    ["O que é a reunião de quinta?", "Toda quinta, às 21h, os graus conversam juntos no Discord sobre uma leitura. A pauta fica no Início, com o trecho e três perguntas. Dá para vir sem ter lido, e só para ouvir. Cada presença conta na assiduidade e no ranking."],
+    ["O que faz o padrinho?", "É quem te convidou e acompanha seus primeiros passos no Grau I, em três conversas. Não manda em você nem avalia o seu trabalho."],
     ["O que significa o sigilo estar ativo?", "Na noite do Primeiro Selo, o sigilo da Ágora foi consagrado e ligado a você. A partir do Grau I ele está ativo: você o recarrega na prática diária e ele acompanha sua subida pelos céus. No nível 0, antes do rito, o sigilo permanece desativado."],
     ["Por que um horário fixo?", "A primeira lição do Grau I é a constância. Escolha um horário fixo e volte a ele todos os dias. A vela mostra os seus últimos 14 dias: derrete quando você se ausenta e se refaz quando você volta."],
-    ["O que são as três camadas de leitura?", "A leitura central é para todos e é a base da roda. A complementar amplia o tema; o aprofundamento traz um texto mais difícil ou acadêmico. Essas duas são opcionais."],
+    ["O que são as três camadas de leitura?", "A leitura central é para todos. A complementar amplia o tema; o aprofundamento traz um texto mais difícil ou acadêmico. Essas duas são opcionais."],
   ];
   return el("div", { class: "como-funciona" },
     el("p", { class: "item-acoes" }, botaoRever(me, render), el("a", { class: "link", href: "glossario.html" }, "Abrir o glossário")),
@@ -627,6 +626,7 @@ function renderHowItWorks() {
  */
 function irParaAncora() {
   if (!location.hash) return;
+  if (location.hash === "#dupla") history.replaceState(null, "", "#reunioes"); // e-mails e avisos antigos
   let alvo = null;
   try { alvo = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch { return; }
   if (!alvo) return;
@@ -710,14 +710,15 @@ try {
   await confirmarIdade();
   setGradeAccent(me.grade_level);
   definirEstado({ meetings: m.data });
-  const [c, r, q, v] = await Promise.all([
+  const [c, r, q, v, rq] = await Promise.all([
     sb.rpc("grade_content", { p_level: me.grade_level }),
     sb.rpc("my_relationships"),
     sb.rpc("my_requirements"),
     sb.rpc("my_reviews"),
+    carregarReunioes(),
   ]);
   if (c.error) throw c.error;
-  definirEstado({ current: c.data });
+  definirEstado({ current: c.data, reunioes: rq });
   rel = r.data ?? null;
   definirEstado({ reqs: q.data ?? null });
   reviews = v.data ?? [];
@@ -757,12 +758,13 @@ try {
   irParaAncora();
   if (cena) await mostrarPassagem(cena);
   vigiarVirada();
-  setTimeout(() => apresentarPortal(me, render), cena ? 3000 : 0); // depois da cena, um respiro para ver o selo
-  // "Entrar na sala" ganha destaque sozinho perto do horário.
-  setInterval(() => {
-    const n = document.querySelector(".dupla-proxima");
-    if (n && rel?.dupla) n.replaceWith(renderNextTalk(rel.dupla));
-  }, 60000);
+  setTimeout(async () => { // depois da cena, um respiro para ver o selo
+    await apresentarPortal(me, render);
+    avisarMudanca({ me, user: session.user, dados: reunioes, antiga: rel?.antiga_dupla ?? null, redesenhar: redesenharReuniao });
+  }, cena ? 3000 : 0);
+  // A sala abre sozinha no cartão às 20h30 da quinta, e o cartão passa à pauta seguinte quando a noite acaba.
+  let agora = momento(reunioes);
+  setInterval(() => { const m = momento(reunioes); if (m !== agora) { agora = m; redesenharReuniao(); } }, 60000);
 } catch (err) {
   app.replaceChildren(el("p", { class: "carregando erro" }, authMessage(err)));
 } finally {
@@ -826,6 +828,14 @@ async function atualizarSelo() {
   if (!ceu.vivo) return;
   const { data } = await sb.rpc("my_sky");
   if (data) { pratica = { ...pratica, sky: data }; pintarSelo(); }
+}
+
+/** Só o cartão da reunião (a página inteira fica como está). */
+function redesenharReuniao() {
+  const velho = document.getElementById("reunioes");
+  const novo = renderReuniao({ me, dados: reunioes, redesenhar: redesenharReuniao });
+  if (!velho) return;
+  if (novo) { velho.replaceWith(novo); marcarTermos(novo); } else velho.remove();
 }
 
 /** Busca o ranking (todos os graus; a equipe vê sem entrar). */

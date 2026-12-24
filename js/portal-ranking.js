@@ -43,7 +43,7 @@ export function renderRanking(r, onMudar) {
 
   return el("section", { class: "ranking", "aria-labelledby": "t-ranking" },
     el("h2", { id: "t-ranking", class: "ranking-titulo" }, "Os mais constantes"),
-    el("p", { class: "ranking-regra" }, `Últimos ${r.dias} dias · ofício completo vale 3, presença e prática valem 1 cada.`),
+    el("p", { class: "ranking-regra" }, `Últimos ${r.dias} dias · ofício completo e reunião de quinta valem 3 cada; presença e prática, 1.`),
     lista,
     el("div", { class: "ranking-rodape" }, ...rodape));
 }

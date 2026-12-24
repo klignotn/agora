@@ -8,7 +8,7 @@
 - **O que é:** a Ágora (novaagora.org) é uma escola livre de filosofia, religiões e esoterismo. A formação segue uma **escada de graus** e tem:
   - estudo e prática diária (o **ofício**);
   - encontros;
-  - **dupla** e **padrinho**;
+  - **reunião de quinta**, com pauta das leituras, e **padrinho**;
   - monografias avaliadas;
   - a área de prática **Magia na Prática**, para assinantes.
 - **Públicos:**
@@ -64,7 +64,7 @@
   - assinatura e entrar (com a fila de cadastro).
 - **Estudo:**
   - portal: grau e subgrau, "Neste mês" (passo, prática, pergunta, prova), encontros;
-  - estudo do grau: leituras com "marcar como lida" e anotações, aulas em vídeo, Cadernos, debates;
+  - estudo do grau: leituras com "marcar como lida" e anotações, aulas em vídeo, Cadernos;
   - busca e "Pergunte ao texto" (IA);
   - monografias e avaliação anônima;
   - diploma.
@@ -79,9 +79,8 @@
   - análise por IA (registro, síntese, anotações, pergunta);
   - livro do grau em PDF; para o plano `anual_livro`, o livro impresso (`pedidos_livro`).
 - **Relações:**
-  - dupla ("irmão de selo"), sorteada entre membros do mesmo grau, com conversa semanal por vídeo;
+  - reunião de quinta, 21h: todos os graus, com leitura e perguntas (`reunioes`), presença e lembrete a pedido;
   - padrinho e afilhado;
-  - pedido de troca de dupla;
   - selo: data, sala, horário e check-in.
 - **Magia na Prática** (seções de assinante):
   - ritual do mês, oficinas, biblioteca e encontro ao vivo;
@@ -112,13 +111,13 @@
 |---|---|
 | Grau / subgrau | Nível na escada (`profiles` → `grades`) e passos dentro do grau (`subgrades`) |
 | Selo | O rito e encontro periódico do grau (data, sala, horário, check-in em `seal_checkins`, pergunta e respostas em `selo_respostas`). Também é o emblema visual do grau (`<agora-selo>`) |
-| Dupla (irmão de selo) | Par de membros do mesmo grau (`relationships`, com horário semanal e sala); sorteado pelo job `agora-sortear-duplas` |
+| Reunião de quinta | O estudo em grupo da semana (`reunioes`; presença em `meeting_presence`, `kind` `reuniao`). Substituiu a dupla (irmão de selo), que só existe como histórico em `relationships` |
 | Padrinho / afilhado | Relação de acompanhamento (`relationships`). Gera "bolsas de padrinho" (`bolsas_padrinho`: uma bolsa a cada três afilhados que assinam) |
 | Ofício diário | Prática do dia: leitura (`daily_readings`), etapas (`practice_stages` / `practice_sessions`), registro (`daily_offices`, `presencas`) |
 | Leitura do dia | Texto do calendário editorial por data. A versão aberta (`leitura_publica()`) só aparece durante o dia |
 | Lunação | Ciclo lunar que organiza o calendário de leituras (`scripts/oficio/leituras-lunacao-1.ts`) |
 | Cadernos | Textos do grau (`texts`, `kind` = `instrucao` ou `monografia`), em Markdown, com PDF e áudio no bucket `textos`. Servidos por `caderno(id)`. O texto integral não fica no repo |
-| Leituras / aulas / debates | `readings` (com `reading_progress`, `reading_notes`), `lessons` (vídeo no YouTube) e `debates` (temas dos encontros) |
+| Leituras / aulas | `readings` (com `reading_progress`, `reading_notes`) e `lessons` (vídeo no YouTube) |
 | Monografia | Uma por grau (I–VII), em quatro partes (`member_monographs`); avaliação anônima (`monograph_reviews`) |
 | Prova | Fila de avaliação das monografias na equipe (aba Provas, papel `escada`) |
 | Encontros | Datas públicas (`meetings`) e presença (`meeting_presence`) |
@@ -145,7 +144,7 @@ erDiagram
   members ||--o{ pausas : "pausas"
   coupons ||--o{ bolsas_padrinho : "bolsa"
   profiles ||--o{ staff_roles : "papeis"
-  profiles ||--o{ relationships : "dupla e padrinho"
+  profiles ||--o{ relationships : "padrinho"
   profiles ||--o{ grade_history : "promocoes"
   grade_history ||--o{ selo_respostas : "respostas do selo"
   grades ||--o{ readings : "leituras"
@@ -175,7 +174,7 @@ erDiagram
 |---|---|
 | Identidade, escada e equipe (13) | `profiles`, `grades`, `subgrades`, `grade_history`, `relationships`, `swap_requests`, `seal_checkins`, `selo_respostas`, `invites`, `staff_roles`, `staff_contacts`, `audit_log`, `acessos` |
 | Assinatura e cadastro (9) | `members` (1 por pessoa; dados do Asaas, `paid_until`, pausa, endereço), `pausas`, `coupons`, `bolsas_padrinho`, `pedidos_livro`, `webhook_events`, `removal_queue`, `fila_cadastro`, `primeiro_acesso_fila` |
-| Estudo (11) | `texts`, `text_opens`, `readings`, `reading_progress`, `reading_notes`, `lessons`, `debates`, `member_monographs`, `monograph_reviews`, `meetings`, `meeting_presence` |
+| Estudo (11) | `texts`, `text_opens`, `readings`, `reading_progress`, `reading_notes`, `lessons`, `reunioes`, `member_monographs`, `monograph_reviews`, `meetings`, `meeting_presence` |
 | Ofício e prática (10) | `daily_readings`, `daily_offices`, `practice_stages`, `practice_sessions`, `presencas`, `assiduidade_hist`, `florilegio`, `badges`, `sortes`, `praticas_agendadas` |
 | Diário e IA (2) | `journal_entries`, `journal_analyses` |
 | Magia na Prática (5) | `magia`, `tarot_aulas`, `tarot_estudo`, `circulos`, `circulo_membros` |
@@ -208,10 +207,10 @@ erDiagram
    - pode ser enviada a partir do subgrau 3;
    - o prazo é a data do selo menos 14 dias;
    - o membro só grava `rascunho` ou `enviada`; os demais status são da equipe (trigger `guard_member_monograph`).
-6. **Duplas:**
-   - o sorteio diário desfaz duplas com alguém 14 dias sem entrar;
-   - forma duplas, juntando ritmos parecidos, entre quem entrou nos últimos 7 dias;
-   - a troca é feita pela equipe (`staff_trocar_dupla`) ou a pedido (`request_seal_swap`).
+6. **Reunião de quinta:**
+   - a presença só se marca entre 30 min antes e o fim do dia seguinte, uma por reunião; fora disso, só a equipe;
+   - conta na assiduidade, no ranking e no requisito do Grau III;
+   - as mensagens das antigas duplas são só para ler.
 7. **Ofício:**
    - um dia perdido pode ser recuperado (`recover_day`);
    - o Grau 0 tem ofício quando `settings.pratica_grau0 = 'on'`.
@@ -235,7 +234,7 @@ erDiagram
 **`config.js` (público; `window.AGORA_CONFIG`):**
 
 - endereços: `supabaseUrl`, `supabaseAnonKey` (chave anon pública), `functionsUrl`, `vapidPublicKey`;
-- flags: `googleLogin: true`, `pixAutomatic: false`, `dailyRooms: false`, `planoApoiador: false`, `planoLivro: false`.
+- flags: `googleLogin: true`, `pixAutomatic: false`, `planoApoiador: false`, `planoLivro: false`.
 
 **Variáveis das Edge Functions** (painel → Edge Functions → Secrets; nomes em `supabase/.env.example`):
 
@@ -245,7 +244,6 @@ erDiagram
 | `ASAAS_BASE_URL`, `ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN`, `PIX_AUTOMATIC_ENABLED` | `checkout`, `asaas-webhook`, `pausar` |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_WELCOME`, `WHATSAPP_TEMPLATE_EXIT`, `WHATSAPP_TEMPLATE_LANG`, `WHATSAPP_API_VERSION` | `asaas-webhook` (opcional) |
 | `ANTHROPIC_API_KEY` | `analisar-diario` |
-| `DAILY_API_KEY` | `criar-sala` (opcional) |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `PUSH_CRON_SECRET` | `enviar-push` (fora do `.env.example`; ver `docs/funcoes-edge.md`) |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Já fornecidas pelo Supabase |
 
@@ -267,7 +265,7 @@ erDiagram
 | `agora-promocao` | `30 0 * * *` | `promote_due()` | ativo |
 | `agora-daily-check` | `0 12 * * *` | `daily_check_members()` | ativo |
 | `agora-lembretes` | `0 12 * * *` | `send_reminders()` | ativo |
-| `agora-sortear-duplas` | `0 13 * * *` | `sortear_duplas_pendentes()` | ativo |
+| `agora-reuniao` | `0 23 * * *` | `lembrar_reuniao()` | da migração `20270101000000_reunioes_de_quinta` |
 | `agora-bolsas` | `15 9 * * *` | `abrir_bolsas_padrinhos()` | ativo |
 | `agora-circulos` | `0 * * * *` | `lembrar_circulos()` | ativo |
 | `agora-jornada` | `*/30 * * * *` | `enviar_jornada()` | ativo desde dezembro de 2026 (`20261216000400_ligar_jornada.sql`; para desligar, a mesma chamada com `active := false`) |
@@ -277,7 +275,6 @@ erDiagram
 | `agora-mercado` | `*/5 * * * *` | `mercado_rotina()` | da migração do Mercado |
 | `agora-mercado-diario` | `10 10 * * *` | `mercado_diario()` | da migração do Mercado |
 | `agora-lembrete-oficio` | `*/15 * * * *` | `enviar_lembretes_oficio()` | ativo |
-| `agora-dupla` | `*/10 * * * *` | `pair_reminders()` | ativo |
 | `agora-push` | `*/5 * * * *` | `disparar_push()` | ativo |
 | `agora-praticas` | `*/5 * * * *` | `avisar_praticas()` | ativo |
 | `agora-emails` | `* * * * *` | `send_pending_emails()` | ativo |

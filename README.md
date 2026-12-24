@@ -11,7 +11,6 @@ Documentação completa (arquitetura, banco de dados, funcionalidades, Edge Func
   - `checkout`: valida o formulário, aplica o cupom e abre o pagamento no Asaas (cancela antes a assinatura anterior que ainda estiver aberta).
   - `asaas-webhook`: recebe os eventos do Asaas, ativa ou pausa membros e manda as mensagens.
   - `analisar-diario`: leitura do diário pela IA (opcional).
-  - `criar-sala`: sala da dupla no Daily.co (opcional).
   - A verificação diária e o painel rodam no próprio banco (`daily_check_members()` no pg_cron e funções com RLS).
 
 As páginas são estáticas (podem ficar no GitHub Pages). Todas as chaves ficam em variáveis de ambiente do Supabase, nunca no código. O único endereço no site é o das funções, em `config.js`, que é público. Cada página tem uma Content-Security-Policy (`<meta http-equiv>`): os scripts vêm só do próprio site e do jsDelivr, sem `<script>` embutido no HTML. Um endereço externo novo (outro CDN, outra API, outro vídeo) precisa entrar nessa linha em todas as páginas.
@@ -30,10 +29,10 @@ As correções de 29/11/2026 estão no código, mas algumas peças só mudam for
 
 - `entrar.html`: entrar, criar conta (e-mail e senha), esqueci a senha.
 - `portal.html` + `js/portal.js` (seções em `js/portal-*.js`): cartão de selos, grau e subgrau, "Neste mês" (passo, prática, pergunta, prova), encontros, e o estudo de cada grau (palavra do selo, fios fixos de Dante e Agrippa, textos da Ágora, aulas e leituras com "marcar como lida").
-- `perfil.html` + `js/perfil.js` (seções em `js/perfil-*.js`): cartão de membro (foto, nº, grau, padrinho, irmão de selo, núcleo, ofício), requisitos para o próximo grau, monografias (uma por grau, com estrutura em quatro partes), Cadernos, diário privado, convites, dados pessoais, assinatura, histórico e segurança.
-- `sessao.html` + `js/sessao.js`: a conversa semanal da dupla. `js/dupla.js`: horário, sala, agenda e os textos de padrinho e dupla.
+- `perfil.html` + `js/perfil.js` (seções em `js/perfil-*.js`): cartão de membro (foto, nº, grau, padrinho, núcleo, ofício), requisitos para o próximo grau, monografias (uma por grau, com estrutura em quatro partes), Cadernos, diário privado, convites, dados pessoais, assinatura, histórico e segurança.
+- `js/reunioes.js`: a reunião de quinta no Início do portal (pauta, presença, lembrete) e o aviso único do fim das duplas.
 - `js/ui.js`: o sistema visual reaproveitado por todas as páginas: `<agora-selo nivel="3">` (metal, planeta e quadrado mágico), esqueletos de carregamento, estados vazios, avisos (toast), revelação ao rolar, romanos e gravuras (WebP com JPEG de reserva; miniaturas `*-240.webp`). Estilos no fim do `base.css`.
-- **Modo de exemplo:** qualquer página do membro com `?mock=1` (ex.: `portal.html?mock=1`) usa os dados de `scripts/mock.js` (Grau I, subgrau 2, dupla, padrinho, monografia em rascunho, duas monografias para ler), sem login e sem tocar no banco.
+- **Modo de exemplo:** qualquer página do membro com `?mock=1` (ex.: `portal.html?mock=1`) usa os dados de `scripts/mock.js` (Grau I, subgrau 2, padrinho, monografia em rascunho, duas monografias para ler), sem login e sem tocar no banco.
 - Migrações (em `supabase/migrations/`; o histórico do banco registra todas, e o workflow Migrations aplica só as novas):
   - `…100000_lms.sql`: graus (com a doutrina dos selos), subgraus, perfis, conteúdo e regras de acesso.
   - `…100100_conteudo.sql`: as 28 monografias da Ágora e as leituras de cada grau.
@@ -51,7 +50,7 @@ Status da monografia do membro: `rascunho` → `enviada` → `em_leitura` → `p
 | PDFs dos livros | `readings.url` (ex.: Google Drive) e `readings.pdf_path` (bucket `textos`) só aparecem para assinantes. |
 | Textos da Ágora | PDF e áudio no bucket privado `textos`, abertos por link assinado de 1 hora. |
 
-Para cadastrar conteúdo, use o Table Editor do Supabase nas tabelas `readings`, `lessons`, `texts` e `debates`.
+Para cadastrar conteúdo, use o Table Editor do Supabase nas tabelas `readings`, `lessons`, `texts` e `reunioes`.
 Em `lessons.youtube_id` vai só o código do vídeo (os 11 caracteres depois de `watch?v=`).
 
 ## Operação (desde 29/11/2026)
@@ -62,8 +61,8 @@ Em `lessons.youtube_id` vai só o código do vídeo (os 11 caracteres depois de 
 | Fila de cadastro | `fila_cadastro`, `entrar.html#fila`, `enviar_fila_cadastro()` no pg_cron a cada minuto | Quando já há gente esperando ou os e-mails estão perto do teto (Auth 30/h, Resend 100/dia, contados em `emails_disponiveis()`), o cadastro entra na fila: a tela mostra "Você é o número X", atualizada a cada 20 s, e oferece pular assinando. O cron manda o link de acesso (`/auth/v1/otp`, que cria a conta com `criar_senha`); ao abrir, a pessoa escolhe a senha. Pagamento confirmado põe a pessoa na frente. Teste: `entrar.html?mock=1&fila=1#cadastro` e `entrar.html?mock=1&criar=1`. |
 | Convites | `invites`, `perfil.html#convites` | Grau III+ (ou equipe): até 3 convites abertos, válidos por 30 dias. Quem assina com o código vira afilhado quando o pagamento é confirmado (gatilho em `members`); o padrinho recebe e-mail. |
 | Padrinho | `relationships` (kind `padrinho`), `seal_checkins` (kind `padrinho`, step 1–3) | Card "Seu padrinho" no portal enquanto o afilhado está no Grau 0 ou I: três encontros com data sugerida pelo calendário e "Feito". |
-| Dupla | `relationships` (kind `irmao_selo`: `weekday`, `time_local`, `call_url`), `seal_checkins`, `swap_requests`, `sessao.html` | Dia fixo (terça ou sábado, sempre às 21h; a dupla escolhe), sala fixa, agenda (Google e .ics), tela da conversa com cronômetro de 20 min. Uma conversa por semana ISO por dupla. Troca sem motivo. |
-| Lembretes da dupla | `pair_reminders()` no pg_cron a cada 10 min | E-mail 1 h antes do horário (um por pessoa por semana) e, depois de 2 semanas sem conversa, um convite gentil para pedir troca. |
+| Reunião de quinta | `reunioes`, `meeting_presence` (kind `reuniao`), `reunioes_de_quinta()`, `marcar_presenca_reuniao()`, `js/reunioes.js` | Toda quinta, 21h, para todos os graus, com o trecho para ler e as perguntas. A sala abre às 20h30 (o link da pauta ou o Discord); entrar pelo portal marca a presença, que conta na assiduidade, no ranking e no requisito do Grau III. A pauta se edita em Painel → Conteúdo e a presença em Painel → Turmas. |
+| Lembrete da reunião | `lembrar_reuniao()` no pg_cron, às 20h da quinta | Só para quem tocou em "Me lembre": notificação para quem tem aparelho inscrito, e-mail para os demais. |
 | Monografias | `member_monographs`, `monograph_reviews`, `avaliar.html` | Uma por grau, do I ao VII (tema e tamanho em `grades`). Abre no subgrau 3 e fecha 14 dias antes do selo. Quatro critérios de sim ou não; empate chama um terceiro avaliador. |
 | Cadernos | `texts` | Os textos que a Ágora escreve: "Caderno de Instrução" (`kind = instrucao`) e "Caderno I.1"… (`kind = monografia`, nome interno). |
 | Inadimplência | `daily_check_members()` no pg_cron às 9h | Pausa quem passou 7 dias do período pago (substitui a função daily-check). |
@@ -95,16 +94,16 @@ Em `lessons.youtube_id` vai só o código do vídeo (os 11 caracteres depois de 
 | Assiduidade | `assiduidade()`, `recalcular_assiduidade()` (no `daily_check_members`), `assiduidade_hist`, aba "Assiduidade" do painel | 0–100 nos últimos 90 dias; critérios que não se aplicam saem da conta (reescala). Não usa diário, anotações, análises nem pagamento; não muda a subida de grau. O membro só vê em "Baixar meus dados". |
 | Excluir conta | `delete_my_account('EXCLUIR')` | Apaga a conta e tudo o que depende dela, inclusive os rastros no histórico da equipe. Com assinatura paga ativa, pede o cancelamento antes. |
 
-**Variáveis da dupla:** nada novo é obrigatório. Opcional: `DAILY_API_KEY` (Supabase → Edge Functions → Secrets) para a função `criar-sala`, que cria a sala da dupla no Daily.co; para mostrar o botão, publique `criar-sala` e ponha `dailyRooms: true` em `config.js`. Sem isso, a dupla cria a sala no Google Meet e cola o link.
+As duplas (irmão de selo) acabaram na migração `20270101000000_reunioes_de_quinta`: ficaram o histórico em `relationships` e, só para ler, as mensagens das duplas que estavam ativas.
 
-### Teste manual: convite, padrinho e dupla
+### Teste manual: convite, padrinho e reunião de quinta
 
 1. Com uma conta de Grau III, abra `perfil.html#convites` e clique em **Gerar convite**. Confira o código `AGORA-XXXXXX`, "Copiar link" e "Enviar no WhatsApp" (o link é `assinar.html?convite=CODIGO`).
 2. Em outra conta (Grau 0 ou I, sem padrinho), abra o link: o campo "Código de convite" já vem preenchido. Assine. Um código errado mostra o erro antes de ir ao Asaas.
 3. Quando o pagamento for confirmado, o convite aparece como "usado por Fulano" e o padrinho recebe o e-mail "Fulano entrou com seu convite".
 4. No portal do afilhado, o card **Seu padrinho** mostra os três encontros com datas sugeridas; marque "Feito" num deles e veja o mesmo no portal do padrinho.
-5. Na **Sua dupla**, clique em **Combinar horário** (dia e hora) e **Combinar sala** (cole um link do Meet; um link de outro site é recusado). Teste "Google Agenda" e "Baixar .ics".
-6. Clique em **Abrir a conversa** (`sessao.html?dupla=…`): pergunta do mês, roteiro, cronômetro de 20:00 e **Conversamos**. Marcar de novo na mesma semana não conta duas vezes.
+5. Em `portal.html?mock=1&reuniao=agora`, **Entrar na reunião** abre a sala e marca a presença; `&reuniao=ontem` pergunta se você esteve na que passou.
+6. Em `portal.html?mock=1&aviso=1`, o aviso do fim das duplas aparece uma vez.
 
 ### Roteiro de teste no sandbox do Asaas
 
@@ -140,7 +139,7 @@ Se a boas-vindas não puder sair (por exemplo, sem link do grupo, sem Porta de P
 
 ## Estado atual (29/11/2026)
 
-- **Projeto Supabase:** `okjqibsdatyozuqwqpxg`. Funções no repositório: `checkout`, `asaas-webhook`, `analisar-diario` e `criar-sala`. A verificação diária, os lembretes, os e-mails e a subida de grau rodam no pg_cron.
+- **Projeto Supabase:** `okjqibsdatyozuqwqpxg`. Funções no repositório: `checkout`, `asaas-webhook` e `analisar-diario`. A verificação diária, os lembretes, os e-mails e a subida de grau rodam no pg_cron.
 - **Asaas:** conta de **produção** (`ASAAS_BASE_URL=https://api.asaas.com`), ou seja, as cobranças são reais.
 - **Pix:** funciona como Pix comum. A pessoa paga a primeira fatura na página do Asaas e, a cada ciclo, o Asaas gera uma nova cobrança Pix e manda o link por e-mail.
 - **Pix Automático:** desligado até o Asaas liberar na conta. Para ligar, defina `PIX_AUTOMATIC_ENABLED=true` no Supabase e `pixAutomatic: true` em `config.js`.

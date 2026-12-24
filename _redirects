@@ -7,6 +7,9 @@
 /yt         /comecar.html?utm_source=youtube&utm_medium=descricao     302
 /discord    /comecar.html?utm_source=discord&utm_medium=convite       302
 
+# A sala de vídeo das duplas acabou com elas; os e-mails antigos levam à reunião de quinta.
+/sessao.html    /portal.html    301
+
 # Mercado: cada anúncio, categoria e banca tem o seu endereço; a página é a mesma (mercado.html).
 # A função netlify/edge-functions/mercado.ts monta o conteúdo antes, para o Google e as redes.
 /mercado        /mercado.html   200

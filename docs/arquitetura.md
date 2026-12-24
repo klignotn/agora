@@ -7,13 +7,12 @@
 | Páginas | HTML, CSS e ES modules puros | Sem build, sem framework, sem bundler. Cada página carrega o próprio módulo de `js/` |
 | Cliente do banco | `@supabase/supabase-js@2.45.4` | Importado do jsDelivr (ESM) em `js/sb.js` |
 | Banco e login | Supabase (projeto `okjqibsdatyozuqwqpxg`) | Postgres com RLS, funções `SECURITY DEFINER`, Auth, Storage, Realtime |
-| Rotinas | `pg_cron` + `pg_net` + Vault | Promoção de grau, e-mails, lembretes, filas, sorteio de duplas (ver [banco-de-dados.md](banco-de-dados.md#rotinas-pg_cron)) |
-| Lógica com segredos | Supabase Edge Functions (Deno) | `checkout`, `asaas-webhook`, `analisar-diario`, `enviar-push`, `criar-sala` |
+| Rotinas | `pg_cron` + `pg_net` + Vault | Promoção de grau, e-mails, lembretes, filas, reunião de quinta (ver [banco-de-dados.md](banco-de-dados.md#rotinas-pg_cron)) |
+| Lógica com segredos | Supabase Edge Functions (Deno) | `checkout`, `asaas-webhook`, `analisar-diario`, `enviar-push` |
 | Notificações | Web Push (VAPID), sem pacotes | `sw.js` mostra a notificação; `enviar-push` manda. Só o lembrete do ofício |
 | Pagamentos | Asaas (API v3) | Pix, cartão e, quando liberado, Pix Automático |
 | E-mail | Resend | Pelo SMTP do Supabase Auth e pela fila `email_outbox` (o banco chama a API com a chave do Vault) |
 | IA | API da Anthropic | Só na função `analisar-diario` |
-| Vídeo | Daily.co (opcional) | Só na função `criar-sala`; sem ela, a dupla usa um link do Meet |
 | Hospedagem | Netlify | Publica sozinho a cada push em `main` de `klignotn/agora`; domínio novaagora.org |
 
 ## Princípios
@@ -22,7 +21,7 @@
    sobe de grau: tudo é RLS ou função no Postgres. O navegador só mostra e pede. Uma página adulterada
    não consegue mais do que a conta dela permite.
 2. **Nenhum segredo no código.** O único endereço no site é `config.js` (URL do Supabase, chave `anon`
-   pública e URL das funções). As chaves do Asaas, da Anthropic, do WhatsApp e do Daily ficam nos
+   pública e URL das funções). As chaves do Asaas, da Anthropic e do WhatsApp ficam nos
    segredos das Edge Functions; a chave da Resend fica no Vault do banco.
 3. **Conteúdo pago fora do repositório.** O repositório é público. O texto integral dos Cadernos vive em
    `texts.body` no banco e na pasta `conteudo/` da máquina de quem edita (ignorada pelo git). O CI
@@ -93,8 +92,7 @@
 | `leituras.html` | `leituras.js`, `perguntar.js` | Arquivo das leituras do dia (assinantes), com busca e "Pergunte ao texto" |
 | `busca.html` | `busca.js` | Busca nas leituras, Cadernos, aulas, anotações e diário |
 | `magia.html` | `magia.js`, `oniromante.js`, `horas-quadro.js`, `agendar.js`, `sorte.js`, `nascimento.js`, `circulos.js` | Magia na Prática (vitrine dos assinantes), horas planetárias, prática marcada, sorte do dia, céu do nascimento e círculos de leitura |
-| `conversa.html` | `conversa.js` | Sala do grau e sala da dupla (Realtime) |
-| `sessao.html` | `sessao.js`, `dupla.js` | A conversa semanal da dupla, com cronômetro |
+| `conversa.html` | `conversa.js` | Mural, sala do grau e particulares (Realtime) |
 | `avaliar.html` | `avaliar.js` | Avaliadores: leitura anônima das monografias |
 | `admin.html` | `painel.js` e um `painel-*.js` por aba, carregado quando a aba abre (o comum em `painel-comum.js`) | Painel da equipe (Livros impressos e Círculos ficam juntos em `painel-assinantes.js`) |
 | `privacidade.html`, `termos.html`, `404.html` | (nenhum) | Texto |
@@ -107,7 +105,7 @@ Módulos compartilhados:
 | `ui.js` | O sistema visual: `el`, `icon`, `<agora-selo nivel>`, `GRAUS` (nome, planeta, metal, cor, quadrado mágico), esqueletos, estados vazios, toasts, `revelar()` (aparecer ao rolar), `romano()`, gravuras |
 | `oficio.js` | O cartão "Ofício de hoje", a tela de leitura, o céu do grau, as insígnias e a estrela |
 | `agenda.js` | Calendário público dos encontros (sem login) e a descrição de cada um |
-| `dupla.js` | Horário, sala, agenda (.ics e Google) e os textos de dupla e padrinho |
+| `reunioes.js` | A reunião de quinta no Início (roda das 12 quintas, pauta, presença, lembrete) e o aviso único do fim das duplas |
 | `oniromante.js` | O cartão "Leitura de sonhos" |
 | `perguntar.js` | A caixa "Pergunte ao texto" (arquivo das leituras e Cadernos) |
 | `markdown.js` | Markdown simples para DOM |
@@ -125,9 +123,9 @@ CSS: `base.css` (tokens, tipografia, componentes e o sistema visual no fim), `po
 
 Qualquer página do membro ou o painel aberto com `?mock=1` usa `scripts/mock.js` (com `scripts/mock-oficio.js`
 para o ofício e `scripts/mock-assinantes.js` para as funções dos assinantes)
-no lugar do banco: membro no Grau I, subgrau 2, com dupla, padrinho, monografia em
+no lugar do banco: membro no Grau I, subgrau 2, com padrinho, monografia em
 rascunho e duas monografias para ler, sem login e sem tocar em nada real. É o jeito de revisar layout e
-fluxos. Exemplos: `portal.html?mock=1` (`&passagem=1.2` mostra a cena da passagem de grau), `perfil.html?mock=1#diario`, `entrar.html?mock=1&fila=1#cadastro`,
+fluxos. Exemplos: `portal.html?mock=1` (`&passagem=1.2` mostra a cena da passagem de grau; `&reuniao=agora` ou `ontem`, a reunião de quinta; `&aviso=1`, o aviso do fim das duplas), `perfil.html?mock=1#diario`, `entrar.html?mock=1&fila=1#cadastro`,
 `admin.html?mock=1`, `livro.html?mock=1`.
 
 | Parâmetro | Mostra |

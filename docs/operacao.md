@@ -74,7 +74,6 @@ migrações de que dependem.
 | Notificações no celular | 1. `powershell -ExecutionPolicy Bypass -File scripts\gerar-chaves-push.ps1` (gera as chaves na sua máquina). 2. Segredos da função `enviar-push`: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `PUSH_CRON_SECRET`. 3. No SQL Editor: `select vault.create_secret('<PUSH_CRON_SECRET>', 'push_cron_secret');`. 4. Publique `enviar-push` com "Verify JWT" desligado. 5. A chave pública em `vapidPublicKey` no `config.js` |
 | Login com Google | Authentication → Providers → Google (com as credenciais do Google Cloud), os endereços de volta do portal em Authentication → URL Configuration e `googleLogin: true` no `config.js` |
 | Plano apoiador | O preço vale em `PLANS.apoiador` (`supabase/functions/_shared/util.ts`): `assinar.html` busca os preços no `checkout`, e o `data-preco` da opção é só a reserva (`precos_test.ts` confere que bate). Publique de novo `checkout` e `asaas-webhook` e então `planoApoiador: true` no `config.js` |
-| Salas do Daily.co | `DAILY_API_KEY` nos segredos e `dailyRooms: true` |
 | Pix Automático | Recurso liberado pelo Asaas, `PIX_AUTOMATIC_ENABLED=true` nos segredos e `pixAutomatic: true` |
 
 As chaves privadas e os segredos nunca vão para o repositório nem para o chat.
@@ -103,7 +102,10 @@ select min(date), max(date), count(*) from daily_readings where kind = 'dia';
 
 ## Cadastrar conteúdo de estudo
 
-- `readings`, `lessons`, `texts`, `debates`: painel → Conteúdo ou Table Editor do Supabase.
+- `readings`, `lessons`, `texts`: painel → Conteúdo ou Table Editor do Supabase.
+- `reunioes` (a pauta das quintas): painel → Conteúdo → Reuniões de quinta. Uma por quinta, com o tema, o trecho para
+  ler antes e as perguntas; sem link, a sala é o Discord. As pautas cadastradas vão até 15/04/2027. Quem entrou direto
+  no Discord entra na lista de presença em painel → Turmas.
 - `lessons.youtube_id`: só o código do vídeo (os 11 caracteres depois de `watch?v=`).
 - Cadernos: edite `conteudo/*.md` (fora do git) e rode `update texts set body = … where id = …` com o
   arquivo novo.
@@ -170,8 +172,8 @@ cópia do `js/deno.json` que tenha `"checkJs": true`.
 Os testes do banco (`supabase/testes/`) rodam com o `psql` num banco local, ou colados no SQL Editor de
 produção (terminam em `rollback`, não gravam nada). Veja `supabase/testes/README.md`.
 
-O fluxo de pagamento se testa no sandbox do Asaas (roteiro no README da raiz). Convite, padrinho e dupla
-têm um roteiro manual no README da raiz.
+O fluxo de pagamento se testa no sandbox do Asaas (roteiro no README da raiz). Convite, padrinho e reunião de
+quinta têm um roteiro manual no README da raiz.
 
 ## Alertas das rotinas
 

@@ -65,9 +65,8 @@ Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e
 | `404.html` | aberta | (nenhum) | (nenhum) | Erro |
 | `portal.html` | membro | `portal.js` + `portal-*.js` | portal, oficio | Início do membro: onde estou, "Neste mês", encontros, estudo do grau |
 | `perfil.html` | membro | `perfil.js` + `perfil-*.js` | portal, social, perfil, oficio | Cartão, requisitos, monografias, Cadernos, diário, convites, dados, exportação/exclusão |
-| `conversa.html` | membro | `conversa.js` | portal, social | Mural, sala do grau, sala da dupla, conversas particulares |
+| `conversa.html` | membro | `conversa.js` | portal, social | Mural, sala do grau, conversas particulares e a antiga dupla (só leitura) |
 | `pessoa.html` | membro | `pessoa.js` | portal, social | Perfil de outra pessoa |
-| `sessao.html` | membro | `sessao.js` | portal | Encontro semanal da dupla (vídeo) |
 | `meditacao.html` | membro | `meditacao.js` | portal, perfil, oficio | Meditação com o sigilo; `?oficio=1` = sessão guiada |
 | `leituras.html` | membro | `leituras.js` | portal, oficio | Arquivo das leituras do dia |
 | `caderno.html` | membro | `caderno.js` | portal, caderno | Leitura de um Caderno (`?id=`) |
@@ -87,9 +86,9 @@ Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e
 |---|---|---|---|
 | `sb.js` | 259 | Cliente Supabase (ou mock) e `requireSession()`. Datas no fuso de São Paulo (`formatDate`, `todayBR`), `authMessage`, `signedUrl`/`openFile`, `sealCard`, `avatar`, navegação | ui, `scripts/mock.js` (dinâmico) |
 | `ui.js` | 375 | Sistema visual: `el`, `icon`, `toast`, `GRAUS`/`grau()`, `romano`, gravuras, `esqueleto`, `vazio`, `MOCK`, `rascunho`, `aoSair`, `sino`, `transliterar` | (nenhum) |
-| `portal.js` | 828 | Portal do membro: a carga, `render()`, "Hoje", "Onde você está" e o índice de capítulos | agenda, dupla, oficio, origem, perfil-oficio, player, portal-*, sb, ui |
+| `portal.js` | 828 | Portal do membro: a carga, `render()`, "Hoje", "Onde você está" e o índice de capítulos | agenda, reunioes, oficio, origem, perfil-oficio, player, portal-*, sb, ui |
 | `portal-estado.js` | 34 | O que o portal carregou (`me`, `current`, `reqs`, encontros, notas); só `portal.js` escreve, com `definirEstado()` | sb |
-| `portal-pessoas.js` | 323 | Capítulo "Pessoas e encontros": dupla, padrinho, próximo encontro, grupo, provas para ler | agenda, dupla, sb, ui |
+| `portal-pessoas.js` | 323 | Capítulo "Pessoas e encontros": padrinho, antiga dupla, próximo encontro, grupo, provas para ler | agenda, sb, ui |
 | `portal-ranking.js` | 50 | Ranking dos mais constantes no fim do Início (RPC `ranking_membros`; sem a equipe; "Não quero aparecer") | sb |
 | `portal-estudo.js` | 254 | Capítulo "Estudo do grau": busca, gravura, o mês e o estudo completo, grau a grau | agenda, notas, player, portal-estado, sb, ui |
 | `portal-trilha.js` | 147 | Capítulo "Caminho até o selo": escada, caminho lua a lua, metas | agenda, portal-estado, sb, ui |
@@ -112,9 +111,8 @@ Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e
 | `painel-equipe.js` | 50 | Aba Equipe: papéis e histórico de alterações | painel-comum, sb |
 | `painel-provas.js` | 37 | Aba Provas | painel-comum, sb, ui |
 | `diario.js` | 471 | Diário em abas (Grau, Leituras, Sonhos, Meditações...) | horas, ia, notas, oficio, sb, ui |
-| `conversa.js` | 382 | Mural, salas do grau e da dupla, particulares (Realtime) | mural, oficio, sb, social, ui |
+| `conversa.js` | 382 | Mural, sala do grau, particulares e a antiga dupla (Realtime) | mural, oficio, sb, social, ui |
 | `painel-oficio.js` | 362 | Aba Ofício: calendário editorial das leituras do dia | oficio, sb |
-| `video.js` | 359 | Vídeo da dupla via WebRTC (STUN); sinalização por Realtime | sb |
 | `mural.js` | 292 | Mural: feed, foto, comentários, curtidas, denúncia | sb, social |
 | `painel-atividade.js` | 281 | Aba Atividade: acessos e uso | sb, ui |
 | `entrar.js` | 277 | Login, fila de cadastro, senha, Google, volta à origem | email-sugestao, origem, sb, volta |
@@ -125,13 +123,12 @@ Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e
 | `social.js` | 208 | Cartão de pessoa, diálogos, avisos (peças sociais comuns) | sb, ui |
 | `magia.js` | 201 | Vitrine de Magia na Prática | agendar, circulos, horas-quadro, markdown, nascimento, oniromante, sb, sorte, tarot, ui |
 | `sigilo.js` | 187 | Gerador de sigilo sobre o quadrado mágico | horas |
-| `sessao.js` | 176 | Tela da dupla: quem é, sala de vídeo, agenda | dupla, sb, ui, video |
 | `avaliar.js` | 170 | Fila anônima de monografias para avaliar | sb, ui |
 | `guiada.js` | 163 | Sessão guiada do ofício, passo a passo | sb, ui |
 | `constancia.js` | 161 | Vela da egrégora e calendário de presença | sb, ui |
 | `horas-quadro.js` | 160 | Quadro das horas planetárias (cidade, agora, tabela) | horas, ui |
 | `perfil-oficio.js` | 156 | Céu do grau, insígnias, selos de etapa, Florilégio | constancia, oficio, sb, ui |
-| `dupla.js` | 155 | Dupla e padrinho: horário, sala, agenda (.ics/Google) | agenda, sb |
+| `reunioes.js` | 229 | Reunião de quinta no Início: roda das 12 quintas, pauta, presença, lembrete; aviso único do fim das duplas | sb, ui |
 | `painel-emails.js` | 147 | Aba E-mails (suporte "não recebi") | sb, ui |
 | `meditacao.js` | 143 | Meditação com o sigilo | guiada, sb, ui |
 | `agendar.js` | 123 | Marcar prática na próxima hora de um planeta | agenda, horas, horas-quadro, sb |
@@ -197,7 +194,6 @@ Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e
 | `pausar` | JWT | `perfil-conta.js` | Consultar, pausar, retomar assinatura | `ASAAS_*` |
 | `mercado` | `verify_jwt=false`; código do pedido ou sessão | páginas do Mercado e `painel-mercado.js` | Comprar, Pix, devolver, repassar, baixar e anexar | `ASAAS_*`, `SITE_ORIGIN` |
 | `analisar-diario` | JWT | `ia.js`, `perguntar.js` | `ai_gate` → Anthropic → `journal_analyses` | `ANTHROPIC_API_KEY` |
-| `criar-sala` | JWT | `portal-pessoas.js` (flag `dailyRooms`) | Sala Daily.co da dupla | `DAILY_API_KEY` |
 | `enviar-push` | `verify_jwt=false`; `PUSH_CRON_SECRET` | pg_cron (`disparar_push`) | Envia lote de push, limpa inscrições mortas | `VAPID_*`, `PUSH_CRON_SECRET` |
 
 `_shared/`:
@@ -227,7 +223,7 @@ Mapa por tema (para achar onde algo nasceu):
 | Assinatura e pagamento | `20261128000000_assinaturas`, `20261129010000_fase1_pagamento`, `20261203000600_fase3_bolsas_selo_apoiador`, `20261204000000_pausa_estado`, `20261204000100_assinantes`, `20261205000000_ajustes_assinantes`, `20261209000000_assinaturas_so_fundador` |
 | Escada, estudo (LMS) e conteúdo | `20261128100000_lms`, `…100100_conteudo`, `…100200_perfil`, `20261129000000_objetivos_graus`, `20261129120000_cadernos`, `…130000_caderno_i1`, `…160000_doutrina_por_grau`, `…070000_links_drive` |
 | Permissões e RLS | `20261128100300_permissoes`, `…100400_correcoes_rls`, `20261129060000_equipe_acesso` |
-| Relações (dupla, padrinho), avaliação, painel | `20261129020000_fase2_relacoes`, `…030000_fase3_avaliacao`, `…040000_fase4_painel`, `…080000_fase6_vinculos`, `…100000_horario_dupla`, `20261202000400_duplas_auto_chat`, `20261210000000_atividade_duplas`, `20261212000000_trocar_dupla`, `20261214000000_duplas_grau0` |
+| Relações (padrinho, reunião de quinta), avaliação, painel | `20261129020000_fase2_relacoes`, `…030000_fase3_avaliacao`, `…040000_fase4_painel`, `…080000_fase6_vinculos`, `…100000_horario_dupla`, `20261202000400_duplas_auto_chat`, `20261210000000_atividade_duplas`, `20261212000000_trocar_dupla`, `20261214000000_duplas_grau0`, `20270101000000_reunioes_de_quinta` (fim das duplas) |
 | Engajamento, ofício, práticas | `20261129050000_fase5_engajamento`, `…110000_diario_presenca`, `20261130000000_oficio_diario`, `20261201000100_praticas_grau1`, `20261202000300_pratica_grau0` |
 | Leituras do dia (calendário editorial) | `20261201000000_leituras_lunacao_1` (gerada por `scripts/oficio/gerar.ts`), `20261202000800_leituras_pre_lunacao`, `20261203000500_leitura_publica`, `20261213000000_leitura_audio` |
 | E-mails, fila, primeiro acesso, jornada | `20261129140000_remetente_resend`, `…150000_primeiro_acesso`, `…170000_fila_cadastro`, `20261202000000_primeiro_acesso_teto`, `…000100_tetos_resend_pro`, `…000200_envio_espacado`, `20261203000100_jornada_emails`, `…000700_jornada_graus`, `20261211000000_emails` |
@@ -310,7 +306,7 @@ Mapa por tema (para achar onde algo nasceu):
 | Push | `js/push.js`, `sw.js`, `enviar-push`, `_shared/webpush.ts`, migration `…push`, `config.js → vapidPublicKey` | Endpoint aceito precisa estar no SQL e no TS |
 | Pagamento e webhook | `checkout`, `asaas-webhook`, `pausar`, `_shared/{asaas,members,validacao}.ts`, `js/assinar.js`, `js/pagamento.js` | Rode os testes Deno; o push na `main` republica (sem o segredo, empacote e cole) |
 | IA | `analisar-diario/index.ts` (prompts, `MODEL`), `ai_gate` (cotas, consentimento), `js/ia.js`, `perguntar.js`, `oniromante.js` | Prompts com cuidado emocional (CVV 188) |
-| Vídeo da dupla | `js/video.js` (`ICE`), `sessao.js`, policies de `realtime.messages` (`20261208000000_video_dupla`) | Sem TURN hoje |
+| Reunião de quinta | `js/reunioes.js`, `painel-conteudo.js` (pauta), `painel-turmas.js` (presença), migration `20270101000000_reunioes_de_quinta` | Pautas até 15/04/2027 |
 | CSP e cabeçalhos | `<meta http-equiv="Content-Security-Policy">` nas 34 páginas + `_headers` | As 34 precisam ficar iguais |
 | Links curtos | `_redirects` | — |
 | Visual (cores, fontes, graus) | `base.css`, `js/ui.js` (`GRAUS`, gravuras), `icons.svg`, `img/` | — |

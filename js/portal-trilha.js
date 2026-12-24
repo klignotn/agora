@@ -81,7 +81,7 @@ function renderMetas() {
   const atalho = {
     leituras: { href: "#estudo", label: "Ver as leituras" },
     monografia: { href: "#monografia", label: "Abrir a monografia" },
-    conversas: { href: "#dupla", label: "Ver a dupla" },
+    reunioes: { href: "#reunioes", label: "Ver a reunião" },
     assinatura: { href: assinarHref(me), label: "Assinar" },
   };
   return el("div", { class: "metas" },

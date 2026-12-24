@@ -1,5 +1,6 @@
 // Modo de exemplo: com ?mock=1, as páginas do membro usam estes dados em vez do Supabase.
-// Membro no Grau I, subgrau 2, com dupla, padrinho e monografia em rascunho; duas provas para ler.
+// Membro no Grau I, subgrau 2, com padrinho, a conversa da antiga dupla e monografia em rascunho; duas provas para ler.
+// ?reuniao=agora abre a sala da reunião de quinta; ?reuniao=ontem mostra a que passou; ?aviso=1, o aviso do fim das duplas.
 // Nada aqui sai do navegador: as ações só mudam os dados na memória.
 
 import { instalarOficio } from "./mock-oficio.js";
@@ -57,12 +58,7 @@ const state = {
   rel: {
     padrinho: { id: "p-1", name: "Marcos Albuquerque", nickname: "Marcos", avatar_path: null, since: instante(-40), rel_id: "r-pad", steps: [1] },
     afilhados: [],
-    dupla: {
-      group_id: DUPLA, grade_level: 1, weekday: 2, time_local: "21:00",
-      call_url: "https://meet.google.com/abc-defg-hij", schedule_at: instante(-3), schedule_by_me: false, schedule_by_name: "Ana",
-      since: instante(-40), week_start: hojeISO(), membros: [{ id: "d-1", name: "Ana Clara Ribeiro", nickname: "Ana", avatar_path: null }],
-      checked_this_week: false, checked_by_name: null, my_checkins: 4, last_checkin: daqui(-7), open_swap: false,
-    },
+    antiga_dupla: { group_id: DUPLA, membros: [{ id: "d-1", name: "Ana Clara Ribeiro", nickname: "Ana", avatar_path: null }] },
   },
 mensagens: {    "grau:1": [      { id: 1, corpo: "Alguém mais sentiu a Lua pesar nesta semana? A leitura do hino ficou comigo o dia todo.", criada_em: instante(-1), minha: false, nome: "Helena", apagada: false, pode_apagar: false, nova: false },      { id: 2, corpo: "Senti. Anotei a fase todas as noites e percebi que durmo pior na crescente.", criada_em: instante(-0.5), minha: false, nome: "Rafael", apagada: false, pode_apagar: false, nova: true },      { id: 3, corpo: "Vou tentar olhar a Lua no mesmo horário amanhã.", criada_em: instante(-0.1), minha: false, nome: "Helena", apagada: false, pode_apagar: false, nova: true },    ],    [`dupla:${DUPLA}`]: [{ id: 10, corpo: "Terça às 21h continua bom para você?", criada_em: instante(-2), minha: false, nome: "Ana", apagada: false, pode_apagar: false, nova: false }],  },
   monos: [{ id: "m-1", profile_id: ME, grade_level: 1, title: "O que deixei na porta", status: "rascunho", file_path: null, feedback: null,
@@ -137,7 +133,6 @@ function gradeContent(level) {
   return {
     grade: g, subgrades: subs, subgrade: subs.length ? cur : null, texts, readings: state.profile.subscribed ? readings : readings.map((r) => (r.url || r.pdf_path ? { ...r, url: undefined, pdf_path: undefined, file_locked: "assinatura" } : r)),
     lessons: level === 1 ? [{ id: "a-1", subgrade_position: 2, title: "Como ler um hino antigo", description: "Aula de abertura do subgrau", duration_min: 24, youtube_id: null, locked: null }] : [],
-    debates: [{ title: "Roda do mês: o limiar", starts_at: instante(11), link: null, locked: false }],
   };
 }
 
@@ -165,15 +160,36 @@ function requirements() {
 const ASSID = {
   score: 72, nivel: "assíduo", janela: `${daqui(-90).split("-").reverse().join("/")} a ${hojeISO().split("-").reverse().join("/")}`,
   itens: [
-    { key: "encontros", label: "Presença nas luas cheias e rodas", max: 30, aplica: true, pontos: 20, detalhe: "2 de 3" },
+    { key: "encontros", label: "Presença nas luas cheias", max: 30, aplica: true, pontos: 20, detalhe: "2 de 3" },
     { key: "leituras", label: "Leituras centrais do grau", max: 20, aplica: true, pontos: 5, detalhe: "1 de 4" },
-    { key: "dupla", label: "Conversas da dupla", max: 15, aplica: true, pontos: 10.8, detalhe: "4 de 6 semanas" },
+    { key: "reunioes", label: "Reuniões de quinta", max: 15, aplica: true, pontos: 11.3, detalhe: "3 de 4" },
     { key: "monografia", label: "Monografia do grau no prazo", max: 15, aplica: false, pontos: null, detalhe: "prazo ainda não chegou" },
     { key: "avaliacoes", label: "Monografias avaliadas como leitor", max: 10, aplica: true, pontos: 3.3, detalhe: "1 de 3" },
     { key: "acesso", label: "Ofício diário (vela)", max: 5, aplica: true, pontos: 1.4, detalhe: "16,5 pontos em 90 dias" },
     { key: "padrinho", label: "Encontros com afilhados", max: 5, aplica: false, pontos: null, detalhe: "0 de 0" },
   ],
 };
+
+/** Reuniões de quinta: quatro já feitas (a pessoa foi a três) e dez por vir, a partir da próxima quinta às 21h. */
+const PAUTAS = [
+  ["A Lua dos antigos", "Plutarco, trechos escolhidos", null], ["Dormir e sonhar", "Macróbio, os cinco tipos de sonho", null], ["A Carta do Limiar", "Caderno de Instrução", null], ["O jejum e a tocha", "Hino Homérico a Deméter", null],
+  ["A lua cheia e as sete imersões", "Apuleio, O Asno de Ouro, livro XI, capítulos 1 e 2", "l-1"], ["A deusa de muitos nomes", "Apuleio, O Asno de Ouro, livro XI, capítulos 3 a 6", "l-1"], ["O selo é a água", "Pastor de Hermas, Parábola IX.16", "l-7"],
+  ["O que Ártemis pede ao pai", "Calímaco, Hino a Ártemis, começo", "l-2"], ["A guardiã da porta", "Hinos Órficos 2 e 36", "l-6"], ["A Lua de três rostos", "Papiros Mágicos Gregos, IV 2785 a 2890", null], ["Quem ajuda a nascer", "Caderno I.1", null],
+  ["O livro dos sete selos", "Apocalipse, capítulos 5 e 6", null], ["Meia hora de silêncio no céu", "Apocalipse, capítulos 7 e 8", null], ["Dez, e não nove", "Sefer Yetzirah, capítulo 1", null],
+];
+const REUNIOES = (() => {
+  const quer = new URLSearchParams(location.search).get("reuniao");
+  const hoje = Date.parse(`${hojeISO()}T21:00:00-03:00`);
+  let quinta = hoje + ((4 - new Date(`${hojeISO()}T12:00:00-03:00`).getUTCDay() + 7) % 7) * 86400000;
+  if (quinta + 3 * 3600000 < Date.now()) quinta += 7 * 86400000;
+  if (quer === "agora") quinta = Date.now() - 10 * 60000;
+  if (quer === "ontem") quinta = hoje + 6 * 86400000;
+  return PAUTAS.map(([titulo, leitura, id], i) => ({ id: `re-${i}`, quando: new Date(quinta + (i - 4) * 7 * 86400000).toISOString(), titulo, leitura,
+    resumo: i === 4 ? "Lúcio acorda na praia, vê a lua cheia subir do mar, mergulha a cabeça sete vezes e pede ajuda à deusa." : "Uma leitura curta e a conversa de todos os graus em volta dela.",
+    perguntas: i === 4 ? ["Por que Lúcio se lava antes de pedir?", "Ele chama a deusa por vários nomes, sem saber qual é o certo. O que isso ensina sobre pedir?", "O que eu deixo na porta?"] : ["O que ficou com você do texto?", "O que você faria diferente depois de ler?"],
+    link: null, estive: i < 4 && i !== 1 && !(quer === "ontem" && i === 3),
+    texto: id ? { id, fechado: state.profile.subscribed ? null : "assinatura", url: state.profile.subscribed ? "https://www.newadvent.org/" : null, pdf_path: null } : null }));
+})();
 
 const RPC = {
   my_profile: () => state.profile,
@@ -195,7 +211,7 @@ const RPC = {
     return { assinante: assina, itens: base.map((i) => assina ? { ...i, locked: false }
       : { ...i, body: undefined, youtube_id: undefined, pdf_path: undefined, link: undefined, audio_path: undefined, locked: true }) };
   },
-  // Conversas: sala do grau e da dupla, com duas mensagens novas no grau.
+  // Conversas: sala do grau (com duas mensagens novas) e a antiga dupla, só para ler.
   conversa: ({ p_dupla } = {}) => {
     const chave = p_dupla ? `dupla:${p_dupla}` : `grau:${state.profile.grade_level}`;
     const lista = (state.mensagens[chave] ??= []);
@@ -203,8 +219,8 @@ const RPC = {
     for (const m of lista) m.nova = false;
     return r;
   },
-  enviar_mensagem: ({ p_corpo, p_dupla, p_anexo }) => {
-    const chave = p_dupla ? `dupla:${p_dupla}` : `grau:${state.profile.grade_level}`;
+  enviar_mensagem: ({ p_corpo, p_anexo }) => {
+    const chave = `grau:${state.profile.grade_level}`;
     const lista = (state.mensagens[chave] ??= []);
     const id = Date.now();
     const HREF = { oficio: "portal.html#oficio", insignia: "perfil.html#ceu", leitura: "portal.html#estudo", caderno: `caderno.html?id=${p_anexo?.ref}`, magia: `magia.html#m-${p_anexo?.ref}` };
@@ -227,9 +243,6 @@ const RPC = {
   my_reviews: () => state.reviews,
   my_invites: () => state.invites,
   grade_content: ({ p_level }) => gradeContent(p_level),
-  seal_checkin: () => { Object.assign(state.rel.dupla, { checked_this_week: true, checked_by_name: "Helena", my_checkins: state.rel.dupla.my_checkins + 1 }); },
-  set_seal_schedule: ({ p_weekday, p_time }) => { Object.assign(state.rel.dupla, { weekday: p_weekday, time_local: p_time.slice(0, 5) }); },
-  set_seal_room: ({ p_url }) => { state.rel.dupla.call_url = p_url || null; },
   set_sponsor_step: ({ p_step, p_done }) => {
     const s = new Set(state.rel.padrinho.steps); p_done ? s.add(p_step) : s.delete(p_step); state.rel.padrinho.steps = [...s];
   },
@@ -240,7 +253,6 @@ const RPC = {
   create_invite: () => { const i = { code: `AGORA-${Math.random().toString(36).slice(2, 8).toUpperCase()}`, created_at: instante(0), expires_at: instante(30), status: "aberto" }; state.invites.unshift(i); return i; },
   redeem_invite: () => ({ name: "Marcos" }),
   set_pending_invite: () => ({ ok: true }),
-  request_seal_swap: () => { state.rel.dupla.open_swap = true; },
   log_text_open: () => null,
   next_seal_date: () => MEETINGS.find((m) => /selo/i.test(m.name)).date,
   caderno: async ({ p_id }) => {
@@ -262,6 +274,12 @@ const RPC = {
     return p;
   },
   marcar_presenca_encontro: () => { state.encontros.push({ event_date: hojeISO(), kind: "encontro", created_at: new Date().toISOString() }); return { date: hojeISO(), kind: "encontro" }; },
+  reunioes_de_quinta: () => ({ lembrete: Boolean(state.profile.lembrete_reuniao), desde: instante(-1),
+    lista: REUNIOES.map((r) => ({ ...r, texto: r.texto && !state.profile.subscribed ? { ...r.texto, fechado: "assinatura", url: null } : r.texto })) }),
+  marcar_presenca_reuniao: () => { const r = REUNIOES.find((x) => !x.estive && Date.parse(x.quando) - 30 * 60000 <= Date.now() && Date.now() < Date.parse(x.quando) + 27 * 3600000); if (r) r.estive = true; return { data: hojeISO() }; },
+  staff_reunioes: () => REUNIOES.filter((r) => Date.parse(r.quando) < Date.now() + 7 * 86400000).reverse().map((r, i) => ({ data: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(r.quando)), titulo: r.titulo, leitura: r.leitura, passou: Date.parse(r.quando) < Date.now(),
+    pessoas: Date.parse(r.quando) < Date.now() ? [["s-1", "Ana Clara Ribeiro", 1], ["s-0", "Helena Duarte Vasconcelos", 1], ["s-2", "Marcos Albuquerque", 3]].slice(0, 3 - (i % 2)).map(([id, nome, grau]) => ({ id, nome, grau })) : [] })),
+  staff_presenca_reuniao: () => null,
   my_ai_status: () => ({ ok: true, reason: null, used: state.analyses.length, limit: 20, consent_at: state.profile.ai_consent_at, grade: 1, subgrade: 2 }),
   set_ai_consent: ({ p_on }) => { state.profile.ai_consent_at = p_on ? new Date().toISOString() : null; return state.profile.ai_consent_at; },
   my_assiduidade: () => ASSID,
@@ -294,9 +312,9 @@ const RPC = {
       .map(([nome, email, c, e], i) => ({ id: `u-${i}`, nome, email, criada: instante(c), enviado: instante(e), acesso_enviado: null })),
     fila: [],
     recentes: [
-      { id: "e-1", para: "helena@exemplo.org", nome: "Helena", assunto: "Sua dupla na Ágora", tipo: "dupla:1", criado: instante(-0.01), entregue: instante(-0.0095), tentativas: 0, erro: null, estado: "entregue" },
-      { id: "e-2", para: "marcos@exemplo.org", nome: "Marcos", assunto: "Uma nova dupla a caminho", tipo: "dupla-troca:1", criado: instante(-0.001), entregue: null, tentativas: 1, erro: null, estado: "aguardando" },
-      { id: "e-3", para: "errado@exemplo", nome: null, assunto: "Sua dupla na Ágora", tipo: "dupla:2", criado: instante(-0.3), entregue: null, tentativas: 0, erro: '{"message":"Invalid `to` field."}', estado: "erro" },
+      { id: "e-1", para: "helena@exemplo.org", nome: "Helena", assunto: "Hoje, às 21h: A Lua de três rostos", tipo: "reuniao:1", criado: instante(-0.01), entregue: instante(-0.0095), tentativas: 0, erro: null, estado: "entregue" },
+      { id: "e-2", para: "marcos@exemplo.org", nome: "Marcos", assunto: "Uma nova conversa no seu grau", tipo: "conversa:1", criado: instante(-0.001), entregue: null, tentativas: 1, erro: null, estado: "aguardando" },
+      { id: "e-3", para: "errado@exemplo", nome: null, assunto: "Hoje, às 21h: A Lua de três rostos", tipo: "reuniao:2", criado: instante(-0.3), entregue: null, tentativas: 0, erro: '{"message":"Invalid `to` field."}', estado: "erro" },
     ],
     busca: p_busca ? [{ id: "u-0", email: "rafaela@exemplo.org", nome: "Rafaela Pires", criada: instante(-0.2), confirmada: null, ultimo_login: null,
       confirmacao_enviada: instante(-0.2), acesso_enviado: null, emails: [] }] : null,
@@ -304,34 +322,27 @@ const RPC = {
   staff_pedir_email_auth: () => 1,
   staff_resultado_pedido: () => ({ pronto: true, ok: true }),
   staff_reenviar_email: () => "e-9",
-  staff_trocar_dupla: () => ({ novas: 2, sozinhos: [] }),
   staff_atividade: ({ p_dias = 30 }) => {
     const dias = Math.min(90, Math.max(7, p_dias));
     const visto = (d) => (d == null ? null : instante(-d));
     const gente = [
-      ["s-0", "Helena Duarte Vasconcelos", "Helena", 1, 0, 26, { oficio: 22, vela: 25, texto: 6, pratica: 18, conversa: 4, video: 3, mensagem: 31 }, "d-1"],
-      ["s-1", "Ana Clara Ribeiro", null, 1, 1, 21, { oficio: 15, vela: 20, texto: 4, pratica: 9, conversa: 4, video: 3, mensagem: 12 }, "d-1"],
-      ["s-2", "Marcos Albuquerque", null, 3, 0, 29, { oficio: 27, vela: 29, texto: 8, leitura: 3, pratica: 24, conversa: 3, mural: 2, encontro: 1 }, "d-2"],
-      ["s-4", "Beatriz Nogueira", "Bia", 3, 16, 5, { vela: 4, texto: 1 }, "d-2"],
-      ["s-5", "Ícaro Menezes", null, 1, 9, 8, { vela: 7, pratica: 2 }, null],
-      ["s-3", "Joaquim Teles", null, 0, 2, 11, { texto: 3, taro: 2 }, null],
-      ["s-6", "Rita Sampaio", null, 2, null, 0, {}, null],
-    ].map(([id, name, nickname, grade_level, d, dd, feito, dupla]) => ({ id, name, nickname, grade_level, nivel: null, avatar_path: null,
-      visto: visto(d), dias: dd, feito, atividades: Object.values(feito).reduce((s, v) => s + v, 0), dupla }));
-    const membro = (id, ausente = false) => { const p = gente.find((x) => x.id === id); return { id, name: p.nickname || p.name.split(" ")[0], visto: p.visto, dias: p.dias, ausente }; };
+      ["s-0", "Helena Duarte Vasconcelos", "Helena", 1, 0, 26, { oficio: 22, vela: 25, texto: 6, pratica: 18, reuniao: 3, mensagem: 31 }],
+      ["s-1", "Ana Clara Ribeiro", null, 1, 1, 21, { oficio: 15, vela: 20, texto: 4, pratica: 9, reuniao: 3, mensagem: 12 }],
+      ["s-2", "Marcos Albuquerque", null, 3, 0, 29, { oficio: 27, vela: 29, texto: 8, leitura: 3, pratica: 24, reuniao: 4, mural: 2, encontro: 1 }],
+      ["s-4", "Beatriz Nogueira", "Bia", 3, 16, 5, { vela: 4, texto: 1 }],
+      ["s-5", "Ícaro Menezes", null, 1, 9, 8, { vela: 7, pratica: 2 }],
+      ["s-3", "Joaquim Teles", null, 0, 2, 11, { texto: 3, taro: 2 }],
+      ["s-6", "Rita Sampaio", null, 2, null, 0, {}],
+    ].map(([id, name, nickname, grade_level, d, dd, feito]) => ({ id, name, nickname, grade_level, nivel: null, avatar_path: null,
+      visto: visto(d), dias: dd, feito, atividades: Object.values(feito).reduce((s, v) => s + v, 0) }));
     return {
       dias,
       resumo: { contas: 7, hoje: 2, semana: 4, periodo: 6, sumidos: 2, nunca: 1 },
       por_dia: Array.from({ length: dias }, (_, i) => ({ dia: daqui(i - dias + 1), pessoas: Math.round(118 + 30 * Math.sin(i / 2.3) + i * 0.8 - (i % 7 === 6 ? 25 : 0)) })),
-      paginas: [["portal", 141], ["perfil", 96], ["caderno", 64], ["conversa", 52], ["magia", 33], ["sessao", 21], ["leituras", 18]].map(([pagina, pessoas]) => ({ pagina, pessoas })),
-      atividades: [["vela", 2210, 131], ["oficio", 1630, 104], ["texto", 410, 187], ["pratica", 980, 88], ["conversa", 96, 61], ["mensagem", 720, 74], ["video", 41, 38], ["leitura", 120, 64], ["mural", 35, 19], ["taro", 58, 23], ["encontro", 90, 90]]
+      paginas: [["portal", 141], ["perfil", 96], ["caderno", 64], ["conversa", 52], ["magia", 33], ["leituras", 18]].map(([pagina, pessoas]) => ({ pagina, pessoas })),
+      atividades: [["vela", 2210, 131], ["oficio", 1630, 104], ["texto", 410, 187], ["pratica", 980, 88], ["reuniao", 88, 46], ["mensagem", 720, 74], ["padrinho", 41, 38], ["leitura", 120, 64], ["mural", 35, 19], ["taro", 58, 23], ["encontro", 90, 90]]
         .map(([chave, vezes, pessoas]) => ({ chave, vezes, pessoas })),
       pessoas: gente,
-      duplas: [
-        { group_id: "d-2", grade_level: 3, desde: instante(-40), conversas: 3, membros: [membro("s-4", true), membro("s-2")] },
-        { group_id: "d-1", grade_level: 1, desde: instante(-25), conversas: 4, membros: [membro("s-1"), membro("s-0")] },
-      ],
-      trocas: [{ quando: instante(-6), grade_level: 2, nomes: ["Caio", "Lívia"] }],
     };
   },
   check_coupon: ({ p_code }) => (/^BOLSA/i.test(p_code ?? "") ? 50 : null),
@@ -347,11 +358,12 @@ const RPC = {
     grade_since: instante(-40), subscription: null, roles: [], relationships: [], monographs: [], history: [], requirements: null, staff_notes: "", avatar_path: null }),
   staff_set_grade: ({ p_reason }) => { if ((p_reason ?? "").trim().length < 3) throw new Error("Informe o motivo."); return null; },
   staff_set_notes: () => null,
-  staff_reviews_queue: () => [], staff_cohorts: () => [], staff_relations_queue: () => ({ trocas: [], sem_padrinho: [], voluntarios: [] }),
+  staff_reviews_queue: () => [], staff_cohorts: () => [{ grade_level: 1, cohort: daqui(-40), membros: [{ id: "s-0", name: "Helena Duarte Vasconcelos" }, { id: "s-1", name: "Ana Clara Ribeiro" }, { id: "s-5", name: "Ícaro Menezes" }] }, { grade_level: 3, cohort: daqui(-130), membros: [{ id: "s-2", name: "Marcos Albuquerque" }, { id: "s-4", name: "Beatriz Nogueira" }] }],
+  staff_relations_queue: () => ({ sem_padrinho: [], voluntarios: [] }),
   staff_finance: () => ({ ativos: 312, ativos_pagantes: 298, bolsistas: 14, mensais: 221, anuais: 77, pendentes: 9, cancelados: 41, inadimplentes: 6,
     receita_mes: 8650.4, receita_recorrente: 8525.7,
     por_mes: ["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"].map((mes, i) => ({ mes, entradas: [18, 25, 31, 44, 58, 12][i], saidas: [2, 4, 3, 6, 5, 1][i] })) }),
-  staff_metrics: () => ({ leram_texto_mes: 187, ativos_portal: 290, marcaram_leitura: 164, conversas_semana: 38, provas_abertas: 4, provas_passa: 27, provas_ainda_nao: 5 }),
+  staff_metrics: () => ({ leram_texto_mes: 187, ativos_portal: 290, marcaram_leitura: 164, ultima_quinta: 46, provas_abertas: 4, provas_passa: 27, provas_ainda_nao: 5 }),
   // Fase 3: a pergunta da noite do selo (?selo=1 mostra no portal), a bolsa solidária e a satisfação.
   pergunta_selo: () => (new URLSearchParams(location.search).get("selo") === "1"
     ? { id: "gh-1", grau: state.profile.grade_level, de: Math.max(0, state.profile.grade_level - 1), em: new Date().toISOString() } : null),
@@ -417,6 +429,8 @@ const TABLES = {
   journal_analyses: () => state.analyses,
   presencas: () => state.presencas,
   meeting_presence: () => state.encontros,
+  readings: () => gradeContent(1).readings.map((r) => ({ grade_level: 1, ...r })),
+  reunioes: () => REUNIOES.map((r) => ({ id: r.id, starts_at: r.quando, title: r.titulo, description: r.resumo, leitura: r.leitura, reading_id: r.texto?.id ?? null, perguntas: r.perguntas, link: r.link })),
 };
 
 /** Consulta encadeável no formato do supabase-js; resolve com { data, error }. */
@@ -554,9 +568,8 @@ export function mockClient() {
       resetPasswordForEmail: async () => ({ error: null }),
       updateUser: async () => ({ error: null }),
     },
-    // Realtime de exemplo (broadcast e presence) entre abas do mesmo navegador, por BroadcastChannel:
-    // dá para abrir a conversa da dupla em duas abas e testar o vídeo de verdade.
-    channel: canalDeExemplo,
+    // Sem Realtime no exemplo: a conversa relê sozinha de tempos em tempos.
+    channel: () => { const c = { on: () => c, subscribe: () => c, unsubscribe() {} }; return c; },
     removeChannel: async (c) => { c?._fechar?.(); return "ok"; },
     realtime: { setAuth: () => {} },
     rpc: async (name, args = {}) => {
@@ -575,48 +588,4 @@ export function mockClient() {
       }),
     },
   };
-}
-
-/** Canal de exemplo com a forma do Supabase Realtime: on(), subscribe(), track(), send(), presenceState(). */
-function canalDeExemplo(topico, opcoes = {}) {
-  const chave = opcoes.config?.presence?.key ?? Math.random().toString(36).slice(2);
-  const bc = new BroadcastChannel(`agora-mock:${topico}`);
-  const ouvintes = { presence: [], broadcast: [] };
-  const presentes = new Map(); // chave -> { payload, visto }
-  let meu = null, batida = null, varredura = null;
-  const sync = () => ouvintes.presence.forEach((o) => o.cb({ event: "sync" }));
-  const anunciar = () => meu && bc.postMessage({ tipo: "presenca", chave, payload: meu });
-  bc.onmessage = ({ data: m }) => {
-    if (m.tipo === "presenca") {
-      const novo = !presentes.has(m.chave);
-      presentes.set(m.chave, { payload: m.payload, visto: Date.now() });
-      if (novo) { anunciar(); sync(); }
-    } else if (m.tipo === "saiu") {
-      if (presentes.delete(m.chave)) sync();
-    } else if (m.tipo === "broadcast") {
-      ouvintes.broadcast.filter((o) => o.event === m.event).forEach((o) => o.cb({ event: m.event, payload: m.payload }));
-    }
-  };
-  const canal = {
-    on(tipo, filtro, cb) { ouvintes[tipo]?.push({ event: filtro?.event, cb }); return canal; },
-    subscribe(cb) { setTimeout(() => cb?.("SUBSCRIBED"), 50); return canal; },
-    async track(payload) {
-      meu = payload;
-      presentes.set(chave, { payload, visto: Date.now() });
-      anunciar(); sync();
-      batida = setInterval(anunciar, 2000);
-      varredura = setInterval(() => {
-        let mudou = false;
-        for (const [k, v] of presentes) if (k !== chave && Date.now() - v.visto > 7000) { presentes.delete(k); mudou = true; }
-        if (mudou) sync();
-      }, 2000);
-      return "ok";
-    },
-    async untrack() { meu = null; clearInterval(batida); clearInterval(varredura); presentes.delete(chave); bc.postMessage({ tipo: "saiu", chave }); return "ok"; },
-    presenceState() { return Object.fromEntries([...presentes].map(([k, v]) => [k, [v.payload]])); },
-    send({ event, payload }) { bc.postMessage({ tipo: "broadcast", event, payload }); return Promise.resolve("ok"); },
-    unsubscribe() { canal._fechar(); },
-    _fechar() { clearInterval(batida); clearInterval(varredura); if (meu) bc.postMessage({ tipo: "saiu", chave }); bc.close(); },
-  };
-  return canal;
 }

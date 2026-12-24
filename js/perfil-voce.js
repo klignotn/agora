@@ -51,7 +51,6 @@ export function renderCard() {
     el("dl", { class: "fatos" },
       fact("Luas no grau", String(me.moons_in_grade ?? 0)),
       fact("Padrinho/madrinha", rel?.padrinho ? (rel.padrinho.nickname || rel.padrinho.name) : "—"),
-      fact("Irmão de selo", rel?.dupla?.membros?.length ? rel.dupla.membros.map((x) => x.nickname || x.name).join(" e ") : "—"),
       fact("Núcleo", me.nucleus || "—"),
       g.office && fact("Ofício do grau", g.office),
       me.is_staff && fact("Equipe", me.staff_area || "sim")));

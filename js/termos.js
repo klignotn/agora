@@ -3,7 +3,7 @@
 // marcarTermos() sublinha com pontos a primeira vez que cada palavra aparece num bloco; tocar abre
 // uma explicação curta, com a fonte e o link do glossário.
 // Os textos resumem o Manual do Grau I (Grimório dos Sete Selos, Livro I) e o livreto "Cynthia, um mês
-// depois"; o que os manuais não definem (dupla, padrinho, monografia) segue o glossário do site.
+// depois"; o que os manuais não definem (reunião de quinta, padrinho, monografia) segue o glossário do site.
 // Mudou a definição aqui? Mude também em glossario.html.
 import { el, icon } from "./ui.js";
 
@@ -129,9 +129,9 @@ export const TERMOS = {
       "Servem para escolher a hora de uma prática. O portal calcula as da sua cidade."],
     fonte: `${MANUAL}, p. 222`,
   },
-  dupla: {
-    nome: "Dupla, ou irmão de selo",
-    texto: ["Duas ou três pessoas do mesmo grau, com uma conversa por semana. Ninguém avalia ninguém, e a troca é livre."],
+  "reuniao-de-quinta": {
+    nome: "Reunião de quinta",
+    texto: ["Toda quinta, às 21h, no Discord: todos os graus conversam sobre uma leitura. Dá para vir sem ter lido, e só para ouvir."],
     fonte: SITE,
   },
   padrinho: {
@@ -146,13 +146,13 @@ export const TERMOS = {
   },
 };
 
-// Da expressão mais longa para a mais curta: "irmão de selo" ganha de "selo".
+// Da expressão mais longa para a mais curta: "monografia do grau" ganha de "grau".
 const PADROES = /** @type {[RegExp, string][]} */ ([
   [/Stemm[áa]t[ōo]n ep[íi]thesis/iu, "coroacao"],
   [/horas planet[áa]rias/iu, "horas-planetarias"],
   [/mans(?:ões|ão) da Lua/iu, "mansoes"],
   [/Porta de Prata/u, "porta-de-prata"],
-  [/irmão de selo/iu, "dupla"],
+  [/reuni(?:ão|ões) de quinta/iu, "reuniao-de-quinta"],
   [/ofício (?:de hoje|do dia|diário|completo)/iu, "oficio"],
   [/Katharm[óo]s/iu, "katharmos"],
   [/Par[áa]dosis/iu, "paradosis"],
