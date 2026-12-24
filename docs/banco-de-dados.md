@@ -290,6 +290,7 @@ mensagens novas na hora. A RLS vale também para o Realtime (`pode_ler_sala`).
 | `20261226000000_mercado_frete` | Envio pelo CEP no Mercado e a conta do Melhor Envio |
 | `20261227000000_mercado_envio_where` | Acerto da anterior: `where` nos updates da conta do Melhor Envio. **Todo `update` e `delete` em função precisa de `where`**, porque o Supabase recusa sem ele |
 | `20261228000000_subgrau_as_22h` | Na noite de encontro, o subgrau vira às 22h de Brasília, depois do rito, e não mais à meia-noite (`subgrade_for`). A subida de grau e as luas dos requisitos não mudam |
+| `20261229000000_grau0_sem_leituras` | O Grau 0 deixa de exigir as leituras centrais marcadas como lidas (`grades.requires_readings`): para o Grau I basta a Porta de Prata. Conferido em `testes/subida.sql` |
 
 ### Vídeo da dupla (sessao.html, js/video.js)
 

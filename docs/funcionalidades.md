@@ -34,6 +34,8 @@ até 4. Na noite do encontro, a virada é às 22h de Brasília (`subgrade_for()`
 | Conversas com a dupla | `grades.min_checkins` (no Grau III, 6) |
 | Assinatura | Ativa, do Grau II em diante |
 
+Do Grau 0 ao Grau I não há requisito: sobe, na Porta de Prata, quem criou a conta antes do dia dela.
+
 No Grau 0 basta estar em qualquer Porta de Prata. A equipe também pode mudar o grau no painel
 (`staff_set_grade`). O ofício diário, a vela e a assiduidade **não** entram nos requisitos.
 
