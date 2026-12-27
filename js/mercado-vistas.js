@@ -59,6 +59,13 @@ export const FOTO = /^[0-9a-f-]{36}\/[0-9a-f-]{36}(-m)?\.jpg$/;
  * buscadores não mostrarem os arquivos dele; as miniaturas não precisam aparecer na busca e seguem direto de lá.
  */
 export const fotoGrande = (caminho) => daCasa && FOTO.test(caminho ?? "") ? `/fotos/${caminho}` : foto(caminho);
+/**
+ * A foto grande no tamanho em que aparece, cortada e comprimida pelo Netlify (/.netlify/images): umas seis vezes mais
+ * leve que o arquivo. Devolve o srcset; no computador de quem desenvolve não há Netlify, e fica só o src.
+ * @param {string | null | undefined} caminho @param {number[]} larguras @param {number} [altura] a altura para cada 1 de largura; sem ela, não corta
+ */
+export const fotoLeve = (caminho, larguras, altura) => daCasa && FOTO.test(caminho ?? "")
+  ? larguras.map((w) => `/.netlify/images?url=/fotos/${caminho}&w=${w}${altura ? `&h=${Math.round(w * altura)}&fit=cover` : ""}&fm=webp&q=75 ${w}w`).join(", ") : null;
 
 // Espaço que não quebra: "R$" nunca fica sozinho no fim da linha.
 export const reais = (n) => "R$\u00a0" + Number(n ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
@@ -124,10 +131,11 @@ export const linkBanca = (slug) => `/banca/${slug}`;
 const notaTexto = (x, vazio = "Ainda sem avaliação") => x.avaliacoes
   ? h("span", { class: "nota" }, est(), nota1(x.nota), h("span", { class: "fraco" }, `(${x.avaliacoes})`)) : h("span", { class: "nota fraco" }, vazio);
 
+export const CAPA_GRANDE = { larguras: [480, 800, 1200], altura: 10 / 16 };
 export function capa(x, media = true, carregar = "lazy") {
-  const c = categoria(x.categoria);
+  const c = categoria(x.categoria), leve = media ? null : fotoLeve(x.foto, CAPA_GRANDE.larguras, CAPA_GRANDE.altura);
   return x.foto
-    ? h("img", { src: media ? foto(x.foto, true) : fotoGrande(x.foto), alt: x.titulo ?? "", loading: carregar, decoding: "async", width: 400, height: 300 })
+    ? h("img", { src: media ? foto(x.foto, true) : fotoGrande(x.foto), srcset: leve, sizes: leve && "(max-width: 900px) 94vw, 46rem", fetchpriority: !media && carregar === "eager" ? "high" : null, alt: x.titulo ?? "", loading: carregar, decoding: "async", width: 400, height: 300 })
     : h("img", { src: `/img/mercado/${x.arte ?? c?.arte ?? "taro"}.svg`, alt: "", loading: carregar, width: 400, height: 300 });
 }
 const doDesenho = (arte) => CATEGORIAS.find((c) => c.arte === arte) ?? CATEGORIAS[0];
@@ -142,7 +150,7 @@ export const rosto = (b, classe = "") => h("span", { class: `rosto ${classe}`, s
 export const topoBanca = (b, titulo = "h1", { larga = false, nota = false, volta = null, acoes = null, fim = null } = {}) => h("section", { class: `banca-topo${larga ? " larga" : ""}`, style: `--c:${doDesenho(b.capa).cor}` },
   h("div", { class: "toldo", "aria-hidden": "true" }, h("i")), volta,
   h("div", { class: "banca-frente" },
-    h("div", { class: `cena${b.foto_capa ? " foto" : ""}` }, h("div", { class: "m-larg" }, b.foto_capa ? h("img", { src: fotoGrande(b.foto_capa), alt: "" }) : h("img", { src: `/img/mercado/${doDesenho(b.capa).arte}.svg`, alt: "", width: 400, height: 300 }))),
+    h("div", { class: `cena${b.foto_capa ? " foto" : ""}` }, h("div", { class: "m-larg" }, b.foto_capa ? h("img", { src: fotoGrande(b.foto_capa), srcset: fotoLeve(b.foto_capa, [800, 1600]), sizes: "100vw", alt: "" }) : h("img", { src: `/img/mercado/${doDesenho(b.capa).arte}.svg`, alt: "", width: 400, height: 300 }))),
     h("div", { class: "m-larg banca-quem" }, rosto(b, "g"), h("div", null, h(titulo, { class: "banca-nome" }, b.nome), h("p", null, [b.oficio, lugar(b)].filter(Boolean).join(", ")), nota ? h("p", { class: "banca-nota" }, b.avaliacoes ? [h("b", null, nota1(b.nota)), estrelas(Math.round(b.nota)), h("span", null, plural(b.avaliacoes, "avaliação", "avaliações"))] : h("span", null, "Ainda sem avaliação")) : null, acoes))),
   fim);
 
@@ -165,7 +173,8 @@ export const cartao = (a, i = 9) => h("article", { class: "an" },
     h("div", { class: "pe" }, h("b", null, reais(a.preco)), notaTexto(a, a.novo ? "" : "Ainda sem avaliação"))),
   a.esgotado ? h("span", { class: "marca-an" }, "Esgotado") : a.novo ? h("span", { class: "marca-an" }, "Novo") : null,
   h("button", { class: "salvar", type: "button", "data-a": "salvar", "data-v": a.slug, "aria-pressed": "false", "aria-label": `Salvar ${a.titulo}` }, ic("salvar")));
-export const grade = (l) => h("div", { class: "grade" }, l.map(cartao));
+/** `embaixo`: a lista fica no fim da página, e as fotos dela esperam a vez. @param {any[]} l @param {boolean} [embaixo] */
+export const grade = (l, embaixo = false) => h("div", { class: "grade" }, l.map((a, i) => cartao(a, embaixo ? undefined : i)));
 const cabeca = (t, sub, ...lado) => h("div", { class: "m-cab" }, h("div", null, h("h2", null, t), sub ? h("p", { class: "medio pq" }, sub) : null), lado);
 
 export const formBusca = (q = "") => h("form", { class: "m-busca", role: "search", action: "/mercado", method: "get", "data-f": "busca" }, ic("busca"),
@@ -388,7 +397,7 @@ export function vAnuncio(a, e) {
             h("button", { class: "lk", type: "button", "data-a": "partilhar" }, ic("partilhar"), h("span", null, "Compartilhar")))),
         ficha(a),
         parte("Descrição", h("div", { class: "texto" }, texto.abre ? h("p", { class: "abre" }, texto.abre) : null, paragrafos(texto.texto)),
-          a.tipo !== "produto" ? h("p", { class: "fraco pq" }, SEM_PROMESSA) : null),
+          a.tipo !== "produto" ? h("p", { class: "fraco pq" }, h("span", { "data-nosnippet": true }, SEM_PROMESSA)) : null),
         a.inclui?.length ? parte("O que você recebe", h("ul", { class: "lista" }, a.inclui.map((x) => h("li", null, ic("ok"), x)))) : null,
         a.pede ? parte("O que a banca vai pedir", h("p", { class: "texto" }, a.pede)) : null,
         a.cuidado ? parte("Cuidados", h("p", { class: "texto" }, a.cuidado)) : null,
@@ -402,7 +411,7 @@ export function vAnuncio(a, e) {
         a.perguntas?.length ? parte("Perguntas", a.perguntas.map((p) => h("div", { class: "aval" }, h("p", null, h("b", null, p.texto)), h("div", { class: "resp" }, h("b", null, `${q.nome} respondeu`), h("p", null, p.resposta))))) : null,
         parte(null, h("button", { class: "lk pq", type: "button", "data-a": "denunciar" }, "Denunciar este anúncio"))),
       h("aside", { class: "caixa gruda pilha", id: "compra", "aria-label": "Comprar" }, vCompra(a, e))),
-    a.parecidos?.length ? h("section", { class: "m-sec" }, cabeca("Veja também"), grade(a.parecidos)) : null),
+    a.parecidos?.length ? h("section", { class: "m-sec" }, cabeca("Veja também"), grade(a.parecidos, true)) : null),
   h("div", { class: "barra", id: "barra", hidden: a.esgotado }, vBarra(a, e))];
 }
 
@@ -502,6 +511,10 @@ export const abertura = (a) => {
   if (!igual) return { abre, texto };
   return abre.endsWith("…") ? { abre: "", texto } : { abre, texto: texto.slice(igual[0].length).trim() };
 };
+/** O Google corta o título perto dos 60 caracteres: vai o primeiro que cabe, do mais completo ao mais curto. @param {...string} opcoes */
+const cabe = (...opcoes) => opcoes.find((t) => t.length <= 62) ?? opcoes[opcoes.length - 1];
+/** O nome de quem vende sem o que vem entre parênteses ("José ( oraculista )"). @param {string} nome */
+const nomeCurto = (nome) => nome.replace(/\s*\([^)]*\)\s*/g, " ").trim() || nome;
 const migalhas = (...l) => ({ "@type": "BreadcrumbList", itemListElement: l.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item: CASA + item })) });
 const imagem = (f) => f ? new URL(fotoGrande(f), CASA).href : `${CASA}/img/og-mercado.jpg`;
 const media = (x) => x.avaliacoes ? { "@type": "AggregateRating", ratingValue: Number(x.nota), reviewCount: x.avaliacoes, bestRating: 5, worstRating: 1 } : undefined;
@@ -525,8 +538,10 @@ export function seo(r, d) {
       { "@type": "ItemList", itemListElement: d.itens.map((a, i) => ({ "@type": "ListItem", position: i + 1, url: CASA + linkAnuncio(a.slug), name: a.titulo })) },
       ...(d.pagina === 1 && c.texto?.length ? [{ "@type": "FAQPage", mainEntity: c.texto.map((x) => ({ "@type": "Question", name: x.t, acceptedAnswer: { "@type": "Answer", text: x.p } })) }] : []));
   } else if (r.tipo === "anuncio") {
-    s.titulo = `${corta(d.titulo, 60)} com ${d.quem.nome} · Mercado da Ágora`;
-    s.descricao = corta([corta(Object.values(abertura(d)).filter(Boolean).join(" "), 120), `${reais(d.preco)}.`, d.avaliacoes ? `Nota ${nota1(d.nota)} de ${plural(d.avaliacoes, "avaliação", "avaliações")}.` : ""].filter(Boolean).join(" "), 170);
+    const quem = nomeCurto(d.quem.nome), nome = d.titulo.trim(), texto = corta(Object.values(abertura(d)).filter(Boolean).join(" "), 120);
+    s.titulo = cabe(`${nome} com ${quem} · Mercado da Ágora`, `${nome} com ${quem} · Ágora`, `${nome} · Mercado da Ágora`, `${nome} · Ágora`, `${corta(nome, 53)} · Ágora`);
+    // Texto curto demais faz o Google escolher outra frase da página: completa com o que a pessoa quer saber.
+    s.descricao = corta([/[.!?…]$/.test(texto) ? texto : `${texto}.`, `${reais(d.preco)}.`, d.avaliacoes ? `Nota ${nota1(d.nota)} de ${plural(d.avaliacoes, "avaliação", "avaliações")}.` : "", texto.length < 80 ? `${comoChega(d)}, com ${quem}. Pagamento guardado até você receber.` : ""].filter(Boolean).join(" "), 170);
     s.url = CASA + linkAnuncio(d.slug);
     s.imagem = imagem(d.fotos?.[0]);
     s.indexar = !d.previa;
@@ -543,8 +558,9 @@ export function seo(r, d) {
           deliveryTime: d.prazo ? { "@type": "ShippingDeliveryTime", businessDays: { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((x) => `https://schema.org/${x}`) }, handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: d.prazo, unitCode: "DAY" } } : undefined } : undefined },
     });
   } else {
-    s.titulo = `${d.nome}${d.oficio ? `, ${d.oficio.toLowerCase()}` : ""}${d.cidade ? ` em ${lugar(d)}` : ""} · Mercado da Ágora`;
-    s.descricao = corta(d.bio || `A banca de ${d.nome} no Mercado da Ágora.`, 160);
+    const nome = nomeCurto(d.nome), faz = d.oficio ? `, ${d.oficio.toLowerCase()}` : "", onde = d.cidade ? ` em ${lugar(d)}` : "", bio = String(d.bio ?? "").trim();
+    s.titulo = cabe(`${nome}${faz}${onde} · Mercado da Ágora`, `${nome}${faz}${onde} · Ágora`, `${nome}${faz} · Mercado da Ágora`, `${nome}${faz} · Ágora`, `${nome}${onde} · Mercado da Ágora`, `${corta(nome, 40)} · Mercado da Ágora`);
+    s.descricao = corta(bio.length >= 80 ? bio : [bio && !/[.!?…]$/.test(bio) ? `${bio}.` : bio, `${plural(d.anuncios.length, "anúncio", "anúncios")} de ${nome}${onde}, no Mercado da Ágora. Pagamento guardado até você receber.`].filter(Boolean).join(" "), 160);
     s.url = CASA + linkBanca(d.slug);
     s.imagem = imagem(d.foto_capa || d.foto);
     s.indexar = !d.previa && d.anuncios.length > 0;

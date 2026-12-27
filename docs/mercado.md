@@ -209,7 +209,7 @@ Tabelas (todas com RLS e sem leitura direta; o acesso é só pelas funções): `
 
 | Bucket | Acesso | Conteúdo |
 |---|---|---|
-| `mercado` | Público; só a banca grava, na própria pasta | Fotos (até 3 MB). A grande sai também em `/fotos/<caminho>` (`fotoGrande`), sem o `x-robots-tag: none` do Supabase: é o endereço que vai para o Google e para a prévia dos links |
+| `mercado` | Público; só a banca grava, na própria pasta | Fotos (até 3 MB). Na tela, a grande vem cortada e leve pelo Netlify (`fotoLeve`, `/.netlify/images`). Inteira, sai em `/fotos/<caminho>` (`fotoGrande`), sem o `x-robots-tag: none` do Supabase: é o endereço que vai para o Google e para a prévia dos links |
 | `mercado-arquivos` | Privado: a banca, a equipe e quem comprou (link curto da Edge Function) | Arquivos à venda e anexos (até 50 MB) |
 
 As regras são provadas em `supabase/testes/mercado.sql`.

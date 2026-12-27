@@ -15,11 +15,13 @@ const abertas = [...Deno.readDirSync(raiz)].filter((e) => e.isFile && e.name.end
 
 Deno.test("mapa do site: todas as páginas abertas, e só elas, com o mesmo endereço oficial", () => {
   const mapa = [...ler("mapa-paginas.xml").matchAll(/<loc>([^<]+)<\/loc>\s*<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g)].map((m) => m[1]).sort();
-  const esperado = abertas.filter((n) => !doBanco.includes(n) && !daInicial.includes(n)).map((n) => `${casa}/${n === "index.html" ? "" : n}`).sort();
+  const esperado = abertas.filter((n) => !doBanco.includes(n) && !daInicial.includes(n)).map((n) => `${casa}/${n === "index.html" ? "" : n.replace(/\.html$/, "")}`).sort();
   assertEquals(mapa, esperado);
   for (const url of esperado) {
-    const html = ler(url.slice(casa.length + 1) || "index.html");
+    const html = ler(`${url.slice(casa.length + 1) || "index"}.html`);
     assertEquals(html.match(/<link rel="canonical" href="([^"]+)"/)?.[1], url);
+    // O Netlify publica os links sem ".html": o endereço oficial é o mesmo, ou a busca fica com duas versões da página.
+    assertEquals([...html.matchAll(/https:\/\/novaagora\.org\/[a-z-]+\.html/g)].map((m) => m[0]), [], url);
     assert(/<title>[^<]{10,}<\/title>/.test(html) && /<meta name="description" content="[^"]{50,}"/.test(html), `${url}: título ou descrição`);
   }
   for (const parte of ["mapa-paginas.xml", "mercado-mapa.xml"]) assert(ler("sitemap.xml").includes(`<loc>${casa}/${parte}</loc>`), parte);
@@ -42,7 +44,7 @@ Deno.test("dados estruturados: o JSON de todas as páginas é válido, e o do ri
 });
 
 // Carregados na hora: o js/ tem a própria configuração de tipos (js/deno.json).
-const { seo, usarFotos, vista } = await import(new URL("js/mercado-vistas.js", raiz).href);
+const { html, seo, usarFotos, vista } = await import(new URL("js/mercado-vistas.js", raiz).href);
 const { default: mercado } = await import(new URL("netlify/edge-functions/mercado.ts", raiz).href);
 
 // O Supabase manda "x-robots-tag: none" em todo arquivo público: com o endereço dele, a foto não aparece na busca.
@@ -58,6 +60,24 @@ Deno.test("fotos do Mercado: o que o Google lê aponta para o endereço da casa"
     assert(!JSON.stringify(s.ld).includes("supabase.co"), JSON.stringify(s.ld));
   }
   assert(JSON.stringify(vista({ tipo: "anuncio", slug: "quadro" }, anuncio)).includes(`"/fotos/${FOTO}"`), "a foto grande da página");
+});
+
+Deno.test("Mercado: título que cabe na busca, resumo que não fica curto e foto no tamanho da tela", () => {
+  usarFotos("https://banco.supabase.co", true);
+  const quem = { slug: "jose", nome: "José Eduardo ( oráculista )", avaliacoes: 0 };
+  const anuncio = (titulo: string, descricao: string) => ({ slug: "x", titulo, descricao, tipo: "mensagem", preco: 70, prazo: 3, categoria: "taro-e-oraculos", categoria_nome: "Tarô e oráculos", cor: "#222222", foto: FOTO, fotos: [FOTO], quem, detalhes: {}, avaliacoes: 0, opinioes: [], parecidos: [] });
+  const ver = (titulo: string, descricao = "Tiragem") => seo({ tipo: "anuncio", slug: "x" }, anuncio(titulo, descricao));
+  assertEquals(ver("Cruz Celta").titulo, "Cruz Celta com José Eduardo · Mercado da Ágora");
+  assertEquals(ver("Vidas passadas com tarot e oráculo").titulo, "Vidas passadas com tarot e oráculo com José Eduardo · Ágora");
+  for (const t of ["Cruz Celta", "Consulta de meia hora de tarot e baralho cigano", "a".repeat(40) + " " + "b".repeat(60)]) assert(ver(t).titulo.length <= 62, ver(t).titulo);
+  assert(ver("Cruz Celta").descricao.includes("com José Eduardo. Pagamento guardado"), ver("Cruz Celta").descricao);
+  assert(!ver("Cruz Celta", "Uma leitura longa. ".repeat(12)).descricao.includes("Pagamento guardado"));
+  const longa = seo({ tipo: "banca", slug: "jose" }, { ...quem, oficio: "Tarô, oráculo de ossos e leituras para quem busca direção", cidade: "São José dos Campos", uf: "SP", bio: "Leio cartas", foto: null, foto_capa: null, anuncios: [{}, {}] });
+  assert(longa.titulo.length <= 62 && longa.titulo.startsWith("José Eduardo"), longa.titulo);
+  assert(longa.descricao.startsWith("Leio cartas. 2 anúncios de José Eduardo"), longa.descricao);
+  const tela = html(vista({ tipo: "anuncio", slug: "x" }, anuncio("Cruz Celta", "Tiragem")));
+  assert(tela.includes("/.netlify/images?url=/fotos/") && tela.includes('fetchpriority="high"'), "a foto do anúncio vem no tamanho da tela");
+  assert(/<span data-nosnippet="">Esta prática é cultural/.test(tela), "o aviso não vira o resumo da busca");
 });
 
 Deno.test("fotos do Mercado: /fotos/ entrega sem o aviso que proíbe a busca, e só o que é foto de banca", async () => {

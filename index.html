@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://okjqibsdatyozuqwqpxg.supabase.co https://i.ytimg.com; media-src 'self' blob: https://okjqibsdatyozuqwqpxg.supabase.co; connect-src 'self' https://okjqibsdatyozuqwqpxg.supabase.co wss://okjqibsdatyozuqwqpxg.supabase.co https://cdn.jsdelivr.net; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ágora · Escola livre de filosofia, religiões e esoterismo</title>
-<meta name="description" content="Escola livre de filosofia, religiões e esoterismo: uma escada de oito graus, de Platão a Agrippa, subida de lua cheia em lua cheia, com reunião de estudo toda quinta e prática diária. As fontes são abertas; o caminho se mostra a quem o percorre.">
+<meta name="description" content="Escola livre de filosofia, religiões e esoterismo: oito graus, de Platão a Agrippa, de lua cheia em lua cheia. Comece de graça, com reunião de estudo toda quinta.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://novaagora.org/">
 <meta property="og:type" content="website">
@@ -40,7 +40,7 @@
       "taxID": "68.595.950/0001-40",
       "email": "iuri@piragibe.com.br",
       "telephone": "+55-31-99875-0008",
-      "publishingPrinciples": "https://novaagora.org/termos.html",
+      "publishingPrinciples": "https://novaagora.org/termos",
       "description": "Escola livre de filosofia, religiões e esoterismo.",
       "url": "https://novaagora.org/",
       "logo": { "@type": "ImageObject", "url": "https://novaagora.org/img/icone-512.png", "width": 512, "height": 512 },
@@ -52,6 +52,7 @@
     {
       "@type": "Person",
       "@id": "https://novaagora.org/#iuri",
+      "url": "https://www.youtube.com/@iuripiragibe",
       "name": "Iuri Piragibe",
       "sameAs": ["https://instagram.com/iuripiragibe", "https://www.youtube.com/@iuripiragibe"]
     },
@@ -102,8 +103,8 @@
         "inLanguage": "pt-BR"
       },
       "offers": [
-        { "@type": "Offer", "category": "Subscription", "name": "Assinatura mensal", "price": "29.90", "priceCurrency": "BRL", "url": "https://novaagora.org/assinar.html", "availability": "https://schema.org/InStock" },
-        { "@type": "Offer", "category": "Subscription", "name": "Assinatura anual", "price": "299.00", "priceCurrency": "BRL", "url": "https://novaagora.org/assinar.html", "availability": "https://schema.org/InStock" }
+        { "@type": "Offer", "category": "Subscription", "name": "Assinatura mensal", "price": "29.90", "priceCurrency": "BRL", "url": "https://novaagora.org/assinar", "availability": "https://schema.org/InStock" },
+        { "@type": "Offer", "category": "Subscription", "name": "Assinatura anual", "price": "299.00", "priceCurrency": "BRL", "url": "https://novaagora.org/assinar", "availability": "https://schema.org/InStock" }
       ]
     },
     {
@@ -128,7 +129,6 @@
       "thumbnailUrl": "https://i.ytimg.com/vi/uWoyawOVRWA/hqdefault.jpg",
       "uploadDate": "2026-11-25T16:24:42-08:00",
       "duration": "PT8M42S",
-      "contentUrl": "https://www.youtube.com/watch?v=uWoyawOVRWA",
       "embedUrl": "https://www.youtube-nocookie.com/embed/uWoyawOVRWA",
       "inLanguage": "pt-BR",
       "author": { "@id": "https://novaagora.org/#iuri" }
@@ -169,6 +169,13 @@
   .numeros { list-style: none; display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--e-3); margin: var(--e-5) 0 0; padding: var(--e-3) 0; border-top: 1px solid var(--filete); border-bottom: 1px solid var(--filete); color: var(--marfim-2); font-size: var(--t-14); text-align: center; }
   @media (min-width: 800px) { .numeros { grid-template-columns: repeat(4, 1fr); } }
   .numeros strong { display: block; font: 400 var(--t-28)/1.2 var(--serif); color: var(--ouro); }
+  .ritual-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem var(--e-2); padding: .8rem var(--e-3); border: 1px solid var(--filete-forte); border-radius: var(--raio); color: var(--marfim); text-decoration: none; }
+  .ritual-aviso:hover { border-color: var(--ouro); }
+  .ritual-aviso strong { font: 500 var(--t-20)/1.25 var(--serif); flex: 1 1 16rem; }
+  .ritual-quando { font-size: var(--t-14); color: var(--ouro); }
+  .ritual-ir { font-size: var(--t-14); text-decoration: underline; text-underline-offset: .2em; }
+  @media (min-width: 800px) { .ritual-aviso { gap: var(--e-3); padding-inline: var(--e-4); } }
+  @media (max-width: 799px) { .ritual-aviso { padding: .7rem var(--e-3) .8rem; } .ritual-quando { flex: 1; } .ritual-aviso strong { order: 1; flex-basis: 100%; } }
   .atalhos { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--e-1); margin-top: var(--e-3); }
   .atalhos a { padding: .4rem .9rem; border: 1px solid var(--filete-forte); border-radius: 999px; color: var(--marfim); text-decoration: none; font-size: var(--t-14); }
   .atalhos a:hover { border-color: var(--ouro); color: var(--ouro); }
@@ -337,8 +344,26 @@
 </header>
 
 <main id="conteudo">
-  <!-- Contagem regressiva da Porta de Prata (js/porta.js); some sozinha depois do rito. -->
-  <div class="wrap" id="porta-prata"></div>
+  <!-- Contagem regressiva da Porta de Prata. Já vem escrita para a página não pular quando o relógio (js/porta.js)
+       assume; é ele que põe os números e a data certa. Mudou o desenho lá, mude aqui. -->
+  <div class="wrap" id="porta-prata">
+    <section class="porta-contagem" aria-labelledby="t-porta">
+      <div class="porta-texto">
+        <p class="porta-quando">Sexta-feira, 22 de janeiro · 21h (Brasília)</p>
+        <h2 id="t-porta">Ativação de Novos Sigilos</h2>
+        <p class="porta-nome">Porta de Prata da Lua Cheia</p>
+        <p class="porta-detalhe">Na noite de lua cheia, quem criou a conta até a véspera atravessa a porta e tem o seu sigilo ativado.</p>
+      </div>
+      <div class="porta-lado">
+        <div class="porta-relogio" role="timer" aria-label="Tempo até a Porta de Prata"><div><strong>--</strong><span>dias</span></div><div><strong>--</strong><span>horas</span></div><div><strong>--</strong><span>min</span></div><div><strong>--</strong><span>seg</span></div></div>
+        <a class="btn btn-pequeno" href="entrar.html#cadastro">Criar conta grátis</a>
+      </div>
+    </section>
+  </div>
+  <!-- Ritual de Ano-Novo: some sozinho quando a inscrição fecha (data-ate, em js/inicio.js). -->
+  <div class="wrap" data-ate="2026-12-31T18:00:00-03:00">
+    <a class="ritual-aviso" href="ritual.html"><span class="ritual-quando">31 de dezembro, ao vivo</span><strong>Ritual de Ano-Novo contra o assédio no meio mágico</strong><span class="ritual-ir">Ver o ritual</span></a>
+  </div>
   <section class="topo" aria-labelledby="t-topo">
     <div class="wrap topo-grade">
       <div class="topo-texto">
@@ -577,6 +602,7 @@
           <li><a href="#calendario">Calendário</a></li>
           <li><a href="#acesso">Planos</a></li>
           <li><a href="#perguntas">Perguntas frequentes</a></li>
+          <li data-ate="2026-12-31T18:00:00-03:00"><a href="ritual.html">Ritual de Ano-Novo</a></li>
           <li><a href="cursos.html">Cursos</a></li>
           <li><a href="/mercado">Mercado esotérico</a></li>
           <li><a href="/vender">Vender no Mercado</a></li>

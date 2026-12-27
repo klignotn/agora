@@ -21,7 +21,7 @@ const video = (id, titulo) => el("div", { class: "aula-video" },
 function paraBuscadores(c) {
   const poe = (seletor, tag, attrs) => { const x = document.head.querySelector(seletor) ?? document.head.appendChild(document.createElement(tag)); for (const [k, v] of Object.entries(attrs)) x.setAttribute(k, v); return x; };
   if (c?.status !== "publicado") { poe('meta[name="robots"]', "meta", { name: "robots", content: "noindex" }); return; }
-  const url = `https://novaagora.org/curso.html?c=${encodeURIComponent(c.slug)}`, resumo = c.resumo || c.descricao.slice(0, 155);
+  const url = `https://novaagora.org/curso?c=${encodeURIComponent(c.slug)}`, resumo = c.resumo || c.descricao.slice(0, 155);
   poe('link[rel="canonical"]', "link", { rel: "canonical", href: url });
   poe('meta[name="description"]', "meta", { name: "description", content: resumo });
   const escola = { "@type": "EducationalOrganization", "@id": "https://novaagora.org/#escola", name: "Ágora", url: "https://novaagora.org/" };

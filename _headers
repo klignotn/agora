@@ -27,6 +27,9 @@
 /pedido.html
   Referrer-Policy: no-referrer
   X-Robots-Tag: noindex, nofollow
+/pedido
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex, nofollow
 
 # Imagens e fontes mudam pouco: uma semana de cache no navegador.
 /img/*

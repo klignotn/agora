@@ -33,7 +33,7 @@ function mapa(m: Record<string, { slug: string; em?: string; foto?: string }[]>)
   const url = (caminho: string, em?: string, foto?: string) => `<url><loc>${CASA}${esc(caminho)}</loc>${em ? `<lastmod>${em.slice(0, 10)}</lastmod>` : ""}${foto ? `<image:image><image:loc>${esc(foto)}</image:loc></image:image>` : ""}</url>`;
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${
     [url("/mercado", m.anuncios.map((a) => a.em ?? "").sort().at(-1)), ...m.categorias.map((c) => url(`/mercado/${c.slug}`, c.em)),
-      ...m.anuncios.map((a) => url(`/mercado/${a.slug}`, a.em, a.foto ? `${CASA}/fotos/${a.foto}` : undefined)), ...m.bancas.map((b) => url(`/banca/${b.slug}`, b.em)), ...m.cursos.map((c) => url(`/curso.html?c=${c.slug}`, c.em))].join("\n")}\n</urlset>\n`;
+      ...m.anuncios.map((a) => url(`/mercado/${a.slug}`, a.em, a.foto ? `${CASA}/fotos/${a.foto}` : undefined)), ...m.bancas.map((b) => url(`/banca/${b.slug}`, b.em)), ...m.cursos.map((c) => url(`/curso?c=${c.slug}`, c.em))].join("\n")}\n</urlset>\n`;
 }
 
 /**

@@ -2,7 +2,7 @@
 // O Mercado aberto a todos: início, busca e categorias, anúncio, banca e salvos (mercado.html).
 // O servidor já entrega a tela montada (netlify/edge-functions/mercado.ts); aqui ela ganha vida.
 import { cabecalho, campo, CEP, dialogo, escolhas, funcao, listaDeSalvos, marcarSalvos, mascaraCep, memoria, partilhar, rpc, salvar, seletor, sessao, temConta, toast } from "./mercado-base.js";
-import { carregar, existe, fotoGrande, h, montar, rotaDe, SEM_ENTREGA, seo, vBarra, vCompra, vista, vProxima, vVendedor } from "./mercado-vistas.js";
+import { CAPA_GRANDE, carregar, existe, fotoGrande, fotoLeve, h, montar, rotaDe, SEM_ENTREGA, seo, vBarra, vCompra, vista, vProxima, vVendedor } from "./mercado-vistas.js";
 
 const app = /** @type {HTMLElement} */ (document.getElementById("app"));
 const r = rotaDe(location.pathname, location.search);
@@ -10,6 +10,11 @@ const r = rotaDe(location.pathname, location.search);
 /** @type {any} */ const e = { qtd: 1 };
 const guardado = document.getElementById("dados");
 const TERMO = "agora:mercado:termo";
+
+// A foto cortada vem do Netlify; se ele falhar, vale o arquivo inteiro (o src).
+const inteira = (i) => { i.removeAttribute("srcset"); i.removeAttribute("sizes"); };
+addEventListener("error", (ev) => { if (ev.target instanceof HTMLImageElement && ev.target.srcset) inteira(ev.target); }, true);
+for (const i of document.querySelectorAll("img[srcset]")) if (/** @type {HTMLImageElement} */ (i).complete && !(/** @type {HTMLImageElement} */ (i).naturalWidth)) inteira(i);
 
 function cabeca() {
   const s = seo(r, d);
@@ -72,7 +77,8 @@ const acoes = {
     toast(salvar(slug, l.find((x) => x?.slug === slug)) ? "Salvo. Fica em Salvos, no alto da página." : "Tirado dos salvos.");
   },
   foto(b) {
-    const i = document.querySelector("#foto-grande img");
+    const i = document.querySelector("#foto-grande img"), leve = fotoLeve(b.dataset.v, CAPA_GRANDE.larguras, CAPA_GRANDE.altura);
+    if (leve) i?.setAttribute("srcset", leve); else i?.removeAttribute("srcset");
     i?.setAttribute("src", fotoGrande(b.dataset.v));
     for (const x of document.querySelectorAll(".minis button")) x.setAttribute("aria-pressed", String(x === b));
   },

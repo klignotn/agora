@@ -6,11 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Assinatura · Ágora</title>
 <meta name="description" content="Assine a Ágora por R$ 29,90/mês ou R$ 299/ano: Magia na Prática, a biblioteca do grau, os graus do II em diante e o grupo dos assinantes. Há bolsas.">
-<link rel="canonical" href="https://novaagora.org/assinar.html">
+<link rel="canonical" href="https://novaagora.org/assinar">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ágora">
 <meta property="og:locale" content="pt_BR">
-<meta property="og:url" content="https://novaagora.org/assinar.html">
+<meta property="og:url" content="https://novaagora.org/assinar">
 <meta property="og:title" content="Assinatura da Ágora · R$ 29,90 por mês">
 <meta property="og:description" content="Magia na Prática, a biblioteca de leituras do grau, os graus do II em diante e o grupo dos assinantes. Cancelamento livre e bolsas para quem precisa.">
 <meta property="og:image" content="https://novaagora.org/img/og-agora.jpg">
@@ -26,34 +26,34 @@
   "@graph": [
     {
       "@type": "WebPage",
-      "@id": "https://novaagora.org/assinar.html",
-      "url": "https://novaagora.org/assinar.html",
+      "@id": "https://novaagora.org/assinar",
+      "url": "https://novaagora.org/assinar",
       "name": "Assinatura · Ágora",
       "inLanguage": "pt-BR",
       "isPartOf": { "@type": "WebSite", "@id": "https://novaagora.org/#site", "url": "https://novaagora.org/", "name": "Ágora" },
-      "breadcrumb": { "@id": "https://novaagora.org/assinar.html#trilha" },
-      "mainEntity": { "@id": "https://novaagora.org/assinar.html#assinatura" }
+      "breadcrumb": { "@id": "https://novaagora.org/assinar#trilha" },
+      "mainEntity": { "@id": "https://novaagora.org/assinar#assinatura" }
     },
     {
       "@type": "BreadcrumbList",
-      "@id": "https://novaagora.org/assinar.html#trilha",
+      "@id": "https://novaagora.org/assinar#trilha",
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "Ágora", "item": "https://novaagora.org/" },
-        { "@type": "ListItem", "position": 2, "name": "Assinatura", "item": "https://novaagora.org/assinar.html" }
+        { "@type": "ListItem", "position": 2, "name": "Assinatura", "item": "https://novaagora.org/assinar" }
       ]
     },
     {
       "@type": "Service",
-      "@id": "https://novaagora.org/assinar.html#assinatura",
+      "@id": "https://novaagora.org/assinar#assinatura",
       "name": "Assinatura da Ágora",
       "serviceType": "Assinatura de curso online",
       "description": "Magia na Prática (ritual do mês, oficinas e encontro ao vivo), a biblioteca de leituras do grau, os graus do II em diante com aulas e cadernos, análise do diário por IA, horas planetárias completas e o grupo dos assinantes.",
       "provider": { "@type": "EducationalOrganization", "@id": "https://novaagora.org/#escola", "name": "Ágora", "url": "https://novaagora.org/" },
       "areaServed": "BR",
       "offers": [
-        { "@type": "Offer", "name": "Mensal", "price": "29.90", "priceCurrency": "BRL", "availability": "https://schema.org/InStock", "url": "https://novaagora.org/assinar.html",
+        { "@type": "Offer", "name": "Mensal", "price": "29.90", "priceCurrency": "BRL", "availability": "https://schema.org/InStock", "url": "https://novaagora.org/assinar",
           "priceSpecification": { "@type": "UnitPriceSpecification", "price": "29.90", "priceCurrency": "BRL", "referenceQuantity": { "@type": "QuantitativeValue", "value": 1, "unitCode": "MON" } } },
-        { "@type": "Offer", "name": "Anual", "price": "299.00", "priceCurrency": "BRL", "availability": "https://schema.org/InStock", "url": "https://novaagora.org/assinar.html",
+        { "@type": "Offer", "name": "Anual", "price": "299.00", "priceCurrency": "BRL", "availability": "https://schema.org/InStock", "url": "https://novaagora.org/assinar",
           "priceSpecification": { "@type": "UnitPriceSpecification", "price": "299.00", "priceCurrency": "BRL", "referenceQuantity": { "@type": "QuantitativeValue", "value": 1, "unitCode": "ANN" } } }
       ]
     }
@@ -70,6 +70,7 @@
   /* Formulário (420 px) e resumo do pedido, fixo à direita no desktop */
   .assinar-grade { width: 100%; display: grid; gap: var(--e-4); justify-content: center; }
   .assinar-grade > .entrada-form { justify-self: center; }
+  #etapa-pix h2 { font-size: var(--t-40, 2.5rem); margin-bottom: var(--e-1); }
   /* Na assinatura a gravura fica estreita: o espaço vai para os planos e o resumo */
   @media (min-width: 960px) { .entrada { grid-template-columns: minmax(0, 2fr) minmax(0, 5fr); } }
   @media (min-width: 1200px) {
@@ -255,7 +256,7 @@
   </aside>
 
   <section id="etapa-pix" class="entrada-form resultado" hidden>
-    <h1>Pague com Pix Automático</h1>
+    <h2>Pague com Pix Automático</h2>
     <p>Abra o app do seu banco, leia o QR Code e autorize a cobrança recorrente.</p>
     <img id="pix-qr" class="qr" alt="QR Code do Pix">
     <div class="copia">

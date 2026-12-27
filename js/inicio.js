@@ -9,7 +9,12 @@ const porta = contagemPorta({
   texto: "Na noite de lua cheia, quem criou a conta até a véspera atravessa a porta e tem o seu sigilo ativado.",
   acao: { href: "entrar.html#cadastro", label: "Criar conta grátis" },
 });
-if (porta) document.getElementById("porta-prata")?.append(porta);
+document.getElementById("porta-prata")?.replaceChildren(...(porta ? [porta] : []));
+
+// Avisos com prazo (data-ate no HTML) saem sozinhos quando ele passa.
+for (const aviso of document.querySelectorAll("[data-ate]")) {
+  if (Date.now() >= Date.parse(/** @type {HTMLElement} */ (aviso).dataset.ate ?? "")) aviso.remove();
+}
 
 registrarChegada();
 ligarEventos();

@@ -18,7 +18,12 @@ Para servir localmente, qualquer servidor estático na raiz serve (ex.: `deno ru
   a `comecar.html` com as marcas `utm_*` da origem. Para um link novo, acrescente uma linha no mesmo
   formato; a origem aparece no funil do painel (Financeiro) com o nome que estiver em `utm_source`.
 - **Páginas abertas novas:** entram no `mapa-paginas.xml` (com `<link rel="canonical">` e a data) e no rodapé da landing ("Abertas a todos").
+  O endereço oficial é sem `.html` (`/glossario`), porque é assim que o Netlify publica os links; os dois abrem a mesma página.
   O teste `_shared/site_test.ts` acusa a que ficar de fora. Mudou o texto de uma página: atualize o `lastmod` dela.
+- **Aviso com prazo na página inicial:** ponha `data-ate="2026-12-31T18:00:00-03:00"` no elemento e ele some sozinho nessa hora (`js/inicio.js`).
+  Hoje são dois, a faixa e o link do rodapé do Ritual de Ano-Novo: passado o rito, tire os dois do `index.html`, e a página do ritual do `mapa-paginas.xml`.
+- **Contagem da Porta de Prata:** já vem escrita no `index.html` para a página não pular ao abrir; `js/porta.js` põe a data e os números certos.
+  Mudou o texto ou a data em um, mude no outro.
 - **`sw.js`** (o service worker das notificações) é servido sem cache (`_headers`); ele não guarda páginas.
 
 ## Aplicar uma migração

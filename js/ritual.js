@@ -90,8 +90,8 @@ const CONFIG = {
     cnpj: "68.595.950/0001-40",
     email: "iuri@piragibe.com.br",
     telefone: "(31) 99875-0008",
-    termos: "https://novaagora.org/termos.html",
-    privacidade: "https://novaagora.org/privacidade.html",
+    termos: "https://novaagora.org/termos",
+    privacidade: "https://novaagora.org/privacidade",
   },
 };
 
