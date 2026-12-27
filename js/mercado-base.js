@@ -228,7 +228,7 @@ export function ligar(form, enviar) {
 
 /** Diálogo com formulário. enviar recebe os campos; se não lançar erro, o diálogo fecha. */
 export function dialogo(titulo, corpo, { botao = "Enviar", enviar, cancelar = "Voltar", perigo = false } = /** @type {any} */ ({})) {
-  const d = /** @type {HTMLDialogElement} */ (dom(h("dialog", { "aria-labelledby": "dlg-t" }, h("form", null, h("h2", { id: "dlg-t" }, titulo), corpo, h("p", { class: "aviso-form", role: "alert" }),
+  const d = /** @type {HTMLDialogElement} */ (dom(h("dialog", { "aria-labelledby": "dlg-t", "data-clarity-mask": "true" }, h("form", null, h("h2", { id: "dlg-t" }, titulo), corpo, h("p", { class: "aviso-form", role: "alert" }),
     h("div", { class: "m-acoes" }, enviar ? h("button", { class: `btn${perigo ? " btn-perigo" : ""}`, type: "submit" }, botao) : null, h("button", { class: "btn btn-linha", type: "button", onclick: () => d.close() }, cancelar))))));
   document.body.append(d);
   d.addEventListener("close", () => d.remove());

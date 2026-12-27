@@ -28,6 +28,20 @@ Deno.test("mapa do site: todas as páginas abertas, e só elas, com o mesmo ende
   assert(ler("robots.txt").includes(`Sitemap: ${casa}/sitemap.xml`));
 });
 
+// O Clarity grava sem cookies e sem identificar. No portal, o que cada um lê é pessoal: lá o <html> traz
+// data-clarity-mask, e só a navegação sai. Perfil, diário, meditação, conversas, login e pagamento ficam sempre de fora.
+Deno.test("gravação da visita: só nas páginas da lista, e as do portal com tudo escondido", () => {
+  const todas = [...Deno.readDirSync(raiz)].filter((e) => e.isFile && e.name.endsWith(".html")).map((e) => e.name);
+  const comMedida = todas.filter((n) => /src="\/?js\/medir\.js"/.test(ler(n))).sort();
+  const doPortal = ["caderno.html", "leituras.html", "magia.html", "manual.html", "portal.html"];
+  assertEquals(comMedida, ["comecar.html", "cursos.html", "fontes-do-grau-i.html", "glossario.html", "index.html", "leitura-do-dia.html", "mercado.html", "privacidade.html", ...doPortal].sort());
+  assertEquals(todas.filter((n) => /<html [^>]*data-clarity-mask="true"/.test(ler(n))).sort(), doPortal);
+  for (const n of todas) assert(!/clarity\.ms\/tag/.test(ler(n)), `${n}: o Clarity entra só por js/medir.js`);
+  assert(ler("js/medir.js").includes('ad_Storage: "denied", analytics_Storage: "denied"'), "sem perguntar, o Clarity não pode guardar cookies");
+  assert(ler("privacidade.html").includes('id="medir-escolha"') && ler("privacidade.html").includes("Microsoft Clarity"));
+  assertEquals(new Set(todas.map((n) => ler(n).match(/<meta http-equiv="Content-Security-Policy"[^>]*>/)?.[0])).size, 1, "a CSP é a mesma em todas as páginas");
+});
+
 Deno.test("Mercado: as categorias da tela são as do banco, com a mesma cor e o mesmo desenho", () => {
   const sql = [...Deno.readDirSync(new URL("supabase/migrations/", raiz))].filter((e) => /mercado/.test(e.name)).map((e) => ler(`supabase/migrations/${e.name}`)).join("\n");
   const noBanco = [...sql.matchAll(/^\s*\('([a-z0-9-]+)', '[^']+', '(#[0-9A-F]{6})', '([a-z]+)',/gm)].map((m) => m.slice(1).join(" ")).sort();

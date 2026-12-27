@@ -61,7 +61,7 @@ Ficam fora do git (`.gitignore`) e nunca entram no repositório:
 | `beneficios.html`, `criador.html` | login | `beneficios.js`, `criador.js` | publico | O que o plano inclui (tutorias, rodas, devolutivas, cursos); espaço de quem cria cursos |
 | `minha-banca.html` (`/vender` sem login, para abrir a banca) | login | `minha-banca.js`, `banca-passos.js`, `banca-formularios.js`, `etapas.js`, `feriados.js` | mercado | O painel de quem vende |
 
-Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e rodapé iguais às outras); `js/funil.js` registra os eventos do funil.
+Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e rodapé iguais às outras); `js/funil.js` registra os eventos do funil. `js/medir.js` liga o Microsoft Clarity, nas páginas abertas e, com tudo escondido, em cinco do portal, sem cookies (`clarityId` em `config.js`).
 | `404.html` | aberta | (nenhum) | (nenhum) | Erro |
 | `portal.html` | membro | `portal.js` + `portal-*.js` | portal, oficio | Início do membro: onde estou, "Neste mês", encontros, estudo do grau |
 | `perfil.html` | membro | `perfil.js` + `perfil-*.js` | portal, social, perfil, oficio | Cartão, requisitos, monografias, Cadernos, diário, convites, dados, exportação/exclusão |

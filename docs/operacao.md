@@ -20,6 +20,13 @@ Para servir localmente, qualquer servidor estático na raiz serve (ex.: `deno ru
 - **Páginas abertas novas:** entram no `mapa-paginas.xml` (com `<link rel="canonical">` e a data) e no rodapé da landing ("Abertas a todos").
   O endereço oficial é sem `.html` (`/glossario`), porque é assim que o Netlify publica os links; os dois abrem a mesma página.
   O teste `_shared/site_test.ts` acusa a que ficar de fora. Mudou o texto de uma página: atualize o `lastmod` dela.
+- **Microsoft Clarity (`js/medir.js`):** grava cliques e rolagem nas páginas abertas e, depois de um aviso, a navegação no portal, sem cookies e sem identificar ninguém. Quem quiser desliga em `privacidade.html`. Liga com `clarityId`
+  em `config.js`; vazio, nada é gravado. Só funciona em novaagora.org, e não grava a busca do Mercado (`?q=`). No portal, o `<html>` traz
+  `data-clarity-mask="true"`, que esconde textos, nomes, fotos e links; os parâmetros `id`, `c`, `grau`, `oficio`, `ref`, `passagem`, `q` e `convite`
+  estão escondidos no painel do Clarity (Settings, Mascarando), e os cookies estão desligados lá (Settings, Configuração): não ligue, porque a política
+  promete que uma página não se liga à outra. O título da aba vira só o nome da página, porque o Clarity não o esconde. Nunca ponha no curso (o nome vai no cabeçalho), no perfil, no diário, na meditação, nas conversas, no login, no pagamento
+  nem nos pedidos. Página nova na lista: mude também `site_test.ts` e a seção "A gravação das visitas" de `privacidade.html`; parâmetro novo no
+  endereço de uma página do portal: esconda no painel antes de publicar. As gravações ficam em clarity.microsoft.com por cerca de 30 dias.
 - **Aviso com prazo na página inicial:** ponha `data-ate="2026-12-31T18:00:00-03:00"` no elemento e ele some sozinho nessa hora (`js/inicio.js`).
   Hoje são dois, a faixa e o link do rodapé do Ritual de Ano-Novo: passado o rito, tire os dois do `index.html`, e a página do ritual do `mapa-paginas.xml`.
 - **Contagem da Porta de Prata:** já vem escrita no `index.html` para a página não pular ao abrir; `js/porta.js` põe a data e os números certos.

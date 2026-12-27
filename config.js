@@ -6,6 +6,9 @@ window.AGORA_CONFIG = {
   // o que cada pessoa pode ler é decidido pelas regras do banco (RLS).
   supabaseUrl: "https://okjqibsdatyozuqwqpxg.supabase.co",
   supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9ranFpYnNkYXR5b3p1cXdxcHhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4NzQ3ODgsImV4cCI6MjExMTQ1MDc4OH0.kpxRZfb_NSUO6dbXzdROgeX_-ZtfoNd9ZaKgeXxAggg",
+  // Microsoft Clarity: o código do projeto (Settings → Overview). Grava cliques e rolagem nas páginas abertas,
+  // só de quem permite (js/medir.js). Vazio: nada é pedido nem gravado.
+  clarityId: "zzerx1rzdy",
   // false: Pix comum (o Asaas manda um link de Pix a cada mês).
   // true: Pix Automático. Só ligue depois que o Asaas liberar o recurso na conta
   // e com PIX_AUTOMATIC_ENABLED=true no Supabase.

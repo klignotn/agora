@@ -309,7 +309,7 @@ const trilha = (...l) => h("nav", { class: "trilha", "aria-label": "Você está 
 export const chegaEm = (a, o) => `Chega em até ${plural((a.prazo || 1) + o.dias, "dia útil", "dias úteis")}`;
 export const SEM_ENTREGA = "Os Correios não levam este pacote até esse CEP. Confira o número ou pergunte à banca.";
 /** Quanto custa mandar para o CEP de quem está olhando. e: {cep, envios, freteErro, calculando} @param {any} a @param {any} e */
-const vFrete = (a, e) => h("form", { class: "frete", "data-f": "frete" }, h("label", { for: "frete-cep" }, "Envio para o seu CEP"),
+const vFrete = (a, e) => h("form", { class: "frete", "data-f": "frete", "data-clarity-mask": "true" }, h("label", { for: "frete-cep" }, "Envio para o seu CEP"),
   h("div", { class: "frete-linha" }, h("input", { id: "frete-cep", name: "cep", type: "text", inputmode: "numeric", autocomplete: "postal-code", maxlength: 9, placeholder: "00000-000", value: e.cep || null, "aria-describedby": "frete-erro" }),
     h("button", { class: "btn btn-linha", type: "submit", id: "frete-ok" }, e.calculando ? "Calculando…" : "Calcular")),
   h("p", { class: "aviso-form", role: "alert", id: "frete-erro" }, e.freteErro ?? ""),

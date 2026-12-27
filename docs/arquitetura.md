@@ -31,8 +31,9 @@
 
 ## Segurança no navegador
 
-- **Content-Security-Policy** em cada página, por `<meta http-equiv>`: scripts só do próprio site e do
-  `cdn.jsdelivr.net`, sem `<script>` embutido. Um endereço externo novo (outro CDN, outra API, outro
+- **Content-Security-Policy** em cada página, por `<meta http-equiv>`: scripts só do próprio site, do
+  `cdn.jsdelivr.net` e do Microsoft Clarity (`*.clarity.ms`), sem `<script>` embutido. As imagens do
+  Clarity ficam de fora de propósito: são o pixel que liga a visita ao identificador de anúncios da Microsoft. Um endereço externo novo (outro CDN, outra API, outro
   vídeo) precisa entrar nessa linha em **todas** as páginas.
 - **`_headers` (Netlify):** em todas as páginas, `X-Frame-Options: DENY` e `frame-ancestors 'none'`
   (nenhum site embute a Ágora num iframe), `X-Content-Type-Options: nosniff` e
