@@ -282,6 +282,31 @@ body.urgente .cta-bloco .t b{color:#FFB38A}
 .faq details[open] summary::after{content:"–"}
 .faq details p{color:var(--marfim-2);padding:0 0 1.2rem;max-width:40rem}
 
+/* A Ágora: o convite para conhecer a escola. O botão é claro, para não se confundir com o dourado da inscrição. */
+.escola{overflow:clip}
+.escola .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:1.5rem;align-items:center}
+.escola .ceu{--d:min(118vw,34rem);width:var(--d);aspect-ratio:1;margin:0 0 calc(var(--d)*-.44) 50%;transform:translateX(-50%);
+  -webkit-mask-image:linear-gradient(#000 34%,transparent 60%);mask-image:linear-gradient(#000 34%,transparent 60%)}
+.escola .ceu img{width:100%;height:100%;opacity:.8;-webkit-mask-image:radial-gradient(circle closest-side,#000 90%,transparent 98%);mask-image:radial-gradient(circle closest-side,#000 90%,transparent 98%);animation:girar 240s linear infinite}
+@keyframes girar{to{transform:rotate(360deg)}}
+.escola .texto{position:relative;text-align:center;text-wrap:pretty}
+.escola .texto>p{color:var(--marfim-2);font-size:1.08rem;max-width:34rem;margin:0 auto 1rem}
+.escola h2 em{display:block}
+.ritmo{list-style:none;max-width:34rem;margin:1.6rem auto 2rem;text-align:left;border-top:1px solid var(--filete-forte)}
+.ritmo li{padding:.85rem 0;border-bottom:1px solid var(--filete);color:var(--marfim-2);line-height:1.45}
+.ritmo b{display:block;font:500 1.35rem/1.25 var(--serif);color:var(--lilas-forte)}
+.cta.clara{background:var(--marfim);color:var(--noite);box-shadow:0 10px 34px -10px rgba(183,154,224,.6)}
+.cta.clara:hover{box-shadow:0 14px 38px -8px rgba(183,154,224,.8)}
+.escola .texto>.miudo{text-wrap:balance;font-size:.85rem;color:var(--marfim-3);margin:1rem auto 0}
+@media (min-width:900px){
+  .escola{padding:6rem 0}
+  .escola .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4rem}
+  .escola .texto,.escola .sobre,.escola h2{text-align:left}
+  .escola .texto>p,.escola .texto>.miudo,.ritmo{margin-left:0}
+  .escola .ceu{order:1;width:44rem;margin:-3rem 0;transform:none;-webkit-mask-image:none;mask-image:none}
+  .ritmo li{display:grid;grid-template-columns:9.5rem 1fr;gap:1rem;align-items:baseline}
+}
+
 /* Encerrada */
 .aviso-encerrada{background:var(--sangue);color:#fff;text-align:center;padding:.8rem 1rem;font-weight:500}
 
@@ -548,6 +573,26 @@ form.inscricao input:focus{outline:2px solid var(--ouro);outline-offset:1px}
     <div class="cta-bloco" data-cta-bloco></div>
   </div>
 </section>
+
+<!-- 12. A Ágora: quem chegou pelo ritual conhece a escola. O utm_source faz a visita aparecer como "ritual" no funil do painel. -->
+<section class="escola" aria-labelledby="escola-titulo">
+  <div class="wrap">
+    <div class="ceu" aria-hidden="true"><img src="img/ritual/ceu-agora.webp" width="800" height="800" alt="" loading="lazy" decoding="async"></div>
+    <div class="texto">
+      <span class="sobre">Quem faz este ritual</span>
+      <h2 id="escola-titulo">O ritual dura uma noite. <em>A Ágora continua.</em></h2>
+      <p>A Ágora é uma escola livre de filosofia, religiões e esoterismo. Lemos direto nas fontes, de Platão a Agrippa, e subimos oito graus, de lua cheia em lua cheia.</p>
+      <p>Você não precisa acreditar em nada para entrar, e aqui ninguém deve obediência a ninguém.</p>
+      <ul class="ritmo">
+        <li><b>Todo dia</b> uma leitura, uma prática e uma linha no diário</li>
+        <li><b>Toda quinta</b> uma reunião de estudo às 21h, com todos os graus</li>
+        <li><b>Toda lua cheia</b> a Porta de Prata, que acolhe quem chega</li>
+      </ul>
+      <a class="cta clara" href="/?utm_source=ritual">Conhecer a Ágora</a>
+      <p class="miudo">Graus 0 e I gratuitos · mais de 20 mil pessoas no Discord</p>
+    </div>
+  </div>
+</section>
 </main>
 
 <!-- 14. Rodapé -->
@@ -561,7 +606,7 @@ form.inscricao input:focus{outline:2px solid var(--ouro);outline-offset:1px}
     </nav>
     <p class="aviso" id="divisao">* Do valor arrecadado, 50% são doados a instituições de defesa das mulheres e 50% vão para a nossa iniciativa do dossiê de assediadores. O contador mostra a parte da doação.</p>
     <p data-texto="vendedor"></p>
-    <p class="creditos">Imagens de domínio público, via Wikimedia Commons: <i>Clauneck</i>, de Louis Le Breton, no <i>Dictionnaire Infernal</i> de Collin de Plancy (1863); o caractere de Clauneck, do <i>Grimorium Verum</i>; <i>Lucifuge Rofocale</i>, do <i>Grand Grimoire</i> (séc. XIX).</p>
+    <p class="creditos">Imagens de domínio público, via Wikimedia Commons: <i>Clauneck</i>, de Louis Le Breton, no <i>Dictionnaire Infernal</i> de Collin de Plancy (1863); o caractere de Clauneck, do <i>Grimorium Verum</i>; <i>Lucifuge Rofocale</i>, do <i>Grand Grimoire</i> (séc. XIX); as esferas do mundo, de Robert Fludd, em <i>Utriusque Cosmi Historia</i> (1617).</p>
   </div>
 </footer>
 
