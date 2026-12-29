@@ -2,6 +2,7 @@
 // histórico e "Meus dados" (exportar e excluir a conta, LGPD).
 import { assinarHref, authMessage, avatar, el, formatDate, gradeLabel, icon, praticaLiberada, sb, toast, todayBR } from "./sb.js";
 import { filhos, GRAUS, MOCK, selo } from "./ui.js";
+import { botaoInstalar } from "./instalar.js";
 import { desligarPush, ligarPush, precisaTelaInicio, pushBloqueado, pushDisponivel, sincronizarPush } from "./push.js";
 import { pessoaHref } from "./social.js";
 import { analyses, fact, feedback, fullGrade, invites, journal, me, monos, refresh, reqs, section, session, uid } from "./perfil-comum.js";
@@ -401,12 +402,14 @@ export function renderMyData() {
           }
         } }, "Voltar para o e-mail"));
     }
+    const semInicio = !pushDisponivel() && precisaTelaInicio();
     const nota = pushBloqueado()
       ? "Chega por e-mail. As notificações estão bloqueadas para a Ágora neste navegador; para usar, libere nas configurações do site."
-      : !pushDisponivel() && precisaTelaInicio()
-        ? "Chega por e-mail. No iPhone, a notificação funciona com a Ágora na tela de início: toque em Compartilhar, depois em Adicionar à Tela de Início, abra a Ágora por lá e volte aqui."
+      : semInicio
+        ? "Chega por e-mail. No iPhone, a notificação só funciona com o app instalado: instale, abra a Ágora pelo ícone novo e volte aqui."
         : "Chega por e-mail.";
     canal.replaceChildren(...[el("p", { class: "ajuda" }, nota),
+      semInicio && botaoInstalar(),
       pushDisponivel() && !pushBloqueado() && el("button", { type: "button", class: "btn btn-linha btn-pequeno", onclick: async (e) => {
         e.currentTarget.disabled = true;
         try {

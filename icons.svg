@@ -22,6 +22,9 @@
 <symbol id="seta" viewBox="0 0 24 24"><path vector-effect="non-scaling-stroke" d="M5 12h14M13.5 6.5L19 12l-5.5 5.5"/></symbol>
 <symbol id="seta-fora" viewBox="0 0 24 24"><path vector-effect="non-scaling-stroke" d="M8 16L17 7M9.5 7H17v7.5"/></symbol>
 <symbol id="abrir" viewBox="0 0 24 24"><path vector-effect="non-scaling-stroke" d="M6.5 9.5L12 15l5.5-5.5"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><circle vector-effect="non-scaling-stroke" cx="12" cy="5.5" r="1"/><circle vector-effect="non-scaling-stroke" cx="12" cy="12" r="1"/><circle vector-effect="non-scaling-stroke" cx="12" cy="18.5" r="1"/></symbol>
+<symbol id="compartilhar" viewBox="0 0 24 24"><path vector-effect="non-scaling-stroke" d="M12 14.5V3.5M8.2 7L12 3.2L15.8 7M8.5 10.5H6v10h12v-10h-2.5"/></symbol>
+<symbol id="adicionar" viewBox="0 0 24 24"><rect vector-effect="non-scaling-stroke" x="4" y="4" width="16" height="16" rx="3"/><path vector-effect="non-scaling-stroke" d="M12 8.2v7.6M8.2 12h7.6"/></symbol>
 <symbol id="fechar" viewBox="0 0 24 24"><path vector-effect="non-scaling-stroke" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
 <symbol id="ler" viewBox="0 0 24 24"><path vector-effect="non-scaling-stroke" d="M3.5 6c2.6-1.2 5.7-1.2 8.5.6c2.8-1.8 5.9-1.8 8.5-.6v12.5c-2.6-1.2-5.7-1.2-8.5.6c-2.8-1.8-5.9-1.8-8.5-.6zM12 6.6v12.5"/></symbol>
 <symbol id="praticar" viewBox="0 0 24 24"><circle vector-effect="non-scaling-stroke" cx="12" cy="12" r="3.5"/><path vector-effect="non-scaling-stroke" d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></symbol>

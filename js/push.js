@@ -3,6 +3,7 @@
 // config.js e a inscrição vai para o banco (push_inscrever); a Edge Function enviar-push manda o
 // lembrete do ofício. O service worker (sw.js) só mostra a notificação e abre o portal no toque.
 import { sb } from "./sb.js";
+import { ehIOS, instalada } from "./instalar.js";
 
 const chave = () => window.AGORA_CONFIG?.vapidPublicKey || "";
 
@@ -12,11 +13,7 @@ export function pushDisponivel() {
 }
 
 /** iPhone e iPad: a notificação só existe com a Ágora adicionada à tela de início. */
-export function precisaTelaInicio() {
-  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const instalada = window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true;
-  return ios && !instalada;
-}
+export const precisaTelaInicio = () => ehIOS() && !instalada();
 
 export const pushBloqueado = () => "Notification" in window && Notification.permission === "denied";
 

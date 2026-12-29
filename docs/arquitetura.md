@@ -111,6 +111,7 @@ Módulos compartilhados:
 | `perguntar.js` | A caixa "Pergunte ao texto" (arquivo das leituras e Cadernos) |
 | `markdown.js` | Markdown simples para DOM |
 | `origem.js` | O primeiro contato (marcas `utm_*`, domínio de origem), guardado no navegador por 90 dias e enviado com o cadastro |
+| `instalar.js` | "Instalar o app": o cartão do Início no celular, o botão (um toque onde o navegador deixa) e o passo a passo para Android, iPhone e iPad |
 | `push.js` | Inscrever e cancelar este aparelho nas notificações (`push_inscrever`); `sw.js` mostra a notificação |
 | `horas.js` | Cálculo das horas planetárias (nascer e pôr do sol, ordem caldaica), `PLANETAS` e as cidades |
 | `horas-quadro.js` | O quadro das horas (cidade, localização, hora atual e seguinte, semana), usado em Magia e na página pública |

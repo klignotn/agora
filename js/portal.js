@@ -22,6 +22,7 @@ import { viverPassagem } from "./portal-passagem.js";
 import { renderBannerPlanos } from "./portal-planos.js";
 import { renderRanking } from "./portal-ranking.js";
 import { desenrolar, iniciarRito } from "./portal-rito.js";
+import { botaoInstalar, cartaoInstalar } from "./instalar.js";
 import { avisarMudanca, carregarReunioes, momento, quandoReuniao, renderReuniao, reuniaoAtual } from "./reunioes.js";
 import { luaSvg, renderEscadaSecao, renderTrilha } from "./portal-trilha.js";
 
@@ -146,6 +147,8 @@ function render() {
   // O Início em três andares: onde você está (o grau, em destaque) → a mesa do dia (Hoje à esquerda;
   // Para ler e Esta semana ao lado) → o resto do grau, num índice de capítulos recolhidos.
   if (porta) blocos.push(porta);
+  // "Instalar o app": uma faixa fina, só no celular e só para quem ainda não instalou.
+  blocos.push(cartaoInstalar());
   // Primeiros passos: só para contas novas (ou para quem pediu para rever, em "Como funciona").
   blocos.push(renderJornada(me, { oficio, redesenhar: render }));
   blocos.push(renderManual());
@@ -614,7 +617,7 @@ function renderHowItWorks() {
     ["O que são as três camadas de leitura?", "A leitura central é para todos. A complementar amplia o tema; o aprofundamento traz um texto mais difícil ou acadêmico. Essas duas são opcionais."],
   ];
   return el("div", { class: "como-funciona" },
-    el("p", { class: "item-acoes" }, botaoRever(me, render), el("a", { class: "link", href: "glossario.html" }, "Abrir o glossário")),
+    el("p", { class: "item-acoes" }, botaoRever(me, render), botaoInstalar(), el("a", { class: "link", href: "glossario.html" }, "Abrir o glossário")),
     el("dl", {}, qa.map(([q, a]) => el("div", {}, el("dt", {}, q), el("dd", {}, a)))));
 }
 

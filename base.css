@@ -614,3 +614,40 @@ agora-selo svg { overflow: visible; }
 .medir-acoes { display: flex; gap: var(--e-1); flex: none; }
 @media (max-width: 799px) { .medir-aviso { flex-direction: column; align-items: stretch; gap: .7rem; padding-inline: var(--e-2); } .medir-acoes .btn { flex: 1; min-height: 2.75rem; } }
 @media print { .medir-aviso { display: none; } }
+
+/* ---------- Instalar o app (js/instalar.js) ---------- */
+.instalar-cartao { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--e-2); align-items: center; margin-bottom: var(--e-4);
+  padding: var(--e-2); border: 1px solid var(--filete-forte); border-radius: var(--raio); background: var(--noite-2); }
+.instalar-cartao img, .instalar-topo img { display: block; border-radius: 22%; box-shadow: 0 0 0 1px rgba(201, 164, 90, .45), 0 .5rem 1.25rem rgba(0, 0, 0, .45); }
+.instalar-texto .instalar-titulo { margin: 0 0 .25rem; font: 500 var(--t-20)/1.2 var(--serif); color: var(--marfim); }
+.instalar-texto .secundario { margin: 0; font-size: var(--t-14); line-height: 1.45; }
+.instalar-cartao-acoes { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--e-3); }
+.instalar-cartao-acoes .btn { flex: 1; }
+@media (min-width: 640px) {
+  .instalar-cartao { grid-template-columns: auto minmax(0, 1fr) auto; padding: var(--e-2) var(--e-3); }
+  .instalar-cartao-acoes { grid-column: auto; }
+  .instalar-cartao-acoes .btn { flex: none; }
+}
+dialog.instalar { width: min(27rem, calc(100% - 1.5rem)); padding: var(--e-3); }
+.instalar-topo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--e-2); align-items: center; margin-bottom: var(--e-3); }
+.instalar-topo h2 { font: 500 var(--t-28)/1.1 var(--serif); }
+.instalar-topo .link { width: 2.75rem; height: 2.75rem; padding: 0; display: grid; place-items: center; margin-right: -.5rem; }
+.instalar-aviso { display: grid; gap: var(--e-2); justify-items: start; margin-bottom: var(--e-3); padding: var(--e-2); border-left: 2px solid var(--ouro); background: var(--noite-3); }
+.instalar .abas { margin: var(--e-2) 0 var(--e-3); }
+.instalar .abas button { flex: 1; justify-content: center; }
+.instalar-passos { list-style: none; counter-reset: passo; display: grid; gap: var(--e-2); margin-bottom: var(--e-2); }
+.instalar-passos li { counter-increment: passo; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .75rem; line-height: 1.5; }
+.instalar-passos li::before { content: counter(passo); display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--ouro); border-radius: 50%;
+  font: 500 var(--t-20)/1 var(--serif); font-variant-numeric: lining-nums; color: var(--ouro); }
+.instalar-passos strong { font-weight: 500; color: var(--ouro-forte); }
+.instalar-tecla { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; vertical-align: middle; border: 1px solid var(--filete-forte); border-radius: 6px; background: var(--noite-3); color: var(--marfim); }
+.instalar-acoes { display: flex; align-items: center; gap: var(--e-3); margin-top: var(--e-3); }
+.instalar-acoes .btn { flex: 1; }
+@media (max-width: 359px), (max-height: 600px) {
+  dialog.instalar { padding: var(--e-2); }
+  .instalar-topo { margin-bottom: var(--e-1); }
+  .instalar-topo img { width: 40px; height: 40px; }
+  .instalar-topo h2 { font-size: var(--t-20); }
+  .instalar .abas { margin: 0 0 var(--e-2); }
+  .instalar-acoes { margin-top: var(--e-2); }
+}
