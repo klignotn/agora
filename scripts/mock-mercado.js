@@ -4,6 +4,8 @@
 //   &vazio=1      o Mercado antes da primeira banca
 //   &semfrete=1   a cotação pelo CEP desligada (sem a chave do Melhor Envio no servidor)
 //   &visitante=1  sem conta (comprar.html, meus-pedidos.html)
+//   &banca=agora  a banca da casa; com &loja=1, já com um produto da YouDraw (o anúncio: &v=camiseta-roda-dos-graus)
+//   admin.html?mock=1&semyoudraw=1#mercado  a Loja da Ágora antes da chave
 //   &nova=1       minha-banca.html de quem ainda não tem banca; &rascunho=1, a banca antes de enviar
 import { DADOS } from "./mock-mercado-dados.js";
 
@@ -41,11 +43,45 @@ function frete(c) {
   if (c.anuncio === undefined) return Promise.resolve({ ligado: !q.has("semfrete") });
   const cep = String(c.cep).replace(/\D/g, ""), perto = cep[0] === "0", n = c.quantidade ?? 1;
   if (cep.length !== 8) return Promise.reject(new Error("Confira o CEP: são 8 números."));
+  if (c.sku) return new Promise((ok) => setTimeout(() => ok({ opcoes: cep[0] === "9" ? [] : [{ id: 101, nome: "Padrão", empresa: "Transportadora", preco: (perto ? 18.9 : 24.6) + 3 * (n - 1), dias: perto ? 9 : 12, fim: perto ? 10 : 13 }, { id: 102, nome: "Expressa", empresa: "Correios", preco: (perto ? 29.4 : 52.8) + 5 * (n - 1), dias: perto ? 2 : 4 }] }), 400));
   return new Promise((ok) => setTimeout(() => ok({ opcoes: cep[0] === "9" ? [] : [{ id: 1, nome: "PAC", empresa: "Correios", preco: (perto ? 19.4 : 27.85) + 4 * (n - 1), dias: perto ? 5 : 8 }, { id: 2, nome: "SEDEX", empresa: "Correios", preco: (perto ? 26.1 : 54.3) + 6 * (n - 1), dias: perto ? 1 : 3 }] }), 400));
 }
 
+/** Uma camiseta desenhada na hora, na cor pedida. */
+const camisa = (cor, traco) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#d9d2c3"/><path d="M140 70 60 110l25 70 35-14v174h160V166l35 14 25-70-80-40c-12 26-108 26-120 0z" fill="${cor}"/><g fill="none" stroke="${traco}" stroke-width="3"><circle cx="200" cy="210" r="52"/><circle cx="200" cy="210" r="34"/>${[0, 1, 2, 3, 4, 5, 6].map((i) => `<circle cx="${200 + 43 * Math.sin(i * .8976)}" cy="${210 - 43 * Math.cos(i * .8976)}" r="7"/>`).join("")}</g></svg>`)}`;
+const CORES = [["Preta", "#1c1b1a", "#c9a45a"], ["Crua", "#eee6d5", "#5b4a2b"], ["Vinho", "#5c1f2b", "#e5c98d"]];
+const CAMISETA = { ...D.anuncios["vela-de-lua-cheia"], slug: "camiseta-roda-dos-graus", titulo: "Camiseta Roda dos Graus", categoria: "arte-e-joias", categoria_nome: "Arte e joias", arte: "colar", banca: "Ágora", preco: 119.9, frete: 0, prazo: 7, por_cep: true, estoque: 999, vendas: 0,
+  nota: null, avaliacoes: 0, opinioes: [], distribuicao: null, perguntas: [], parecidos: [], inclui: [], cuidado: "", detalhe: "Feito sob encomenda", resumo: "A roda dos sete graus, estampada nas costas.",
+  descricao: "A roda dos sete graus, estampada nas costas em dourado. Na frente, só o sinal da lanterna, pequeno, no peito.\n\nMalha de algodão, modelo unissex. Cada peça é feita depois da compra, então não há sobra nem estoque parado.",
+  foto: camisa(CORES[0][1], CORES[0][2]), fotos: CORES.map((c) => camisa(c[1], c[2])),
+  variantes: CORES.flatMap(([cor, hex, t]) => ["P", "M", "G", "GG"].map((tamanho) => ({ sku: `YD-${cor}-${tamanho}`, cor, hex, tamanho, tem: !(cor === "Crua" && tamanho === "M") && cor !== "Vinho", foto: camisa(hex, t) }))) };
+D.anuncios[CAMISETA.slug] = CAMISETA;
+const PRODUTOS = [["981", "Camiseta Roda dos Graus", "Camiseta algodão unissex", 48.5, 51], ["982", "Caneca Lanterna de Diógenes", "Caneca de cerâmica 325 ml", 24.9, 24.9], ["983", "Ecobag Conhece-te a ti mesmo", "Ecobag de algodão cru", 27, 27], ["984", "Quadro da Escada de Oito Graus", "Quadro 30 × 40 cm", 62, 62]]
+  .map(([id, nome, base, a, b]) => ({ id, nome, base, pronto: id !== "984", falhou: false, foto: id !== "984", custo: [a, b] }));
+const faz = (dias) => new Date(Date.now() - dias * 864e5).toISOString();
+const LOJA = { automatico: true, banca: { id: "casa", slug: "agora", minha: true }, perguntas: [],
+  anuncios: [{ id: "a1", slug: CAMISETA.slug, titulo: CAMISETA.titulo, descricao: CAMISETA.descricao, categoria: CAMISETA.categoria, preco: 119.9, prazo: 7, status: "no_ar", foto: CAMISETA.foto, produto: "981", vendas: 4, esgotado: false }],
+  pedidos: [{ id: "y0", numero: 1044, titulo: "Camiseta Roda dos Graus (Crua, G)", quantidade: 1, total: 142.8, pago_em: faz(1), status: "pago", situacao: "erro", custo: null, la: null, criado: false, erro: "O CEP não confere com a cidade (customer.address.postal_code)" },
+    { id: "y1", numero: 1043, titulo: "Camiseta Roda dos Graus (Preta, M)", quantidade: 2, total: 266.7, pago_em: faz(0), status: "pago", situacao: "pagar", custo: 123.9, la: "5012", criado: true, erro: null },
+    { id: "y2", numero: 1038, titulo: "Camiseta Roda dos Graus (Preta, G)", quantidade: 1, total: 142.8, pago_em: faz(4), status: "pago", situacao: "producao", custo: 71.4, la: "4977", criado: true, erro: null },
+    { id: "y3", numero: 1029, titulo: "Camiseta Roda dos Graus (Crua, P)", quantidade: 1, total: 142.8, pago_em: faz(12), status: "enviado", situacao: "entregue", custo: 73.9, la: "4902", criado: true, erro: null }] };
+if (q.has("semyoudraw")) Object.assign(LOJA, { anuncios: [], pedidos: [] });
+
+/** O que a Edge Function youdraw responderia. */
+function youdraw(c) {
+  const p = PRODUTOS.find((x) => x.id === c.produto), depois = (x) => new Promise((ok) => setTimeout(() => ok(x), 300));
+  if (c.acao === "produtos") return depois(q.has("semyoudraw") ? { ligada: false, produtos: [], paginas: 0 } : { ligada: true, conta: "Ágora", paginas: 1, produtos: PRODUTOS.filter((x) => limpo(x.nome).includes(limpo(c.busca))) });
+  if (c.acao === "produto") return depois({ nome: p.nome, descricao: "", pronto: true, fotos: 3, cores: p.id === "981" ? CORES.map((x) => x[0]) : [], tamanhos: p.id === "981" ? ["P", "M", "G", "GG"] : [], custo: p.custo });
+  if (c.acao === "foto") return depois({ tipo: "image/svg+xml", cor: CORES[c.n][0], imagem: btoa(decodeURIComponent(camisa(CORES[c.n][1], CORES[c.n][2]).split(",")[1])) });
+  if (c.acao === "guardar") return depois({ caminho: CAMISETA.foto, grande: "", media: "" });
+  if (c.acao === "vender") { const a = LOJA.anuncios.find((x) => x.produto === c.produto) ?? LOJA.anuncios[LOJA.anuncios.push({ id: c.produto, slug: CAMISETA.slug, foto: CAMISETA.foto, produto: c.produto, vendas: 0, status: "no_ar", esgotado: false }) - 1]; Object.assign(a, { titulo: c.titulo, descricao: c.descricao, categoria: c.categoria, preco: Number(c.preco), prazo: Number(c.prazo) }); return depois({ id: a.id, slug: a.slug }); }
+  if (c.acao === "pagar") return depois({ situacao: "pendente", texto: "00020126-CODIGO-DE-EXEMPLO-NAO-PAGUE", valor: LOJA.pedidos.find((k) => k.id === c.pedido)?.custo, vence: null, imagem: null });
+  return depois({ enviados: 0, conferidos: 0 });
+}
+
 /** O que a Edge Function mercado responderia. */
-export function funcao(c) {
+export function funcao(c, nome = "mercado") {
+  if (nome === "youdraw") return youdraw(c);
   if (c.acao === "comprar") return Promise.resolve({ codigo: CODIGO });
   if (c.acao === "frete") return frete(c);
   if (c.acao === "ligar-envio") return Promise.resolve({ url: "admin.html?mock=1&envio=ligado#mercado" });
@@ -59,16 +95,39 @@ export function funcao(c) {
 }
 const tirar = (fila, id) => { D.staff[fila] = D.staff[fila].filter((x) => x.id !== id); return null; };
 const nada = () => null;
+/** A banca da casa (migration 20270102000000). */
+const CASA = { slug: "agora", nome: "Ágora", oficio: "Escola livre de filosofia, religiões e esoterismo", cidade: "", uf: "", casa: true, foto: null, retrato: "livro", foto_capa: null, capa: "livro", nota: null, avaliacoes: 0, vendas: 0, no_prazo: null, responde_min: null, desde: "2027-01-02T12:00:00-03:00", documento: null, ausente_ate: null, previa: false, anuncios: [], opinioes: [],
+  bio: "A Ágora lê a filosofia, as religiões e o esoterismo direto nas fontes. Nos vídeos, a investigação. Aqui, a caminhada: uma escada de oito graus, subida de lua cheia em lua cheia.\n\nTodo dia, uma leitura, uma prática e uma linha no diário. Toda quinta, às 21h, a reunião em que todos os graus conversam sobre uma leitura.",
+  destaques: ["Graus 0 e I gratuitos", "Cancele quando quiser", "Bolsas para quem não pode pagar"] };
+
+/** O leque do início: um anúncio de cada categoria do exemplo, com quem vende. */
+const DESTAQUES = D.inicio.recomendados.filter((a, i, l) => l.findIndex((x) => x.categoria === a.categoria) === i)
+  .map((a) => ({ ...a, resumo: D.anuncios[a.slug]?.resumo ?? "", quem: D.inicio.bancas.find((b) => b.slug === a.banca_slug) }));
 
 export function instalarMercado({ RPC }) {
+  CAMISETA.quem = CASA;
+  if (q.has("loja")) CASA.anuncios = [CAMISETA];
+  // O pedido de um produto da YouDraw, já a caminho (pedido.html?mock=1&loja=1).
+  if (q.has("loja")) Object.assign(D.pedido, { tipo: "produto", titulo: "Camiseta Roda dos Graus (Preta, M)", anuncio: CAMISETA.slug, arte: "colar", foto: CAMISETA.foto, banca: { nome: "Ágora", slug: "agora", oficio: CASA.oficio, foto: null, retrato: "livro" }, preco: 119.9, frete: 24.6, total: 144.5, inicio: null, fim: null, sala: null, status: "enviado", transportadora: "Jadlog", rastreio: "JD123456789BR",
+    envio: { id: 101, nome: "Padrão", empresa: "Transportadora", preco: 24.6, dias: 12, fim: 13, link: "https://www.jadlog.com.br/" }, endereco: { cep: "30130-010", rua: "Rua da Bahia", numero: "100", complemento: "", bairro: "Centro", cidade: "Belo Horizonte", uf: "MG" }, conclui_em: faz(-20), pode: { confirmar: true, problema: true },
+    vendedor: { nome: "Iuri Piragibe Comunicação e Audiovisual Ltda.", tipo: "cnpj", documento: "68.595.950/0001-40" } });
   const minha = D.minha;
   if (q.has("rascunho")) { Object.assign(minha.banca, { status: "rascunho", aprovada_em: null }); Object.assign(minha, { dados: null, pedidos: [], extrato: [], repasses: [] }); for (const a of minha.anuncios) a.status = "rascunho"; }
+  if (q.has("casa")) { Object.assign(minha.banca, CASA, { revisao: null, pausada_ate: null, nota: null, status: "no_ar", termos_versao: "casa" }); Object.assign(minha, { dados: null, anuncios: [], pedidos: [], perguntas: [], avaliacoes: [], extrato: [], repasses: [] }); }
+  // Com &loja=1, a banca da casa já vendeu uma camiseta, que a YouDraw produz.
+  if (q.has("casa") && q.has("loja")) {
+    const da = { titulo: `${CAMISETA.titulo} (Preta, M)`, preco: 119.9, frete: 24.6, total: 144.5, comissao: 144.5, parte: 0, status: "pago", youdraw: "pagar", rastreio: null, foto: CAMISETA.foto, arte: "colar", envio: { id: 101, nome: "Padrão", empresa: "Transportadora", preco: 24.6, dias: 12, fim: 13 } };
+    const base = Object.values(D.bancaPedido).find((k) => k.titulo === "Vela de lua cheia");
+    minha.anuncios = [{ ...CAMISETA, id: "a1", status: "no_ar", publicado_em: faz(20), revisao: null, nota_equipe: null, datas: [], alertas: [], youdraw: "981", fotos: [CAMISETA.foto] }];
+    minha.pedidos = [{ ...base, ...da, id: "y1", numero: 1043, novas: 0 }];
+    D.bancaPedido.y1 = { ...base, ...da, id: "y1", numero: 1043 };
+  }
   const conversa = (m, autor, texto) => { m.push({ id: Date.now(), autor, texto, em: new Date().toISOString(), arquivo: false, nome: null, entrega: false }); return null; };
   Object.assign(RPC, {
-    mercado_inicio: () => q.has("vazio") ? { ...D.inicio, total: 0, categorias: D.inicio.categorias.map((c) => ({ ...c, n: 0 })), bancas: [], novidades: [], recomendados: [], com_horario: [] } : D.inicio,
+    mercado_inicio: () => q.has("vazio") ? { ...D.inicio, total: 0, categorias: D.inicio.categorias.map((c) => ({ ...c, n: 0 })), bancas: [], novidades: [], recomendados: [], com_horario: [] } : { ...D.inicio, casa: CASA, destaques: DESTAQUES },
     mercado_buscar: buscar,
     mercado_anuncio: ({ p_slug }) => D.anuncios[p_slug] ?? null,
-    mercado_banca: ({ p_slug }) => D.bancas[p_slug] ?? null,
+    mercado_banca: ({ p_slug }) => p_slug === "agora" ? CASA : D.bancas[p_slug] ?? null,
     mercado_horarios: horarios,
     mercado_vendedor: () => ({ nome: "Pessoa de Exemplo", tipo: "cpf", documento: "***.982.247-**", cidade: "Belo Horizonte", uf: "MG", endereco: null }),
     mercado_registrar: nada, mercado_esperar: nada, mercado_perguntar: nada, mercado_denunciar: nada, mercado_salvar: nada, pedidos_reenviar: nada,
@@ -98,9 +157,13 @@ export function instalarMercado({ RPC }) {
     banca_entregar: ({ p_id, p }) => { Object.assign(D.bancaPedido[p_id], { status: "enviado", rastreio: p.rastreio ?? null }); return null; },
 
     staff_mercado: () => D.staff,
+    staff_youdraw: () => LOJA,
+    staff_youdraw_anuncio: ({ p_id, p_acao }) => { Object.assign(LOJA.anuncios.find((a) => a.id === p_id) ?? {}, { status: p_acao === "pausar" ? "pausado" : "no_ar" }); return null; },
+    staff_youdraw_pedido: ({ p_id, p_acao }) => { Object.assign(LOJA.pedidos.find((k) => k.id === p_id) ?? {}, { situacao: p_acao === "tentar" ? "enviar" : "por_fora", erro: null }); return null; },
     staff_mercado_envio: () => ({ ligado: !q.has("semfrete"), desde: q.has("semfrete") ? null : new Date(Date.now() - 5 * 864e5).toISOString().slice(0, 10), anuncios: 1 }),
     staff_mercado_esperas: () => [{ termo: "Rituais", n: 3 }, { termo: "Qualquer categoria", n: 1 }],
     staff_mercado_banca: ({ p_id }) => D.staffBanca[p_id],
+    staff_mercado_destacar: ({ p_anuncio, p_sim }) => { for (const x of Object.values(D.staffBanca)) for (const a of x.anuncios) if (a.id === p_anuncio) a.destaque = p_sim; return null; },
     staff_banca_decidir: ({ p_id }) => tirar("bancas_fila", p_id),
     staff_anuncio_decidir: ({ p_id }) => tirar("anuncios_fila", p_id),
     staff_pedido: ({ p_id }) => D.staffPedido[p_id],

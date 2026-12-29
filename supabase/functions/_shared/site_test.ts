@@ -76,6 +76,30 @@ Deno.test("fotos do Mercado: o que o Google lê aponta para o endereço da casa"
   assert(JSON.stringify(vista({ tipo: "anuncio", slug: "quadro" }, anuncio)).includes(`"/fotos/${FOTO}"`), "a foto grande da página");
 });
 
+Deno.test("a banca da Ágora: entra na busca sem anúncio, e todo desenho e link da vitrine existe", () => {
+  const banca = { slug: "agora", nome: "Ágora", casa: true, oficio: "Escola livre", bio: "A Ágora lê a filosofia direto nas fontes.", foto: null, foto_capa: null, retrato: "livro", capa: "livro", avaliacoes: 0, anuncios: [], destaques: [], opinioes: [], previa: false };
+  const s = seo({ tipo: "banca", slug: "agora" }, banca), tela = html(vista({ tipo: "banca", slug: "agora" }, banca));
+  assert(s.indexar && s.titulo.length <= 62, s.titulo);
+  assert(!seo({ tipo: "banca", slug: "agora" }, { ...banca, previa: true }).indexar, "fora do ar, fora da busca");
+  for (const [, caminho] of tela.matchAll(/(?:src|href)="\/([\w/-]+\.(?:svg|webp|html))/g)) Deno.statSync(new URL(caminho, raiz));
+  Deno.statSync(new URL(new URL(s.imagem).pathname.slice(1), raiz));
+  assert(tela.includes('href="/assinar.html?plano=mensal"') && tela.includes("CNPJ 68.595.950/0001-40"));
+});
+
+Deno.test("Mercado: os destaques saem prontos do servidor, com uma carta só na frente", async () => {
+  const { html, posicaoNoLeque, vista } = await import(new URL("js/mercado-vistas.js", raiz).href);
+  for (const n of [1, 2, 5, 8]) {
+    const lugares = Array.from({ length: n }, (_, j) => posicaoNoLeque(j, 0, n));
+    assertEquals([lugares[0], new Set(lugares).size, Math.max(...lugares.map(Math.abs))], [0, n, n >> 1]);
+    if (n > 1) assertEquals([posicaoNoLeque(1, 0, n), posicaoNoLeque(0, n - 1, n)].map(Math.abs), [1, 1]);
+  }
+  const quem = { slug: "lia", nome: "Lia <b>", retrato: "taro", cidade: "Olinda", uf: "PE" };
+  const d = { total: 1, categorias: [], recomendados: [], bancas: [], casa: null, destaques: ["um", "dois", "tres"].map((slug) => ({ slug, titulo: slug, categoria: "rituais", preco: 50, resumo: "", quem })) };
+  const pagina = html(vista({ tipo: "inicio", filtros: {} }, d));
+  assertEquals([pagina.match(/class="destaque frente"/g)?.length, pagina.match(/href="\/mercado\/dois"/g)?.length, pagina.includes("Lia <b>")], [1, 2, false]);
+  assert(!html(vista({ tipo: "inicio", filtros: {} }, { ...d, destaques: undefined })).includes("mesa"), "sem destaques, sem leque");
+});
+
 Deno.test("Mercado: título que cabe na busca, resumo que não fica curto e foto no tamanho da tela", () => {
   usarFotos("https://banco.supabase.co", true);
   const quem = { slug: "jose", nome: "José Eduardo ( oráculista )", avaliacoes: 0 };

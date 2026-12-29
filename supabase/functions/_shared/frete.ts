@@ -5,7 +5,8 @@
 /** Só os Correios: têm agência em todo lugar, e quem vende posta onde estiver. 1 PAC, 2 SEDEX, 17 Mini Envios. */
 export const CORREIOS = [1, 2, 17];
 
-export interface Opcao { id: number; nome: string; empresa: string; preco: number; dias: number }
+/** fim: o prazo inteiro em dias úteis, quando quem cota já conta a produção (youdraw.ts); sem ele, soma-se a postagem da banca. */
+export interface Opcao { id: number; nome: string; empresa: string; preco: number; dias: number; fim?: number }
 export interface Pergunta { origem: string; destino: string; pacote: { peso: number; c: number; l: number; a: number }; quantidade: number; valor: number }
 
 export class FreteError extends Error {

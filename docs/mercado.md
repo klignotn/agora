@@ -8,7 +8,7 @@ a entrega, medeia problemas e repassa 80%.
 
 | Página | Módulo | O que é |
 |---|---|---|
-| `/mercado`, `/mercado/<categoria>`, `/mercado/<anúncio>`, `/banca/<banca>` (`mercado.html`) | `mercado.js`, `mercado-vistas.js` | Início, busca, categoria, anúncio, banca e salvos |
+| `/mercado`, `/mercado/<categoria>`, `/mercado/<anúncio>`, `/banca/<banca>` (`mercado.html`) | `mercado.js`, `mercado-vistas.js`, `mercado-destaques.js` | Início (com o leque de destaques), busca, categoria, anúncio, banca e salvos |
 | `comprar.html?a=<anúncio>` | `comprar.js` | Dados de quem compra, Pix ou cartão |
 | `pedido.html#t=<código>` | `pedido.js` | O pedido, aberto pelo link do e-mail: Pix, conversa, entrega, remarcar, cancelar, problema, avaliação |
 | `meus-pedidos.html` | `meus-pedidos.js` | Pedidos da conta, ou o reenvio dos links por e-mail |
@@ -61,6 +61,33 @@ desenhos que ainda são os da categoria antiga acompanham.
   no rodapé das páginas do Mercado e um desenho 400×300 com o fundo na cor da categoria e o chão a 71,3% da altura, que é
   onde a capa continua o chão até as bordas. `_shared/site_test.ts` confere que a tela e o banco têm as mesmas categorias.
   A migração entra antes da publicação do site: sem ela, abrir uma banca na categoria nova dá erro.
+
+## A banca da casa
+
+`/banca/agora` é o perfil da própria Ágora (`bancas.casa`, uma só). É a única que aparece sem anúncio: a vitrine leva ao que já
+existe no site (assinatura, conta grátis, Círculo, presente), a escada mostra os oito graus e as ferramentas abertas fecham a página.
+
+- A tela é `vCasa`, em `mercado-vistas.js`; ofertas, graus, ferramentas e dados da empresa ficam em `js/mercado-casa.js`. Os preços
+  dali são conferidos por `_shared/precos_test.ts`, como os do resto do site.
+- Nome, ofício, apresentação e destaques vêm do banco: o fundador muda no painel (`/minha-banca`) e aprova em `admin.html#mercado`.
+  O retrato e a cena são do site (`img/mercado/agora-*`, `grau-*.webp`); no painel esses dois passos não aparecem.
+- Anúncio próprio funciona como em qualquer banca e entra em "À venda na banca". Antes do primeiro, "Dados e Pix" precisa estar
+  completo (gatilho `casa_antes_de_vender`). Não há aceite dos termos do vendedor: o contrato seria da Ágora com ela mesma.
+- No início do Mercado ela abre "Quem está na praça" (`mercado_inicio() → casa`), à parte da lista.
+- Se o fundador já tinha outra banca quando a migração rodou, a da casa nasceu sem dono: a página funciona, mas o painel dele abre a outra.
+
+## Os destaques do início
+
+No alto do início do Mercado, um leque de cartas passa sozinho: a carta da frente é um anúncio, com a cor da categoria na
+mesa, quem vende e o preço. A última carta é a banca da casa.
+
+- A equipe escolhe em Painel > Mercado > Bancas > (a banca) > Anúncios: "Pôr nos destaques" ou "Tirar dos destaques". São no
+  máximo 12, na ordem em que entraram (`mercado_destaques.ordem`). A foto é a primeira do anúncio; outra, só pelo banco (`foto`).
+- Toda categoria com anúncio no ar aparece. Sem escolha da equipe, ou com ela fora do ar ou esgotada, entra o mais bem
+  colocado da categoria que tenha foto (`mercado_destacados()`).
+- A tela é `destaques`, em `mercado-vistas.js`; quem passa as cartas é `mercado-destaques.js`. O tempo de cada uma é o da
+  animação `ponto-enche`, em `mercado.css`: para com o mouse em cima, com o foco do teclado, fora da tela e no botão de
+  pausa. Com movimento reduzido no aparelho, só troca a pedido.
 
 ## A página de quem vende
 
@@ -128,6 +155,42 @@ abertura do painel (`mercado_envio_chave`, um só de cada vez). Sem uso por 45 d
 dia e precisa ligar de novo. Enquanto está desligado, o formulário só oferece o valor único, e os anúncios pelo CEP pedem para
 tentar mais tarde em vez de vender com o frete errado.
 
+## Os produtos da YouDraw
+
+A banca da Ágora vende camisetas, canecas e outros produtos que a [YouDraw](https://youdraw.com.br) produz e envia. A
+vitrine, a compra e o pagamento são nossos (Asaas); a YouDraw só recebe o pedido depois de pago.
+
+1. O fundador cria o produto e a arte na YouDraw.
+2. Em Painel → Mercado → Loja da Ágora, clica em "Pôr à venda", confere fotos, nome, texto e preço. As fotos são copiadas
+   para o nosso Storage. O anúncio entra no ar na hora.
+3. Quem compra escolhe cor e tamanho e vê o envio pelo CEP, com o preço da própria YouDraw.
+4. Pagou: o `asaas-webhook` cria o pedido na YouDraw. Se ela não responder, a rotina tenta de novo, sem duplicar
+   (`Idempotency-Key`).
+5. O fundador recebe um e-mail e **paga a produção** no painel, por Pix. Nada é pago sozinho.
+6. O rastreio entra no pedido, e quem comprou é avisado como em qualquer envio.
+
+A comissão desses pedidos é o valor inteiro, porque a venda é da Ágora: não entram nos repasses. Quem comprou pode cancelar
+em até 7 dias, como em todo produto; se a produção já tiver sido paga, o custo dela fica com a Ágora.
+
+| Situação (`youdraw_pedidos`) | O que quer dizer |
+|---|---|
+| `esperando` | O pedido ainda não foi pago aqui |
+| `enviar` | Pago; vai para a YouDraw na próxima tentativa |
+| `pagar` | Está lá, esperando o fundador pagar a produção |
+| `producao`, `enviado`, `entregue` | O andamento de lá |
+| `cancelar`, `cancelado` | O pedido foi cancelado aqui; o de lá acompanha, se ainda não foi pago |
+| `erro` | A YouDraw recusou ou o caso pede uma pessoa: o painel mostra o motivo |
+| `por_fora` | O fundador resolveu direto; paramos de acompanhar |
+
+### Ligar a YouDraw (uma vez)
+
+1. Na YouDraw, em Configurações → API → Chaves, crie uma chave com `catalog:read`, `shipping:quote`, `orders:read` e
+   `orders:write`. Se a conta tiver Pix pela API, some `payments:read` e `payments:write`; sem eles, a produção é paga
+   no painel da YouDraw.
+2. Em Supabase → Edge Functions → Secrets, crie `YOUDRAW_API_KEY` com ela.
+
+Só existe chave de verdade: não há ambiente de testes. Todo pedido criado pela API é real.
+
 ## O caminho do dinheiro
 
 1. A compra cria o pedido (`mercado_iniciar_pedido`), que segura o horário ou a peça por 30 minutos, e a cobrança no
@@ -188,7 +251,7 @@ Tabelas (todas com RLS e sem leitura direta; o acesso é só pelas funções): `
 `bancas_privado` (documento, endereço, Pix), `banca_horarios`, `banca_bloqueios`, `anuncios`, `pedidos`,
 `pedido_mensagens`, `mercado_avaliacoes`, `anuncio_perguntas`, `mercado_denuncias`, `mercado_salvos`, `repasses`,
 `banca_lancamentos`, `mercado_dias`, `mercado_buscas`, `mercado_termos`, `mercado_esperas`, `mercado_cotacoes`,
-`mercado_envio_conta` (a chave do Melhor Envio; só o servidor lê).
+`mercado_envio_conta` (a chave do Melhor Envio; só o servidor lê), `youdraw_pedidos` (o pedido do lado da YouDraw), `mercado_destaques`.
 
 | Migração | O que traz |
 |---|---|
@@ -200,11 +263,15 @@ Tabelas (todas com RLS e sem leitura direta; o acesso é só pelas funções): `
 | `20261225000000_mercado_avisos` | Avise-me quando abrir, prazo em dias úteis, venda no celular, nota da banca no cartão e a equipe que também compra |
 | `20261226000000_mercado_frete` | Envio pelo CEP: pacote do anúncio, serviço no pedido, cotações e a conta do Melhor Envio |
 | `20261227000000_mercado_envio_where` | A chave do Melhor Envio passa a ser guardada (faltava o `where` que o Supabase exige) |
+| `20270102000000_banca_da_casa` | A banca da Ágora (`bancas.casa`) e o lugar dela no início, no mapa do site e na fila da equipe |
+| `20270103000000_youdraw` | Os produtos feitos pela YouDraw: cor e tamanho no anúncio, a fila dos pedidos (`youdraw_pedidos`) e a parte Loja da Ágora do painel |
+| `20270104000000_mercado_destaques` | Os destaques do início: a escolha da equipe, com a primeira já feita, e a reserva por categoria |
 
 | Rotina | Quando | O que faz |
 |---|---|---|
 | `agora-mercado` (`mercado_rotina`) | a cada 5 min | Vence reservas, conclui pedidos, manda lembretes |
 | `agora-mercado-esperas` (`mercado_avisar_esperas`) | a cada 10 min | Avisa por e-mail quem pediu para saber quando uma categoria abrisse, e apaga o endereço |
+| `agora-youdraw` (`disparar_youdraw`) | a cada 10 min | Chama a função `youdraw`: manda os pedidos pagos que faltam, traz a situação e o rastreio, e confere custo e cores dos produtos |
 | `agora-mercado-diario` (`mercado_diario`) | 7h10 de Brasília | Números das bancas, ordem dos anúncios, limpeza de dados pessoais com 90 dias e, na sexta, os repasses |
 
 | Bucket | Acesso | Conteúdo |
@@ -212,7 +279,8 @@ Tabelas (todas com RLS e sem leitura direta; o acesso é só pelas funções): `
 | `mercado` | Público; só a banca grava, na própria pasta | Fotos (até 3 MB). Na tela, a grande vem cortada e leve pelo Netlify (`fotoLeve`, `/.netlify/images`). Inteira, sai em `/fotos/<caminho>` (`fotoGrande`), sem o `x-robots-tag: none` do Supabase: é o endereço que vai para o Google e para a prévia dos links |
 | `mercado-arquivos` | Privado: a banca, a equipe e quem comprou (link curto da Edge Function) | Arquivos à venda e anexos (até 50 MB) |
 
-As regras são provadas em `supabase/testes/mercado.sql`.
+As regras são provadas em `supabase/testes/mercado.sql` as da banca da Ágora, em `casa.sql`, e as dos produtos
+da YouDraw, em `youdraw.sql`.
 
 ## Edge Function `mercado`
 
@@ -220,11 +288,19 @@ As regras são provadas em `supabase/testes/mercado.sql`.
 `repassar`, `baixar`, `anexar`, `anexado`, `frete`, `ligar-envio`. Cada uma confere o código do pedido ou a sessão. O CPF de quem compra vai
 direto para o Asaas e não é guardado. O único `GET` é a volta da autorização do Melhor Envio (`?code=…&state=…`).
 
+## Edge Function `youdraw`
+
+`verify_jwt = false`: a rotina entra com `PUSH_CRON_SECRET`; o resto confere a sessão e o papel de fundador. Ações:
+`rotina`, `produtos`, `produto`, `foto`, `guardar`, `vender`, `pagar` e `conferir`. O cliente da API está em
+`_shared/youdraw.ts` e o caminho do pedido, em `_shared/youdraw-pedidos.ts`.
+
 ## Ver sem banco
 
 `mercado.html?mock=1` (`&v=<categoria ou anúncio>`, `&banca=<banca>`, `&vazio=1`), `minha-banca.html?mock=1` (`&nova=1`,
-`&rascunho=1`), `admin.html?mock=1#mercado`. `&semfrete=1` mostra
-tudo sem o Melhor Envio ligado. Os dados ficam em `scripts/mock-mercado-dados.js`.
+`&rascunho=1`, `&casa=1`), `admin.html?mock=1#mercado`. `&semfrete=1` mostra
+tudo sem o Melhor Envio ligado. Os produtos da YouDraw: `mercado.html?mock=1&v=camiseta-roda-dos-graus`,
+`mercado.html?mock=1&banca=agora&loja=1`, `pedido.html?mock=1&loja=1` e, no painel, a parte Loja da Ágora (`&semyoudraw=1`
+mostra como fica antes da chave). Os dados ficam em `scripts/mock-mercado-dados.js`.
 
 ## Mudar
 

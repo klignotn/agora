@@ -139,14 +139,16 @@ export function formBanca(alvo, B, depois, { visitante = false, inicio = "" } = 
   const lugar = [campo("cidade", "Cidade", { minlength: 2, maxlength: 80, required: true, autocomplete: "address-level2" }, { valor: b.cidade ?? "" }), seletor("uf", "Estado", UFS, b.uf ?? "", { required: true, autocomplete: "address-level1" })];
   const quem = [campo("nome", "Nome da banca", { minlength: 2, maxlength: 80, required: true, autocomplete: "organization", placeholder: "O seu nome ou o do seu ateliê" }, { valor: b.nome ?? "" }),
     campo("oficio", "O que você faz", { minlength: 3, maxlength: 60, required: true, placeholder: "Taróloga, astrólogo, velas artesanais" }, { valor: b.oficio ?? "" }), h("div", { class: "campos par" }, lugar)];
-  montar(alvo, B?.banca.revisao ? h("div", { class: "faixa" }, "A sua última mudança está em conferência. A versão anterior continua no ar.") : null,
-    h("form", { class: `etapas ${B ? "caixa com-previa" : ""}` }, trilha(), B ? [
-      h("div", { class: "previa-topo so-lado", id: "b-previa", role: "img", "aria-label": "Prévia do alto da sua página" }),
+  // A página da Ágora tem retrato e cena próprios: ali só se mudam os textos.
+  const casa = Boolean(B?.banca.casa);
+  montar(alvo, casa ? h("div", { class: "faixa" }, "Esta é a banca da casa: a cena, o retrato e a vitrine são desenhados no site. Aqui você muda os textos.") : null, B?.banca.revisao ? h("div", { class: "faixa" }, "A sua última mudança está em conferência. A versão anterior continua no ar.") : null,
+    h("form", { class: `etapas ${B ? `caixa${casa ? "" : " com-previa"}` : ""}` }, trilha(), B ? [
+      casa ? null : h("div", { class: "previa-topo so-lado", id: "b-previa", role: "img", "aria-label": "Prévia do alto da sua página" }),
       etapa("nome", "Nome", "Nome e lugar", quem, seletor("categoria", "O que você mais oferece", Object.fromEntries(CATEGORIAS.map((c) => [c.slug, c.nome])), b.categoria)),
       etapa("apresentacao", "Sobre", "Quem é você", campoBio(b.bio ?? ""),
         campo("destaques", "Destaques, um por linha (opcional)", { rows: 3, maxlength: 300, placeholder: "Feito à mão\nAtende à noite" }, { tag: "textarea", valor: (b.destaques ?? []).join("\n") })),
-      etapa("retrato", "Retrato", "Retrato", desenhos("retrato", b.retrato, "redondos"), h("div", { class: "fotos-form", id: "b-foto" })),
-      etapa("capa", "Capa", "Capa", desenhos("capa", b.capa, ""), h("div", { class: "fotos-form", id: "b-foto-capa" })),
+      casa ? null : etapa("retrato", "Retrato", "Retrato", desenhos("retrato", b.retrato, "redondos"), h("div", { class: "fotos-form", id: "b-foto" })),
+      casa ? null : etapa("capa", "Capa", "Capa", desenhos("capa", b.capa, ""), h("div", { class: "fotos-form", id: "b-foto-capa" })),
     ] : [
       etapa("categoria", "O que faz", "O que você mais oferece?", desenhos("categoria", b.categoria, "com-nome", "slug")),
       etapa("nome", "Nome", "Como é a sua banca?", quem, visitante ? null : aceite()),
@@ -155,7 +157,7 @@ export function formBanca(alvo, B, depois, { visitante = false, inicio = "" } = 
   const form = alvo.querySelector("form");
   let visto = "";
   const previa = () => {
-    if (!B) return;
+    if (!B || casa) return;
     const v = Object.fromEntries(new FormData(form)), p = { nome: String(v.nome).trim() || "O nome da sua banca", oficio: v.oficio, cidade: v.cidade, uf: v.uf, retrato: v.retrato, capa: v.capa, foto: foto1[0], foto_capa: fotoCapa[0] };
     const igual = JSON.stringify(p);
     if (igual === visto) return;
@@ -163,7 +165,7 @@ export function formBanca(alvo, B, depois, { visitante = false, inicio = "" } = 
     montar($("b-previa"), h("p", { class: "rotulo" }, "Como aparece no Mercado"), topoBanca(p, "p"));
   };
   form.addEventListener("input", previa);
-  if (B) {
+  if (B && !casa) {
     let antiga = categoria(b.categoria)?.arte;
     $("categoria").addEventListener("change", (e) => {
       const nova = categoria(e.target.value)?.arte;
@@ -180,7 +182,7 @@ export function formBanca(alvo, B, depois, { visitante = false, inicio = "" } = 
   } else if (!MOCK) form.addEventListener("input", () => { const { termos: _, ...v } = Object.fromEntries(new FormData(form)); memoria.por(chave, { em: Date.now(), v }); }); // o aceite não fica guardado
   previa();
   // No celular a prévia só acompanha o que muda nela: o retrato e a capa.
-  const guiaBanca = emEtapas(form, { guiado: !B, inicio: B ? inicio : b.categoria ? "nome" : "categoria", aoMudar: (id) => { if (B) $("b-previa").classList.toggle("so-lado", !["retrato", "capa"].includes(id)); } });
+  const guiaBanca = emEtapas(form, { guiado: !B, inicio: B ? inicio : b.categoria ? "nome" : "categoria", aoMudar: (id) => { if (B && !casa) $("b-previa").classList.toggle("so-lado", !["retrato", "capa"].includes(id)); } });
   ligar(form, async (v) => {
     if (visitante) { memoria.por(chave, { em: Date.now(), v }); location.href = "/entrar.html?volta=minha-banca.html#cadastro"; return; }
     await rpc("banca_salvar", { p: { nome: v.nome, oficio: v.oficio, cidade: v.cidade, uf: v.uf, bio: v.bio, categoria: v.categoria, ...(B ? { destaques: linhas(v.destaques), retrato: v.retrato, capa: v.capa, foto: foto1[0] ?? "", foto_capa: fotoCapa[0] ?? "" } : { termos: v.termos ? VERSAO_TERMOS : "" }) } });
@@ -213,7 +215,7 @@ export function formDados(alvo, B, depois, inicio = "") {
     acoesEtapa("Salvar"));
   montar(alvo, !B.dados ? form : h("div", { class: "dois" }, form, h("aside", { class: "caixa pilha" }, h("h2", { style: "font-size:1.5rem" }, "Como está"),
     h("dl", { class: "situacao" }, [["Chave Pix", d.pix_conferido_em ? "Conferida" : "Esperando a equipe conferir"], ["Repasses", "Toda sexta-feira, a partir de R$ 20"],
-      ["Termos do vendedor", [`Aceitos em ${dataCurta(B.banca.termos_em)}. `, link("/termos-do-vendedor.html", `Ler a versão de ${dataVersao(B.banca.termos_versao)}`)]]].map(([t, v]) => h("div", null, h("dt", null, t), h("dd", null, v)))))));
+      ["Termos do vendedor", B.banca.casa ? "Não se aplicam à banca da casa" : [`Aceitos em ${dataCurta(B.banca.termos_em)}. `, link("/termos-do-vendedor.html", `Ler a versão de ${dataVersao(B.banca.termos_versao)}`)]]].map(([t, v]) => h("div", null, h("dt", null, t), h("dd", null, v)))))));
   const f = alvo.querySelector("form"), tipo = f.elements.pix_tipo, chave = $("pix_chave").closest(".campo");
   const ajusta = () => { const proprio = ["CPF", "CNPJ"].includes(tipo.value); chave.hidden = proprio; f.elements.pix_chave.required = !proprio; };
   tipo.addEventListener("change", ajusta);

@@ -1,12 +1,12 @@
 // @ts-check
-// Finalizar a compra (comprar.html?a=<anúncio>&i=<horário>&n=<quantidade>). Preço e horário são
+// Finalizar a compra (comprar.html?a=<anúncio>&i=<horário>&n=<quantidade>&s=<cor e tamanho>). Preço e horário são
 // conferidos de novo no servidor; daqui saem só os dados de quem compra.
 import { cabecalho, campo, CEP, escolhas, funcao, ligar, mascaraCep, mascaraCpf, memoria, MOCK, rpc, seletor, temConta, UFS } from "./mercado-base.js";
-import { capa, chegaEm, comoChega, h, linkAnuncio, montar, quando, reais, SEM_ENTREGA } from "./mercado-vistas.js";
+import { capa, chegaEm, comoChega, h, linkAnuncio, montar, nomeDaEscolha, quando, reais, SEM_ENTREGA } from "./mercado-vistas.js";
 
 const app = /** @type {HTMLElement} */ (document.getElementById("app"));
 const p = new URLSearchParams(location.search);
-const slug = p.get("a") ?? "", inicio = p.get("i"), n = Math.max(1, Math.min(20, Number(p.get("n")) || 1));
+const slug = p.get("a") ?? "", inicio = p.get("i"), sku = p.get("s") ?? undefined, n = Math.max(1, Math.min(20, Number(p.get("n")) || 1));
 const mock = MOCK ? "?mock=1" : "";
 
 const aviso = (titulo, texto, volta = "/mercado") => montar(app, h("div", { class: "m-larg m-sec" }, h("div", { class: "vazio" }, h("h1", null, titulo), h("p", null, texto), h("a", { class: "btn", href: volta }, volta === "/mercado" ? "Ir para o Mercado" : "Voltar ao anúncio"))));
@@ -27,12 +27,12 @@ function tela(a, eu) {
         h("div", { class: "campos" },
           campo("nome", "Nome completo", { autocomplete: "name", minlength: 5, maxlength: 120, required: true }, { classe: "t", valor: eu?.name ?? "" }),
           campo("email", "E-mail", { type: "email", autocomplete: "email", maxlength: 160, required: true, readonly: Boolean(eu?.email) }, { valor: eu?.email ?? "", ajuda: eu ? "O e-mail da sua conta." : "É por ele que você abre o pedido." }),
-          eu?.cadastro ? null : campo("cpf", "CPF", { inputmode: "numeric", maxlength: 14, required: true, autocomplete: "off", "data-erro": "Confira o CPF." }, { ajuda: temConta ? "Só na primeira compra, para o Asaas emitir a cobrança." : "Só para o Asaas emitir a cobrança." })),
+          eu?.cadastro ? null : campo("cpf", "CPF", { inputmode: "numeric", maxlength: 14, required: true, autocomplete: "off", "data-erro": "Confira o CPF." }, { ajuda: a.variantes ? "Para a cobrança e para o envio." : temConta ? "Só na primeira compra, para o Asaas emitir a cobrança." : "Só para o Asaas emitir a cobrança." })),
         a.tipo === "produto" ? h("section", { class: "pilha" }, h("h2", null, "Onde entregar"), h("div", { class: "campos" },
           campo("cep", "CEP", { inputmode: "numeric", autocomplete: "postal-code", maxlength: 9, minlength: 9, required: true, "data-erro": "Confira o CEP." }, { valor: mascaraCep(c.cep ?? (a.por_cep ? memoria.ler(CEP) : null) ?? "") }),
           campo("bairro", "Bairro", { autocomplete: "address-level3", maxlength: 80, required: true }, { valor: c.bairro ?? "" }),
           campo("rua", "Rua", { autocomplete: "address-line1", minlength: 3, maxlength: 120, required: true }, { classe: "t", valor: c.logradouro ?? c.rua ?? "" }),
-          campo("numero", "Número", { maxlength: 20, required: true }, { valor: c.numero ?? "" }),
+          campo("numero", "Número", { maxlength: 20, required: true, placeholder: "Sem número: S/N" }, { valor: c.numero ?? "" }),
           campo("complemento", "Complemento (opcional)", { autocomplete: "address-line2", maxlength: 60 }, { valor: c.complemento ?? "" }),
           campo("cidade", "Cidade", { autocomplete: "address-level2", minlength: 2, maxlength: 80, required: true }, { valor: c.cidade ?? eu?.city ?? "" }),
           seletor("uf", "Estado", UFS, c.uf ?? "", { required: true, autocomplete: "address-level1" })), a.por_cep ? h("div", { id: "envios", role: "status" }) : null) : null,
@@ -69,7 +69,7 @@ function tela(a, eu) {
     if (cep.length !== 9) { montar(alvo, h("p", { class: "medio" }, "Preencha o CEP para ver as opções de envio.")); return; }
     montar(alvo, h("p", { class: "medio" }, "Calculando o envio…"));
     try {
-      const { opcoes } = await funcao({ acao: "frete", anuncio: slug, cep, quantidade: qtd });
+      const { opcoes } = await funcao({ acao: "frete", anuncio: slug, cep, quantidade: qtd, sku });
       if (minha !== vez) return;
       memoria.por(CEP, cep);
       if (!opcoes.length) { montar(alvo, h("p", { class: "aviso-form" }, SEM_ENTREGA)); return; }
@@ -86,7 +86,7 @@ function tela(a, eu) {
   ligar(form, async (v) => {
     if (a.por_cep && !envio) { form.elements["cep"].focus(); throw new Error("Falta o envio: confira o CEP e escolha como quer receber."); }
     if (form.elements["cpf"] && v.cpf.replace(/\D/g, "").length !== 11) { form.elements["cpf"].setAttribute("aria-invalid", "true"); form.elements["cpf"].focus(); throw new Error("Confira o CPF: são 11 números."); }
-    const { codigo } = await funcao({ acao: "comprar", envio: envio && { id: envio.id, preco: envio.preco }, anuncio: slug, quantidade: qtd, inicio: a.tipo === "hora" ? inicio : null, nome: v.nome, email: v.email, cpf: v.cpf, whatsapp: v.whatsapp, metodo: v.metodo, respostas: v.respostas, recado: v.recado,
+    const { codigo } = await funcao({ acao: "comprar", envio: envio && { id: envio.id, preco: envio.preco }, anuncio: slug, sku, quantidade: qtd, inicio: a.tipo === "hora" ? inicio : null, nome: v.nome, email: v.email, cpf: v.cpf, whatsapp: v.whatsapp, metodo: v.metodo, respostas: v.respostas, recado: v.recado,
       endereco: a.tipo === "produto" ? { cep: v.cep, rua: v.rua, numero: v.numero, complemento: v.complemento, bairro: v.bairro, cidade: v.cidade, uf: v.uf } : null })
       .catch(async (/** @type {any} */ x) => { if (a.por_cep && x.status === 409) await calcular(); throw x; });
     location.href = `/pedido.html${mock}#t=${codigo}`;
@@ -100,5 +100,9 @@ try {
   else if (a.minha) aviso("Este anúncio é da sua banca", "Para testar a compra, use outra conta.", linkAnuncio(slug));
   else if (a.esgotado) aviso("Esgotado por enquanto", "Pergunte à banca quando volta.", linkAnuncio(slug));
   else if (a.tipo === "hora" && !inicio) aviso("Falta escolher o horário", "Volte ao anúncio e escolha o dia e a hora.", linkAnuncio(slug));
-  else { tela(a, eu); rpc("mercado_registrar", { p_evento: "escolheu", p_slug: slug }).catch(() => {}); }
+  else if (a.variantes && !a.variantes.some((/** @type {any} */ v) => v.sku === sku && v.tem)) aviso(sku ? "Esta opção esgotou" : "Falta escolher", sku ? "Volte ao anúncio e escolha outra cor ou outro tamanho." : "Volte ao anúncio e escolha a cor e o tamanho.", linkAnuncio(slug));
+  else {
+    const v = a.variantes?.find((/** @type {any} */ x) => x.sku === sku);
+    if (v) Object.assign(a, { titulo: nomeDaEscolha(v) ? `${a.titulo} (${nomeDaEscolha(v)})` : a.titulo, foto: v.foto ?? a.foto });
+    tela(a, eu); rpc("mercado_registrar", { p_evento: "escolheu", p_slug: slug }).catch(() => {}); }
 } catch (e) { aviso("A compra não abriu", e.message); }

@@ -5,6 +5,7 @@
 -- Rodar: veja supabase/testes/README.md.
 
 begin;
+delete from bancas where casa; -- a da Ágora nasce com a migration e tem o teste dela (casa.sql)
 
 insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at) values
   ('00000000-0000-0000-0000-000000000000', 'a1000000-0000-4000-8000-0000000000aa', 'authenticated', 'authenticated', 'banca@example.invalid', now(), '{}', '{"name": "Vende"}', now(), now()),

@@ -12,7 +12,7 @@
   - 64 tabelas, todas com RLS;
   - 237 funções em `public`: 226 chamáveis e 11 de trigger. 208 das chamáveis são `SECURITY DEFINER`, todas com `search_path` fixo;
   - o navegador chama ~130 RPCs.
-- **Edge Functions:** 6, em Deno/TS, só onde há segredo ou terceiro: `checkout`, `asaas-webhook`, `pausar`, `analisar-diario`, `mercado` e `enviar-push`.
+- **Edge Functions:** 7, em Deno/TS, só onde há segredo ou terceiro: `checkout`, `asaas-webhook`, `pausar`, `analisar-diario`, `mercado`, `youdraw` e `enviar-push`.
 - **Assíncrono:** 13 jobs no pg_cron, mais 1 temporário, drenam filas e outbox. O HTTP de saída vai por `pg_net` para Resend, Auth e Edge Functions.
 - **Hospedagem:** o Netlify publica a raiz do repo a cada push em `main`.
   - Migrations são aplicadas pelo workflow Migrations (ou coladas no SQL Editor, registrando a versão); o histórico `supabase_migrations.schema_migrations` está completo.

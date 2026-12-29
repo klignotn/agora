@@ -3,6 +3,8 @@
 // servidor, para o Google (netlify/edge-functions/mercado.ts), e no navegador (js/mercado.js).
 // h() descreve o elemento; html() devolve texto com tudo escapado; dom() cria os nós de verdade.
 
+import { EMPRESA, FERRAMENTAS, GRAUS, OFERTAS } from "./mercado-casa.js";
+
 const NS = "http://www.w3.org/2000/svg";
 const SVG = new Set(["svg", "path"]);
 const SEM_FIM = new Set(["img", "input", "br"]);
@@ -119,7 +121,7 @@ const P = {
   video: "M3 6.5h12v11H3zM15 10.5l6-3v9l-6-3z", caixa: "M4 8l8-4 8 4v8.5l-8 4-8-4zM4 8l8 4 8-4M12 12v8.5", baixar: "M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14",
   camera: "M4 8h4l1.5-2.5h5L16 8h4v11H4zM12 16.5a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z",
   menu: "M4 7h16M4 12h16M4 17h16", pessoa: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c.6-4 3.6-6 7.5-6s6.900 2 7.500 6", sino: "M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4",
-  esquerda: "M15 5l-7 7 7 7", direita: "M9 5l7 7-7 7",
+  esquerda: "M15 5l-7 7 7 7", direita: "M9 5l7 7-7 7", parar: "M9 5v14M15 5v14", tocar: "M8 5l11 7-11 7z",
 };
 const EST = "M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.7L12 17.5l-5.9 3.3 1.3-6.7L2.5 9.5l6.6-.8z";
 export const ic = (n) => h("svg", { class: "mi", viewBox: "0 0 24 24", "aria-hidden": "true" }, h("path", { d: P[n] }));
@@ -132,16 +134,20 @@ const notaTexto = (x, vazio = "Ainda sem avaliação") => x.avaliacoes
   ? h("span", { class: "nota" }, est(), nota1(x.nota), h("span", { class: "fraco" }, `(${x.avaliacoes})`)) : h("span", { class: "nota fraco" }, vazio);
 
 export const CAPA_GRANDE = { larguras: [480, 800, 1200], altura: 10 / 16 };
+/** O que é feito sob encomenda vem em foto quadrada, com a peça inteira: corta bem menos. O mesmo 6 / 5 está em mercado.css. */
+export const alturaDaFoto = (a) => a.variantes ? 5 / 6 : CAPA_GRANDE.altura;
 export function capa(x, media = true, carregar = "lazy") {
-  const c = categoria(x.categoria), leve = media ? null : fotoLeve(x.foto, CAPA_GRANDE.larguras, CAPA_GRANDE.altura);
+  const c = categoria(x.categoria), leve = media ? null : fotoLeve(x.foto, CAPA_GRANDE.larguras, alturaDaFoto(x));
   return x.foto
     ? h("img", { src: media ? foto(x.foto, true) : fotoGrande(x.foto), srcset: leve, sizes: leve && "(max-width: 900px) 94vw, 46rem", fetchpriority: !media && carregar === "eager" ? "high" : null, alt: x.titulo ?? "", loading: carregar, decoding: "async", width: 400, height: 300 })
     : h("img", { src: `/img/mercado/${x.arte ?? c?.arte ?? "taro"}.svg`, alt: "", loading: carregar, width: 400, height: 300 });
 }
 const doDesenho = (arte) => CATEGORIAS.find((c) => c.arte === arte) ?? CATEGORIAS[0];
+/** A banca da própria Ágora: retrato, cena e vitrine dela são só dela. Onde o banco não diz (o anúncio), vale o endereço. */
+export const ehCasa = (b) => b.casa ?? b.slug === "agora";
 /** O retrato da banca: a foto da pessoa ou o desenho que ela escolheu. */
 export const rosto = (b, classe = "") => h("span", { class: `rosto ${classe}`, style: `--c:${doDesenho(b.retrato).cor}`, "aria-hidden": "true" },
-  h("img", { src: b.foto ? foto(b.foto, true) : `/img/mercado/${doDesenho(b.retrato).arte}.svg`, alt: "", loading: "lazy" }));
+  h("img", { src: b.foto ? foto(b.foto, true) : ehCasa(b) ? "/img/mercado/agora-rosto.webp" : `/img/mercado/${doDesenho(b.retrato).arte}.svg`, alt: "", loading: "lazy" }));
 /**
  * O alto da página da banca: o toldo, a cena (a foto de capa ou o desenho, na cor dele) e quem atende.
  * A prévia do painel usa o mesmo, estreito e com outro tipo de título.
@@ -222,6 +228,37 @@ const avise = (slug = "") => h("form", { class: "avise", "data-f": "avise", "dat
   h("p", { class: "aviso-form", role: "alert" }), h("p", { class: "fraco pq" }, "É um aviso só. Depois o endereço sai da lista."));
 const temBanca = () => h("p", { class: "pq" }, "Você trabalha com isso? ", h("a", { href: "/vender" }, "Abra a sua banca"), ".");
 
+/** Onde a carta `j` fica no leque quando a `frente` é outra: 0 no meio, -1 e 1 dos lados, e assim por diante. @param {number} j @param {number} frente @param {number} n */
+export const posicaoNoLeque = (j, frente, n) => ((j - frente + (n >> 1)) % n + n) % n - (n >> 1);
+
+/**
+ * Os destaques, um leque de cartas sobre a mesa: a da frente diz o que é e quem vende. js/mercado-destaques.js passa as cartas.
+ * @param {any[]} anuncios @param {any} [casa] a banca da casa, que fecha o leque
+ */
+const destaques = (anuncios, casa) => {
+  /** @type {any[]} */
+  const l = [
+    ...anuncios.map((a) => ({ cor: categoria(a.categoria)?.cor, nome: categoria(a.categoria)?.nome, href: linkAnuncio(a.slug), titulo: a.titulo, texto: a.resumo, quem: a.quem, preco: a.preco, botao: "Ver o anúncio",
+      cena: (i) => capa(a, true, i ? "lazy" : "eager") })),
+    casa && { cor: "#2B2C63", nome: "Banca da casa", href: linkBanca(casa.slug), titulo: casa.nome, texto: casa.oficio, botao: "Visitar a banca", cena: () => ceuDaCasa(true) },
+  ].filter(Boolean), n = l.length;
+  if (!anuncios.length) return null;
+  return h("section", { class: "mesa", "aria-label": "Destaques do Mercado", "aria-roledescription": "carrossel", style: `--c:${l[0].cor}` }, h("div", { class: "m-larg" },
+    h("h2", null, "Destaques do Mercado"),
+    h("ul", { class: "leque" }, l.map((x, i) => {
+      const p = posicaoNoLeque(i, 0, n);
+      return h("li", { class: `destaque${p ? "" : " frente"}${Math.abs(p) > 2 ? " longe" : ""}`, "data-cor": x.cor, "aria-label": `${x.nome}, ${i + 1} de ${n}`, style: `--p:${p};--z:${20 - Math.abs(p)}` },
+        h("a", { class: "carta", style: `--c:${x.cor}`, href: x.href, tabindex: "-1", "aria-hidden": "true", draggable: "false" }, h("span", { class: "carta-cena" }, x.cena(i)), h("span", { class: "carta-nome" }, x.nome)),
+        h("div", { class: "dito" }, h("h3", null, x.titulo), x.texto ? h("p", { class: "dito-resumo" }, x.texto) : null,
+          x.quem ? h("a", { class: "quem", href: linkBanca(x.quem.slug) }, rosto(x.quem), h("span", null, h("b", null, x.quem.nome), lugar(x.quem) ? h("span", { class: "pq" }, lugar(x.quem)) : null)) : null,
+          h("div", { class: "dito-pe" }, h("a", { class: "btn", href: x.href }, x.botao), x.preco != null ? h("b", null, reais(x.preco)) : null)));
+    })),
+    n > 1 ? h("div", { class: "mesa-pe" }, h("button", { class: "mesa-seta", type: "button", "data-passo": "-1", "aria-label": "Destaque anterior" }, ic("esquerda")),
+      h("div", { class: "pontos" }, l.map((x, i) => h("button", { class: "ponto", type: "button", "aria-label": `Destaque ${i + 1}: ${x.titulo}` }, h("i")))),
+      h("button", { class: "mesa-seta", type: "button", "data-passo": "1", "aria-label": "Próximo destaque" }, ic("direita")),
+      h("button", { class: "mesa-seta mesa-pausa", type: "button", "aria-label": "Parar de passar os destaques" }, ic("parar"), ic("tocar"))) : null));
+};
+
 /** A primeira página do Mercado. */
 export function vInicio(d) {
   const vazio = !d.total;
@@ -230,6 +267,7 @@ export function vInicio(d) {
       h("div", { class: "m-larg" }, h("h1", null, "O mercado esotérico do Brasil"),
         h("p", null, "Consultas, aulas, velas, pedras, joias e livros num lugar só. A nossa equipe confere cada banca antes de abrir, e o seu pagamento fica guardado até você receber."),
         formBusca(), intencoes())),
+    destaques(d.destaques ?? [], d.casa),
     h("div", { class: "m-larg" },
       h("section", { class: "m-sec", "aria-label": "Procure por categoria" }, tipos(d.categorias)),
       vazio ? h("section", { class: "m-sec" }, h("div", { class: "vazio" }, h("h2", null, "As primeiras bancas estão chegando"),
@@ -238,7 +276,7 @@ export function vInicio(d) {
           d.total > 8 ? h("a", { href: "/mercado?ver=tudo" }, `Ver os ${d.total}`) : null), grade(d.recomendados)),
         d.com_horario?.length ? h("section", { class: "m-sec" }, cabeca("Com horário nesta semana", null, h("a", { href: "/mercado?tipo=hora" }, "Ver todos")), grade(d.com_horario)) : null,
         d.total > 8 && d.novidades?.length ? h("section", { class: "m-sec" }, cabeca("Novo", null, h("a", { href: "/mercado?ordem=novos" }, "Ver todos")), grade(d.novidades)) : null,
-        d.bancas?.length ? h("section", { class: "m-sec" }, cabeca("Quem está na praça"), h("div", { class: "bancas" }, d.bancas.map(bancaLinha))) : null,
+        d.bancas?.length || d.casa ? h("section", { class: "m-sec" }, cabeca("Quem está na praça"), d.casa ? casaFaixa(d.casa) : null, h("div", { class: "bancas" }, d.bancas.map(bancaLinha))) : null,
       ],
       equipe(), duvidas(DUVIDAS)),
     convite(),
@@ -248,6 +286,10 @@ export function vInicio(d) {
 export const lugar = (b) => [b.cidade, b.uf].filter(Boolean).join(", ");
 const bancaLinha = (b) => h("a", { class: "quem", href: linkBanca(b.slug) }, rosto(b), h("span", null, h("b", null, b.nome), h("span", { class: "medio pq" }, [b.oficio, lugar(b)].filter(Boolean).join(", ")),
   b.avaliacoes ? notaTexto(b) : null));
+
+/** No início do Mercado, a banca da casa vem antes das outras, com a cena dela. @param {any} b */
+const casaFaixa = (b) => h("a", { class: "casa-faixa", href: linkBanca(b.slug) }, ceuDaCasa(true), rosto(b),
+  h("span", { class: "casa-faixa-texto" }, h("b", null, b.nome), h("span", null, b.oficio), h("span", { class: "casa-selo" }, "Banca da casa")));
 
 // ---------- Listas ----------
 
@@ -305,9 +347,36 @@ const trilha = (...l) => h("nav", { class: "trilha", "aria-label": "Você está 
 
 // ---------- Anúncio ----------
 
-/** Quando chega: a postagem da banca mais o caminho dos Correios. @param {any} a @param {any} o */
-export const chegaEm = (a, o) => `Chega em até ${plural((a.prazo || 1) + o.dias, "dia útil", "dias úteis")}`;
-export const SEM_ENTREGA = "Os Correios não levam este pacote até esse CEP. Confira o número ou pergunte à banca.";
+/** Quando chega: a postagem da banca mais o caminho dos Correios. O que é feito sob encomenda já vem com o prazo inteiro (fim). @param {any} a @param {any} o */
+export const chegaEm = (a, o) => `Chega em até ${plural(o.fim ?? (a.prazo || 1) + o.dias, "dia útil", "dias úteis")}`;
+export const SEM_ENTREGA = "A entrega não chega a esse CEP. Confira o número ou pergunte à banca.";
+
+/**
+ * Cor e tamanho (só o que é feito sob encomenda tem). e.cor e e.tamanho são o que a pessoa tocou; com uma opção só,
+ * ela já vem escolhida, e a cor começa na primeira que tem peça. v é a peça, quando não falta escolher nada.
+ * @param {any} a @param {any} [e]
+ */
+export function escolha(a, e = {}) {
+  /** @type {any[]} */ const l = a.variantes ?? [];
+  const nomes = (k, onde = l) => [...new Set(onde.map((v) => v[k]).filter(Boolean))];
+  const cores = nomes("cor").map((nome) => ({ nome, hex: l.find((v) => v.cor === nome && v.hex)?.hex ?? null, foto: l.find((v) => v.cor === nome && v.foto)?.foto ?? null, tem: l.some((v) => v.cor === nome && v.tem) }));
+  const cor = e.cor ?? cores.find((c) => c.tem)?.nome ?? null, daCor = l.filter((v) => (v.cor ?? null) === cor);
+  const tamanhos = nomes("tamanho").map((nome) => ({ nome, tem: daCor.some((v) => v.tamanho === nome && v.tem) }));
+  const tamanho = tamanhos.length === 1 ? tamanhos[0].nome : tamanhos.find((t) => t.nome === e.tamanho && t.tem)?.nome ?? null;
+  const v = daCor.find((x) => x.tem && (x.tamanho ?? null) === tamanho) ?? null;
+  // Para calcular o envio antes de escolher o tamanho, serve qualquer peça da mesma cor.
+  return { cores, cor, tamanhos, tamanho, v, sku: v?.sku ?? daCor.find((x) => x.tem)?.sku ?? null };
+}
+export const nomeDaEscolha = (v) => [v?.cor, v?.tamanho].filter(Boolean).join(", ");
+const vEscolha = (a, e) => {
+  const x = escolha(a, e);
+  return [
+    x.cores.length > 1 ? h("fieldset", null, h("legend", null, "Cor: ", h("b", null, x.cor)), h("div", { class: "horas" }, x.cores.map((c) => h("button", { type: "button", class: c.hex ? "cor-op" : "hora", "data-a": "cor", "data-v": c.nome, "aria-pressed": String(c.nome === x.cor), "aria-label": c.tem ? c.nome : `${c.nome}, esgotada`, title: c.nome, disabled: !c.tem },
+      c.hex ? h("i", { style: `--c:${c.hex}` }) : c.nome)))) : null,
+    x.tamanhos.length > 1 ? h("fieldset", null, h("legend", null, "Tamanho"), h("p", { class: "aviso-form", role: "alert" }, e.falta && !x.tamanho ? "Escolha o tamanho para comprar." : ""),
+      h("div", { class: "horas" }, x.tamanhos.map((t) => h("button", { type: "button", class: "hora", "data-a": "tamanho", "data-v": t.nome, "aria-pressed": String(t.nome === x.tamanho), "aria-label": t.tem ? t.nome : `${t.nome}, esgotado`, disabled: !t.tem }, t.nome)))) : null,
+  ];
+};
 /** Quanto custa mandar para o CEP de quem está olhando. e: {cep, envios, freteErro, calculando} @param {any} a @param {any} e */
 const vFrete = (a, e) => h("form", { class: "frete", "data-f": "frete", "data-clarity-mask": "true" }, h("label", { for: "frete-cep" }, "Envio para o seu CEP"),
   h("div", { class: "frete-linha" }, h("input", { id: "frete-cep", name: "cep", type: "text", inputmode: "numeric", autocomplete: "postal-code", maxlength: 9, placeholder: "00000-000", value: e.cep || null, "aria-describedby": "frete-erro" }),
@@ -317,7 +386,7 @@ const vFrete = (a, e) => h("form", { class: "frete", "data-f": "frete", "data-cl
 
 /** O quadro de compra. e: {dias, dia, inicio, qtd, erro}; no servidor vem sem horários. */
 export function vCompra(a, e = {}) {
-  const entrega = a.tipo === "produto" ? [a.por_cep ? "Mais o envio pelos Correios. " : a.frete > 0 ? `Mais ${reais(a.frete)} de envio. ` : "Envio incluído. ", a.esgotado ? "" : `Sai em até ${uteis(a)}.`]
+  const entrega = a.variantes ? [a.esgotado ? "" : "Mais o envio. Feito sob encomenda, depois da compra."] : a.tipo === "produto" ? [a.por_cep ? "Mais o envio pelos Correios. " : a.frete > 0 ? `Mais ${reais(a.frete)} de envio. ` : "Envio incluído. ", a.esgotado ? "" : `Sai em até ${uteis(a)}.`]
     : a.tipo === "mensagem" ? [`Chega em até ${uteis(a)}, na página do pedido.`]
     : a.tipo === "arquivo" ? ["O arquivo chega na hora, na página do pedido e no seu e-mail."] : [`${duracao(a.duracao)} por vídeo${a.vagas > 1 ? `, até ${a.vagas} pessoas` : ""}.`];
   const horas = e.dias?.find((d) => d.dia === e.dia)?.horas ?? [];
@@ -336,6 +405,7 @@ export function vCompra(a, e = {}) {
               a.vagas > 1 ? h("small", null, plural(x.restam, "vaga", "vagas")) : null))),
             h("p", { class: "fraco pq" }, "Horário de Brasília. Você remarca de graça até 24 horas antes.")),
         ]] : null,
+    a.variantes && !a.esgotado ? vEscolha(a, e) : null,
     a.tipo === "produto" && !a.esgotado && a.estoque > 1 ? h("label", { class: "qtd" }, "Quantidade", h("select", { "data-a": "qtd" },
       Array.from({ length: Math.min(10, a.estoque) }, (_, i) => h("option", { value: i + 1, selected: i + 1 === (e.qtd ?? 1) }, String(i + 1)))),
       a.estoque <= 5 ? h("span", { class: "medio pq" }, plural(a.estoque, "disponível", "disponíveis")) : null) : null,
@@ -345,7 +415,7 @@ export function vCompra(a, e = {}) {
     a.minha ? h("p", { class: "medio pq" }, "Este anúncio é da sua banca. O botão funciona só para quem compra.") : null,
     h("button", { class: "btn btn-linha btn-largo", type: "button", "data-a": "perguntar" }, "Fazer uma pergunta antes"),
     h("ul", { class: "garantias" }, h("li", null, ic("escudo"), "O pagamento fica guardado até você receber."), h("li", null, ic("volta"), a.tipo === "hora" ? "Cancele até 24 horas antes e receba tudo de volta." : "Desistiu em até 7 dias? Devolvemos o valor."),
-      h("li", null, ic("lupa"), "Banca e anúncio conferidos pela equipe da Ágora.")),
+      h("li", null, ic("lupa"), a.variantes ? "Vendido pela própria Ágora." : "Banca e anúncio conferidos pela equipe da Ágora.")),
   ];
 }
 export function vBarra(a, e = {}) {
@@ -370,7 +440,9 @@ export const paragrafos = (t) => String(t ?? "").split(/\n{2,}/).filter((x) => x
 /** O que a pessoa quer saber de relance, em pares: cada tipo de anúncio tem os seus. @param {any} a */
 const ficha = (a) => {
   const dias = `Até ${uteis(a)}`;
-  const pares = a.tipo === "produto" ? [["Detalhes", a.detalhe], ["Envio", a.por_cep ? "Calculado pelo seu CEP" : a.frete > 0 ? `${reais(a.frete)} para todo o Brasil` : "Incluído no preço"], ["Postagem", dias], ["Disponível", a.esgotado ? "Esgotado" : plural(a.estoque, "unidade", "unidades")]]
+  const x = a.variantes ? escolha(a) : null;
+  const pares = x ? [["Produção", a.detalhe], ["Cores", x.cores.map((c) => c.nome).join(", ")], ["Tamanhos", x.tamanhos.map((t) => t.nome).join(", ")], ["Envio", "Calculado pelo seu CEP"]]
+    : a.tipo === "produto" ? [["Detalhes", a.detalhe], ["Envio", a.por_cep ? "Calculado pelo seu CEP" : a.frete > 0 ? `${reais(a.frete)} para todo o Brasil` : "Incluído no preço"], ["Postagem", dias], ["Disponível", a.esgotado ? "Esgotado" : plural(a.estoque, "unidade", "unidades")]]
     : a.tipo === "hora" ? [["Como é", a.detalhe || "Por vídeo"], ["Duração", duracao(a.duracao)], ["Pessoas", a.vagas > 1 ? `Turma de até ${a.vagas}` : "Só você"], ["Próxima data", a.data ? maiuscula(quando(a.data)) : ""]]
     : a.tipo === "mensagem" ? [["Como chega", a.detalhe || "Na página do pedido"], ["Prazo", dias]]
     : [["Formato", a.detalhe || "Arquivo para baixar"], ["Entrega", "Na hora, no pedido e no e-mail"]];
@@ -389,7 +461,7 @@ export function vAnuncio(a, e) {
     a.previa ? h("p", { class: "faixa" }, "Prévia: só você e a equipe veem esta página. Ela abre para todos quando a equipe aprovar.") : null,
     h("div", { class: "dois" },
       h("div", { class: "partes" },
-        h("div", { class: "fotos" }, h("div", { class: "capa", id: "foto-grande", style: `--c:${a.cor}` }, capa(a, false, "eager")),
+        h("div", { class: "fotos" }, h("div", { class: a.variantes ? "capa inteira" : "capa", id: "foto-grande", style: `--c:${a.cor}` }, capa(a, false, "eager")),
           a.fotos?.length > 1 ? h("div", { class: "minis" }, a.fotos.map((f, i) => h("button", { type: "button", "data-a": "foto", "data-v": f, "aria-pressed": String(i === 0), "aria-label": `Foto ${i + 1} de ${a.fotos.length}` }, h("img", { src: foto(f, true), alt: "", loading: "lazy" })))) : null),
         h("div", { class: "alto" }, h("h1", null, a.titulo),
           h("p", { class: "de-quem" }, "de ", h("a", { href: linkBanca(q.slug) }, q.nome), notaGeral(q)),
@@ -439,6 +511,7 @@ function apresentacao(bio) {
 }
 
 export function vBanca(b) {
+  if (ehCasa(b)) return vCasa(b);
   const fato = (i, t) => t ? h("li", null, ic(i), t) : null, comHora = b.anuncios.find((a) => a.tipo === "hora");
   return [
     topoBanca(b, "h1", { larga: true, nota: true,
@@ -456,8 +529,48 @@ export function vBanca(b) {
       h("section", { class: "m-sec" }, h("details", { class: "dados-vendedor", "data-a": "vendedor", "data-v": b.slug }, h("summary", null, "Dados de quem vende"), h("div", { "aria-live": "polite" }, h("p", { class: "medio" }, "Carregando…"))))),
   ];
 }
+
+// ---------- A banca da casa ----------
+
+const desenho = (nome, w, alt, mais = {}) => h("img", { src: `/img/mercado/${nome}`, alt: "", width: w, height: alt, ...mais });
+/** A noite sobre o templo, com a roda de Cellarius girando atrás. @param {boolean} [calma] longe do alto da página: as imagens esperam a vez */
+const ceuDaCasa = (calma = false) => {
+  const espera = calma ? { loading: "lazy" } : {};
+  return h("span", { class: "casa-ceu", "aria-hidden": "true" }, h("span", { class: "casa-palco" }, desenho("agora-roda.webp", 880, 880, { class: "casa-roda", ...espera }), desenho("agora-templo.svg", 720, 456, { class: "casa-templo", ...espera })));
+};
+const FATOS_DA_CASA = [["casa", "A escola que cuida deste Mercado"], ["agenda", "Reunião de estudo toda quinta, às 21h"], ["conversa", "20 mil+ pessoas no Discord"]];
+
+/** Cada oferta da vitrine leva para a página que já existe no site; a primeira fica em destaque. @param {any} o @param {number} i */
+const naVitrine = (o, i) => h("li", null, h("a", { href: o.link }, h("div", { class: "vitrine-arte", style: `--c:${o.cor}` }, desenho(`${o.arte}.svg`, 400, 300, i ? { loading: "lazy" } : {})),
+  h("div", { class: "vitrine-texto" }, h("h3", null, o.titulo), h("p", { class: "medio" }, o.texto), h("p", { class: "vitrine-preco" }, h("b", null, o.preco), o.periodo ? ` ${o.periodo}` : null), o.ou ? h("p", { class: "medio pq" }, o.ou) : null,
+    h("span", { class: i ? "btn btn-linha" : "btn" }, o.botao))));
+
+/** A página da Ágora: a mesma banca de praça, com a cena, a vitrine e a escada dela. @param {any} b */
+function vCasa(b) {
+  return [
+    h("section", { class: "banca-topo casa-topo", style: "--c:#2B2C63" }, ceuDaCasa(), h("div", { class: "toldo", "aria-hidden": "true" }, h("i")),
+      h("div", { class: "casa-lanternas", "aria-hidden": "true" }, [1, 2, 3, 4].map(() => desenho("agora-lanterna.svg", 48, 130))),
+      h("div", { class: "m-larg banca-volta" }, h("a", { href: "/mercado", "data-a": "voltar" }, ic("esquerda"), "Voltar")),
+      h("div", { class: "m-larg casa-quem" }, h("div", { class: "casa-retrato" }, rosto(b, "g"), h("p", { class: "casa-selo" }, "Banca da casa")),
+        h("div", { class: "casa-nome" }, h("h1", { class: "banca-nome" }, b.nome), h("p", null, b.oficio)),
+        h("div", { class: "m-acoes" }, h("a", { class: "btn", href: "/entrar.html#cadastro" }, "Começar de graça"), h("button", { class: "btn btn-linha partilha", type: "button", "data-a": "partilhar" }, ic("partilhar"), h("span", null, "Compartilhar")))),
+      h("ul", { class: "banca-fatos m-larg" }, FATOS_DA_CASA.map(([i, t]) => h("li", null, ic(i), t)))),
+    h("div", { class: "m-larg casa" },
+      b.previa ? h("p", { class: "faixa" }, "Prévia: esta banca ainda não está no ar.") : null,
+      h("section", { class: "m-sec" }, h("h2", { class: "titulo-ofertas" }, `O que a ${b.nome} oferece`), h("ul", { class: "vitrine" }, OFERTAS.map(naVitrine)),
+        h("p", { class: "vitrine-pe medio pq" }, "Pix ou cartão. Cancele quando quiser. 7 dias de arrependimento, com reembolso integral.")),
+      b.anuncios.length ? h("section", { class: "m-sec" }, h("h2", { class: "titulo-ofertas" }, "À venda na banca"), h("div", { class: `ofertas o${Math.min(b.anuncios.length, 3)}` }, b.anuncios.map(oferta))) : null,
+      h("section", { class: "m-sec" }, h("h2", null, "Oito graus, da Lua à Oitava"), h("p", { class: "medio casa-tempo" }, "Cada um leva cerca de três meses. ", h("a", { href: "/index.html#como-estudamos" }, "O que se lê em cada um")),
+        h("ol", { class: "casa-graus" }, GRAUS.map(([n, nome, tema, arte], i) => h("li", { style: `--i:${i}` }, desenho(`grau-${arte}.webp`, 260, 260, { loading: "lazy" }), h("b", null, nome), h("span", { class: "casa-numero" }, `Grau ${n}`), h("span", { class: "casa-tema" }, tema))))),
+      b.opinioes.length ? h("section", { class: "m-sec" }, h("h2", null, "O que dizem"), h("div", { class: "opinioes" }, b.opinioes.map((o) => opiniao(o, b.nome, true)))) : null,
+      h("section", { class: "m-sec dois" }, h("div", { class: "pilha" }, h("h2", null, "Quem é a Ágora"), h("div", { class: "texto pilha" }, apresentacao(b.bio)), b.destaques?.length ? h("ul", { class: "chips" }, b.destaques.map((x) => h("li", { class: "chip parado" }, x))) : null),
+        h("aside", { class: "caixa pilha casa-gratis" }, h("h3", null, "Grátis, sem conta"), h("ul", null, FERRAMENTAS.map(([t, p, link]) => h("li", null, h("a", { href: link }, h("b", null, t), h("span", { class: "medio pq" }, p), ic("direita"))))))),
+      h("section", { class: "m-sec" }, h("details", { class: "dados-vendedor" }, h("summary", null, "Dados de quem vende"), h("div", { class: "medio" }, h("p", null, `${EMPRESA.nome}, CNPJ ${EMPRESA.cnpj}`), h("p", null, h("a", { href: "/termos.html" }, "Atendimento e termos de uso")))))),
+  ];
+}
+
 export const vVendedor = (v) => !v ? h("p", { class: "medio" }, "Os dados aparecem quando a banca está no ar.") : h("div", { class: "medio" },
-  h("p", null, `${v.nome}, ${v.tipo.toUpperCase()} ${v.documento}`), h("p", null, [v.endereco, `${v.cidade}/${v.uf}`].filter(Boolean).join(", ")),
+  h("p", null, `${v.nome}, ${v.tipo.toUpperCase()} ${v.documento}`), h("p", null, [v.endereco, v.cidade && `${v.cidade}/${v.uf}`].filter(Boolean).join(", ")),
   h("p", { class: "pq" }, v.tipo === "cpf" ? "O documento e o endereço completos aparecem no pedido de quem comprou." : "Contato: pela conversa do pedido ou pela pergunta no anúncio."));
 
 export const vSalvos = (l) => h("div", { class: "m-larg m-sec" }, trilha(["Mercado", "/mercado"]), h("h1", null, "Salvos"),
@@ -557,6 +670,14 @@ export function seo(r, d) {
         shippingDetails: d.tipo === "produto" && !d.por_cep ? { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: Number(d.frete).toFixed(2), currency: "BRL" }, shippingDestination: { "@type": "DefinedRegion", addressCountry: "BR" },
           deliveryTime: d.prazo ? { "@type": "ShippingDeliveryTime", businessDays: { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((x) => `https://schema.org/${x}`) }, handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: d.prazo, unitCode: "DAY" } } : undefined } : undefined },
     });
+  } else if (ehCasa(d)) {
+    s.titulo = `${d.nome}: a banca da casa no Mercado da Ágora`;
+    s.descricao = corta(d.bio, 160);
+    s.url = CASA + linkBanca(d.slug);
+    s.imagem = `${CASA}/img/og-banca-agora.jpg`;
+    s.indexar = !d.previa; // a vitrine vale a página mesmo sem anúncio
+    s.ld.push(migalhas(["Mercado", "/mercado"], [d.nome, linkBanca(d.slug)]), { "@type": "ProfilePage", url: s.url, name: s.titulo, inLanguage: "pt-BR", primaryImageOfPage: s.imagem,
+      mainEntity: { "@type": "EducationalOrganization", "@id": `${CASA}/#escola`, name: d.nome, description: corta(d.bio, 400), url: `${CASA}/`, logo: `${CASA}/img/icone-512.png`, aggregateRating: media(d) } });
   } else {
     const nome = nomeCurto(d.nome), faz = d.oficio ? `, ${d.oficio.toLowerCase()}` : "", onde = d.cidade ? ` em ${lugar(d)}` : "", bio = String(d.bio ?? "").trim();
     s.titulo = cabe(`${nome}${faz}${onde} · Mercado da Ágora`, `${nome}${faz}${onde} · Ágora`, `${nome}${faz} · Mercado da Ágora`, `${nome}${faz} · Ágora`, `${nome}${onde} · Mercado da Ágora`, `${corta(nome, 40)} · Mercado da Ágora`);

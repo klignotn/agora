@@ -85,6 +85,81 @@
 .m .chip[aria-current] { background: var(--marfim); color: var(--noite); }
 .chip.parado { background: none; }
 
+/* ---------- Destaques: o leque sobre a mesa ---------- */
+/* A mesa toma a cor da categoria da carta da frente. --p é o lugar da carta no leque (0 no meio), --giro quantas já passaram. */
+.mesa { --abre: 9deg; position: relative; isolation: isolate; overflow: hidden; background: var(--c); color: #fff; transition: background-color .8s ease; }
+.mesa .m-larg { position: relative; padding-block: 2rem 1.5rem; }
+.mesa h2 { position: absolute; font-size: 1.5rem; color: rgba(255, 255, 255, .86); }
+.leque { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); touch-action: pan-y; }
+.destaque { --larga: 17rem; --alto: 30.5rem; grid-area: 1 / 1; position: relative; z-index: var(--z); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: center; gap: clamp(1.5rem, 4vw, 4rem); min-height: var(--alto); pointer-events: none; }
+/* A roda das doze casas, bordada na mesa: anda uma casa a cada carta. */
+.mesa .leque::before { content: ""; grid-area: 1 / 1; place-self: center end; z-index: -1; width: 46rem; aspect-ratio: 1; margin: -9rem -3.5rem -9rem 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle closest-side, transparent 77.6%, #fff 77.8% 78.1%, transparent 78.3% 96.5%, #fff 96.7% 97%, transparent 97.2%), repeating-conic-gradient(#fff 0 .3deg, transparent .3deg 30deg);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 77.5%, #000 77.6% 97.2%, transparent 97.4%); mask: radial-gradient(circle closest-side, transparent 77.5%, #000 77.6% 97.2%, transparent 97.4%);
+  opacity: .2; transform: rotate(calc(var(--giro, 0) * -30deg)); transition: transform .8s cubic-bezier(.3, .8, .3, 1); }
+.m .carta { grid-column: 2; grid-row: 1; place-self: start center; position: relative; width: var(--larga); padding: .5rem .5rem 0; border-radius: 12px; background: #F1EADB; color: #1a1b2c; text-decoration: none; box-shadow: 0 1px 0 #fff inset, 0 .9rem 1.8rem rgba(6, 6, 18, .38);
+  pointer-events: auto; transform-origin: 50% 230%; transform: rotate(calc(var(--p) * var(--abre))) scale(.93); transition: transform .8s cubic-bezier(.3, .8, .3, 1), opacity .5s ease; }
+.m .frente .carta { transform: scale(1); }
+.longe .carta { opacity: 0; pointer-events: none; }
+.fechada { --abre: 0deg; }
+.carta::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #0b0b1a; opacity: .42; transition: opacity .6s ease; pointer-events: none; }
+.frente .carta::after { opacity: 0; }
+.carta-cena { position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 6px; background: var(--c); }
+.carta-cena > img { width: 100%; height: 100%; object-fit: cover; }
+.carta-nome { display: grid; place-items: center; min-height: 2.9rem; padding: .3rem .25rem; font: 600 1.18rem/1.1 var(--serif); text-align: center; }
+/* A banca da casa: o templo e a roda dela dentro da carta. */
+.carta-cena .casa-ceu { position: absolute; inset: 0; height: auto; }
+.carta-cena .casa-roda { width: 26rem; margin-left: -13rem; bottom: 1.5rem; opacity: .65; }
+.carta-cena .casa-templo { width: 92%; bottom: 0; }
+.dito { grid-column: 1; grid-row: 1; display: grid; justify-items: start; gap: 1rem; max-width: min(28.5rem, 100% - 3.25rem); opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility 0s .25s; }
+.frente .dito { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .5s ease .3s; }
+.m .dito h3 { font-size: clamp(1.9rem, 3.6vw, 3rem); line-height: 1.04; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-bottom: .08em; }
+.dito-resumo { max-width: 34em; color: rgba(255, 255, 255, .88); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.dito .quem .pq { color: rgba(255, 255, 255, .82); }
+.dito .rosto { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .55); }
+.dito-pe { display: flex; align-items: center; gap: 1.25rem; margin-top: .25rem; }
+.dito-pe b { font: 500 1.9rem/1 var(--serif); }
+.mesa-pe { display: none; }
+.js .mesa-pe { position: relative; z-index: 30; display: flex; align-items: center; gap: .35rem; width: fit-content; margin: -2.75rem 0 0 -.75rem; }
+.mesa-seta { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; }
+.mesa-seta:hover { background: rgba(255, 255, 255, .14); }
+.mesa :is(.mesa-seta, .ponto):focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.mesa-pausa .mi + .mi, .parada .mesa-pausa .mi { display: none; }
+.parada .mesa-pausa .mi + .mi { display: block; }
+.pontos { display: flex; }
+.ponto { display: grid; align-items: center; width: 1.75rem; height: 2.75rem; padding: 0 .2rem; border: 0; background: none; cursor: pointer; }
+.ponto[aria-current] { width: 3.25rem; }
+.ponto::before { content: ""; grid-area: 1 / 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .38); }
+.ponto:hover::before { background: rgba(255, 255, 255, .7); }
+.ponto i { grid-area: 1 / 1; height: 3px; border-radius: 2px; background: #fff; transform-origin: 0 50%; transform: scaleX(0); }
+.ponto[aria-current] i { animation: ponto-enche 7s linear forwards; }
+@keyframes ponto-enche { to { transform: none; } }
+.mesa:is(.fora, .fechada, :has(:focus-visible)) .ponto i { animation-play-state: paused; }
+@media (hover: hover) { .mesa .leque:hover ~ .mesa-pe .ponto i { animation-play-state: paused; } .m .frente .carta:hover { transform: translateY(-.35rem); } .destaque:not(.frente) .carta:hover::after { opacity: .18; } }
+.parada .ponto[aria-current] i { animation: none; transform: none; }
+@media (max-width: 1100px) { .destaque { --larga: 13.5rem; --alto: 26rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); } .mesa .leque::before { width: 38rem; margin-right: -5rem; } }
+@media (max-width: 1000px) { .mesa { --abre: 6deg; } }
+@media (max-width: 760px) {
+  .mesa { --abre: 8deg; }
+  .mesa .m-larg { padding-block: 1.25rem 1rem; }
+  .mesa h2 { position: static; font-size: 1.35rem; }
+  .destaque { --larga: min(13rem, 53vw); --alto: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; gap: 4.1rem; padding-top: 1rem; }
+  .m .carta { grid-column: 1; grid-row: 1; }
+  .dito { grid-row: 2; gap: .75rem; max-width: none; }
+  .m .dito h3 { -webkit-line-clamp: 2; }
+  .mesa .leque::before { place-self: start center; width: 33rem; margin: -5.5rem -5rem 0; }
+  .carta-nome { font-size: 1.05rem; min-height: 2.6rem; }
+  .dito-resumo { -webkit-line-clamp: 2; }
+  .dito { justify-items: stretch; }
+  .dito-pe { justify-content: space-between; }
+  .dito-pe b { order: -1; }
+  .js .mesa-pe { width: auto; margin: .25rem -.6rem 0; gap: 0; }
+  .pontos { flex: 1; }
+  .ponto { flex: 1 1 1.4rem; }
+  .ponto[aria-current] { flex: 2 1 2.6rem; }
+}
+@media (prefers-reduced-motion: reduce) { .mesa, .mesa *, .mesa .leque::before { transition: none !important; } .ponto[aria-current] i { animation: none; transform: none; } .mesa-pausa { display: none; } }
+
 /* ---------- Categorias ---------- */
 /* Nove categorias: cinco em cima e quatro embaixo, sem sobrar uma sozinha. */
 .tipos { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: .75rem; }
@@ -239,6 +314,7 @@
 @media (min-width: 901px) { .so-fino { display: none; } .dois-acao > aside { grid-area: 1 / 2; } .dois-acao > section { grid-area: 1 / 1; } }
 .dois-acao > aside .medio + .btn { margin-top: .75rem; }
 .fotos .capa { aspect-ratio: 16 / 10; }
+.fotos .capa.inteira { aspect-ratio: 6 / 5; }
 .minis { display: flex; gap: .5rem; margin-top: .5rem; flex-wrap: wrap; }
 .minis button { width: 4.5rem; height: 3.5rem; padding: 0; border: 2px solid transparent; border-radius: 6px; overflow: hidden; background: none; cursor: pointer; }
 .minis button[aria-pressed=true] { border-color: var(--ouro); }
@@ -290,6 +366,12 @@
 .horas { display: flex; gap: .5rem; flex-wrap: wrap; }
 .hora { min-height: 2.75rem; padding: 0 .9rem; font-size: .95rem; color: var(--marfim); }
 .hora small { display: block; color: var(--marfim-2); font-size: .75rem; }
+/* Cor: a bolinha é a cor da peça; o anel dourado, a escolhida. */
+.cor-op { width: 2.75rem; height: 2.75rem; padding: .3rem; border: 2px solid transparent; border-radius: 50%; background: none; cursor: pointer; }
+.cor-op i { display: block; width: 100%; height: 100%; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px var(--filete-forte); }
+.cor-op:hover { border-color: var(--filete-forte); }
+.cor-op[aria-pressed=true] { border-color: var(--ouro); }
+.cor-op:disabled, .hora:disabled { opacity: .4; cursor: not-allowed; text-decoration: line-through; }
 .dia[aria-pressed=true], .hora[aria-pressed=true] { border-color: var(--ouro); background: rgba(201, 164, 90, .18); }
 .qtd { display: flex; align-items: center; gap: .75rem; margin: 0; }
 .qtd select { width: auto; }
@@ -415,6 +497,127 @@
 .proxima .btn { margin-top: .5rem; }
 .protegida .garantias { margin-top: .75rem; font-size: 1rem; }
 .opinioes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 0 2.5rem; margin-top: 1rem; }
+
+/* ---------- A banca da casa ---------- */
+/* A Ágora é a única com cena própria: um templo aceso à noite, a roda de Cellarius girando atrás e lanternas no toldo. */
+.casa-topo { background: linear-gradient(#0B0C1C, #1B1C46 58%, #2B2C63); }
+.casa-topo .toldo i { background: linear-gradient(rgba(0, 0, 0, .3), transparent 45%), repeating-linear-gradient(90deg, #E9CB86 0 var(--l), #262759 var(--l) calc(var(--l) * 2)); }
+.casa-ceu { display: block; position: relative; overflow: hidden; height: 17.5rem; }
+/* As estrelas: pontos em posições soltas, num ladrilho grande o bastante para não se repetir à vista. */
+.casa-ceu::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle, #F7E7BE 1.1px, #0000 1.7px) 40px 70px / 310px 230px, radial-gradient(circle, #fff 1px, #0000 1.5px) 190px 130px / 270px 310px, radial-gradient(circle, rgba(224, 190, 120, .8) 1.4px, #0000 2px) 110px 30px / 430px 270px, radial-gradient(circle, rgba(255, 255, 255, .6) .8px, #0000 1.3px) 20px 160px / 170px 190px; mask: linear-gradient(#000 38%, #0000 66%); }
+.casa-palco { position: absolute; inset: 0; display: block; }
+.casa-roda { position: absolute; left: 50%; bottom: -13rem; width: 32rem; max-width: none; height: auto; margin-left: -16rem; opacity: .5; animation: casa-gira 260s linear infinite; }
+.casa-templo { position: absolute; left: 50%; bottom: 0; width: min(23.5rem, 94%); height: auto; transform: translateX(-50%); filter: drop-shadow(0 0 2.5rem rgba(255, 205, 120, .2)); }
+.casa-lanternas { position: absolute; inset: 1rem 0 auto; z-index: 1; display: flex; justify-content: space-between; padding-inline: 5%; pointer-events: none; }
+.casa-lanternas img { width: 1.9rem; height: auto; transform-origin: 50% 0; animation: casa-balanca 5.5s ease-in-out infinite alternate; }
+.casa-lanternas img:nth-child(2n) { width: 1.5rem; animation-delay: -2.4s; }
+.casa-lanternas img:nth-child(1), .casa-lanternas img:nth-child(3) { visibility: hidden; }
+@keyframes casa-gira { to { transform: rotate(1turn); } }
+@keyframes casa-balanca { from { transform: rotate(-3.5deg); } to { transform: rotate(3.5deg); } }
+@media (prefers-reduced-motion: reduce) { .casa-roda, .casa-lanternas img { animation: none; } }
+.casa-topo .banca-volta { z-index: 3; }
+.casa-quem { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem 1.25rem; padding-block: 1.5rem 1.75rem; }
+.casa-quem::before { content: ""; position: absolute; inset: 0 -50vw; z-index: -1; background: linear-gradient(#17183C, #20214F); border-top: 1px solid rgba(224, 190, 120, .55); }
+.casa-retrato { position: relative; display: grid; justify-items: center; padding-bottom: .8rem; }
+.casa-retrato .rosto { width: 6.5rem; height: 6.5rem; box-shadow: 0 0 0 .2rem #12132E, 0 0 0 .32rem #E0BE78, 0 0 2rem rgba(224, 190, 120, .35); }
+/* O selo é uma fita dourada presa ao retrato. */
+.casa-selo { padding: .22rem .8rem; background: linear-gradient(#F3DDA4, #D3A750); color: #1B1C46; font: 500 .82rem/1.35 var(--sans); white-space: nowrap; clip-path: polygon(0 0, 100% 0, calc(100% - .42rem) 50%, 100% 100%, 0 100%, .42rem 50%); }
+.casa-retrato .casa-selo { position: absolute; bottom: 0; }
+.casa-nome p { margin-top: .35rem; font-size: 1.05rem; color: rgba(237, 231, 217, .88); text-wrap: balance; }
+.m .casa-nome .banca-nome { font-size: clamp(3.6rem, 17vw, 5rem); line-height: .95; color: #F0D595; }
+@supports (background-clip: text) { .m .casa-nome .banca-nome { padding-block: .08em .24em; margin-bottom: -.18em; background: linear-gradient(#FFF3CF, #E9C77E 55%, #C1934A); background-clip: text; color: transparent; } }
+.casa-quem .m-acoes { grid-column: 1 / -1; }
+.casa-quem .btn-linha { border-color: rgba(237, 231, 217, .5); gap: .5rem; }
+@media (max-width: 560px) { .casa-quem .m-acoes { flex-wrap: nowrap; } .casa-quem .btn:first-child { flex: 1; justify-content: center; } .casa-quem .btn.partilha { flex: none; width: 3rem; padding: 0; justify-content: center; } }
+@media (min-width: 901px) {
+  .casa-topo .toldo { height: 2.6rem; }
+  .casa-topo .toldo i { --l: 3.25rem; }
+  .casa-topo .banca-volta { top: 3.5rem; }
+  .casa-topo .casa-ceu { position: absolute; inset: 0; z-index: -1; height: auto; }
+  .casa-topo .casa-palco { inset: 0 max(0px, 50vw - 38.75rem) 3.45rem auto; width: min(52vw, 42rem); }
+  .casa-topo .casa-roda { --w: min(54rem, 60vw); width: var(--w); margin-left: calc(var(--w) / -2); bottom: calc(var(--w) * -.26); }
+  .casa-topo .casa-templo { width: 96%; }
+  .casa-quem { grid-template-columns: auto minmax(0, 1fr); gap: 1.6rem 2rem; width: 100%; min-height: 33rem; padding-block: 7.5rem 3rem; align-content: center; padding-right: min(52vw, 44rem); }
+  .casa-quem::before { content: none; }
+  .casa-retrato .rosto { width: 9.5rem; height: 9.5rem; }
+  .m .casa-nome .banca-nome { font-size: clamp(4.5rem, 7.5vw, 7rem); }
+  .casa-lanternas { inset: 1.6rem 0 auto; padding-inline: 3%; }
+  .casa-lanternas img { width: 2.75rem; }
+  .casa-lanternas img:nth-child(2n) { width: 2.1rem; }
+  .casa-lanternas img:nth-child(3) { visibility: visible; }
+}
+.casa-topo .banca-fatos::before { background: #101128; border-top: 1px solid rgba(224, 190, 120, .35); }
+.casa-topo .banca-fatos .mi { color: var(--ouro-claro); }
+
+/* A vitrine: cada oferta é uma carta, com o filete duplo dourado das cartas de tarô. */
+.vitrine { list-style: none; display: grid; gap: 1.1rem; }
+.m .vitrine a { position: relative; display: grid; height: 100%; border-radius: 12px; overflow: hidden; background: linear-gradient(#1C1E3C, #15172C); color: var(--marfim); text-decoration: none; box-shadow: 0 0 0 1px rgba(224, 190, 120, .5); transition: box-shadow .2s; }
+.vitrine a::after { content: ""; position: absolute; inset: 6px; border: 1px solid rgba(224, 190, 120, .38); border-radius: 8px; pointer-events: none; }
+.vitrine a:hover { box-shadow: 0 0 0 2px var(--ouro-claro), 0 12px 34px rgba(0, 0, 0, .4); }
+.vitrine-arte { overflow: hidden; background: var(--c); }
+.vitrine-arte img { width: 100%; height: 100%; object-fit: cover; }
+.vitrine-texto { display: grid; gap: .5rem; align-content: center; justify-items: start; padding: 1.25rem 1.5rem 1.6rem; }
+.m .vitrine h3 { margin: 0; font-size: 1.65rem; line-height: 1.12; }
+.vitrine-preco b { font: 500 1.75rem/1.1 var(--serif); font-variant-numeric: lining-nums; color: var(--ouro-claro); }
+.vitrine-preco + .pq { margin-top: -.5rem; }
+.vitrine .btn { margin-top: .5rem; }
+.vitrine a:hover .btn-linha { border-color: var(--ouro); }
+.vitrine-pe { margin-top: 1.25rem; }
+@media (min-width: 901px) {
+  .vitrine { grid-template: repeat(3, auto) / minmax(0, 1.08fr) minmax(0, 1fr); gap: 1.25rem; }
+  .vitrine li:first-child { grid-row: 1 / -1; }
+  .m .vitrine li:first-child a { grid-template-rows: auto 1fr; }
+  .vitrine li:first-child .vitrine-arte { aspect-ratio: 4 / 3; }
+  .vitrine li:first-child .vitrine-texto { padding: 1.75rem 2.25rem 2.25rem; }
+  .m .vitrine li:first-child h3 { font-size: 2.5rem; }
+  .vitrine li:first-child .vitrine-preco b { font-size: 2.4rem; }
+}
+@media (min-width: 561px) and (max-width: 900px) { .m .vitrine li:first-child a { grid-template-columns: 1.1fr 1fr; } }
+/* Da segunda em diante, o desenho fica ao lado, também no celular. */
+.m .vitrine li:not(:first-child) a { grid-template-columns: 42% minmax(0, 1fr); }
+@media (max-width: 560px) {
+  .m .vitrine li:not(:first-child) a { grid-template-columns: 7.75rem minmax(0, 1fr); }
+  .vitrine li:not(:first-child) .vitrine-texto { gap: .35rem; padding: 1.1rem 1.15rem 1.2rem 1rem; }
+  .m .vitrine li:not(:first-child) h3 { font-size: 1.4rem; }
+  .vitrine li:not(:first-child) .medio { font-size: .95rem; line-height: 1.45; }
+  .vitrine li:not(:first-child) .vitrine-preco b { font-size: 1.45rem; }
+  .vitrine li:not(:first-child) .btn { padding-inline: 1rem; white-space: nowrap; }
+}
+@media (max-width: 360px) { .m .vitrine li:not(:first-child) a { grid-template-columns: 6rem minmax(0, 1fr); } .vitrine li:not(:first-child) .btn { padding-inline: .75rem; font-size: .92rem; } }
+
+/* Os graus sobem da esquerda para a direita, como os degraus. */
+.casa-tempo { margin: .35rem 0 1.5rem; }
+.casa-graus { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.4rem .75rem; text-align: center; }
+.casa-graus li { display: grid; justify-items: center; align-content: start; gap: .1rem; }
+.casa-graus img { width: min(100% - 10px, 7.25rem); height: auto; margin-bottom: .6rem; border-radius: 50%; box-shadow: 0 0 0 3px var(--noite), 0 0 0 5px #D3A750, 0 0 1.4rem rgba(224, 190, 120, .22); }
+.casa-graus b { font: 500 1.3rem/1.15 var(--serif); }
+.casa-numero { font-size: .87rem; color: var(--ouro-claro); }
+.casa-tema { display: none; font-size: .87rem; line-height: 1.35; color: var(--marfim-2); text-wrap: balance; }
+@media (min-width: 901px) {
+  .casa-graus { grid-template-columns: repeat(8, minmax(0, 1fr)); padding-top: 9.5rem; margin-top: -5.5rem; }
+  .casa-graus li { transform: translateY(calc(var(--i) * -1.25rem)); }
+  .casa-tema { display: block; margin-top: .25rem; }
+}
+.casa-gratis ul { list-style: none; }
+.m .casa-gratis a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 1rem; padding: .7rem 0; color: var(--marfim); text-decoration: none; border-top: 1px solid var(--filete); }
+.casa-gratis b { font: 500 1.25rem/1.2 var(--serif); }
+.casa-gratis span { grid-row: 2; }
+.casa-gratis .mi { grid-area: 1 / 2 / span 2; width: 1.1rem; height: 1.1rem; color: var(--ouro-claro); }
+.m .casa-gratis a:hover b { color: var(--ouro-claro); }
+
+/* No início do Mercado, a mesma cena numa faixa. */
+.m .casa-faixa { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 1.1rem; min-height: 9rem; margin-bottom: 1.5rem; padding: 1.25rem clamp(1rem, 3vw, 2rem); border-radius: 14px; background: linear-gradient(#0E0F24, #2B2C63); color: var(--marfim); text-decoration: none; box-shadow: 0 0 0 1px rgba(224, 190, 120, .5); }
+.casa-faixa .casa-ceu { position: absolute; inset: 0; z-index: -1; height: auto; }
+.casa-faixa .casa-ceu::before { left: 62%; }
+.casa-faixa .casa-palco { inset: 0 2rem 0 auto; width: 21rem; }
+.casa-faixa .casa-roda { width: 26rem; margin-left: -13rem; bottom: -12rem; }
+.casa-faixa .casa-templo { width: 15rem; }
+.casa-faixa .rosto { width: 5.25rem; height: 5.25rem; box-shadow: 0 0 0 2px #E0BE78; }
+.casa-faixa-texto { display: grid; justify-items: start; gap: .3rem; }
+.casa-faixa b { font: 500 2.2rem/1 var(--serif); color: #F0D595; }
+.casa-faixa .casa-selo { margin-top: .3rem; }
+.casa-faixa:hover { box-shadow: 0 0 0 2px var(--ouro-claro); }
+@media (max-width: 760px) { .casa-faixa .casa-templo { display: none; } .casa-faixa .casa-palco { inset: 0 -9rem 0 auto; } }
 
 .previa-topo { border-radius: 10px; overflow: hidden; background: var(--noite); }
 .previa-topo .cena { height: 9rem; }

@@ -51,13 +51,13 @@ export async function rpc(nome, args = {}) {
   return d;
 }
 
-/** Chama a Edge Function mercado (pagamento, devolução, arquivos, repasse). */
-export async function funcao(corpo) {
-  if (MOCK) return (await import("../scripts/mock-mercado.js")).funcao(corpo);
+/** Chama a Edge Function mercado (pagamento, devolução, arquivos, repasse) ou a youdraw (a loja da Ágora). */
+export async function funcao(corpo, nome = "mercado") {
+  if (MOCK) return (await import("../scripts/mock-mercado.js")).funcao(corpo, nome);
   const s = await sessao().catch(() => null);
   let r;
   try {
-    r = await fetch(`${cfg.functionsUrl}/mercado`, { method: "POST", headers: { "Content-Type": "application/json", ...(s ? { Authorization: `Bearer ${s.access_token}` } : {}) }, body: JSON.stringify(corpo) });
+    r = await fetch(`${cfg.functionsUrl}/${nome}`, { method: "POST", headers: { "Content-Type": "application/json", ...(s ? { Authorization: `Bearer ${s.access_token}` } : {}) }, body: JSON.stringify(corpo) });
   } catch { throw new Error("Sem conexão com o servidor. Tente de novo."); }
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(d.error || "Algo não funcionou aqui. Tente de novo em alguns minutos."), { status: r.status });

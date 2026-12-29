@@ -74,6 +74,11 @@ mesmo valor e para o mesmo documento.
 `POST /functions/v1/mercado`, sem exigir login: compra, Pix, devolução, repasse, download e anexos do Mercado. A ação `conferir` (só o fundador) pergunta ao Asaas pelos repasses enviados; `frete` calcula o envio pelo CEP. Ver
 [mercado.md](mercado.md).
 
+## youdraw
+
+`POST /functions/v1/youdraw`: os produtos da banca da Ágora que a YouDraw produz e envia. Só o fundador, pelo painel, e a
+rotina do banco (com `PUSH_CRON_SECRET`). Ver [mercado.md](mercado.md), "Os produtos da YouDraw".
+
 ## analisar-diario
 
 `POST /functions/v1/analisar-diario`. A leitura do diário pela API da Anthropic.
@@ -135,12 +140,13 @@ há fila), nunca pelo site.
 | `SITE_ORIGIN` | todas (CORS e links) | Recomendada |
 | `MELHOR_ENVIO_CLIENT_ID`, `MELHOR_ENVIO_CLIENT_SECRET` | mercado | Só para o envio pelo CEP ([mercado.md](mercado.md)) |
 | `MELHOR_ENVIO_URL`, `MELHOR_ENVIO_CONTATO` | mercado | Não (têm padrão; a URL de testes é `https://sandbox.melhorenvio.com.br`) |
+| `YOUDRAW_API_KEY` | youdraw, mercado, asaas-webhook | Só para os produtos da YouDraw ([mercado.md](mercado.md)) |
 | `ANTHROPIC_API_KEY` | analisar-diario | Só para a análise por IA |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | asaas-webhook (members.ts) | Só para o WhatsApp |
 | `WHATSAPP_TEMPLATE_WELCOME`, `WHATSAPP_TEMPLATE_EXIT` | members.ts | Só para o WhatsApp |
 | `WHATSAPP_API_VERSION`, `WHATSAPP_TEMPLATE_LANG` | members.ts | Não (têm padrão) |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | enviar-push | Só para as notificações (gere com `scripts/gerar-chaves-push.ps1`; a pública também vai no `config.js`) |
-| `PUSH_CRON_SECRET` | enviar-push | Só para as notificações (o mesmo valor no Vault, como `push_cron_secret`) |
+| `PUSH_CRON_SECRET` | enviar-push, youdraw | Só para as notificações e a rotina da YouDraw (o mesmo valor no Vault, como `push_cron_secret`) |
 | `VAPID_SUBJECT` | enviar-push | Não (contato do remetente para os serviços de push; tem padrão) |
 
 Os valores nunca vão para o repositório nem para o chat. A chave da Resend fica no **Vault** do banco
@@ -152,6 +158,7 @@ Os valores nunca vão para o repositório nem para o chat. A chave da Resend fic
 |---|---|---|
 | Asaas | `checkout` cria cliente e assinatura; `asaas-webhook` recebe os eventos | README da raiz, "Configuração → 2. Asaas" (URL do webhook, token e a lista de eventos) |
 | Melhor Envio | `mercado` pergunta o preço dos Correios para o CEP de quem compra | Aplicativo na Área Dev. do Melhor Envio, os dois segredos e o botão no painel ([mercado.md](mercado.md)) |
+| YouDraw | `mercado` pergunta o envio, `asaas-webhook` manda o pedido pago e `youdraw` acompanha | Chave em Configurações → API → Chaves, no segredo `YOUDRAW_API_KEY` ([mercado.md](mercado.md)) |
 | Resend | SMTP do Supabase Auth (confirmação, recuperação, link de acesso) e `send_pending_emails()` pelo `pg_net` | Domínio verificado na Resend; chave no Vault; remetente em `settings.email_from` |
 | WhatsApp Cloud API | Modelos `agora_boas_vindas` (nome, link do grupo, data) e `agora_acesso_pausado` (nome), só para quem consentiu | README da raiz, "Configuração → 3. WhatsApp". Sem isso, as mensagens são feitas à mão pelo painel |
 | Anthropic | `analisar-diario` | `ANTHROPIC_API_KEY` |

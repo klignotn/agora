@@ -2,7 +2,8 @@
 // O Mercado aberto a todos: início, busca e categorias, anúncio, banca e salvos (mercado.html).
 // O servidor já entrega a tela montada (netlify/edge-functions/mercado.ts); aqui ela ganha vida.
 import { cabecalho, campo, CEP, dialogo, escolhas, funcao, listaDeSalvos, marcarSalvos, mascaraCep, memoria, partilhar, rpc, salvar, seletor, sessao, temConta, toast } from "./mercado-base.js";
-import { CAPA_GRANDE, carregar, existe, fotoGrande, fotoLeve, h, montar, rotaDe, SEM_ENTREGA, seo, vBarra, vCompra, vista, vProxima, vVendedor } from "./mercado-vistas.js";
+import { alturaDaFoto, CAPA_GRANDE, carregar, escolha, existe, fotoGrande, fotoLeve, h, montar, rotaDe, SEM_ENTREGA, seo, vBarra, vCompra, vista, vProxima, vVendedor } from "./mercado-vistas.js";
+import { leque } from "./mercado-destaques.js";
 
 const app = /** @type {HTMLElement} */ (document.getElementById("app"));
 const r = rotaDe(location.pathname, location.search);
@@ -36,14 +37,14 @@ function compra() {
   else if (a && v) /** @type {HTMLElement | null} */ (q.querySelector(`[data-a="${a}"][data-v="${CSS.escape(v)}"]`))?.focus({ preventScroll: true });
 }
 
-/** Pergunta aos Correios quanto custa mandar este anúncio para o CEP digitado. */
+/** Quanto custa mandar este anúncio para o CEP digitado. */
 async function calcular() {
-  const cep = e.cep, qtd = e.qtd, atual = () => cep === e.cep && qtd === e.qtd;
+  const cep = e.cep, qtd = e.qtd, sku = d.variantes ? escolha(d, e).sku : undefined, atual = () => cep === e.cep && qtd === e.qtd && (!sku || sku === escolha(d, e).sku);
   if (cep.replace(/\D/g, "").length !== 8) { Object.assign(e, { envios: null, freteErro: "Confira o CEP: são 8 números." }); compra(); return; }
   Object.assign(e, { calculando: true, freteErro: "" });
   compra();
   try {
-    const { opcoes } = await funcao({ acao: "frete", anuncio: d.slug, cep, quantidade: qtd });
+    const { opcoes } = await funcao({ acao: "frete", anuncio: d.slug, cep, quantidade: qtd, sku });
     if (!atual()) return;
     memoria.por(CEP, cep);
     Object.assign(e, { envios: opcoes, freteErro: opcoes.length ? "" : SEM_ENTREGA });
@@ -71,17 +72,29 @@ async function anuncio() {
   compra();
 }
 
+/** Põe outra foto no quadro grande. @param {string} f */
+function mostrar(f) {
+  const i = document.querySelector("#foto-grande img"), leve = fotoLeve(f, CAPA_GRANDE.larguras, alturaDaFoto(d));
+  if (leve) i?.setAttribute("srcset", leve); else i?.removeAttribute("srcset");
+  i?.setAttribute("src", fotoGrande(f));
+  for (const x of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".minis button"))) x.setAttribute("aria-pressed", String(x.dataset.v === f));
+}
+/** Outra cor ou outro tamanho: o envio já calculado acompanha. */
+function escolheu() { e.falta = false; compra(); if (e.envios) calcular(); }
+
 const acoes = {
   salvar(b) {
     const slug = b.dataset.v, l = [d, ...["itens", "recomendados", "com_horario", "novidades", "anuncios", "parecidos"].flatMap((k) => d?.[k] ?? []), ...(Array.isArray(d) ? d : [])];
     toast(salvar(slug, l.find((x) => x?.slug === slug)) ? "Salvo. Fica em Salvos, no alto da página." : "Tirado dos salvos.");
   },
-  foto(b) {
-    const i = document.querySelector("#foto-grande img"), leve = fotoLeve(b.dataset.v, CAPA_GRANDE.larguras, CAPA_GRANDE.altura);
-    if (leve) i?.setAttribute("srcset", leve); else i?.removeAttribute("srcset");
-    i?.setAttribute("src", fotoGrande(b.dataset.v));
-    for (const x of document.querySelectorAll(".minis button")) x.setAttribute("aria-pressed", String(x === b));
+  foto(b) { mostrar(b.dataset.v); },
+  cor(b) {
+    e.cor = b.dataset.v;
+    const f = escolha(d, e).cores.find((/** @type {any} */ c) => c.nome === e.cor)?.foto;
+    if (f) mostrar(f);
+    escolheu();
   },
+  tamanho(b) { e.tamanho = b.dataset.v; escolheu(); },
   // No celular os filtros ficam fechados; abertos, valem só no "Ver anúncios", para escolher mais de um de uma vez.
   filtrar(b) { b.setAttribute("aria-expanded", String(b.form.classList.toggle("aberto"))); },
   dia(b) { e.dia = b.dataset.v; e.inicio = null; compra(); },
@@ -93,7 +106,10 @@ const acoes = {
     if (d.previa) { toast("Esta é uma prévia. A compra abre quando o anúncio for ao ar."); return; }
     // Falta a hora: diz isso junto dos horários e leva o foco ao primeiro.
     if (d.tipo === "hora" && !e.inicio) { e.falta = true; compra(); /** @type {HTMLElement | null} */ (document.querySelector("#compra .hora"))?.focus(); return; }
+    const peca = d.variantes ? escolha(d, e).v : null;
+    if (d.variantes && !peca) { e.falta = true; compra(); /** @type {HTMLElement | null} */ (document.querySelector('#compra [data-a="tamanho"]:not(:disabled)'))?.focus(); return; }
     const p = new URLSearchParams({ a: d.slug });
+    if (peca) p.set("s", peca.sku);
     if (e.inicio) p.set("i", e.inicio);
     if (e.qtd > 1) p.set("n", e.qtd);
     location.href = `/comprar.html?${p}${new URLSearchParams(location.search).has("mock") ? "&mock=1" : ""}`;
@@ -179,6 +195,7 @@ async function iniciar() {
     return;
   }
   marcarSalvos();
+  leque(document.querySelector(".mesa"));
   const espera = /** @type {HTMLInputElement | null} */ (document.getElementById("avise-email"));
   if (espera && temConta) sessao().then((s) => { espera.value ||= s?.user.email ?? ""; }).catch(() => {});
   if (r.tipo === "anuncio" && existe(r, d)) await anuncio();

@@ -327,7 +327,7 @@ Também para assinantes (quem não assina vê cada seção com o cadeado e o con
 | Cancelar | No perfil, sem falar com ninguém: nada mais é cobrado e o acesso continua até o fim do período pago |
 | Presente | `presente.html`: compra única de 1, 3, 6 meses ou 1 ano; quem recebe resgata com o código |
 | Cursos avulsos | `cursos.html` (vitrine), `curso.html?c=<slug>`: compra única; assinante tem 10% de desconto, Círculo e VIP 25%. Quem cria acompanha em `criador.html` |
-| Mercado | `/mercado`: serviços, aulas e produtos de bancas conferidas pela equipe, com pagamento guardado até a entrega e 20% de comissão ([mercado.md](mercado.md)) |
+| Mercado | `/mercado`: serviços, aulas e produtos de bancas conferidas pela equipe, com pagamento guardado até a entrega e 20% de comissão ([mercado.md](mercado.md)). No alto, um leque de cartas passa os destaques de cada categoria, escolhidos pela equipe. A Ágora tem a própria banca, em `/banca/agora`, com produtos feitos sob encomenda pela YouDraw |
 | Cupom de 100% | Ativa na hora, sem Asaas |
 | Cupom de 50% | R$ 14,95/mês ou R$ 149,50/ano |
 | Vencimento sem pagamento | E-mail 2 dias depois do vencimento e outro quando a assinatura pausa |
@@ -356,7 +356,7 @@ a tela só esconde o que o papel não pode usar. O primeiro fundador entra com u
 | Círculos | escada | Criar e editar os círculos de leitura de cada grau (leitura, próximo encontro, link da sala, vagas, aberto) e tirar participantes |
 | Níveis | acolhimento, escada | VIPs e as tutorias do mês, pedidos de remarcar, rodas do Círculo e devolutivas |
 | Cursos | escada | Candidaturas de criadores, revisão e publicação de cursos, vendas e saldos dos criadores (repasse: só o fundador) |
-| Mercado | mercado | Conferência de bancas e anúncios, problemas, denúncias e números; repasses e planilha da contabilidade (só o fundador) |
+| Mercado | mercado | Conferência de bancas e anúncios, problemas, denúncias e números; repasses, planilha da contabilidade e a Loja da Ágora, com os produtos da YouDraw (só o fundador) |
 | Captação | fundador | Leads das fontes do Grau I, link do PDF, eventos do funil e recompensas de indicação |
 | Financeiro | fundador | Receita, planos (mensais, anuais, apoiadores), métricas de engajamento e o funil dos últimos 90 dias: cadastros e assinaturas por origem e a estrela-guia (quem completa o ofício em 3 ou mais dias da semana) |
 | Equipe | fundador | Papéis da equipe, histórico (`audit_log`) |

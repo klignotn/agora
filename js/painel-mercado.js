@@ -5,6 +5,7 @@
 import { el, formatDate, formatDateTime, openFile } from "./sb.js";
 import { can, dialog, rpc, run, select, table } from "./painel-comum.js";
 import { abrirArquivo, funcao } from "./mercado-base.js";
+import { loja, precisaDeMim } from "./painel-youdraw.js";
 import { categoria, duracao, foto, linkAnuncio, linkBanca, lugar, plural, quando, reais } from "./mercado-vistas.js";
 
 const BANCA = { rascunho: "Rascunho", em_conferencia: "Em conferência", ajuste: "Esperando ajuste", no_ar: "No ar", pausada: "Em pausa", suspensa: "Suspensa", encerrada: "Encerrada" };
@@ -45,7 +46,7 @@ let aba = "fila";
 const VOLTA = { negado: "A autorização não foi dada no Melhor Envio.", vencido: "O pedido de autorização venceu. Ligue de novo.", erro: "O Melhor Envio não concluiu a ligação. Confira o Client ID, o Secret e o endereço de volta." };
 
 export async function renderMercadoAdmin(area) {
-  const [d, esperas, envio] = await Promise.all([rpc("staff_mercado"), rpc("staff_mercado_esperas").catch(() => []), rpc("staff_mercado_envio").catch(() => null)]);
+  const [d, esperas, envio, casa] = await Promise.all([rpc("staff_mercado"), rpc("staff_mercado_esperas").catch(() => []), rpc("staff_mercado_envio").catch(() => null), can("fundador") ? rpc("staff_youdraw").catch(() => null) : null]);
   Object.assign(d, { esperas, envio });
   // Perguntar já renova a chave do Melhor Envio, mesmo em semana sem nenhuma cotação.
   if (envio?.desde) funcao({ acao: "frete" }).catch(() => {});
@@ -59,7 +60,7 @@ export async function renderMercadoAdmin(area) {
   const recarregar = () => renderMercadoAdmin(area).catch((e) => run(() => { throw e; }));
   const naFila = d.bancas_fila.length + d.anuncios_fila.length + d.problemas.length + d.atrasados.length + d.denuncias.length;
   const aPagar = (d.repasses ?? []).filter((r) => r.status === "preparado" || r.sem_retorno).length;
-  const abas = [["fila", "Para conferir", naFila, fila], ["bancas", "Bancas", 0, bancas], ...(can("fundador") && d.repasses ? [["repasses", "Repasses", aPagar, repasses]] : []), ["numeros", "Números", 0, numeros]];
+  const abas = [["fila", "Para conferir", naFila, fila], ["bancas", "Bancas", 0, bancas], ...(can("fundador") && d.repasses ? [["repasses", "Repasses", aPagar, repasses]] : []), ...(casa ? [["loja", "Loja da Ágora", precisaDeMim(casa), () => loja(casa, recarregar, verPedido)]] : []), ["numeros", "Números", 0, numeros]];
   const corpo = el("div", {});
   const barra = el("div", { class: "abas abas-dentro", role: "tablist", "aria-label": "Partes do Mercado" });
   const mostrar = (id) => {
@@ -148,9 +149,12 @@ async function verBanca(id, recarregar) {
       dado("Endereço", `${e.rua}, ${e.numero}${e.complemento ? `, ${e.complemento}` : ""}. ${e.bairro}, ${e.cidade}/${e.uf}. CEP ${e.cep}`),
       dado("Onde se vê o trabalho", v.links ? v.links.split(/[\s,;]+/).filter(Boolean).map((l) => el("span", { class: "bloco-linha" }, /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(l) ? abre(/^https?:/i.test(l) ? l : `https://${l}`, l) : l)) : "Não informou"),
       dado("Chave Pix", v.pix_chave, el("span", { class: "ajuda bloco-linha" }, mesmaChave ? "É o mesmo documento da banca." : "Antes de cada repasse, o Asaas confere se a chave é da mesma pessoa."), v.pix_conferido_em ? null : tag("Falta conferir", "ouro")))) : fino("Ainda não preencheu os dados e a chave Pix."),
-    fino(`Aceitou os termos do vendedor em ${formatDateTime(b.termos_em)} (versão de ${b.termos_versao.split("-").reverse().join("/")}).`),
+    b.casa ? fino("É a banca da casa: os termos do vendedor não se aplicam.") : fino(`Aceitou os termos do vendedor em ${formatDateTime(b.termos_em)} (versão de ${b.termos_versao.split("-").reverse().join("/")}).`),
     el("section", {}, el("h3", {}, "Anúncios"), comAlerta ? fino(`${plural(comAlerta, "anúncio com alerta fica", "anúncios com alerta ficam")} na fila para decidir um a um.`) : null,
-      x.anuncios.length ? el("ul", { class: "lista-filetes" }, x.anuncios.map((a) => item(a.titulo, `${TIPO[a.tipo]}, ${reais(a.preco)}`, [...a.alertas.map((t) => el("span", { class: "tag tag-alerta" }, t)), tag(ANUNCIO[a.status], tomDe(a.status))],
+      x.anuncios.length ? el("ul", { class: "lista-filetes" }, x.anuncios.map((a) => item(a.titulo, `${TIPO[a.tipo]}, ${reais(a.preco)}`, [...a.alertas.map((t) => el("span", { class: "tag tag-alerta" }, t)), tag(ANUNCIO[a.status], tomDe(a.status)), a.destaque ? tag("Nos destaques", "ouro") : null],
+        a.destaque || a.status === "no_ar" ? btn(a.destaque ? "Tirar dos destaques" : "Pôr nos destaques", async () => {
+          if (await run(() => rpc("staff_mercado_destacar", { p_anuncio: a.id, p_sim: !a.destaque }), a.destaque ? "Saiu dos destaques." : "Entrou nos destaques do início do Mercado.")) { dlg.close(); verBanca(id, recarregar); }
+        }) : null,
         btn("Ver", () => { dlg.close(); verAnuncio({ ...a, banca: b.nome, banca_status: b.status, novo: a.status === "em_conferencia" }, () => { recarregar(); verBanca(id, recarregar); }); })))) : fino("Nenhum anúncio.")),
     x.pedidos.length ? el("section", {}, el("h3", {}, "Dinheiro e pedidos"), el("dl", { class: "ficha-dados" }, dado("Guardado", reais(x.dinheiro.guardado)), dado("Disponível", reais(x.dinheiro.disponivel)), dado("Esperando o cartão", reais(x.dinheiro.a_liberar)), dado("Já recebido", reais(x.dinheiro.recebido))),
       el("ul", { class: "lista-filetes" }, x.pedidos.map((k) => item(`Nº ${k.numero}: ${k.titulo}`, `${k.nome}, ${formatDate(k.pago_em)}, ${reais(k.total)}`, [tag(PEDIDO[k.status], tomDe(k.status))], btn("Ver", () => { dlg.close(); verPedido(k.id, recarregar); }))))) : null,

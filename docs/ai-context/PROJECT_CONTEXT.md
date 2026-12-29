@@ -274,6 +274,7 @@ erDiagram
 | `agora-saude` | `20 12 * * *` | `verificar_saude()` | ativo; manda e-mail ao fundador só quando acha problema |
 | `agora-mercado` | `*/5 * * * *` | `mercado_rotina()` | da migração do Mercado |
 | `agora-mercado-diario` | `10 10 * * *` | `mercado_diario()` | da migração do Mercado |
+| `agora-youdraw` | `*/10 * * * *` | `disparar_youdraw()` | da migração da YouDraw; só faz algo com pedido ou produto dela |
 | `agora-lembrete-oficio` | `*/15 * * * *` | `enviar_lembretes_oficio()` | ativo |
 | `agora-push` | `*/5 * * * *` | `disparar_push()` | ativo |
 | `agora-praticas` | `*/5 * * * *` | `avisar_praticas()` | ativo |

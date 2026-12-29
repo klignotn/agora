@@ -13,6 +13,10 @@ verify_jwt = false
 [functions.mercado]
 verify_jwt = false
 
+# youdraw é chamada pelo fundador (ela confere a sessão) e pelo pg_cron, com o PUSH_CRON_SECRET.
+[functions.youdraw]
+verify_jwt = false
+
 # enviar-push é chamada pelo pg_cron com o segredo PUSH_CRON_SECRET, que a própria função confere.
 [functions.enviar-push]
 verify_jwt = false

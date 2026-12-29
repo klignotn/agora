@@ -1,5 +1,5 @@
 // POST /mercado — o que o Mercado faz com dinheiro e com arquivos. O corpo leva { acao, ... }:
-//   frete      quanto custa o envio de um anúncio para um CEP (Correios, pelo Melhor Envio); sem anúncio, diz se a cotação está ligada
+//   frete      quanto custa o envio de um anúncio para um CEP (Correios, pelo Melhor Envio; com sku, o da YouDraw); sem anúncio, diz se a cotação está ligada
 //   ligar-envio  o fundador autoriza o Melhor Envio; ele volta por GET nesta mesma função, com o código
 //   comprar    abre o pedido e a cobrança no Asaas (sem login; com login, o pedido fica na conta)
 //   pix        o QR Code de um pedido que espera pagamento
@@ -19,6 +19,7 @@ import { type Casa, cotar, FreteError, type Opcao, paginaDeAutorizacao, pedirCha
 import { resultadoDoRepasse } from "../_shared/repasse.ts";
 import { db, env, json, preflight, today } from "../_shared/util.ts";
 import { normalizeWhatsapp, validCpf } from "../_shared/validacao.ts";
+import { ligada, opcoesDeFrete, youdraw, YouDrawError } from "../_shared/youdraw.ts";
 import { arquivoPermitido, ehCodigo, ehUuid, limpaEndereco, limpaNome, limpaTexto } from "./entrada.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -94,6 +95,27 @@ async function opcoesDeEnvio(sb: SupabaseClient, anuncio: string, cep: unknown, 
   }
 }
 
+/** O envio de um produto da YouDraw, nessa cor e nesse tamanho. Só vão o CEP e o SKU. */
+async function opcoesDaYouDraw(sb: SupabaseClient, c: Corpo, quem: string | null): Promise<Opcao[]> {
+  const cep = String(c.cep ?? "").replace(/\D/g, ""), sku = String(c.sku).slice(0, 255);
+  const d = await rpc<{ chave: string; quantidade: number; opcoes: Opcao[] | null }>(sb, "youdraw_frete_dados", {
+    p_slug: limpaTexto(c.anuncio, 90), p_sku: sku, p_cep: cep, p_quantidade: Number.isInteger(Number(c.quantidade)) ? Number(c.quantidade) : 1, p_quem: quem,
+  });
+  if (d.opcoes) return d.opcoes;
+  if (!ligada()) throw new Aviso(SEM_FRETE, 503);
+  try {
+    const { data } = await youdraw("POST", "/shipping/quotes", { postal_code: cep, include_express: true, items: [{ sku, quantity: d.quantidade }] });
+    const l = opcoesDeFrete(data);
+    if (l.length) await rpc(sb, "mercado_frete_guardar", { p_chave: d.chave, p_opcoes: l });
+    return l;
+  } catch (err) {
+    if (!(err instanceof YouDrawError)) throw err;
+    if (err.codigo === "unsupported_postal_code") return [];
+    console.error("cotação da YouDraw falhou:", err.status, err.codigo, err.campos.join(","));
+    throw new Aviso(SEM_FRETE, 502);
+  }
+}
+
 async function ligarEnvio(sb: SupabaseClient, req: Request) {
   const user = await usuario(sb, req);
   if (!user) throw new Aviso("Entre na sua conta.", 401);
@@ -121,12 +143,14 @@ async function voltouDoEnvio(sb: SupabaseClient, q: URLSearchParams): Promise<Re
 
 async function frete(sb: SupabaseClient, req: Request, c: Corpo) {
   if (c.anuncio === undefined) return { ligado: Boolean(await chaveDoEnvio(sb)) };
-  return { opcoes: await opcoesDeEnvio(sb, limpaTexto(c.anuncio, 90), c.cep, c.quantidade, (await usuario(sb, req))?.id ?? null) };
+  const quem = (await usuario(sb, req))?.id ?? null;
+  return { opcoes: c.sku ? await opcoesDaYouDraw(sb, c, quem) : await opcoesDeEnvio(sb, limpaTexto(c.anuncio, 90), c.cep, c.quantidade, quem) };
 }
 
 /** O envio que a pessoa escolheu, com o preço conferido aqui. */
 async function envioEscolhido(sb: SupabaseClient, c: Corpo): Promise<Opcao> {
-  const o = (await opcoesDeEnvio(sb, limpaTexto(c.anuncio, 90), c.endereco?.cep, c.quantidade, null)).find((x) => x.id === Number(c.envio?.id));
+  const l = c.sku ? await opcoesDaYouDraw(sb, { ...c, cep: c.endereco?.cep }, null) : await opcoesDeEnvio(sb, limpaTexto(c.anuncio, 90), c.endereco?.cep, c.quantidade, null);
+  const o = l.find((x) => x.id === Number(c.envio?.id));
   if (!o || Math.abs(o.preco - Number(c.envio?.preco)) >= 0.01) throw new Aviso("O valor do envio mudou. Confira o novo total e pague de novo.", 409);
   return o;
 }
@@ -147,7 +171,7 @@ async function comprar(sb: SupabaseClient, req: Request, c: Corpo) {
     p: {
       anuncio: limpaTexto(c.anuncio, 90), quantidade: String(c.quantidade ?? 1), inicio: c.inicio ?? null, nome, email, whatsapp,
       endereco: c.endereco ? limpaEndereco(c.endereco) : null, respostas: String(c.respostas ?? ""), recado: String(c.recado ?? ""),
-      metodo: c.metodo, comprador: user?.id ?? null, envio,
+      metodo: c.metodo, comprador: user?.id ?? null, envio, sku: c.sku ? String(c.sku).slice(0, 255) : null,
     },
   });
   try {

@@ -17,4 +17,4 @@ Todas as gravuras vêm do Wikimedia Commons. São de domínio público (ou CC0) 
 
 No portal, cada grau mostra a sua: Grau 0 (Flammarion), Graus I a VII (os planetas do *De Sphaera*, da Lua a Saturno) e Oitava (Cellarius). A página principal usa a de Fludd.
 
-As linhas de `img/ceu/` (o céu do portal) saem das mesmas obras: `fludd.webp`, da gravura de Fludd (1617, CC0), e `cellarius.webp`, do *Planisphaerium Arateum* de Cellarius (1660, domínio público), ambas do Wikimedia Commons, recortadas no círculo e convertidas em traço claro sobre preto. `img/ritual/ceu-agora.webp` (página do ritual) é a de Fludd, menor.
+As linhas de `img/ceu/` (o céu do portal) saem das mesmas obras: `fludd.webp`, da gravura de Fludd (1617, CC0), e `cellarius.webp`, do *Planisphaerium Arateum* de Cellarius (1660, domínio público), ambas do Wikimedia Commons, recortadas no círculo e convertidas em traço claro sobre preto. `img/ritual/ceu-agora.webp` (página do ritual) é a de Fludd, menor. Na banca da Ágora (`/banca/agora`), `img/mercado/agora-roda.webp` é a de Cellarius em dourado, e `img/mercado/grau-*.webp` são recortes redondos das gravuras da tabela.

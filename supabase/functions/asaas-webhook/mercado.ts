@@ -3,6 +3,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 import { asaas } from "../_shared/asaas.ts";
 import { resultadoDoRepasse } from "../_shared/repasse.ts";
 import { addDays, today } from "../_shared/util.ts";
+import { enviarPedidos } from "../_shared/youdraw-pedidos.ts";
 
 /**
  * O dia em que o dinheiro da venda fica disponível na conta. No cartão, sem a data do Asaas, vale o
@@ -38,6 +39,13 @@ export async function mercadoPagamento(sb: SupabaseClient, payment: any, pago: b
     await asaas("POST", `/payments/${payment.id}/refund`, { value: data.valor, description: "Reserva vencida" });
     const { error: e2 } = await sb.rpc("mercado_devolvido", { p_id: m[1], p_valor: null, p_motivo: null });
     if (e2) throw e2;
+  }
+  // Produto da YouDraw: o pedido vai para lá na hora. Se não for, a fila tenta de novo em minutos; o pagamento já está registrado.
+  // Segue depois da resposta: o Asaas não espera pela YouDraw.
+  if (data?.acao === "ok") {
+    const envio = enviarPedidos(sb, m[1]).catch((err) => console.error("pedido da YouDraw ficou na fila:", err));
+    const servidor = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
+    if (servidor) servidor.waitUntil(envio); else await envio;
   }
   return true;
 }
