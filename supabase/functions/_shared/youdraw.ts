@@ -37,7 +37,7 @@ export function explicar(e: YouDrawError): string {
   return e.campos.length ? `${e.message} (${e.campos.slice(0, 4).join(", ")})` : e.message;
 }
 
-const texto = (v: unknown, max: number): string | null => String(v ?? "").trim().slice(0, max) || null;
+const curto = (v: unknown, max: number): string | null => String(v ?? "").trim().slice(0, max) || null;
 const reais = (centavos: unknown): number => Math.round(Number(centavos ?? 0)) / 100;
 
 export interface Variante { sku: string; cor: string | null; hex: string | null; tamanho: string | null; custo: number; tem: boolean; foto?: string | null }
@@ -49,7 +49,7 @@ export function variantesDe(produto: any): Variante[] {
   const l = (Array.isArray(produto?.variants) ? produto.variants : []).filter((v: any) => typeof v?.sku === "string" && v.sku.trim());
   // deno-lint-ignore no-explicit-any
   return l.filter((v: any) => l.filter((x: any) => x.sku === v.sku).length === 1).slice(0, 200).map((v: any) => ({
-    sku: v.sku, cor: texto(v.color?.name, 40), hex: /^#[0-9a-f]{6}$/i.test(v.color?.hex ?? "") ? v.color.hex.toLowerCase() : null, tamanho: texto(v.size, 20),
+    sku: v.sku, cor: curto(v.color?.name, 40), hex: /^#[0-9a-f]{6}$/i.test(v.color?.hex ?? "") ? v.color.hex.toLowerCase() : null, tamanho: curto(v.size, 20),
     custo: reais(v.production_cost?.amount_cents), tem: v.in_stock !== false,
   }));
 }
@@ -65,7 +65,7 @@ export function fotosDe(produto: any): { url: string; cor: string | null }[] {
   const por = (url: unknown, cor: string | null) => { if (typeof url === "string" && url.startsWith("https://") && !l.some((x) => x.url === url)) l.push({ url, cor }); };
   const cores = new Set<string>();
   for (const v of Array.isArray(produto?.variants) ? produto.variants : []) {
-    const cor = texto(v?.color?.name, 40);
+    const cor = curto(v?.color?.name, 40);
     if (cores.has(cor ?? "")) continue;
     if (v?.images?.length) { cores.add(cor ?? ""); por(v.images[0], cor); }
   }
@@ -100,7 +100,7 @@ export function corpoDoPedido(k: Dados, documento: string) {
     external_reference: `agora-${k.numero}`, sale_total_cents: Math.round(Number(k.total) * 100),
     customer: {
       name: String(k.nome).slice(0, 255), document: documento.replace(/\D/g, ""),
-      address: { postal_code: String(e.cep), street: String(e.rua), number: !numero || /^s\s*[/.]?\s*n[.º]?$/i.test(numero) ? "S/N" : numero, complement: texto(e.complemento, 255), neighborhood: String(e.bairro), city: String(e.cidade), state: String(e.uf) },
+      address: { postal_code: String(e.cep), street: String(e.rua), number: !numero || /^s\s*[/.]?\s*n[.º]?$/i.test(numero) ? "S/N" : numero, complement: curto(e.complemento, 255), neighborhood: String(e.bairro), city: String(e.cidade), state: String(e.uf) },
     },
     items: [{ sku: k.sku, quantity: k.quantidade, line_reference: "1" }], shipping_service: k.expresso ? "express" : "standard",
   };
@@ -116,7 +116,7 @@ export function lerPedido(o: Dados): Dados {
   const s = String(o?.status ?? ""), envios: Dados[] = (Array.isArray(o?.shipments) ? o.shipments : []).filter((x: Dados) => x?.tracking_code && x.status !== "canceled"), e = envios[0];
   return {
     id: String(o?.id ?? ""), numero: o?.number == null ? null : String(o.number), situacao: SITUACAO[s] ?? null, erro: PARADO[s] ?? null, custo: Number(o?.amounts?.total_cents) > 0 ? reais(o.amounts.total_cents) : null,
-    transportadora: texto(e?.carrier, 60), rastreio: texto(e?.tracking_code, 60), link: /^https:\/\/\S{4,400}$/.test(e?.tracking_url ?? "") ? e.tracking_url : null,
+    transportadora: curto(e?.carrier, 60), rastreio: curto(e?.tracking_code, 60), link: /^https:\/\/\S{4,400}$/.test(e?.tracking_url ?? "") ? e.tracking_url : null,
   };
 }
 
