@@ -13,6 +13,7 @@ Arquivos SQL que conferem as regras de acesso. Cada um roda dentro de uma transa
 | `youdraw.sql` | Os produtos da YouDraw: cor e tamanho, envio, a fila do pedido, o rastreio, o cancelamento e o que só o fundador faz. |
 | `casa.sql` | A banca da Ágora: aparece sem anúncio, é uma só, o fundador cuida dela no painel e ela só vende depois de completar os dados. |
 | `destaques.sql` | Os destaques do início do Mercado: quem escolhe, a foto, e o que entra quando a escolha sai do ar ou esgota. |
+| `estampas.sql` | A mesma estampa em vários modelos: um cartão nas listas, a escolha na página, e o que acontece quando um modelo esgota ou sai do ar. |
 
 Não são testes pgTAP: `supabase test db` não roda estes arquivos. Use o `psql`.
 

@@ -1,6 +1,6 @@
 // Nenhuma chamada de verdade: o fetch é de mentira. A YouDraw não tem ambiente de testes.
 import { assertEquals, assertRejects } from "jsr:@std/assert@1.0.13";
-import { ativo, comFotos, corpoDoPedido, explicar, fotosDasCores, fotosDe, lerPedido, opcoesDeFrete, variantesDe, youdraw, YouDrawError } from "./youdraw.ts";
+import { ativo, comFotos, corpoDoPedido, explicar, fotosDasCores, fotosDe, lerPedido, opcoesDeFrete, ordemDoTamanho, variantesDe, youdraw, YouDrawError } from "./youdraw.ts";
 import { enviarPedidos } from "./youdraw-pedidos.ts";
 
 // Os segredos também: os testes rodam sem acesso ao ambiente.
@@ -48,12 +48,20 @@ const produto = {
 
 Deno.test("youdraw: as variantes viram cor, tamanho e custo em reais; SKU vazio ou repetido fica de fora", () => {
   const l = variantesDe(produto);
-  assertEquals(l.map((v) => [v.sku, v.cor, v.hex, v.tamanho, v.custo, v.tem]), [["A", "Preta", "#111111", "P", 48.5, true], ["B", "Preta", null, "M", 48.5, false], ["C", "Crua", "#eee6d5", "P", 51, true]]);
+  assertEquals(l.map((v) => [v.sku, v.cor, v.hex, v.tamanho, v.custo, v.tem]), [["A", "Preta", "#111111", "P", 48.5, true], ["C", "Crua", "#eee6d5", "P", 51, true], ["B", "Preta", null, "M", 48.5, false]]);
   const com = comFotos(l, { Preta: "banca/1.jpg" });
-  assertEquals(com.map((v) => v.foto), ["banca/1.jpg", "banca/1.jpg", null]);
+  assertEquals(com.map((v) => v.foto), ["banca/1.jpg", null, "banca/1.jpg"]);
   assertEquals(fotosDasCores(com), { Preta: "banca/1.jpg" });
   assertEquals(fotosDe(produto).map((f) => [f.url.split("/").pop(), f.cor]), [["preta.png", "Preta"], ["crua.png", "Crua"], ["frente.png", null], ["costas.png", null]]);
   assertEquals([ativo(produto), ativo({ status: "Inativo" }), variantesDe(null), fotosDe({ images: ["http://inseguro.example/x.png"] })], [true, false, [], []]);
+});
+
+Deno.test("youdraw: os tamanhos vão do menor para o maior, e cada cor leva a sua foto, mesmo passando de 6", () => {
+  const ordem = (l: string) => l.split(" ").sort((a, b) => ordemDoTamanho(a) - ordemDoTamanho(b)).join(" ");
+  assertEquals(ordem("G4 G3 P M G G6 G7 PP G5 GG G1 G2"), "PP P M G GG G1 G2 G3 G4 G5 G6 G7");
+  assertEquals([ordem("G G3 XG G2 M P GG"), ordem("42 38 40"), ordem("Único M P")], ["P M G GG XG G2 G3", "38 40 42", "P M Único"]);
+  const cores = Array.from({ length: 11 }, (_, i) => `Cor ${i}`), p = { images: ["https://img.example/costas.png"], variants: cores.map((name, i) => ({ sku: name, size: "M", color: { name }, images: [`https://img.example/${i}.png`] })) };
+  assertEquals(fotosDe(p).map((x) => x.cor), cores);
 });
 
 Deno.test("youdraw: o frete vira opção com o prazo inteiro", () => {

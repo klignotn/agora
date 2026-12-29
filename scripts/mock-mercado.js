@@ -4,7 +4,7 @@
 //   &vazio=1      o Mercado antes da primeira banca
 //   &semfrete=1   a cotação pelo CEP desligada (sem a chave do Melhor Envio no servidor)
 //   &visitante=1  sem conta (comprar.html, meus-pedidos.html)
-//   &banca=agora  a banca da casa; com &loja=1, já com um produto da YouDraw (o anúncio: &v=camiseta-roda-dos-graus)
+//   &banca=agora  a banca da casa; com &loja=1, já com uma estampa da YouDraw em três modelos (o anúncio: &v=camiseta-roda-dos-graus)
 //   admin.html?mock=1&semyoudraw=1#mercado  a Loja da Ágora antes da chave
 //   &nova=1       minha-banca.html de quem ainda não tem banca; &rascunho=1, a banca antes de enviar
 import { DADOS } from "./mock-mercado-dados.js";
@@ -50,17 +50,21 @@ function frete(c) {
 /** Uma camiseta desenhada na hora, na cor pedida. */
 const camisa = (cor, traco) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#d9d2c3"/><path d="M140 70 60 110l25 70 35-14v174h160V166l35 14 25-70-80-40c-12 26-108 26-120 0z" fill="${cor}"/><g fill="none" stroke="${traco}" stroke-width="3"><circle cx="200" cy="210" r="52"/><circle cx="200" cy="210" r="34"/>${[0, 1, 2, 3, 4, 5, 6].map((i) => `<circle cx="${200 + 43 * Math.sin(i * .8976)}" cy="${210 - 43 * Math.cos(i * .8976)}" r="7"/>`).join("")}</g></svg>`)}`;
 const CORES = [["Preta", "#1c1b1a", "#c9a45a"], ["Crua", "#eee6d5", "#5b4a2b"], ["Vinho", "#5c1f2b", "#e5c98d"]];
-const CAMISETA = { ...D.anuncios["vela-de-lua-cheia"], slug: "camiseta-roda-dos-graus", titulo: "Camiseta Roda dos Graus", categoria: "arte-e-joias", categoria_nome: "Arte e joias", arte: "colar", banca: "Ágora", preco: 119.9, frete: 0, prazo: 7, por_cep: true, estoque: 999, vendas: 0,
+const CAMISETA = { ...D.anuncios["vela-de-lua-cheia"], slug: "camiseta-roda-dos-graus", titulo: "Camiseta Roda dos Graus", modelo: "Camiseta", categoria: "arte-e-joias", categoria_nome: "Arte e joias", arte: "colar", banca: "Ágora", preco: 119.9, frete: 0, prazo: 7, por_cep: true, estoque: 999, vendas: 0,
   nota: null, avaliacoes: 0, opinioes: [], distribuicao: null, perguntas: [], parecidos: [], inclui: [], cuidado: "", detalhe: "Feito sob encomenda", resumo: "A roda dos sete graus, estampada nas costas.",
   descricao: "A roda dos sete graus, estampada nas costas em dourado. Na frente, só o sinal da lanterna, pequeno, no peito.\n\nMalha de algodão, modelo unissex. Cada peça é feita depois da compra, então não há sobra nem estoque parado.",
   foto: camisa(CORES[0][1], CORES[0][2]), fotos: CORES.map((c) => camisa(c[1], c[2])),
   variantes: CORES.flatMap(([cor, hex, t]) => ["P", "M", "G", "GG"].map((tamanho) => ({ sku: `YD-${cor}-${tamanho}`, cor, hex, tamanho, tem: !(cor === "Crua" && tamanho === "M") && cor !== "Vinho", foto: camisa(hex, t) }))) };
-D.anuncios[CAMISETA.slug] = CAMISETA;
+// A mesma estampa em outros modelos: nas listas, um cartão só; na página, a escolha.
+const MODELOS = [CAMISETA, { ...CAMISETA, slug: "baby-look-roda-dos-graus", titulo: "Baby look Roda dos Graus", modelo: "Baby look", preco: 99.9, variantes: CAMISETA.variantes.filter((v) => v.cor !== "Vinho") },
+  { ...CAMISETA, slug: "moletom-roda-dos-graus", titulo: "Moletom Roda dos Graus", modelo: "Moletom", preco: 189.9, foto: camisa("#23262f", "#e5c98d"), fotos: [camisa("#23262f", "#e5c98d")], variantes: ["P", "M", "G"].map((tamanho) => ({ sku: `YM-${tamanho}`, cor: "Noite", hex: "#23262f", tamanho, tem: true, foto: camisa("#23262f", "#e5c98d") })) }];
+for (const m of MODELOS) D.anuncios[m.slug] = Object.assign(m, { modelos: MODELOS.map((x) => ({ slug: x.slug, modelo: x.modelo, preco: x.preco, foto: x.foto, esgotado: false })).toSorted((a, b) => a.preco - b.preco) });
+const ESTAMPA = { ...MODELOS[1], titulo: "Roda dos Graus", de_modelos: 3 };
 const PRODUTOS = [["981", "Camiseta Roda dos Graus", "Camiseta algodão unissex", 48.5, 51], ["982", "Caneca Lanterna de Diógenes", "Caneca de cerâmica 325 ml", 24.9, 24.9], ["983", "Ecobag Conhece-te a ti mesmo", "Ecobag de algodão cru", 27, 27], ["984", "Quadro da Escada de Oito Graus", "Quadro 30 × 40 cm", 62, 62]]
   .map(([id, nome, base, a, b]) => ({ id, nome, base, pronto: id !== "984", falhou: false, foto: id !== "984", custo: [a, b] }));
 const faz = (dias) => new Date(Date.now() - dias * 864e5).toISOString();
 const LOJA = { automatico: true, banca: { id: "casa", slug: "agora", minha: true }, perguntas: [],
-  anuncios: [{ id: "a1", slug: CAMISETA.slug, titulo: CAMISETA.titulo, descricao: CAMISETA.descricao, categoria: CAMISETA.categoria, preco: 119.9, prazo: 7, status: "no_ar", foto: CAMISETA.foto, produto: "981", vendas: 4, esgotado: false }],
+  anuncios: [{ id: "a1", slug: CAMISETA.slug, titulo: CAMISETA.titulo, estampa: "Roda dos Graus", modelo: "Camiseta", descricao: CAMISETA.descricao, categoria: CAMISETA.categoria, preco: 119.9, prazo: 7, status: "no_ar", foto: CAMISETA.foto, produto: "981", vendas: 4, esgotado: false }],
   pedidos: [{ id: "y0", numero: 1044, titulo: "Camiseta Roda dos Graus (Crua, G)", quantidade: 1, total: 142.8, pago_em: faz(1), status: "pago", situacao: "erro", custo: null, la: null, criado: false, erro: "O CEP não confere com a cidade (customer.address.postal_code)" },
     { id: "y1", numero: 1043, titulo: "Camiseta Roda dos Graus (Preta, M)", quantidade: 2, total: 266.7, pago_em: faz(0), status: "pago", situacao: "pagar", custo: 123.9, la: "5012", criado: true, erro: null },
     { id: "y2", numero: 1038, titulo: "Camiseta Roda dos Graus (Preta, G)", quantidade: 1, total: 142.8, pago_em: faz(4), status: "pago", situacao: "producao", custo: 71.4, la: "4977", criado: true, erro: null },
@@ -74,7 +78,7 @@ function youdraw(c) {
   if (c.acao === "produto") return depois({ nome: p.nome, descricao: "", pronto: true, fotos: 3, cores: p.id === "981" ? CORES.map((x) => x[0]) : [], tamanhos: p.id === "981" ? ["P", "M", "G", "GG"] : [], custo: p.custo });
   if (c.acao === "foto") return depois({ tipo: "image/svg+xml", cor: CORES[c.n][0], imagem: btoa(decodeURIComponent(camisa(CORES[c.n][1], CORES[c.n][2]).split(",")[1])) });
   if (c.acao === "guardar") return depois({ caminho: CAMISETA.foto, grande: "", media: "" });
-  if (c.acao === "vender") { const a = LOJA.anuncios.find((x) => x.produto === c.produto) ?? LOJA.anuncios[LOJA.anuncios.push({ id: c.produto, slug: CAMISETA.slug, foto: CAMISETA.foto, produto: c.produto, vendas: 0, status: "no_ar", esgotado: false }) - 1]; Object.assign(a, { titulo: c.titulo, descricao: c.descricao, categoria: c.categoria, preco: Number(c.preco), prazo: Number(c.prazo) }); return depois({ id: a.id, slug: a.slug }); }
+  if (c.acao === "vender") { const a = LOJA.anuncios.find((x) => x.produto === c.produto) ?? LOJA.anuncios[LOJA.anuncios.push({ id: c.produto, slug: CAMISETA.slug, foto: CAMISETA.foto, produto: c.produto, vendas: 0, status: "no_ar", esgotado: false }) - 1]; Object.assign(a, { titulo: c.titulo, estampa: c.estampa, modelo: c.modelo, descricao: c.descricao, categoria: c.categoria, preco: Number(c.preco), prazo: Number(c.prazo) }); return depois({ id: a.id, slug: a.slug }); }
   if (c.acao === "pagar") return depois({ situacao: "pendente", texto: "00020126-CODIGO-DE-EXEMPLO-NAO-PAGUE", valor: LOJA.pedidos.find((k) => k.id === c.pedido)?.custo, vence: null, imagem: null });
   return depois({ enviados: 0, conferidos: 0 });
 }
@@ -105,8 +109,8 @@ const DESTAQUES = D.inicio.recomendados.filter((a, i, l) => l.findIndex((x) => x
   .map((a) => ({ ...a, resumo: D.anuncios[a.slug]?.resumo ?? "", quem: D.inicio.bancas.find((b) => b.slug === a.banca_slug) }));
 
 export function instalarMercado({ RPC }) {
-  CAMISETA.quem = CASA;
-  if (q.has("loja")) CASA.anuncios = [CAMISETA];
+  for (const m of MODELOS) m.quem = CASA;
+  if (q.has("loja")) CASA.anuncios = [ESTAMPA];
   // O pedido de um produto da YouDraw, já a caminho (pedido.html?mock=1&loja=1).
   if (q.has("loja")) Object.assign(D.pedido, { tipo: "produto", titulo: "Camiseta Roda dos Graus (Preta, M)", anuncio: CAMISETA.slug, arte: "colar", foto: CAMISETA.foto, banca: { nome: "Ágora", slug: "agora", oficio: CASA.oficio, foto: null, retrato: "livro" }, preco: 119.9, frete: 24.6, total: 144.5, inicio: null, fim: null, sala: null, status: "enviado", transportadora: "Jadlog", rastreio: "JD123456789BR",
     envio: { id: 101, nome: "Padrão", empresa: "Transportadora", preco: 24.6, dias: 12, fim: 13, link: "https://www.jadlog.com.br/" }, endereco: { cep: "30130-010", rua: "Rua da Bahia", numero: "100", complemento: "", bairro: "Centro", cidade: "Belo Horizonte", uf: "MG" }, conclui_em: faz(-20), pode: { confirmar: true, problema: true },

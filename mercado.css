@@ -184,6 +184,7 @@
 .an .prox { margin-top: .2rem; font-size: .95rem; color: var(--ok); }
 .an .pe { display: flex; justify-content: space-between; align-items: baseline; gap: .25rem .65rem; margin-top: .45rem; flex-wrap: wrap; }
 .an .pe b { font: 500 1.5rem/1 var(--serif); }
+.an .pe b small, .dito-pe b small { display: block; margin-bottom: .15rem; color: var(--marfim-2); font: 400 .85rem/1.2 var(--sans); }
 .nota { display: inline-flex; align-items: center; gap: .3rem; font-size: .95rem; white-space: nowrap; }
 .est { width: .95rem; height: .95rem; fill: var(--ouro); flex: none; }
 .est.v { fill: var(--lam); }
@@ -366,6 +367,25 @@
 .horas { display: flex; gap: .5rem; flex-wrap: wrap; }
 .hora { min-height: 2.75rem; padding: 0 .9rem; font-size: .95rem; color: var(--marfim); }
 .hora small { display: block; color: var(--marfim-2); font-size: .75rem; }
+/* A mesma estampa em outros modelos: a foto, o nome curto e o preço de cada um. */
+.modelos { display: grid; gap: .4rem; max-width: 26rem; }
+.modelos.quatro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.modelos.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.modelo { display: grid; align-content: start; justify-items: center; gap: .1rem; padding: .3rem .3rem .45rem; border: 1px solid var(--filete-forte); border-radius: 8px; color: var(--marfim-2); font-size: .8rem; line-height: 1.25; text-align: center; text-decoration: none; }
+.modelo img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 5px; margin-bottom: .25rem; }
+.modelo b { color: var(--marfim); font-weight: 500; }
+.modelo:hover { border-color: var(--ouro-claro); }
+.modelo[aria-current] { border-color: var(--ouro); background: rgba(201, 164, 90, .18); }
+.modelo.acabou img { opacity: .4; }
+@media (max-width: 30rem) {
+  .modelos, .modelos.quatro, .modelos.tres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .modelo { grid-template-columns: 2.75rem minmax(0, 1fr); column-gap: .5rem; align-content: center; justify-items: start; padding: .3rem; text-align: left; }
+  .modelo img { grid-row: 1 / span 2; margin: 0; }
+  .modelo b { align-self: end; }
+}
+@media (max-width: 22rem) { .modelo { grid-template-columns: 2.1rem minmax(0, 1fr); column-gap: .35rem; font-size: .74rem; } }
+/* No celular, o que é feito sob encomenda se escolhe logo depois do nome, antes do texto. */
+@media (max-width: 900px) { .encomenda .partes { display: contents; } .encomenda .partes > * { order: 2; } .encomenda .partes > .fotos, .encomenda .partes > .alto { order: 0; } .encomenda > aside { order: 1; } }
 /* Cor: a bolinha é a cor da peça; o anel dourado, a escolhida. */
 .cor-op { width: 2.75rem; height: 2.75rem; padding: .3rem; border: 2px solid transparent; border-radius: 50%; background: none; cursor: pointer; }
 .cor-op i { display: block; width: 100%; height: 100%; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px var(--filete-forte); }

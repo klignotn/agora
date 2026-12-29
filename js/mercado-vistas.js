@@ -160,10 +160,13 @@ export const topoBanca = (b, titulo = "h1", { larga = false, nota = false, volta
     h("div", { class: "m-larg banca-quem" }, rosto(b, "g"), h("div", null, h(titulo, { class: "banca-nome" }, b.nome), h("p", null, [b.oficio, lugar(b)].filter(Boolean).join(", ")), nota ? h("p", { class: "banca-nota" }, b.avaliacoes ? [h("b", null, nota1(b.nota)), estrelas(Math.round(b.nota)), h("span", null, plural(b.avaliacoes, "avaliação", "avaliações"))] : h("span", null, "Ainda sem avaliação")) : null, acoes))),
   fim);
 
+/** O preço no cartão: quando ele representa uma estampa com vários modelos, é o do mais barato. @param {any} a */
+const precoDe = (a) => a.de_modelos ? [h("small", null, "a partir de "), reais(a.preco)] : reais(a.preco);
 /** O prazo de quem vende conta em dias úteis (mercado_prazo, no banco). @param {any} a */
 const uteis = (a) => plural(a.prazo || 1, "dia útil", "dias úteis");
 /** Como chega: "60 min por vídeo", "Resposta em até 3 dias úteis"... */
 export function comoChega(a) {
+  if (a.de_modelos) return `${a.de_modelos} modelos`;
   if (a.detalhe) return a.detalhe;
   if (a.tipo === "hora") return `${duracao(a.duracao)}${a.vagas > 1 ? ", em turma" : " por vídeo"}`;
   if (a.tipo === "mensagem") return `Resposta em até ${uteis(a)}`;
@@ -176,7 +179,7 @@ export const cartao = (a, i = 9) => h("article", { class: "an" },
     h("h3", null, a.titulo),
     h("p", { class: "de" }, a.banca, a.banca_avaliacoes ? h("span", { class: "nota-banca", title: `Nota geral de ${a.banca}` }, est(), nota1(a.banca_nota)) : null, ", ", h("span", null, comoChega(a))),
     a.proximo || a.data ? h("p", { class: "prox" }, maiuscula(quando(a.proximo ?? a.data))) : null,
-    h("div", { class: "pe" }, h("b", null, reais(a.preco)), notaTexto(a, a.novo ? "" : "Ainda sem avaliação"))),
+    h("div", { class: "pe" }, h("b", null, precoDe(a)), notaTexto(a, a.novo ? "" : "Ainda sem avaliação"))),
   a.esgotado ? h("span", { class: "marca-an" }, "Esgotado") : a.novo ? h("span", { class: "marca-an" }, "Novo") : null,
   h("button", { class: "salvar", type: "button", "data-a": "salvar", "data-v": a.slug, "aria-pressed": "false", "aria-label": `Salvar ${a.titulo}` }, ic("salvar")));
 /** `embaixo`: a lista fica no fim da página, e as fotos dela esperam a vez. @param {any[]} l @param {boolean} [embaixo] */
@@ -238,7 +241,7 @@ export const posicaoNoLeque = (j, frente, n) => ((j - frente + (n >> 1)) % n + n
 const destaques = (anuncios, casa) => {
   /** @type {any[]} */
   const l = [
-    ...anuncios.map((a) => ({ cor: categoria(a.categoria)?.cor, nome: categoria(a.categoria)?.nome, href: linkAnuncio(a.slug), titulo: a.titulo, texto: a.resumo, quem: a.quem, preco: a.preco, botao: "Ver o anúncio",
+    ...anuncios.map((a) => ({ cor: categoria(a.categoria)?.cor, nome: categoria(a.categoria)?.nome, href: linkAnuncio(a.slug), titulo: a.titulo, texto: a.resumo, quem: a.quem, preco: precoDe(a), botao: a.de_modelos ? "Escolher o modelo" : "Ver o anúncio",
       cena: (i) => capa(a, true, i ? "lazy" : "eager") })),
     casa && { cor: "#2B2C63", nome: "Banca da casa", href: linkBanca(casa.slug), titulo: casa.nome, texto: casa.oficio, botao: "Visitar a banca", cena: () => ceuDaCasa(true) },
   ].filter(Boolean), n = l.length;
@@ -251,7 +254,7 @@ const destaques = (anuncios, casa) => {
         h("a", { class: "carta", style: `--c:${x.cor}`, href: x.href, tabindex: "-1", "aria-hidden": "true", draggable: "false" }, h("span", { class: "carta-cena" }, x.cena(i)), h("span", { class: "carta-nome" }, x.nome)),
         h("div", { class: "dito" }, h("h3", null, x.titulo), x.texto ? h("p", { class: "dito-resumo" }, x.texto) : null,
           x.quem ? h("a", { class: "quem", href: linkBanca(x.quem.slug) }, rosto(x.quem), h("span", null, h("b", null, x.quem.nome), lugar(x.quem) ? h("span", { class: "pq" }, lugar(x.quem)) : null)) : null,
-          h("div", { class: "dito-pe" }, h("a", { class: "btn", href: x.href }, x.botao), x.preco != null ? h("b", null, reais(x.preco)) : null)));
+          h("div", { class: "dito-pe" }, h("a", { class: "btn", href: x.href }, x.botao), x.preco != null ? h("b", null, x.preco) : null)));
     })),
     n > 1 ? h("div", { class: "mesa-pe" }, h("button", { class: "mesa-seta", type: "button", "data-passo": "-1", "aria-label": "Destaque anterior" }, ic("esquerda")),
       h("div", { class: "pontos" }, l.map((x, i) => h("button", { class: "ponto", type: "button", "aria-label": `Destaque ${i + 1}: ${x.titulo}` }, h("i")))),
@@ -353,20 +356,27 @@ export const SEM_ENTREGA = "A entrega não chega a esse CEP. Confira o número o
 
 /**
  * Cor e tamanho (só o que é feito sob encomenda tem). e.cor e e.tamanho são o que a pessoa tocou; com uma opção só,
- * ela já vem escolhida, e a cor começa na primeira que tem peça. v é a peça, quando não falta escolher nada.
+ * ela já vem escolhida, e a cor começa na da foto de capa ou na primeira que tem peça. v é a peça, quando não falta escolher nada.
  * @param {any} a @param {any} [e]
  */
 export function escolha(a, e = {}) {
   /** @type {any[]} */ const l = a.variantes ?? [];
   const nomes = (k, onde = l) => [...new Set(onde.map((v) => v[k]).filter(Boolean))];
   const cores = nomes("cor").map((nome) => ({ nome, hex: l.find((v) => v.cor === nome && v.hex)?.hex ?? null, foto: l.find((v) => v.cor === nome && v.foto)?.foto ?? null, tem: l.some((v) => v.cor === nome && v.tem) }));
-  const cor = e.cor ?? cores.find((c) => c.tem)?.nome ?? null, daCor = l.filter((v) => (v.cor ?? null) === cor);
+  const cor = e.cor ?? (cores.find((c) => c.tem && c.foto && c.foto === a.fotos?.[0]) ?? cores.find((c) => c.tem))?.nome ?? null, daCor = l.filter((v) => (v.cor ?? null) === cor);
   const tamanhos = nomes("tamanho").map((nome) => ({ nome, tem: daCor.some((v) => v.tamanho === nome && v.tem) }));
   const tamanho = tamanhos.length === 1 ? tamanhos[0].nome : tamanhos.find((t) => t.nome === e.tamanho && t.tem)?.nome ?? null;
   const v = daCor.find((x) => x.tem && (x.tamanho ?? null) === tamanho) ?? null;
   // Para calcular o envio antes de escolher o tamanho, serve qualquer peça da mesma cor.
   return { cores, cor, tamanhos, tamanho, v, sku: v?.sku ?? daCor.find((x) => x.tem)?.sku ?? null };
 }
+/**
+ * A mesma estampa em outros modelos. São links, porque cada modelo tem a sua página; com o JavaScript, a troca é
+ * aqui mesmo (js/mercado.js). @param {any} a
+ */
+const vModelos = (a) => a.modelos?.length > 1 ? h("fieldset", null, h("legend", null, "Modelo: ", h("b", null, a.modelo)),
+  h("div", { class: `modelos ${a.modelos.length === 4 ? "quatro" : "tres"}` }, a.modelos.map((m) => h("a", { class: `modelo${m.esgotado ? " acabou" : ""}`, href: linkAnuncio(m.slug), "data-a": "modelo", "data-v": m.slug, "aria-current": m.slug === a.slug ? "true" : null },
+    h("img", { src: foto(m.foto, true), alt: "", width: 120, height: 120 }), h("b", null, m.modelo), h("span", null, m.esgotado ? "Esgotado" : reais(m.preco)))))) : null;
 export const nomeDaEscolha = (v) => [v?.cor, v?.tamanho].filter(Boolean).join(", ");
 const vEscolha = (a, e) => {
   const x = escolha(a, e);
@@ -393,6 +403,7 @@ export function vCompra(a, e = {}) {
   const semHora = a.tipo === "hora" && !e.inicio, lotado = a.tipo === "hora" && e.dias && !e.dias.length;
   return [
     h("div", null, h("span", { class: "preco" }, reais(a.preco)), h("p", { class: "medio" }, entrega)),
+    vModelos(a),
     a.tipo === "hora" ? [
       !e.dias ? h("p", { class: "medio pq", role: "status" }, "Procurando horários livres…")
         : !e.dias.length ? h("p", { class: "medio" }, "Sem horário livre nos próximos dias. Faça uma pergunta e combine por aqui.") : [
@@ -459,7 +470,7 @@ export function vAnuncio(a, e) {
   return [h("div", { class: "m-larg m-sec com-barra" },
     trilha(["Mercado", "/mercado"], [a.categoria_nome, `/mercado/${a.categoria}`]),
     a.previa ? h("p", { class: "faixa" }, "Prévia: só você e a equipe veem esta página. Ela abre para todos quando a equipe aprovar.") : null,
-    h("div", { class: "dois" },
+    h("div", { class: a.variantes ? "dois encomenda" : "dois" },
       h("div", { class: "partes" },
         h("div", { class: "fotos" }, h("div", { class: a.variantes ? "capa inteira" : "capa", id: "foto-grande", style: `--c:${a.cor}` }, capa(a, false, "eager")),
           a.fotos?.length > 1 ? h("div", { class: "minis" }, a.fotos.map((f, i) => h("button", { type: "button", "data-a": "foto", "data-v": f, "aria-pressed": String(i === 0), "aria-label": `Foto ${i + 1} de ${a.fotos.length}` }, h("img", { src: foto(f, true), alt: "", loading: "lazy" })))) : null),
@@ -496,7 +507,7 @@ const oferta = (a, i) => h("article", { class: "an oferta" },
     h("div", { class: "capa", style: `--c:${categoria(a.categoria)?.cor ?? "#222"}` }, capa(a, i > 0, i < 3 ? "eager" : "lazy")),
     h("div", { class: "oferta-texto" }, h("p", { class: "oferta-tipo" }, ic(ICONE[a.tipo]), TIPOS[a.tipo]), h("h3", null, a.titulo),
       comoChega(a) === TIPOS[a.tipo] ? null : h("p", { class: "de" }, h("span", null, comoChega(a))), a.data ? h("p", { class: "prox" }, maiuscula(quando(a.data))) : null,
-      h("div", { class: "pe" }, h("b", null, reais(a.preco)), a.avaliacoes ? notaTexto(a) : null), h("span", { class: "btn btn-linha btn-pequeno", "aria-hidden": "true" }, a.esgotado ? "Ver" : a.tipo === "hora" ? "Ver horários" : "Ver e comprar"))),
+      h("div", { class: "pe" }, h("b", null, precoDe(a)), a.avaliacoes ? notaTexto(a) : null), h("span", { class: "btn btn-linha btn-pequeno", "aria-hidden": "true" }, a.esgotado ? "Ver" : a.de_modelos ? "Escolher o modelo" : a.tipo === "hora" ? "Ver horários" : "Ver e comprar"))),
   a.esgotado ? h("span", { class: "marca-an" }, "Esgotado") : a.novo ? h("span", { class: "marca-an" }, "Novo") : null,
   h("button", { class: "salvar", type: "button", "data-a": "salvar", "data-v": a.slug, "aria-pressed": "false", "aria-label": `Salvar ${a.titulo}` }, ic("salvar")));
 

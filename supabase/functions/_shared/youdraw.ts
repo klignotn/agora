@@ -34,6 +34,7 @@ export function explicar(e: YouDrawError): string {
   if (e.status === 401 || e.codigo === "api_access_disabled") return "A YouDraw não aceitou a chave. Crie outra no painel deles e troque o segredo YOUDRAW_API_KEY.";
   if (e.codigo === "insufficient_scope") return "A chave da YouDraw não tem todas as permissões. Veja a lista em docs/mercado.md e crie outra.";
   if (e.codigo === "feature_disabled") return "O Pix pela API ainda não foi liberado na sua conta da YouDraw.";
+  if (e.status === 429) return "Foram muitos pedidos seguidos à YouDraw. Espere um minuto e tente de novo.";
   return e.campos.length ? `${e.message} (${e.campos.slice(0, 4).join(", ")})` : e.message;
 }
 
@@ -42,11 +43,22 @@ const reais = (centavos: unknown): number => Math.round(Number(centavos ?? 0)) /
 
 export interface Variante { sku: string; cor: string | null; hex: string | null; tamanho: string | null; custo: number; tem: boolean; foto?: string | null }
 
+const LETRAS = ["PP", "P", "M", "G", "GG", "XG"];
+/** Do menor para o maior: a YouDraw manda os tamanhos em qualquer ordem. G1 e XG são o mesmo degrau; o que não for tamanho conhecido fica no fim. */
+export const ordemDoTamanho = (t: string | null): number => {
+  const s = String(t ?? "").toUpperCase(), i = LETRAS.indexOf(s), n = /^G(\d+)$/.exec(s)?.[1];
+  return i >= 0 ? i : n ? 4 + Number(n) : /^\d+$/.test(s) ? Number(s) : 999;
+};
+
+/** As variantes do menor tamanho para o maior. As fotos usam a mesma ordem: a primeira é a da cor que já vem escolhida. */
+// deno-lint-ignore no-explicit-any
+const emOrdem = (produto: any): any[] => (Array.isArray(produto?.variants) ? [...produto.variants] : []).sort((a, b) => ordemDoTamanho(a?.size) - ordemDoTamanho(b?.size));
+
 /** As cores e os tamanhos que dá para vender. SKU vazio ou repetido fica de fora: a YouDraw recusa o pedido com ele. */
 // deno-lint-ignore no-explicit-any
 export function variantesDe(produto: any): Variante[] {
   // deno-lint-ignore no-explicit-any
-  const l = (Array.isArray(produto?.variants) ? produto.variants : []).filter((v: any) => typeof v?.sku === "string" && v.sku.trim());
+  const l = emOrdem(produto).filter((v: any) => typeof v?.sku === "string" && v.sku.trim());
   // deno-lint-ignore no-explicit-any
   return l.filter((v: any) => l.filter((x: any) => x.sku === v.sku).length === 1).slice(0, 200).map((v: any) => ({
     sku: v.sku, cor: curto(v.color?.name, 40), hex: /^#[0-9a-f]{6}$/i.test(v.color?.hex ?? "") ? v.color.hex.toLowerCase() : null, tamanho: curto(v.size, 20),
@@ -58,19 +70,19 @@ export function variantesDe(produto: any): Variante[] {
 export const comFotos = (l: Variante[], fotos: Record<string, string>): Variante[] => l.map((v) => ({ ...v, foto: fotos[v.cor ?? ""] ?? null }));
 export const fotosDasCores = (l: Variante[]): Record<string, string> => Object.fromEntries(l.filter((v) => v.foto).map((v) => [v.cor ?? "", v.foto as string]));
 
-/** As fotos a importar: uma de cada cor e, se couber, as outras do produto. No máximo 6, como em todo anúncio. */
+/** As fotos a importar: uma de cada cor (até 16) e, enquanto houver menos de 6, as outras do produto, como as costas. A galeria mostra 6, como em todo anúncio. */
 // deno-lint-ignore no-explicit-any
 export function fotosDe(produto: any): { url: string; cor: string | null }[] {
   const l: { url: string; cor: string | null }[] = [];
   const por = (url: unknown, cor: string | null) => { if (typeof url === "string" && url.startsWith("https://") && !l.some((x) => x.url === url)) l.push({ url, cor }); };
   const cores = new Set<string>();
-  for (const v of Array.isArray(produto?.variants) ? produto.variants : []) {
+  for (const v of emOrdem(produto)) {
     const cor = curto(v?.color?.name, 40);
     if (cores.has(cor ?? "")) continue;
     if (v?.images?.length) { cores.add(cor ?? ""); por(v.images[0], cor); }
   }
-  for (const url of Array.isArray(produto?.images) ? produto.images : []) por(url, null);
-  return l.slice(0, 6);
+  for (const url of Array.isArray(produto?.images) ? produto.images : []) if (l.length < 6) por(url, null);
+  return l.slice(0, 16);
 }
 
 /** As estampas prontas: antes disso, as imagens deles são só a peça lisa. */

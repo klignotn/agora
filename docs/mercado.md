@@ -161,9 +161,14 @@ A banca da Ágora vende camisetas, canecas e outros produtos que a [YouDraw](htt
 vitrine, a compra e o pagamento são nossos (Asaas); a YouDraw só recebe o pedido depois de pago.
 
 1. O fundador cria o produto e a arte na YouDraw.
-2. Em Painel → Mercado → Loja da Ágora, clica em "Pôr à venda", confere fotos, nome, texto e preço. As fotos são copiadas
-   para o nosso Storage. O anúncio entra no ar na hora.
-3. Quem compra escolhe cor e tamanho e vê o envio pelo CEP, com o preço da própria YouDraw.
+2. Em Painel → Mercado → Loja da Ágora, clica em "Pôr à venda", confere fotos (e qual é a capa), nome, texto e preço. As
+   fotos são copiadas para o nosso Storage. O anúncio entra no ar na hora.
+   **Estampa e modelo:** produtos com a mesma estampa (camiseta, baby look, moletom) viram um cartão só no início, na
+   busca, na banca e nos destaques, com o nome da estampa e "a partir de"; quem o representa é o modelo mais barato que
+   tem peça (`mercado_capa`). Cada modelo continua sendo um anúncio, com preço, cores e endereço próprios. O painel já
+   sugere os dois a partir do nome na YouDraw, no formato "Modelo Ágora — Estampa".
+3. Quem compra escolhe o modelo, a cor e o tamanho (do menor para o maior, cada cor com a sua foto) e vê o envio pelo CEP, com o
+   preço da própria YouDraw.
 4. Pagou: o `asaas-webhook` cria o pedido na YouDraw. Se ela não responder, a rotina tenta de novo, sem duplicar
    (`Idempotency-Key`).
 5. O fundador recebe um e-mail e **paga a produção** no painel, por Pix. Nada é pago sozinho.
@@ -266,6 +271,7 @@ Tabelas (todas com RLS e sem leitura direta; o acesso é só pelas funções): `
 | `20270102000000_banca_da_casa` | A banca da Ágora (`bancas.casa`) e o lugar dela no início, no mapa do site e na fila da equipe |
 | `20270103000000_youdraw` | Os produtos feitos pela YouDraw: cor e tamanho no anúncio, a fila dos pedidos (`youdraw_pedidos`) e a parte Loja da Ágora do painel |
 | `20270104000000_mercado_destaques` | Os destaques do início: a escolha da equipe, com a primeira já feita, e a reserva por categoria |
+| `20270105000000_mercado_estampas` | A mesma estampa em vários modelos: um cartão nas listas e a escolha na página |
 
 | Rotina | Quando | O que faz |
 |---|---|---|
@@ -280,7 +286,7 @@ Tabelas (todas com RLS e sem leitura direta; o acesso é só pelas funções): `
 | `mercado-arquivos` | Privado: a banca, a equipe e quem comprou (link curto da Edge Function) | Arquivos à venda e anexos (até 50 MB) |
 
 As regras são provadas em `supabase/testes/mercado.sql` as da banca da Ágora, em `casa.sql`, e as dos produtos
-da YouDraw, em `youdraw.sql`.
+da YouDraw, em `youdraw.sql` e `estampas.sql`.
 
 ## Edge Function `mercado`
 

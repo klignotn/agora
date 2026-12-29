@@ -2,7 +2,7 @@
 // O Mercado aberto a todos: início, busca e categorias, anúncio, banca e salvos (mercado.html).
 // O servidor já entrega a tela montada (netlify/edge-functions/mercado.ts); aqui ela ganha vida.
 import { cabecalho, campo, CEP, dialogo, escolhas, funcao, listaDeSalvos, marcarSalvos, mascaraCep, memoria, partilhar, rpc, salvar, seletor, sessao, temConta, toast } from "./mercado-base.js";
-import { alturaDaFoto, CAPA_GRANDE, carregar, escolha, existe, fotoGrande, fotoLeve, h, montar, rotaDe, SEM_ENTREGA, seo, vBarra, vCompra, vista, vProxima, vVendedor } from "./mercado-vistas.js";
+import { alturaDaFoto, CAPA_GRANDE, carregar, escolha, existe, fotoGrande, fotoLeve, h, linkAnuncio, montar, rotaDe, SEM_ENTREGA, seo, vBarra, vCompra, vista, vProxima, vVendedor } from "./mercado-vistas.js";
 import { leque } from "./mercado-destaques.js";
 
 const app = /** @type {HTMLElement} */ (document.getElementById("app"));
@@ -79,6 +79,27 @@ function mostrar(f) {
   i?.setAttribute("src", fotoGrande(f));
   for (const x of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(".minis button"))) x.setAttribute("aria-pressed", String(x.dataset.v === f));
 }
+/** A mesma estampa em outro modelo, sem sair da página: o endereço, as fotos, o preço, as cores e os tamanhos mudam. @param {string} slug */
+async function trocarModelo(slug) {
+  const novo = await rpc("mercado_anuncio", { p_slug: slug }).catch(() => null);
+  if (!novo || novo.encerrado) { location.href = linkAnuncio(slug); return; }
+  d = novo;
+  r.slug = slug;
+  // A cor, o tamanho e a quantidade continuam, se este modelo tiver.
+  if (!d.variantes?.some((/** @type {any} */ x) => x.cor === e.cor && x.tem)) delete e.cor;
+  Object.assign(e, { envios: null, freteErro: "", falta: false });
+  const p = new URLSearchParams(location.search), limpo = location.pathname.startsWith("/mercado/");
+  if (!limpo) p.set("v", slug);
+  history.replaceState(null, "", `${limpo ? linkAnuncio(slug) : location.pathname}${p.size ? `?${p}` : ""}`);
+  montar(app, vista(r, d));
+  compra();
+  cabeca();
+  marcarSalvos();
+  const f = e.cor && escolha(d, e).cores.find((/** @type {any} */ c) => c.nome === e.cor)?.foto;
+  if (f) mostrar(f);
+  /** @type {HTMLElement | null} */ (document.querySelector('.modelo[aria-current="true"]'))?.focus({ preventScroll: true });
+  await anuncio();
+}
 /** Outra cor ou outro tamanho: o envio já calculado acompanha. */
 function escolheu() { e.falta = false; compra(); if (e.envios) calcular(); }
 
@@ -136,6 +157,7 @@ app.addEventListener("click", (ev) => {
   const alvo = /** @type {HTMLElement} */ (ev.target);
   const b = /** @type {HTMLButtonElement | null} */ (alvo.closest("[data-a]"));
   if (b && b.localName === "button" && !b.disabled) return acoes[b.dataset.a ?? ""]?.(b);
+  if (b?.dataset.a === "modelo" && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) { ev.preventDefault(); if (b.dataset.v !== d.slug) trocarModelo(b.dataset.v ?? ""); return; }
   // Leva a busca até o anúncio, para quem vende saber o que as pessoas procuravam (sem saber quem).
   const a = /** @type {HTMLElement | null} */ (alvo.closest("a[data-slug]"));
   // Voltar leva à página de onde a pessoa veio; quem chegou por um link de fora vai para o Mercado.

@@ -37,7 +37,7 @@ export function loja(d, recarregar, verPedido) {
   const anuncio = (a) => {
     const muda = (acao, ok) => async () => { if (await run(() => rpc("staff_youdraw_anuncio", { p_id: a.id, p_acao: acao }), ok)) recarregar(); };
     return linha(a.foto ? el("img", { class: "yd-foto", src: foto(a.foto, true), alt: "" }) : null, a.titulo, `${reais(a.preco)}${a.vendas ? `, ${plural(a.vendas, "venda", "vendas")}` : ", ainda sem venda"}`, [a.status === "pausado" ? tag("Pausado") : a.esgotado ? tag("Sem peça na YouDraw", "ouro") : tag("À venda", "ok")],
-      abre(linkAnuncio(a.slug), "Ver"), btn("Mudar", espera(() => vender({ id: a.produto }, a, recarregar))), a.status === "pausado" ? btn("Voltar a vender", muda("voltar", "De volta ao ar.")) : btn("Pausar", muda("pausar", "Fora do ar.")));
+      abre(linkAnuncio(a.slug), "Ver"), btn("Mudar", espera(() => vender({ id: a.produto }, a, d, recarregar))), a.status === "pausado" ? btn("Voltar a vender", muda("voltar", "De volta ao ar.")) : btn("Pausar", muda("pausar", "Fora do ar.")));
   };
   const la = el("div", {}, fino("Procurando os seus produtos na YouDraw…"));
   const topo = el("div", { class: "lado" });
@@ -64,7 +64,7 @@ async function catalogo(d, alvo, topo, recarregar) {
     lista.replaceChildren(r.produtos.length ? el("ul", { class: "lista-filetes" }, r.produtos.map((p) => {
       const a = d.anuncios.find((x) => x.produto === p.id);
       return linha(null, p.nome, [p.base, `produção ${entre(p.custo)}`].filter(Boolean).join(", "), [a ? tag("Já está na loja", "ok") : p.falhou ? tag("A foto falhou na YouDraw", "ouro") : p.pronto ? null : tag("A YouDraw está montando as fotos")],
-        a || !p.foto ? null : btn("Pôr à venda", espera(() => vender(p, null, recarregar)), "btn-pequeno"));
+        a || !p.foto ? null : btn("Pôr à venda", espera(() => vender(p, null, d, recarregar)), "btn-pequeno"));
     })) : fino(busca ? "Nenhum produto com esse nome." : "Nenhum produto na conta. ", busca ? null : abre(PAINEL, "Criar na YouDraw")),
     ...(r.paginas > 1 ? [el("div", { class: "lado" }, pagina > 1 ? btn("Anteriores", espera(() => { pagina--; return tenta(); })) : null, fino(`Página ${pagina} de ${r.paginas}`), pagina < r.paginas ? btn("Próximos", espera(() => { pagina++; return tenta(); })) : null)] : []));
     return r;
@@ -94,11 +94,19 @@ async function guardarFoto(f) {
   return { caminho: r.caminho, cor: f.cor };
 }
 
-async function vender(p, a, recarregar) {
+/** "Camiseta Dryfit Ágora — Demiurgo" é o modelo Camiseta Dryfit da estampa Demiurgo. O que vem entre parênteses só serve lá. @param {string} nome */
+function lerNome(nome) {
+  const [antes, estampa = ""] = nome.replace(/\s*\([^)]*\)/g, "").trim().split(/\s+[—–-]\s+/), modelo = antes.replace(/\s+Ágora$/i, "");
+  return estampa ? { nome: `${modelo} ${estampa}`, modelo, estampa } : { nome: antes, modelo: "", estampa: "" };
+}
+
+async function vender(p, a, d, recarregar) {
   const x = await run(() => pede({ acao: "produto", produto: p.id }));
   if (!x?.custo) return;
-  const maior = x.custo[1], sugere = Math.max(29.9, Math.ceil(maior * 2 / 10) * 10 - .1);
-  const nome = el("input", { id: "yd-nome", type: "text", maxlength: "80", value: a?.titulo ?? x.nome.slice(0, 80) }), texto = el("textarea", { id: "yd-texto", rows: "6", maxlength: "4000" }, a?.descricao ?? x.descricao.replace(/<[^>]+>/g, " ").trim());
+  const ja = a ?? lerNome(x.nome), maior = x.custo[1], sugere = Math.max(29.9, Math.ceil(maior * 2 / 10) * 10 - .1);
+  const nome = el("input", { id: "yd-nome", type: "text", maxlength: "80", value: (a?.titulo ?? ja.nome).slice(0, 80) }), texto = el("textarea", { id: "yd-texto", rows: "6", maxlength: "4000" }, a?.descricao ?? x.descricao.replace(/<[^>]+>/g, " ").trim());
+  const estampa = el("input", { id: "yd-estampa", type: "text", maxlength: "40", list: "yd-estampas", value: (ja.estampa ?? "").slice(0, 40) }), modelo = el("input", { id: "yd-modelo", type: "text", maxlength: "24", value: (ja.modelo ?? "").slice(0, 24).trim() });
+  const estampas = el("datalist", { id: "yd-estampas" }, [...new Set(d.anuncios.map((/** @type {any} */ y) => y.estampa).filter(Boolean))].map((t) => el("option", { value: t })));
   const cat = select(CATEGORIAS.map((c) => [c.slug, c.nome]), a?.categoria ?? "arte-e-joias", { id: "yd-cat" });
   const preco = el("input", { id: "yd-preco", type: "text", inputmode: "decimal", maxlength: "10", value: emTexto(a?.preco ?? sugere), oninput: () => conta() }), prazo = el("input", { id: "yd-prazo", type: "number", min: "1", max: "60", value: String(a?.prazo ?? 7) });
   const sobra = el("p", { class: "ajuda", role: "status" });
@@ -111,29 +119,36 @@ async function vender(p, a, recarregar) {
     try {
       const l = await Promise.all(Array.from({ length: x.fotos }, (_, n) => pede({ acao: "foto", produto: p.id, n })));
       fotos.splice(0, 9, ...l);
-      galeria.replaceChildren(...l.map((f, i) => { f.vai = true; return el("label", { class: "yd-escolhe" }, el("img", { src: `data:${f.tipo};base64,${f.imagem}`, alt: `Foto ${i + 1}${f.cor ? `, ${f.cor}` : ""}` }), el("span", {}, el("input", { type: "checkbox", checked: true, onchange: (ev) => { f.vai = ev.target.checked; } }), f.cor ?? `Foto ${i + 1}`)); }));
+      galeria.replaceChildren(...l.map((f, i) => {
+        Object.assign(f, { vai: true, capa: !i });
+        return el("div", { class: "yd-escolhe" }, el("label", {}, el("img", { src: `data:${f.tipo};base64,${f.imagem}`, alt: `Foto ${i + 1}${f.cor ? `, ${f.cor}` : ""}` }), el("span", {}, el("input", { type: "checkbox", checked: true, onchange: (ev) => { f.vai = ev.target.checked; } }), f.cor ?? `Foto ${i + 1}`)),
+          l.length > 1 ? el("label", {}, el("span", {}, el("input", { type: "radio", name: "yd-capa", checked: !i, onchange: () => { for (const y of l) y.capa = y === f; } }), "Capa")) : null);
+      }));
       if (!l.length) galeria.replaceChildren(fino("Este produto ainda não tem foto na YouDraw."));
     } catch (e) { galeria.replaceChildren(fino(e.message), btn("Tentar de novo", trazer)); }
   };
   if (a) galeria.replaceChildren(fino("As fotos continuam as mesmas."), btn("Trazer as fotos de novo", trazer)); else trazer();
   const rotulo = (id, t, c, ajuda = "") => el("div", {}, el("label", { for: id }, t), c, ajuda ? fino(ajuda) : null);
   const salvar = async (ev) => {
-    const b = ev.currentTarget, l = fotos.filter((f) => f.vai);
+    const b = ev.currentTarget, l = fotos.filter((f) => f.vai).sort((m, n) => Number(n.capa) - Number(m.capa));
     b.disabled = true;
     const ok = await run(async () => {
       if (nome.value.trim().length < 5) throw new Error("O nome precisa de pelo menos 5 letras.");
+      if (!estampa.value.trim() !== !modelo.value.trim()) throw new Error("Preencha a estampa e o modelo, ou deixe os dois em branco.");
       if (texto.value.trim().length < 60) throw new Error("Conte mais na descrição: pelo menos 60 letras.");
       if (!(emNumero(preco.value) > maior)) throw new Error("O preço precisa ser maior que o custo da produção.");
       if (!a && !l.length) throw new Error("Escolha pelo menos uma foto.");
       const guardadas = [];
       for (const f of l) { b.textContent = `Guardando a foto ${guardadas.length + 1} de ${l.length}…`; guardadas.push(await guardarFoto(f)); }
-      return await pede({ acao: "vender", produto: p.id, titulo: nome.value.trim(), descricao: texto.value.trim(), categoria: cat.value, preco: emNumero(preco.value).toFixed(2), prazo: prazo.value, fotos: guardadas });
+      return await pede({ acao: "vender", produto: p.id, titulo: nome.value.trim(), estampa: estampa.value.trim(), modelo: modelo.value.trim(), descricao: texto.value.trim(), categoria: cat.value, preco: emNumero(preco.value).toFixed(2), prazo: prazo.value, fotos: guardadas });
     }, a ? "Mudança no ar." : "Está à venda.");
     if (ok) { dlg.close(); recarregar(); } else { b.disabled = false; b.textContent = a ? "Salvar" : "Pôr à venda"; }
   };
   const dlg = dialog(a ? "Mudar o anúncio" : "Pôr à venda", el("div", { class: "ficha" },
     x.cores.length + x.tamanhos.length ? fino([x.cores.length ? `Cores: ${x.cores.join(", ")}. ` : "", x.tamanhos.length ? `Tamanhos: ${x.tamanhos.join(", ")}.` : ""].join("")) : null, galeria,
-    rotulo("yd-nome", "Nome", nome), rotulo("yd-texto", "Descrição", texto, "Do que é feito e o que a estampa significa. Sem telefone nem links."), rotulo("yd-cat", "Categoria", cat),
+    rotulo("yd-nome", "Nome", nome),
+    el("div", {}, el("div", { class: "linha-campos" }, rotulo("yd-estampa", "Estampa", estampa), rotulo("yd-modelo", "Modelo", modelo), estampas), fino("Produtos com a mesma estampa viram um cartão só na loja, e quem compra escolhe o modelo. Em branco, o produto fica sozinho.")),
+    rotulo("yd-texto", "Descrição", texto, "Do que é feito e o que a estampa significa. Sem telefone nem links."), rotulo("yd-cat", "Categoria", cat),
     el("div", {}, rotulo("yd-preco", "Preço (R$)", preco), sobra), rotulo("yd-prazo", "Dias úteis até a YouDraw despachar", prazo, "Passou disso, quem comprou é avisado e pode cancelar.")),
   [btn(a ? "Salvar" : "Pôr à venda", salvar, "")]);
 }

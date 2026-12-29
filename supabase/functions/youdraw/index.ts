@@ -95,11 +95,11 @@ async function vender(sb: SupabaseClient, quem: string, c: Corpo) {
   if (!pronto(p)) throw new Aviso("A YouDraw ainda está montando as fotos deste produto. Tente de novo em alguns minutos.");
   // Editar sem trocar as fotos mantém a foto de cada cor.
   const { data: antes } = await sb.from("anuncios").select("variantes").eq("youdraw", String(p.id)).maybeSingle();
-  const novas = (Array.isArray(c.fotos) ? c.fotos : []).filter((f: Corpo) => typeof f?.caminho === "string").slice(0, 6);
+  const novas = (Array.isArray(c.fotos) ? c.fotos : []).filter((f: Corpo) => typeof f?.caminho === "string").slice(0, 16);
   const cores = Object.fromEntries((novas.length ? novas.filter((f: Corpo) => f.cor != null).map((f: Corpo) => [f.cor, f.caminho]) : (antes?.variantes ?? []).filter((v: Corpo) => v.foto).map((v: Corpo) => [v.cor ?? "", v.foto])));
   return await rpc(sb, "youdraw_vender", { p_quem: quem, p: {
-    produto: String(p.id), titulo: String(c.titulo ?? ""), descricao: String(c.descricao ?? ""), categoria: String(c.categoria ?? ""), preco: String(c.preco ?? ""), prazo: String(c.prazo ?? ""),
-    variantes: comFotos(variantesDe(p), cores), fotos: novas.map((f: Corpo) => f.caminho),
+    produto: String(p.id), titulo: String(c.titulo ?? ""), estampa: String(c.estampa ?? ""), modelo: String(c.modelo ?? ""), descricao: String(c.descricao ?? ""), categoria: String(c.categoria ?? ""), preco: String(c.preco ?? ""), prazo: String(c.prazo ?? ""),
+    variantes: comFotos(variantesDe(p), cores), fotos: novas.slice(0, 6).map((f: Corpo) => f.caminho),
   } });
 }
 
