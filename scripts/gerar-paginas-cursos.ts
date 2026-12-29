@@ -165,6 +165,9 @@ for (const p of paginas) {
   const html = `<!doctype html>
 <html lang="pt-BR">
 <head>
+<!-- Google Analytics: G-F1LZ5LEBET, na tag GTM-K3TSCMKV -->
+<script src="/js/google.js"></script>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-K3TSCMKV"></script>
 <meta charset="utf-8">
 ${csp}
 <meta name="viewport" content="width=device-width, initial-scale=1">

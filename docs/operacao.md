@@ -27,6 +27,12 @@ Para servir localmente, qualquer servidor estático na raiz serve (ex.: `deno ru
   promete que uma página não se liga à outra. O título da aba vira só o nome da página, porque o Clarity não o esconde. Nunca ponha no curso (o nome vai no cabeçalho), no perfil, no diário, na meditação, nas conversas, no login, no pagamento
   nem nos pedidos. Página nova na lista: mude também `site_test.ts` e a seção "A gravação das visitas" de `privacidade.html`; parâmetro novo no
   endereço de uma página do portal: esconda no painel antes de publicar. As gravações ficam em clarity.microsoft.com por cerca de 30 dias.
+- **Google Analytics (`js/google.js`):** o fluxo G-F1LZ5LEBET, que vive dentro da tag GTM-K3TSCMKV. Está em **todas** as páginas, logo depois de `<head>`,
+  em duas linhas: `js/google.js`, que decide o que pode sair, e a tag. A ordem importa. Não acrescente outro `gtag('config', …)` nem outra tag: a visita
+  contaria em dobro (`site_test.ts` acusa). O endereço vai sem parâmetros (só passam os de campanha, `utm_…`), o título sai do endereço, e formulários, buscas, downloads
+  e cliques para outros sites ficam bloqueados ali, mesmo que alguém os ligue no painel do Google, porque levariam códigos de pedido, de convite e links de fatura.
+  Os anúncios vão negados. Quem desliga a medição em `privacidade.html` não é contado. Só envia em novaagora.org e sem `?mock=1`.
+  No painel do Google, a retenção não passa de 14 meses, e o Google Signals fica desligado: é o que a política promete.
 - **Aviso com prazo na página inicial:** ponha `data-ate="2026-12-31T18:00:00-03:00"` no elemento e ele some sozinho nessa hora (`js/inicio.js`).
   Hoje são dois, a faixa e o link do rodapé do Ritual de Ano-Novo: passado o rito, tire os dois do `index.html`, e a página do ritual do `mapa-paginas.xml`.
 - **Contagem da Porta de Prata:** já vem escrita no `index.html` para a página não pular ao abrir; `js/porta.js` põe a data e os números certos.

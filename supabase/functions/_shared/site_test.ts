@@ -42,6 +42,21 @@ Deno.test("gravação da visita: só nas páginas da lista, e as do portal com t
   assertEquals(new Set(todas.map((n) => ler(n).match(/<meta http-equiv="Content-Security-Policy"[^>]*>/)?.[0])).size, 1, "a CSP é a mesma em todas as páginas");
 });
 
+// O endereço de algumas páginas leva código de pedido, de convite e de conversa: quem o limpa é js/google.js, que por isso
+// vem antes da tag. Uma segunda tag, ou um gtag('config') a mais, contaria cada visita em dobro.
+Deno.test("Google Analytics: uma tag só em cada página, no topo do <head>, com o js/google.js antes", () => {
+  const topo = '<head>\n<!-- Google Analytics: G-F1LZ5LEBET, na tag GTM-K3TSCMKV -->\n<script src="/js/google.js"></script>\n<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-K3TSCMKV"></script>\n';
+  const todas = [...Deno.readDirSync(raiz)].filter((e) => e.isFile && e.name.endsWith(".html")).map((e) => e.name);
+  for (const n of [...todas, "scripts/gerar-paginas-cursos.ts"]) {
+    const t = ler(n).replaceAll("\r", "");
+    assertEquals([t.split(topo).length, t.match(/<script[^>]*googletagmanager\.com/g)?.length, t.match(/js\/google\.js/g)?.length], [2, 1, 1], n);
+  }
+  const js = ler("js/google.js");
+  assert(!/gtag\("config"/.test(js), "a tag já liga o fluxo sozinha");
+  for (const parte of ["ccd_em_form", "ccd_em_site_search", "ccd_em_outbound_click", "ccd_em_download", "ccd_em_page_view", "ogt_1p_data_v2", 'ad_user_data: "denied"', "page_location: limpo("]) assert(js.includes(parte), parte);
+  assert(ler("privacidade.html").includes("Google Analytics"));
+});
+
 Deno.test("Mercado: as categorias da tela são as do banco, com a mesma cor e o mesmo desenho", () => {
   const sql = [...Deno.readDirSync(new URL("supabase/migrations/", raiz))].filter((e) => /mercado/.test(e.name)).map((e) => ler(`supabase/migrations/${e.name}`)).join("\n");
   const noBanco = [...sql.matchAll(/^\s*\('([a-z0-9-]+)', '[^']+', '(#[0-9A-F]{6})', '([a-z]+)',/gm)].map((m) => m.slice(1).join(" ")).sort();

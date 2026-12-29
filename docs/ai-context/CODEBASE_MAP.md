@@ -61,7 +61,7 @@ Ficam fora do git (`.gitignore`) e nunca entram no repositório:
 | `beneficios.html`, `criador.html` | login | `beneficios.js`, `criador.js` | publico | O que o plano inclui (tutorias, rodas, devolutivas, cursos); espaço de quem cria cursos |
 | `minha-banca.html` (`/vender` sem login, para abrir a banca) | login | `minha-banca.js`, `banca-passos.js`, `banca-formularios.js`, `etapas.js`, `feriados.js` | mercado | O painel de quem vende |
 
-Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e rodapé iguais às outras); `js/funil.js` registra os eventos do funil. `js/medir.js` liga o Microsoft Clarity, nas páginas abertas e, com tudo escondido, em cinco do portal, sem cookies (`clarityId` em `config.js`).
+Essas sete páginas saem de `scripts/gerar-paginas-cursos.ts` (cabeçalho, CSP e rodapé iguais às outras); `js/funil.js` registra os eventos do funil. `js/medir.js` liga o Microsoft Clarity, nas páginas abertas e, com tudo escondido, em cinco do portal, sem cookies (`clarityId` em `config.js`). `js/google.js` prepara o Google Analytics e vem logo depois do `<head>` em todas as páginas, antes da tag.
 | `404.html` | aberta | (nenhum) | (nenhum) | Erro |
 | `portal.html` | membro | `portal.js` + `portal-*.js` | portal, oficio | Início do membro: onde estou, "Neste mês", encontros, estudo do grau |
 | `perfil.html` | membro | `perfil.js` + `perfil-*.js` | portal, social, perfil, oficio | Cartão, requisitos, monografias, Cadernos, diário, convites, dados, exportação/exclusão |
@@ -295,7 +295,7 @@ Mapa por tema (para achar onde algo nasceu):
 |---|---|---|
 | Preço de um plano | `supabase/functions/_shared/util.ts` (`PLANS`: o valor cobrado e o que a página mostra, pelo GET do `checkout`) e o `data-preco` da opção em `assinar.html` (reserva) | `precos_test.ts` falha se divergirem. Depois, republique `checkout` |
 | Plano novo | O mesmo do preço, mais `_shared/validacao.ts`, o `check` de `members.plan` (migration), a flag em `config.js` e a aba Assinaturas em `painel-financeiro.js` | `asaas-webhook` e `members.ts` tratam o ciclo de vida |
-| Página nova | Copie um HTML existente (mesma `<meta>` CSP, cabeçalho, `base.css`) e crie `js/<página>.js` | Página de membro chama `requireSession()`. Página aberta: incluir em `mapa-paginas.xml`, com canonical (`_shared/site_test.ts` confere) |
+| Página nova | Copie um HTML existente (mesma tag do Google e mesma `<meta>` CSP, cabeçalho, `base.css`) e crie `js/<página>.js` | Página de membro chama `requireSession()`. Página aberta: incluir em `mapa-paginas.xml`, com canonical (`_shared/site_test.ts` confere) |
 | RPC nova | Migration nova com `create or replace function` + `revoke ... from public, anon` + `grant ... to authenticated` | Inclua a forma da resposta em `scripts/mock*.js` |
 | Tabela nova | Migration: `create table`, `enable row level security`, policies e **grants explícitos** (o projeto não dá grant automático) | Pense em exportar os dados e apagar a conta (`perfil-conta.js`, `delete_my_account`) |
 | Aba do painel | `js/painel.js → TABS` (id, rótulo, papéis, import dinâmico) + `js/painel-<aba>.js` (com `rpc`, `run`, `table` e `dialog` de `painel-comum.js`) + RPCs `staff_*` com `has_role` | Abas sem papel na lista são só do fundador |
