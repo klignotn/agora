@@ -297,6 +297,8 @@ const casaFaixa = (b) => h("a", { class: "casa-faixa", href: linkBanca(b.slug) }
 // ---------- Listas ----------
 
 const CAMPOS = ["q", "tipo", "max", "nota", "ordem", "pagina"];
+/** Tudo o que, depois do "?", muda a tela (rotaDe e lerFiltros). O servidor guarda uma cópia da página para cada combinação. */
+export const PARAMETROS = [...CAMPOS, "banca", "v", "ver", "mock"];
 export function lerFiltros(s) {
   const p = new URLSearchParams(s);
   /** @type {Record<string, string>} */

@@ -3,7 +3,7 @@
 // navegador (js/mercado-vistas.js), que depois assume. Se o banco não responder, a página vai como
 // está e o navegador monta sozinho. Também serve o mapa do site (/mercado-mapa.xml) e as fotos (/fotos/).
 // Só lê o que é público, com a chave pública do config.js.
-import { CASA, carregar, existe, FOTO, html, rotaDe, seo, usarFotos, vista } from "../../js/mercado-vistas.js";
+import { CASA, carregar, existe, FOTO, html, PARAMETROS, rotaDe, seo, usarFotos, vista } from "../../js/mercado-vistas.js";
 
 const SUPABASE = "https://okjqibsdatyozuqwqpxg.supabase.co";
 
@@ -24,6 +24,9 @@ async function rpc(cfg: { url: string; anon: string }, nome: string, args: Recor
   if (!r.ok) throw new Error(`${nome}: ${r.status}`);
   return await r.json();
 }
+
+/** Sem isto, a Netlify guarda uma cópia só por endereço, e a busca de uma pessoa aparece para a próxima. */
+const VARIA = `query=${PARAMETROS.join("|")}`;
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 /** JSON dentro de <script>: "<" escapado, para nada fechar a tag. */
@@ -55,7 +58,14 @@ async function fotografia(req: Request, caminho: string) {
 export default async function mercado(req: Request, contexto: any): Promise<Response | undefined> {
   const u = new URL(req.url);
   if (u.pathname.startsWith("/fotos/") && /^(GET|HEAD)$/.test(req.method)) return fotografia(req, u.pathname.slice(7));
-  if (req.method !== "GET" || u.searchParams.has("mock")) return;
+  if (req.method !== "GET") return;
+  /** A página como está, para o navegador montar. */
+  const crua = async () => {
+    const p: Response = await contexto.next(), h = new Headers(p.headers);
+    h.set("Netlify-Vary", VARIA);
+    return new Response(p.body, { status: p.status, headers: h });
+  };
+  if (u.searchParams.has("mock")) return crua();
   // A caixa da busca pode mandar para o endereço antigo do arquivo; o endereço oficial é /mercado.
   if (u.pathname === "/mercado.html") return Response.redirect(`${u.origin}/mercado${u.search}`, 301);
   chave ??= publico(u.origin);
@@ -67,7 +77,7 @@ export default async function mercado(req: Request, contexto: any): Promise<Resp
       return new Response(mapa(await ler("mercado_mapa", {})), { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=900", "Netlify-CDN-Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600" } });
     }
     const r = rotaDe(u.pathname, u.search);
-    if (r.tipo === "salvos") return;
+    if (r.tipo === "salvos") return crua();
     const [pagina, d] = await Promise.all([contexto.next(), carregar(r, ler, true)]);
     if (!pagina.ok || !/text\/html/.test(pagina.headers.get("content-type") ?? "")) return pagina;
     const ha = existe(r, d), s = seo(r, d);
@@ -89,6 +99,7 @@ export default async function mercado(req: Request, contexto: any): Promise<Resp
     for (const k of ["content-length", "etag", "last-modified"]) h.delete(k);
     h.set("Content-Type", "text/html; charset=utf-8");
     h.set("Cache-Control", "public, max-age=0, must-revalidate");
+    h.set("Netlify-Vary", VARIA);
     if (ha) h.set("Netlify-CDN-Cache-Control", "public, s-maxage=60, stale-while-revalidate=600");
     return new Response(corpo, { status: ha ? 200 : 404, headers: h });
   } catch (erro) {

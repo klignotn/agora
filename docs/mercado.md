@@ -22,7 +22,8 @@ a entrega, medeia problemas e repassa 80%.
 telas sem depender do navegador: a mesma função roda no Netlify (`netlify/edge-functions/mercado.ts`), que entrega a
 página pronta com título, descrição, imagem e dados estruturados para o Google, e gera `/mercado-mapa.xml` (categorias
 com algo à venda, anúncios, bancas e cursos publicados; o `sitemap.xml` leva até ele). Se essa função falhar, a página
-abre do mesmo jeito e se monta no navegador.
+abre do mesmo jeito e se monta no navegador. A Netlify guarda a página pronta por um minuto, uma cópia para cada combinação
+de `PARAMETROS` (`mercado-vistas.js`): parâmetro novo que mude a tela entra nessa lista.
 
 ## Os formulários em partes
 

@@ -218,15 +218,25 @@
   .ferramentas span { color: var(--marfim-2); font-size: var(--t-14); }
   .nota-linha { margin-top: var(--e-3); color: var(--marfim-2); }
 
-  /* A escada: oito blocos em grade */
+  /* A escada: as medalhas dos planetas, como na banca da Ágora. No computador, sobem da esquerda para a direita. */
   .percurso { list-style: none; display: grid; gap: var(--e-2); padding: 0; }
-  @media (min-width: 640px) { .percurso { grid-template-columns: 1fr 1fr; } }
-  @media (min-width: 1000px) { .percurso { grid-template-columns: repeat(4, 1fr); } }
-  .percurso li { display: flex; flex-direction: column; gap: .25rem; padding: var(--e-3); border: 1px solid var(--filete); border-radius: var(--raio); background: var(--noite); }
-  .percurso .icon { color: var(--ouro); margin-bottom: .25rem; }
-  .percurso .grau { font-size: var(--t-14); color: var(--marfim-3); }
-  .percurso strong { font: 400 var(--t-20)/1.3 var(--serif); }
-  .percurso .autores { color: var(--marfim-2); font-size: var(--t-14); }
+  .percurso li { display: grid; grid-template-columns: 4.5rem auto 1fr; align-content: center; align-items: baseline; column-gap: .75rem; }
+  .percurso img { grid-row: 1 / 4; align-self: center; width: 4rem; height: auto; margin: 5px; border-radius: 50%; box-shadow: 0 0 0 3px var(--noite-2), 0 0 0 5px #D3A750, 0 0 1.4rem rgba(224, 190, 120, .22); }
+  .percurso strong { font: 500 1.35rem/1.15 var(--serif); }
+  .percurso .grau { font-size: var(--t-14); color: #E0BE78; }
+  .percurso .tema, .percurso .autores { grid-column: 2 / -1; font-size: var(--t-14); line-height: 1.4; text-wrap: balance; }
+  .percurso .autores { color: var(--marfim-2); }
+  @media (min-width: 640px) {
+    .percurso { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--e-4) var(--e-2); text-align: center; }
+    .percurso li { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; }
+    .percurso img { grid-row: auto; width: min(100% - 10px, 7.25rem); margin: 5px 5px .75rem; }
+    .percurso .tema, .percurso .autores { grid-column: auto; margin-top: .3rem; }
+  }
+  @media (min-width: 1000px) {
+    #como-estudamos .secao-cabeca { max-width: 33rem; }
+    .percurso { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .75rem; padding-top: 8.75rem; margin-top: -5.5rem; }
+    .percurso li { transform: translateY(calc(var(--i) * -1.25rem)); }
+  }
   .metodo { list-style: none; display: grid; gap: var(--e-2); margin-top: var(--e-4); padding: 0; color: var(--marfim-2); }
   @media (min-width: 800px) { .metodo { grid-template-columns: repeat(3, 1fr); } }
   .metodo li { display: flex; gap: var(--e-2); align-items: flex-start; }
@@ -296,13 +306,12 @@
   .conduz p { color: var(--marfim-2); }
   .conduz-links { margin-top: var(--e-2); }
 
-  /* Celular: menos rolagem; graus e ferramentas em duas colunas */
+  /* Celular: menos rolagem; ferramentas em duas colunas */
   @media (max-width: 639px) {
     .secao { padding: var(--e-5) 0; }
-    .percurso, .ferramentas { grid-template-columns: 1fr 1fr; gap: var(--e-1); }
-    .percurso li, .ferramentas a { padding: var(--e-2); }
-    .percurso strong { font-size: var(--t-16); }
-    .percurso .autores, .ferramentas span { display: none; }
+    .ferramentas { grid-template-columns: 1fr 1fr; gap: var(--e-1); }
+    .ferramentas a { padding: var(--e-2); }
+    .ferramentas span { display: none; }
     .plano { padding: var(--e-3) var(--e-2); }
     .relatos figure:nth-child(n+3) { display: none; }
   }
@@ -477,14 +486,14 @@
         <p>Oito graus, ordenados como as esferas da cosmologia antiga. Cada um leva cerca de três meses e se abre só para quem chegou a ele. Antes, o Grau 0: a porta, aberta a todos.</p>
       </div>
       <ol class="percurso">
-        <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#lua"/></svg><span class="grau">I · Lua</span><strong>Mito e narrativa</strong><span class="autores">Apuleio, Calímaco, Cícero</span></li>
-        <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#mercurio"/></svg><span class="grau">II · Mercúrio</span><strong>Leitura crítica de fontes</strong><span class="autores">Platão, <em>Fedro</em>; Corpus Hermeticum</span></li>
-        <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#venus"/></svg><span class="grau">III · Vênus</span><strong>Amor e amizade</strong><span class="autores">Platão, <em>Banquete</em>; Aristóteles</span></li>
-        <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#sol"/></svg><span class="grau">IV · Sol</span><strong>Conhecimento de si</strong><span class="autores">Versos Áureos; <em>República</em></span></li>
-        <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#marte"/></svg><span class="grau">V · Marte</span><strong>Ética e disciplina</strong><span class="autores"><em>Bhagavad Gita</em>; Epicteto</span></li>
-        <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#jupiter"/></svg><span class="grau">VI · Júpiter</span><strong>Dádiva e vida em comum</strong><span class="autores">Sêneca, Mauss, Marco Aurélio</span></li>
-        <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#saturno"/></svg><span class="grau">VII · Saturno</span><strong>Silêncio, morte e crítica</strong><span class="autores">Jâmblico; <em>Fédon</em>; Agrippa</span></li>
-        <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#oitava"/></svg><span class="grau">VIII · Oitava</span><strong>Síntese</strong><span class="autores">Dante, Attar, Jung, Pessoa</span></li>
+        <li style="--i:0"><img src="img/mercado/grau-lua.webp" width="260" height="260" loading="lazy" decoding="async" alt=""><strong>Lua</strong><span class="grau">Grau I</span><span class="tema">Mito e narrativa</span><span class="autores">Apuleio, Calímaco, Cícero</span></li>
+        <li style="--i:1"><img src="img/mercado/grau-mercurio.webp" width="260" height="260" loading="lazy" decoding="async" alt=""><strong>Mercúrio</strong><span class="grau">Grau II</span><span class="tema">Leitura crítica de fontes</span><span class="autores">Platão, <em>Fedro</em>; Corpus Hermeticum</span></li>
+        <li style="--i:2"><img src="img/mercado/grau-venus.webp" width="260" height="260" loading="lazy" decoding="async" alt=""><strong>Vênus</strong><span class="grau">Grau III</span><span class="tema">Amor e amizade</span><span class="autores">Platão, <em>Banquete</em>; Aristóteles</span></li>
+        <li style="--i:3"><img src="img/mercado/grau-sol.webp" width="260" height="260" loading="lazy" decoding="async" alt=""><strong>Sol</strong><span class="grau">Grau IV</span><span class="tema">Conhecimento de si</span><span class="autores">Versos Áureos; <em>República</em></span></li>
+        <li style="--i:4"><img src="img/mercado/grau-marte.webp" width="260" height="260" loading="lazy" decoding="async" alt=""><strong>Marte</strong><span class="grau">Grau V</span><span class="tema">Ética e disciplina</span><span class="autores"><em>Bhagavad Gita</em>; Epicteto</span></li>
+        <li style="--i:5"><img src="img/mercado/grau-jupiter.webp" width="260" height="260" loading="lazy" decoding="async" alt=""><strong>Júpiter</strong><span class="grau">Grau VI</span><span class="tema">Dádiva e vida em comum</span><span class="autores">Sêneca, Mauss, Marco Aurélio</span></li>
+        <li style="--i:6"><img src="img/mercado/grau-saturno.webp" width="260" height="260" loading="lazy" decoding="async" alt=""><strong>Saturno</strong><span class="grau">Grau VII</span><span class="tema">Silêncio, morte e crítica</span><span class="autores">Jâmblico; <em>Fédon</em>; Agrippa</span></li>
+        <li style="--i:7"><img src="img/mercado/grau-oitava.webp" width="260" height="260" loading="lazy" decoding="async" alt=""><strong>Oitava</strong><span class="grau">Grau VIII</span><span class="tema">Síntese</span><span class="autores">Dante, Attar, Jung, Pessoa</span></li>
       </ol>
       <ul class="metodo">
         <li><svg class="icon icon-24" aria-hidden="true"><use href="icons.svg#ler"/></svg><p><strong>Todo dia</strong> uma leitura, uma prática e uma linha no diário</p></li>

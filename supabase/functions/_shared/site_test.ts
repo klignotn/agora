@@ -133,6 +133,21 @@ Deno.test("Mercado: título que cabe na busca, resumo que não fica curto e foto
   assert(/<span data-nosnippet="">Esta prática é cultural/.test(tela), "o aviso não vira o resumo da busca");
 });
 
+// Sem Netlify-Vary, a Netlify guarda uma cópia só de /mercado, e quem chega recebe a busca de quem veio antes.
+Deno.test("Mercado: a cópia guardada é uma para cada busca, e todo parâmetro que muda a tela está na conta", async () => {
+  const { PARAMETROS } = await import(new URL("js/mercado-vistas.js", raiz).href), antes = globalThis.fetch;
+  const lidos = [...ler("js/mercado-vistas.js").matchAll(/\bp\.get\("(\w+)"\)/g)].map((m) => m[1]);
+  for (const k of [...lidos, "q", "tipo", "max", "nota", "ordem", "pagina", "mock"]) assert(PARAMETROS.includes(k), k);
+  globalThis.fetch = (u) => Promise.resolve(String(u).endsWith("/config.js") ? new Response('supabaseUrl: "https://banco.supabase.co", supabaseAnonKey: "publica"') : Response.json({ total: 0, itens: [], categorias: [] }));
+  try {
+    const next = () => Promise.resolve(new Response(ler("mercado.html"), { headers: { "content-type": "text/html" } }));
+    for (const c of ["/mercado?q=vela", "/mercado?q=vela&mock=1", "/mercado?ver=salvos"]) {
+      const r = await mercado(new Request(casa + c), { next });
+      assertEquals([r?.status, r?.headers.get("netlify-vary")], [200, `query=${PARAMETROS.join("|")}`], c);
+    }
+  } finally { globalThis.fetch = antes; }
+});
+
 Deno.test("fotos do Mercado: /fotos/ entrega sem o aviso que proíbe a busca, e só o que é foto de banca", async () => {
   const antes = globalThis.fetch, pedidos: string[] = [];
   let volta = () => new Response("jpg", { headers: { "content-type": "text/html", "x-robots-tag": "none" } });
