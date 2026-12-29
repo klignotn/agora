@@ -72,7 +72,7 @@ existe no site (assinatura, conta grátis, Círculo, presente), a escada mostra 
   dali são conferidos por `_shared/precos_test.ts`, como os do resto do site.
 - Nome, ofício, apresentação e destaques vêm do banco: o fundador muda no painel (`/minha-banca`) e aprova em `admin.html#mercado`.
   O retrato e a cena são do site (`img/mercado/agora-*`, `grau-*.webp`); no painel esses dois passos não aparecem.
-- Anúncio próprio funciona como em qualquer banca e entra em "À venda na banca". Antes do primeiro, "Dados e Pix" precisa estar
+- Anúncio próprio funciona como em qualquer banca e entra em "À venda na banca", a primeira parte da página. Antes do primeiro, "Dados e Pix" precisa estar
   completo (gatilho `casa_antes_de_vender`). Não há aceite dos termos do vendedor: o contrato seria da Ágora com ela mesma.
 - No início do Mercado ela abre "Quem está na praça" (`mercado_inicio() → casa`), à parte da lista.
 - Se o fundador já tinha outra banca quando a migração rodou, a da casa nasceu sem dono: a página funciona, mas o painel dele abre a outra.
