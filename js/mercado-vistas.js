@@ -104,6 +104,7 @@ export const CATEGORIAS = [
   { slug: "pedras-e-cristais", nome: "Pedras e cristais", cor: "#2C5F6E", arte: "cristal" },
   { slug: "energia-e-meditacao", nome: "Energia e meditação", cor: "#4C5A2A", arte: "sol" },
   { slug: "arte-e-joias", nome: "Arte e joias", cor: "#4A3472", arte: "colar" },
+  { slug: "roupas", nome: "Roupas e acessórios", cor: "#84456A", arte: "veste" },
   { slug: "livros-e-cadernos", nome: "Livros e cadernos", cor: "#6A5A22", arte: "caderno" },
 ];
 export const categoria = (slug) => CATEGORIAS.find((c) => c.slug === slug);
@@ -134,7 +135,7 @@ const notaTexto = (x, vazio = "Ainda sem avaliação") => x.avaliacoes
   ? h("span", { class: "nota" }, est(), nota1(x.nota), h("span", { class: "fraco" }, `(${x.avaliacoes})`)) : h("span", { class: "nota fraco" }, vazio);
 
 export const CAPA_GRANDE = { larguras: [480, 800, 1200], altura: 10 / 16 };
-/** O que é feito sob encomenda vem em foto quadrada, com a peça inteira: corta bem menos. O mesmo 6 / 5 está em mercado.css. */
+/** O que tem cor e tamanho vem em foto quadrada, com a peça inteira: corta bem menos. O mesmo 6 / 5 está em mercado.css. */
 export const alturaDaFoto = (a) => a.variantes ? 5 / 6 : CAPA_GRANDE.altura;
 export function capa(x, media = true, carregar = "lazy") {
   const c = categoria(x.categoria), leve = media ? null : fotoLeve(x.foto, CAPA_GRANDE.larguras, alturaDaFoto(x));
@@ -357,7 +358,7 @@ export const chegaEm = (a, o) => `Chega em até ${plural(o.fim ?? (a.prazo || 1)
 export const SEM_ENTREGA = "A entrega não chega a esse CEP. Confira o número ou pergunte à banca.";
 
 /**
- * Cor e tamanho (só o que é feito sob encomenda tem). e.cor e e.tamanho são o que a pessoa tocou; com uma opção só,
+ * Cor e tamanho, no produto que tem (a.variantes). e.cor e e.tamanho são o que a pessoa tocou; com uma opção só,
  * ela já vem escolhida, e a cor começa na da foto de capa ou na primeira que tem peça. v é a peça, quando não falta escolher nada.
  * @param {any} a @param {any} [e]
  */
@@ -398,7 +399,9 @@ const vFrete = (a, e) => h("form", { class: "frete", "data-f": "frete", "data-cl
 
 /** O quadro de compra. e: {dias, dia, inicio, qtd, erro}; no servidor vem sem horários. */
 export function vCompra(a, e = {}) {
-  const entrega = a.variantes ? [a.esgotado ? "" : "Mais o envio. Feito sob encomenda, depois da compra."] : a.tipo === "produto" ? [a.por_cep ? "Mais o envio pelos Correios. " : a.frete > 0 ? `Mais ${reais(a.frete)} de envio. ` : "Envio incluído. ", a.esgotado ? "" : `Sai em até ${uteis(a)}.`]
+  // As peças que há: da cor e do tamanho escolhidos ou, sem essa divisão, do anúncio.
+  const ha = a.variantes && !a.encomenda ? escolha(a, e).v?.qtd ?? 0 : a.estoque;
+  const entrega = a.encomenda ? [a.esgotado ? "" : "Mais o envio. Feito sob encomenda, depois da compra."] : a.tipo === "produto" ? [a.por_cep ? "Mais o envio pelos Correios. " : a.frete > 0 ? `Mais ${reais(a.frete)} de envio. ` : "Envio incluído. ", a.esgotado ? "" : `Sai em até ${uteis(a)}.`]
     : a.tipo === "mensagem" ? [`Chega em até ${uteis(a)}, na página do pedido.`]
     : a.tipo === "arquivo" ? ["O arquivo chega na hora, na página do pedido e no seu e-mail."] : [`${duracao(a.duracao)} por vídeo${a.vagas > 1 ? `, até ${a.vagas} pessoas` : ""}.`];
   const horas = e.dias?.find((d) => d.dia === e.dia)?.horas ?? [];
@@ -419,16 +422,16 @@ export function vCompra(a, e = {}) {
             h("p", { class: "fraco pq" }, "Horário de Brasília. Você remarca de graça até 24 horas antes.")),
         ]] : null,
     a.variantes && !a.esgotado ? vEscolha(a, e) : null,
-    a.tipo === "produto" && !a.esgotado && a.estoque > 1 ? h("label", { class: "qtd" }, "Quantidade", h("select", { "data-a": "qtd" },
-      Array.from({ length: Math.min(10, a.estoque) }, (_, i) => h("option", { value: i + 1, selected: i + 1 === (e.qtd ?? 1) }, String(i + 1)))),
-      a.estoque <= 5 ? h("span", { class: "medio pq" }, plural(a.estoque, "disponível", "disponíveis")) : null) : null,
+    a.tipo === "produto" && !a.esgotado && ha > 1 ? h("label", { class: "qtd" }, "Quantidade", h("select", { "data-a": "qtd" },
+      Array.from({ length: Math.min(10, ha) }, (_, i) => h("option", { value: i + 1, selected: i + 1 === (e.qtd ?? 1) }, String(i + 1)))),
+      ha <= 5 ? h("span", { class: "medio pq" }, plural(ha, "disponível", "disponíveis")) : null) : a.variantes && !a.encomenda && ha === 1 ? h("p", { class: "medio pq" }, "Última peça.") : null,
     a.por_cep && !a.esgotado ? vFrete(a, e) : null,
     a.esgotado ? h("p", { class: "medio" }, "Esgotado por enquanto. Pergunte à banca quando volta.")
       : lotado ? null : h("button", { class: "btn btn-largo comprar", type: "button", "data-a": "comprar", disabled: a.tipo === "hora" && !e.dias }, ic("sacola"), a.tipo === "hora" && !semHora ? `Comprar para ${quando(e.inicio)}` : "Comprar"),
     a.minha ? h("p", { class: "medio pq" }, "Este anúncio é da sua banca. O botão funciona só para quem compra.") : null,
     h("button", { class: "btn btn-linha btn-largo", type: "button", "data-a": "perguntar" }, "Fazer uma pergunta antes"),
     h("ul", { class: "garantias" }, h("li", null, ic("escudo"), "O pagamento fica guardado até você receber."), h("li", null, ic("volta"), a.tipo === "hora" ? "Cancele até 24 horas antes e receba tudo de volta." : "Desistiu em até 7 dias? Devolvemos o valor."),
-      h("li", null, ic("lupa"), a.variantes ? "Vendido pela própria Ágora." : "Banca e anúncio conferidos pela equipe da Ágora.")),
+      h("li", null, ic("lupa"), a.encomenda ? "Vendido pela própria Ágora." : "Banca e anúncio conferidos pela equipe da Ágora.")),
   ];
 }
 export function vBarra(a, e = {}) {
@@ -454,12 +457,20 @@ export const paragrafos = (t) => String(t ?? "").split(/\n{2,}/).filter((x) => x
 const ficha = (a) => {
   const dias = `Até ${uteis(a)}`;
   const x = a.variantes ? escolha(a) : null;
-  const pares = x ? [["Produção", a.detalhe], ["Cores", x.cores.map((c) => c.nome).join(", ")], ["Tamanhos", x.tamanhos.map((t) => t.nome).join(", ")], ["Envio", "Calculado pelo seu CEP"]]
-    : a.tipo === "produto" ? [["Detalhes", a.detalhe], ["Envio", a.por_cep ? "Calculado pelo seu CEP" : a.frete > 0 ? `${reais(a.frete)} para todo o Brasil` : "Incluído no preço"], ["Postagem", dias], ["Disponível", a.esgotado ? "Esgotado" : plural(a.estoque, "unidade", "unidades")]]
+  const envio = a.por_cep ? "Calculado pelo seu CEP" : a.frete > 0 ? `${reais(a.frete)} para todo o Brasil` : "Incluído no preço";
+  const pares = x && !a.encomenda ? [[a.categoria === "roupas" ? "Tecido" : "Detalhes", a.detalhe], ["Cores", x.cores.map((c) => c.nome).join(", ")], ["Tamanhos", x.tamanhos.map((t) => t.nome).join(", ")], ["Envio", envio], ["Postagem", dias]]
+    : x ? [["Produção", a.detalhe], ["Cores", x.cores.map((c) => c.nome).join(", ")], ["Tamanhos", x.tamanhos.map((t) => t.nome).join(", ")], ["Envio", "Calculado pelo seu CEP"]]
+    : a.tipo === "produto" ? [["Detalhes", a.detalhe], ["Envio", envio], ["Postagem", dias], ["Disponível", a.esgotado ? "Esgotado" : plural(a.estoque, "unidade", "unidades")]]
     : a.tipo === "hora" ? [["Como é", a.detalhe || "Por vídeo"], ["Duração", duracao(a.duracao)], ["Pessoas", a.vagas > 1 ? `Turma de até ${a.vagas}` : "Só você"], ["Próxima data", a.data ? maiuscula(quando(a.data)) : ""]]
     : a.tipo === "mensagem" ? [["Como chega", a.detalhe || "Na página do pedido"], ["Prazo", dias]]
     : [["Formato", a.detalhe || "Arquivo para baixar"], ["Entrega", "Na hora, no pedido e no e-mail"]];
   return h("dl", { class: "ficha" }, pares.filter(([, v]) => v).map(([k, v]) => h("div", null, h("dt", null, k), h("dd", null, v))));
+};
+/** As medidas de cada tamanho, em centímetros. @param {any} a */
+const vMedidas = (a) => {
+  const quais = [["largura", "Largura"], ["cintura", "Cintura"], ["quadril", "Quadril"], ["comprimento", "Comprimento"]].filter(([k]) => a.medidas.some((m) => m[k]));
+  return parte("Medidas", h("table", { class: "medidas" }, h("thead", null, h("tr", null, h("th", { scope: "col" }, "Tamanho"), quais.map(([, t]) => h("th", { scope: "col" }, t)))),
+    h("tbody", null, a.medidas.map((m) => h("tr", null, h("th", { scope: "row" }, m.tamanho), quais.map(([k]) => h("td", null, m[k] ? String(m[k]).replace(".", ",") : "–")))))), h("p", { class: "medio pq" }, "Em centímetros, com a peça esticada na mesa. Compare com uma peça sua."));
 };
 /** Uma parte da página do anúncio: um filete em cima, o título e o assunto. @param {any} titulo @param {any[]} filhos */
 const parte = (titulo, ...filhos) => h("section", { class: "parte" }, titulo ? h("h2", null, titulo) : null, filhos);
@@ -483,6 +494,7 @@ export function vAnuncio(a, e) {
         ficha(a),
         parte("Descrição", h("div", { class: "texto" }, texto.abre ? h("p", { class: "abre" }, texto.abre) : null, paragrafos(texto.texto)),
           a.tipo !== "produto" ? h("p", { class: "fraco pq" }, h("span", { "data-nosnippet": true }, SEM_PROMESSA)) : null),
+        a.medidas?.length ? vMedidas(a) : null,
         a.inclui?.length ? parte("O que você recebe", h("ul", { class: "lista" }, a.inclui.map((x) => h("li", null, ic("ok"), x)))) : null,
         a.pede ? parte("O que a banca vai pedir", h("p", { class: "texto" }, a.pede)) : null,
         a.cuidado ? parte("Cuidados", h("p", { class: "texto" }, a.cuidado)) : null,

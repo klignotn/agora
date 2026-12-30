@@ -6,6 +6,7 @@ import { capa, cartao, categoria, CATEGORIAS, dataCurta, dia, diaISO, foto, h, i
 import { abrindo, faltaNoAnuncio, parteQueFalta } from "./banca-passos.js";
 import { acoesEtapa, emEtapas, etapa, trilha } from "./etapas.js";
 import { emBlocos, feriadosLivres } from "./feriados.js";
+import { abrirOpcoes, desenhaOpcoes, medidasDe, opcoesDe, temOpcoes, totalDe } from "./banca-tamanhos.js";
 import { caixaDe, CAIXAS, pacoteDe } from "./frete.js";
 
 export const SITUACAO_ANUNCIO = { rascunho: ["Rascunho", "pede"], em_conferencia: ["Em conferência", ""], ajuste: ["Falta um ajuste", "pede"], no_ar: ["No ar", "bom"], pausado: ["Pausado", ""], recusado: ["Não aprovado", "ruim"], encerrado: ["Encerrado", ""] };
@@ -283,6 +284,7 @@ export function formAgenda(alvo, B, depois) {
 const VENDE = { hora: ["Por vídeo, com hora", "Consulta, aula ou ritual ao vivo", "video"], mensagem: ["Por encomenda", "Leitura ou ritual, com áudio, texto ou fotos", "conversa"], produto: ["Produto físico", "Você envia pelos Correios", "caixa"], arquivo: ["Arquivo digital", "A pessoa baixa ao pagar", "baixar"] };
 /** O que costuma vir junto: um toque põe na lista, outro tira. */
 const COSTUMA = { hora: ["Encontro por vídeo", "Gravação do encontro", "Resumo por escrito", "Tempo para perguntas"], mensagem: ["Resposta em áudio", "Resposta por escrito", "Foto das cartas", "Uma pergunta depois da leitura"], produto: ["A peça das fotos", "Embalagem para presente", "Cartão com instruções"], arquivo: ["PDF para ler no celular", "Versão para imprimir"] };
+const COSTUMA_ROUPA = ["A peça das fotos", "Embalagem para presente", "Cartão com o significado"];
 const COSTUMA_RITUAL = { hora: ["Participação por vídeo", "Gravação do ritual", "Orientação de preparo", "Tempo para perguntas"], mensagem: ["Fotos do ritual", "Relato por escrito", "Áudio depois do ritual", "Orientação de preparo"] };
 /** A primeira frase da descrição serve de resumo para quem não escreve um. */
 const frase = (t) => { const s = String(t ?? "").trim().replace(/\s+/g, " "), p = s.match(/^.{10,}?[.!?](?=\s|$)/)?.[0] ?? s; return p.length <= 160 ? p : `${p.slice(0, 158).replace(/\s+\S*$/, "")}…`; };
@@ -307,18 +309,19 @@ export function formAnuncio(alvo, B, a, depois, inicio = "", modelo = null) {
   if (recuperado) { Object.assign(x, antes.x); imagens.splice(0, 9, ...antes.imagens); datas.splice(0, 99, ...antes.datas); marcadas = antes.marcadas; Object.assign(arq, antes.arq); }
   if (x.pacote && !x.tamanho) Object.assign(x, { envio: "cep", tamanho: caixaDe(x.pacote), peso: String(x.pacote.peso / 1000), m_c: x.pacote.c, m_l: x.pacote.l, m_a: x.pacote.a });
   let comCep = Boolean(x.pacote);
+  abrirOpcoes(x);
   if (x.resumo === frase(x.descricao)) x.resumo = ""; // veio da descrição: continua acompanhando
   const lembrar = () => { const f = $("f-an"); if (!f) return; guarda(f); if (!MOCK) memoria.por(chave, { em: Date.now(), x, imagens, datas, marcadas, arq, parte }); falta(); previa(); };
   /** O cartão da lista, ao lado do formulário, com o que está escrito agora. */
   const previa = () => { const p = $("a-previa"); if (p) montar(p, cartao({ ...x, slug: a.slug, titulo: x.titulo || "O título do anúncio", banca: B.banca.nome, foto: imagens[0], preco: Number(x.preco) || 0, nota: a.nota, avaliacoes: a.avaliacoes })); };
-  const comoEsta = () => ({ ...x, descricao: x.descricao ?? "", fotos: imagens, arquivo: arq.caminho, datas: marcadas ? datas.filter(Boolean) : [], estoque: Number(x.estoque) });
+  const comoEsta = () => ({ ...x, descricao: x.descricao ?? "", fotos: imagens, arquivo: arq.caminho, datas: marcadas ? datas.filter(Boolean) : [], ...(temOpcoes(x) ? { variantes: opcoesDe(x, imagens), estoque: totalDe(x) } : { variantes: null, estoque: Number(x.estoque) }) });
   const falta = () => {
     const p = $("a-falta"), semData = x.tipo === "hora" && marcadas && !datas.some(Boolean), t = p && (semData ? "Ponha pelo menos uma data." : faltaNoAnuncio(comoEsta(), B)), onde = p && (semData ? "preco" : parteQueFalta(comoEsta(), B));
     if (p) { p.hidden = !t; montar(p, h("b", null, "Falta para enviar. "), t ?? "", " ", onde && onde !== parte ? h("button", { class: "lk", type: "button", onclick: () => guia?.ir(onde) }, "Ir para lá") : null); }
   };
 
   const desenha = () => {
-    const t = x.tipo, preco = campo("preco", "Preço (R$)", { inputmode: "decimal", required: true, maxlength: 10, autocomplete: "off" }, { valor: emTexto(x.preco), ajuda: "De R$ 20 a R$ 20.000." });
+    const t = x.tipo, roupa = t === "produto" && x.categoria === "roupas", divide = temOpcoes(x), preco = campo("preco", "Preço (R$)", { inputmode: "decimal", required: true, maxlength: 10, autocomplete: "off" }, { valor: emTexto(x.preco), ajuda: "De R$ 20 a R$ 20.000." });
     const prazo = (rotulo, ajuda) => campo("prazo_dias", rotulo, { type: "number", inputmode: "numeric", min: 1, max: 60, required: true }, { valor: String(x.prazo_dias || 3), ajuda });
     montar(alvo, novo ? null : h("div", { class: "m-cab", style: "margin:0" }, h("div", null, h("h2", null, a.titulo), rascunho ? null : h("p", { class: "medio pq" }, VENDE[t][0])), h("a", { href: "#anuncios" }, "Todos os anúncios")),
       a?.nota_equipe && !a.revisao ? h("div", { class: "dica" }, h("b", null, noAr ? "A mudança não entrou" : "A equipe pediu"), h("p", null, a.nota_equipe),
@@ -327,30 +330,33 @@ export function formAnuncio(alvo, B, a, depois, inicio = "", modelo = null) {
       a?.status === "em_conferencia" ? h("div", { class: "faixa" }, "Este anúncio está com a equipe. A resposta chega por e-mail em até 2 dias úteis.") : null,
       h("div", { class: novo ? "" : "dois" }, h("form", { class: "etapas caixa", id: "f-an" }, trilha(),
         rascunho ? etapa("tipo", "Tipo", "O que você vai vender?", h("div", { "data-toque": "" }, escolhas("tipo", Object.entries(VENDE).map(([k, v]) => [k, ...v]), t, { required: true, "data-erro": "Escolha uma das opções." }))) : null,
-        etapa("texto", "Texto", "Nome e descrição", campo("titulo", "Título", { minlength: 5, maxlength: 80, required: true, placeholder: modelo ? modelo.titulo : t === "produto" ? "Vela de lua cheia" : x.categoria === "rituais" ? "Ritual de lua cheia" : "Mapa astral comentado" }, { valor: x.titulo ?? "" }),
+        etapa("texto", "Texto", "Nome e descrição", campo("titulo", "Título", { minlength: 5, maxlength: 80, required: true, placeholder: modelo ? modelo.titulo : roupa ? "Manto ritual de linho" : t === "produto" ? "Vela de lua cheia" : x.categoria === "rituais" ? "Ritual de lua cheia" : "Mapa astral comentado" }, { valor: x.titulo ?? "" }),
           seletor("categoria", "Categoria", { "": "Escolha", ...Object.fromEntries(CATEGORIAS.map((c) => [c.slug, c.nome])) }, x.categoria ?? "", { required: true }),
-          campo("descricao", "Descrição", { rows: 6, minlength: 60, maxlength: 4000, required: true, placeholder: t === "produto" ? "Do que é feita, o tamanho e para que serve." : "Para quem é, como acontece e o que esperar." }, { tag: "textarea", valor: x.descricao ?? "", ajuda: "Sem promessa de cura ou resultado. Sem telefone, links ou redes sociais." })),
-        etapa("itens", "Itens", "O que a pessoa recebe", h("div", { class: "chips", role: "group", "aria-label": "Sugestões" }, (x.categoria === "rituais" && COSTUMA_RITUAL[t] || COSTUMA[t] || []).map((s) => h("button", { class: "chip", type: "button", "data-item": s, "aria-pressed": "false" }, s))),
+          campo("descricao", "Descrição", { rows: 6, minlength: 60, maxlength: 4000, required: true, placeholder: roupa ? "O corte, o caimento e o que a estampa ou o símbolo significa." : t === "produto" ? "Do que é feita, o tamanho e para que serve." : "Para quem é, como acontece e o que esperar." }, { tag: "textarea", valor: x.descricao ?? "", ajuda: "Sem promessa de cura ou resultado. Sem telefone, links ou redes sociais." })),
+        etapa("itens", "Itens", "O que a pessoa recebe", h("div", { class: "chips", role: "group", "aria-label": "Sugestões" }, (roupa ? COSTUMA_ROUPA : x.categoria === "rituais" && COSTUMA_RITUAL[t] || COSTUMA[t] || []).map((s) => h("button", { class: "chip", type: "button", "data-item": s, "aria-pressed": "false" }, s))),
           campo("inclui", "Ou escreva, um item por linha", { rows: 4, required: true, maxlength: 900, "data-erro": "Toque numa sugestão ou escreva o que a pessoa recebe." }, { tag: "textarea", valor: x.inclui.join("\n") }),
           t === "produto" ? null : campo("pede", "O que você precisa saber de quem compra", { maxlength: 160, placeholder: x.categoria === "rituais" ? "Opcional. O seu nome e a intenção" : "Opcional. Data, hora e cidade de nascimento" }, { valor: x.pede ?? "" }),
+          roupa ? h("div", { class: "campos par" }, campo("detalhe", "Tecido", { maxlength: 60, placeholder: "100% algodão" }, { valor: x.detalhe ?? "" }), campo("cuidado", "Como lavar", { maxlength: 300, placeholder: "À mão, sem alvejante" }, { valor: x.cuidado ?? "" })) : null,
           h("details", null, h("summary", null, "Mais detalhes, se quiser"), h("div", { class: "pilha", style: "padding-top:.75rem" },
-            campo("detalhe", "Medida ou formato", { maxlength: 60, placeholder: t === "produto" ? "Cera de abelha, 220 g" : t === "arquivo" ? "PDF de 48 páginas" : "Pelo Google Meet" }, { valor: x.detalhe ?? "" }),
+            roupa ? null : campo("detalhe", "Medida ou formato", { maxlength: 60, placeholder: t === "produto" ? "Cera de abelha, 220 g" : t === "arquivo" ? "PDF de 48 páginas" : "Pelo Google Meet" }, { valor: x.detalhe ?? "" }),
             campo("resumo", "Resumo para o Google", { maxlength: 160, minlength: 10 }, { valor: x.resumo ?? "", ajuda: "Vazio, usamos a primeira frase da descrição." }),
-            t === "produto" ? campo("cuidado", "Cuidados com o uso", { maxlength: 300, placeholder: "Nunca deixe a vela acesa sem ninguém por perto." }, { valor: x.cuidado ?? "" }) : null))),
+            t === "produto" && !roupa ? campo("cuidado", "Cuidados com o uso", { maxlength: 300, placeholder: "Nunca deixe a vela acesa sem ninguém por perto." }, { valor: x.cuidado ?? "" }) : null))),
         etapa("fotos", t === "arquivo" ? "Arquivo" : "Fotos", t === "arquivo" ? "O arquivo e a capa" : t === "produto" ? "Fotos da peça" : "Fotos do seu trabalho",
           t === "arquivo" ? h("div", null, h("div", { id: "a-arquivo" }), h("p", { class: "ajuda" }, "PDF, EPUB, ZIP, áudio ou imagem, até 50 MB. Só quem pagou baixa.")) : null,
           h("div", { class: "fotos-form", id: "a-fotos" }), h("p", { class: "ajuda" }, t === "produto" ? "De 1 a 6, com luz do dia e fundo simples. A primeira é a capa." : `Opcional, até 6. ${fotografar(x)}`)),
+        divide ? etapa("tamanhos", "Tamanhos", "Tamanhos e cores", h("div", { id: "a-opcoes", class: "pilha opcoes" }), roupa ? null : h("div", null, h("button", { class: "lk", type: "button", id: "a-juntar" }, "Vender sem separar por tamanho ou cor"))) : null,
         etapa("preco", "Preço", t === "arquivo" ? "Preço" : "Preço e prazo",
           t === "hora" ? [h("div", { class: "campos par" }, preco, seletor("duracao_min", "Duração", { 15: "15 minutos", 30: "30 minutos", 45: "45 minutos", 60: "1 hora", 75: "1h15", 90: "1h30", 120: "2 horas", 150: "2h30", 180: "3 horas", 240: "4 horas", 360: "6 horas", 480: "8 horas" }, x.duracao_min ?? 60)),
             h("fieldset", null, h("legend", null, "Quando"), escolhas("quando", [["semana", "Nos meus horários", "Os da agenda da semana"], ["datas", "Em datas marcadas", "Turmas e encontros"]], marcadas ? "datas" : "semana"), h("div", { id: "a-datas", class: "pilha", style: "gap:.5rem;margin-top:.75rem" })),
             campo("vagas", "Pessoas por horário", { type: "number", inputmode: "numeric", min: 1, max: 200, required: true }, { valor: String(x.vagas ?? 1), ajuda: "1 é individual. Mais de 1 vira turma." })]
           : t === "mensagem" ? h("div", { class: "campos par" }, preco, prazo("Prazo (dias úteis)", "Contados do dia seguinte ao pagamento."))
-          : t === "produto" ? [h("div", { class: "campos par" }, preco, campo("estoque", "Quantas peças", { type: "number", inputmode: "numeric", min: 0, max: 99999, required: true }, { valor: String(x.estoque ?? 1) })),
+          : t === "produto" ? [h("div", { class: "campos par" }, preco, divide ? null : campo("estoque", "Quantas peças", { type: "number", inputmode: "numeric", min: 0, max: 99999, required: true }, { valor: String(x.estoque ?? 1) })),
+            divide ? null : h("div", null, h("button", { class: "lk", type: "button", id: "a-dividir" }, "Tem tamanhos ou cores? Separe as peças")),
             h("div", { id: "a-envio", class: "pilha", style: "gap:1rem" }), h("div", { class: "campos par" }, prazo("Postagem (dias úteis)", "Contados do dia seguinte ao pagamento."))]
           : preco),
         novo || !rascunho ? null : h("p", { class: "dica", id: "a-falta" }),
         acoesEtapa(noAr ? "Salvar mudanças" : "Salvar", rascunho && B.banca.status !== "rascunho" && B.banca.status !== "ajuste" ? h("button", { class: "btn btn-linha", type: "button", id: "a-enviar" }, "Salvar e enviar para a conferência") : null),
-        noAr ? h("p", { class: "medio pq" }, "Preço, envio, estoque e prazo mudam na hora. Texto e fotos passam pela equipe.") : null),
+        noAr ? h("p", { class: "medio pq" }, "Preço, envio, tamanhos, estoque e prazo mudam na hora. Texto e fotos passam pela equipe.") : null),
       novo ? null : h("aside", { class: "ao-lado gruda" }, h("div", { class: "caixa so-lado" }, h("p", { class: "medio pq", style: "margin-bottom:.8rem" }, "Como aparece na lista"), h("div", { id: "a-previa", inert: true })), h("div", { class: "m-acoes", style: "gap:1.5rem" }, h("a", { href: linkAnuncio(a.slug), target: "_blank" }, "Ver a página do anúncio"), h("a", { href: `#anuncio/novo/${a.id}` }, "Duplicar o anúncio"),
         h("button", { class: "lk", type: "button", onclick: () => dialogo("Apagar o anúncio?", h("p", null, `“${a.titulo}” sai do Mercado. Os pedidos já feitos continuam.`), { botao: "Apagar", cancelar: "Manter", perigo: true, enviar: async () => { await rpc("anuncio_acao", { p_id: a.id, p_acao: "apagar" }); toast("Anúncio apagado."); await depois("#anuncios"); } }) }, "Apagar o anúncio")))));
     vida();
@@ -363,9 +369,9 @@ export function formAnuncio(alvo, B, a, depois, inicio = "", modelo = null) {
     // Trocar o tipo muda as outras partes: redesenha e, se foi um toque, segue adiante.
     f.querySelector("[data-toque]")?.addEventListener("click", (e) => { toque = e.detail > 0; });
     for (const r of f.querySelectorAll("[name=tipo]")) r.addEventListener("change", () => { guarda(f); x.tipo = r.value; desenha(); lembrar(); alvo.querySelector("[name=tipo]:checked")?.focus({ preventScroll: true }); if (toque) setTimeout(() => { if (parte === "tipo") guia?.proximo(); }, 200); });
-    // Ritual tem sugestões próprias: trocar para ele, ou sair dele, redesenha as partes seguintes.
-    const c0 = x.categoria;
-    $("categoria").addEventListener("change", () => { guarda(f); if ((c0 === "rituais") !== (x.categoria === "rituais")) { desenha(); $("categoria").focus({ preventScroll: true }); } lembrar(); });
+    // Ritual e roupa têm partes próprias: trocar para um deles, ou sair dele, redesenha as partes seguintes.
+    const c0 = x.categoria, divideAgora = temOpcoes(x);
+    $("categoria").addEventListener("change", () => { guarda(f); if (c0 !== x.categoria && (["rituais", "roupas"].some((c) => c === c0 || c === x.categoria) || divideAgora)) { desenha(); $("categoria").focus({ preventScroll: true }); } lembrar(); });
     const naLista = () => { const l = linhas($("inclui").value); for (const b of f.querySelectorAll("[data-item]")) b.setAttribute("aria-pressed", String(l.includes(b.dataset.item))); };
     for (const b of f.querySelectorAll("[data-item]")) b.addEventListener("click", () => {
       const c = $("inclui"), l = linhas(c.value), s = b.dataset.item;
@@ -375,7 +381,12 @@ export function formAnuncio(alvo, B, a, depois, inicio = "", modelo = null) {
     $("inclui").addEventListener("input", naLista);
     naLista();
     f.addEventListener("input", lembrar);
-    fotos($("a-fotos"), imagens, 6, (y) => enviarFoto(B.banca.id, y), "Pôr foto", lembrar);
+    fotos($("a-fotos"), imagens, 6, (y) => enviarFoto(B.banca.id, y), "Pôr foto", () => { lembrar(); opcoes(); });
+    opcoes();
+    // Separar por tamanho põe uma parte a mais no formulário, e abre nela; juntar volta ao preço.
+    const divide = (sim, vai) => { guarda(f); x.dividir = sim; parte = vai; desenha(); lembrar(); };
+    $("a-dividir")?.addEventListener("click", () => divide(true, "tamanhos"));
+    $("a-juntar")?.addEventListener("click", () => divide(false, "preco"));
     if ($("a-arquivo")) desenhaArquivo();
     if ($("a-datas")) { for (const r of f.elements.quando) r.addEventListener("change", () => { marcadas = r.value === "datas"; if (marcadas && !datas.length) datas.push(""); desenhaDatas(); lembrar(); }); desenhaDatas(); }
     if ($("a-envio")) { desenhaEnvio(); cotacaoLigada().then((sim) => { if (sim && !comCep) { comCep = true; if ($("a-envio")) { guarda($("f-an")); desenhaEnvio(); } } }); }
@@ -390,6 +401,7 @@ export function formAnuncio(alvo, B, a, depois, inicio = "", modelo = null) {
       if (semFoto({ tipo: x.tipo, fotos: imagens }) && f.checkValidity()) pedirFoto([x], irParaFotos, envia); else envia();
     });
   };
+  const opcoes = () => { const o = $("a-opcoes"); if (o) desenhaOpcoes(o, x, imagens, { mudou: lembrar, exige: rascunho }); };
   let enviarDepois = false;
   const desenhaArquivo = () => montar($("a-arquivo"), h("div", { class: "m-acoes" }, arq.caminho ? h("b", { class: "nome-arquivo" }, arq.nome) : null, h("label", { class: "btn btn-linha btn-pequeno sobe" }, arq.caminho ? "Trocar" : "Escolher arquivo", h("input", { type: "file", accept: ACEITA, "aria-label": "Escolher arquivo", onchange: async (e) => {
     const y = e.target.files[0], alvo = $("a-arquivo");
@@ -433,7 +445,7 @@ export function formAnuncio(alvo, B, a, depois, inicio = "", modelo = null) {
     if (!(Number(x.preco) >= 20)) throw new Error("O preço começa em R$ 20.");
     const pacote = t === "produto" && comCep && x.envio === "cep" ? pacoteDe(x) : null;
     const p = { tipo: t, categoria: x.categoria, titulo: x.titulo, resumo: x.resumo || frase(x.descricao), descricao: x.descricao, detalhe: x.detalhe ?? "", inclui: x.inclui, cuidado: t === "produto" ? x.cuidado ?? "" : "", pede: t === "produto" ? "" : x.pede ?? "", fotos: imagens, preco: String(x.preco),
-      ...(t === "hora" ? { duracao_min: String(x.duracao_min), vagas: String(x.vagas), datas: quais } : {}), ...(t === "produto" ? { pacote, frete: String(x.frete || 0), estoque: String(x.estoque), prazo_dias: String(x.prazo_dias) } : {}), ...(t === "mensagem" ? { prazo_dias: String(x.prazo_dias) } : {}), ...(t === "arquivo" && arq.caminho ? { arquivo: arq.caminho, arquivo_nome: arq.nome } : {}) };
+      ...(t === "hora" ? { duracao_min: String(x.duracao_min), vagas: String(x.vagas), datas: quais } : {}), ...(t === "produto" ? { pacote, frete: String(x.frete || 0), ...(temOpcoes(x) ? { variantes: opcoesDe(x, imagens), medidas: medidasDe(x) } : { variantes: null, medidas: null, estoque: String(x.estoque ?? 1) }), prazo_dias: String(x.prazo_dias) } : {}), ...(t === "mensagem" ? { prazo_dias: String(x.prazo_dias) } : {}), ...(t === "arquivo" && arq.caminho ? { arquivo: arq.caminho, arquivo_nome: arq.nome } : {}) };
     const r = await rpc("anuncio_salvar", { p_id: a?.id ?? null, p });
     memoria.tirar(chave);
     let enviado = false;

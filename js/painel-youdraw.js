@@ -107,7 +107,7 @@ async function vender(p, a, d, recarregar) {
   const nome = el("input", { id: "yd-nome", type: "text", maxlength: "80", value: (a?.titulo ?? ja.nome).slice(0, 80) }), texto = el("textarea", { id: "yd-texto", rows: "6", maxlength: "4000" }, a?.descricao ?? x.descricao.replace(/<[^>]+>/g, " ").trim());
   const estampa = el("input", { id: "yd-estampa", type: "text", maxlength: "40", list: "yd-estampas", value: (ja.estampa ?? "").slice(0, 40) }), modelo = el("input", { id: "yd-modelo", type: "text", maxlength: "24", value: (ja.modelo ?? "").slice(0, 24).trim() });
   const estampas = el("datalist", { id: "yd-estampas" }, [...new Set(d.anuncios.map((/** @type {any} */ y) => y.estampa).filter(Boolean))].map((t) => el("option", { value: t })));
-  const cat = select(CATEGORIAS.map((c) => [c.slug, c.nome]), a?.categoria ?? "arte-e-joias", { id: "yd-cat" });
+  const cat = select(CATEGORIAS.map((c) => [c.slug, c.nome]), a?.categoria ?? "roupas", { id: "yd-cat" });
   const preco = el("input", { id: "yd-preco", type: "text", inputmode: "decimal", maxlength: "10", value: emTexto(a?.preco ?? sugere), oninput: () => conta() }), prazo = el("input", { id: "yd-prazo", type: "number", min: "1", max: "60", value: String(a?.prazo ?? 7) });
   const sobra = el("p", { class: "ajuda", role: "status" });
   const conta = () => { const n = emNumero(preco.value); sobra.textContent = `A produção custa ${entre(x.custo)}. ${n > maior ? `Sobram ${reais(n - maior)} por peça, antes da taxa do Asaas. O envio é cobrado à parte.` : "Com este preço, a venda não cobre a produção."}`; sobra.classList.toggle("prazo-curto", !(n > maior)); };

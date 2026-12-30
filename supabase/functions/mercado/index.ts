@@ -141,15 +141,18 @@ async function voltouDoEnvio(sb: SupabaseClient, q: URLSearchParams): Promise<Re
   }
 }
 
+/** O sku de um tamanho ou de uma cor de uma banca (anuncio_opcoes, no banco) não é da YouDraw: o envio é o do anúncio. */
+const daYouDraw = (c: Corpo) => Boolean(c.sku) && !/^op-[0-9a-f]{12}$/.test(String(c.sku));
+
 async function frete(sb: SupabaseClient, req: Request, c: Corpo) {
   if (c.anuncio === undefined) return { ligado: Boolean(await chaveDoEnvio(sb)) };
   const quem = (await usuario(sb, req))?.id ?? null;
-  return { opcoes: c.sku ? await opcoesDaYouDraw(sb, c, quem) : await opcoesDeEnvio(sb, limpaTexto(c.anuncio, 90), c.cep, c.quantidade, quem) };
+  return { opcoes: daYouDraw(c) ? await opcoesDaYouDraw(sb, c, quem) : await opcoesDeEnvio(sb, limpaTexto(c.anuncio, 90), c.cep, c.quantidade, quem) };
 }
 
 /** O envio que a pessoa escolheu, com o preço conferido aqui. */
 async function envioEscolhido(sb: SupabaseClient, c: Corpo): Promise<Opcao> {
-  const l = c.sku ? await opcoesDaYouDraw(sb, { ...c, cep: c.endereco?.cep }, null) : await opcoesDeEnvio(sb, limpaTexto(c.anuncio, 90), c.endereco?.cep, c.quantidade, null);
+  const l = daYouDraw(c) ? await opcoesDaYouDraw(sb, { ...c, cep: c.endereco?.cep }, null) : await opcoesDeEnvio(sb, limpaTexto(c.anuncio, 90), c.endereco?.cep, c.quantidade, null);
   const o = l.find((x) => x.id === Number(c.envio?.id));
   if (!o || Math.abs(o.preco - Number(c.envio?.preco)) >= 0.01) throw new Aviso("O valor do envio mudou. Confira o novo total e pague de novo.", 409);
   return o;

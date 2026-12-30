@@ -39,7 +39,7 @@ function compra() {
 
 /** Quanto custa mandar este anúncio para o CEP digitado. */
 async function calcular() {
-  const cep = e.cep, qtd = e.qtd, sku = d.variantes ? escolha(d, e).sku : undefined, atual = () => cep === e.cep && qtd === e.qtd && (!sku || sku === escolha(d, e).sku);
+  const cep = e.cep, qtd = e.qtd, sku = d.encomenda ? escolha(d, e).sku : undefined, atual = () => cep === e.cep && qtd === e.qtd && (!sku || sku === escolha(d, e).sku);
   if (cep.replace(/\D/g, "").length !== 8) { Object.assign(e, { envios: null, freteErro: "Confira o CEP: são 8 números." }); compra(); return; }
   Object.assign(e, { calculando: true, freteErro: "" });
   compra();
@@ -100,8 +100,13 @@ async function trocarModelo(slug) {
   /** @type {HTMLElement | null} */ (document.querySelector('.modelo[aria-current="true"]'))?.focus({ preventScroll: true });
   await anuncio();
 }
-/** Outra cor ou outro tamanho: o envio já calculado acompanha. */
-function escolheu() { e.falta = false; compra(); if (e.envios) calcular(); }
+/** Outra cor ou outro tamanho: a quantidade cabe no que há, e o envio já calculado acompanha (na encomenda, ele muda com a peça). */
+function escolheu() {
+  const antes = e.qtd ?? 1, ha = d.encomenda ? antes : escolha(d, e).v?.qtd ?? antes;
+  Object.assign(e, { falta: false, qtd: Math.min(antes, ha) });
+  compra();
+  if (e.envios && (d.encomenda || e.qtd !== antes)) calcular();
+}
 
 const acoes = {
   salvar(b) {

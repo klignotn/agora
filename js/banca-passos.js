@@ -14,7 +14,8 @@ function falta(a, B) {
   if (a.descricao.length < 60) return ["texto", "Descreva o anúncio em pelo menos algumas linhas."];
   if (!a.inclui?.length) return ["itens", "Liste o que a pessoa recebe."];
   if (a.tipo === "produto" && !a.fotos?.length) return ["fotos", "Coloque pelo menos uma foto do produto."];
-  if (a.tipo === "produto" && !a.estoque) return ["preco", "Diga quantas peças você tem."];
+  if (a.tipo === "produto" && a.categoria === "roupas" && !a.variantes) return ["tamanhos", "Diga os tamanhos e quantas peças há de cada um."];
+  if (a.tipo === "produto" && !a.estoque) return [a.variantes ? "tamanhos" : "preco", "Diga quantas peças você tem."];
   if (a.tipo === "arquivo" && !a.arquivo) return ["fotos", "Envie o arquivo que a pessoa vai baixar."];
   if (a.tipo === "hora" && a.datas?.length && !a.datas.some((/** @type {string} */ d) => new Date(d) > new Date())) return ["preco", "As datas marcadas já passaram."];
   if (a.tipo === "hora" && !a.datas?.length && !B.horarios.length) return ["preco", SEM_HORARIO];

@@ -395,6 +395,26 @@
 .dia[aria-pressed=true], .hora[aria-pressed=true] { border-color: var(--ouro); background: rgba(201, 164, 90, .18); }
 .qtd { display: flex; align-items: center; gap: .75rem; margin: 0; }
 .qtd select { width: auto; }
+/* Tamanhos e cores, no formulário de quem vende. */
+.opcoes { gap: 1.5rem; }
+.bola { flex: none; display: inline-block; width: 1.05rem; height: 1.05rem; margin-right: .45rem; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(237, 231, 217, .55); vertical-align: -.15rem; }
+.por-outro { display: grid; grid-template-columns: minmax(0, 16rem) auto; justify-content: start; gap: .5rem; margin-top: .75rem; }
+.por-outro.cor { grid-template-columns: 2.9rem minmax(0, 16rem) auto; }
+.por-outro input[type=color] { width: 100%; height: 100%; min-height: 2.75rem; padding: .3rem; background: none; cursor: pointer; }
+.da-cor { display: grid; gap: .6rem; padding: .9rem 0; border-top: 1px solid var(--filete); }
+.quantas .da-cor:first-of-type { border-top: 0; padding-top: 0; }
+.pecas-de { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr)); gap: .5rem; }
+.m .pecas-de label { display: grid; gap: .2rem; margin: 0; text-align: center; font-size: .9rem; overflow-wrap: anywhere; align-content: end; }
+.pecas-de input, .medir input { padding-inline: .3rem; text-align: center; }
+.foto-cor { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+.foto-cor button { width: 2.75rem; height: 2.75rem; padding: 0; border: 2px solid transparent; border-radius: 6px; background: none; overflow: hidden; cursor: pointer; opacity: .65; }
+.foto-cor button[aria-pressed=true] { border-color: var(--ouro-claro); opacity: 1; }
+.foto-cor img { width: 100%; height: 100%; object-fit: cover; }
+.medir { display: grid; grid-template-columns: minmax(2.75rem, auto) repeat(var(--n), minmax(0, 1fr)); gap: .5rem; align-items: center; }
+.medir span { text-align: center; }
+.medidas { width: 100%; max-width: 34rem; border-collapse: collapse; margin-bottom: .75rem; }
+.medidas th, .medidas td { padding: .6rem .5rem; border-bottom: 1px solid var(--filete); text-align: left; font-variant-numeric: tabular-nums; }
+.medidas thead th { color: var(--marfim-2); font-weight: 400; font-size: .9rem; }
 /* O envio pelo CEP, no quadro de compra. */
 .frete { display: grid; gap: .5rem; border-top: 1px solid var(--filete); padding-top: 1rem; }
 .frete label { margin: 0; }

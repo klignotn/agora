@@ -43,14 +43,14 @@ function frete(c) {
   if (c.anuncio === undefined) return Promise.resolve({ ligado: !q.has("semfrete") });
   const cep = String(c.cep).replace(/\D/g, ""), perto = cep[0] === "0", n = c.quantidade ?? 1;
   if (cep.length !== 8) return Promise.reject(new Error("Confira o CEP: são 8 números."));
-  if (c.sku) return new Promise((ok) => setTimeout(() => ok({ opcoes: cep[0] === "9" ? [] : [{ id: 101, nome: "Padrão", empresa: "Transportadora", preco: (perto ? 18.9 : 24.6) + 3 * (n - 1), dias: perto ? 9 : 12, fim: perto ? 10 : 13 }, { id: 102, nome: "Expressa", empresa: "Correios", preco: (perto ? 29.4 : 52.8) + 5 * (n - 1), dias: perto ? 2 : 4 }] }), 400));
+  if (c.sku?.startsWith("YD-") || c.sku?.startsWith("YM-")) return new Promise((ok) => setTimeout(() => ok({ opcoes: cep[0] === "9" ? [] : [{ id: 101, nome: "Padrão", empresa: "Transportadora", preco: (perto ? 18.9 : 24.6) + 3 * (n - 1), dias: perto ? 9 : 12, fim: perto ? 10 : 13 }, { id: 102, nome: "Expressa", empresa: "Correios", preco: (perto ? 29.4 : 52.8) + 5 * (n - 1), dias: perto ? 2 : 4 }] }), 400));
   return new Promise((ok) => setTimeout(() => ok({ opcoes: cep[0] === "9" ? [] : [{ id: 1, nome: "PAC", empresa: "Correios", preco: (perto ? 19.4 : 27.85) + 4 * (n - 1), dias: perto ? 5 : 8 }, { id: 2, nome: "SEDEX", empresa: "Correios", preco: (perto ? 26.1 : 54.3) + 6 * (n - 1), dias: perto ? 1 : 3 }] }), 400));
 }
 
 /** Uma camiseta desenhada na hora, na cor pedida. */
 const camisa = (cor, traco) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#d9d2c3"/><path d="M140 70 60 110l25 70 35-14v174h160V166l35 14 25-70-80-40c-12 26-108 26-120 0z" fill="${cor}"/><g fill="none" stroke="${traco}" stroke-width="3"><circle cx="200" cy="210" r="52"/><circle cx="200" cy="210" r="34"/>${[0, 1, 2, 3, 4, 5, 6].map((i) => `<circle cx="${200 + 43 * Math.sin(i * .8976)}" cy="${210 - 43 * Math.cos(i * .8976)}" r="7"/>`).join("")}</g></svg>`)}`;
 const CORES = [["Preta", "#1c1b1a", "#c9a45a"], ["Crua", "#eee6d5", "#5b4a2b"], ["Vinho", "#5c1f2b", "#e5c98d"]];
-const CAMISETA = { ...D.anuncios["vela-de-lua-cheia"], slug: "camiseta-roda-dos-graus", titulo: "Camiseta Roda dos Graus", modelo: "Camiseta", categoria: "arte-e-joias", categoria_nome: "Arte e joias", arte: "colar", banca: "Ágora", preco: 119.9, frete: 0, prazo: 7, por_cep: true, estoque: 999, vendas: 0,
+const CAMISETA = { ...D.anuncios["vela-de-lua-cheia"], slug: "camiseta-roda-dos-graus", titulo: "Camiseta Roda dos Graus", modelo: "Camiseta", categoria: "roupas", categoria_nome: "Roupas e acessórios", cor: "#84456A", arte: "veste", encomenda: true, banca: "Ágora", preco: 119.9, frete: 0, prazo: 7, por_cep: true, estoque: 999, vendas: 0,
   nota: null, avaliacoes: 0, opinioes: [], distribuicao: null, perguntas: [], parecidos: [], inclui: [], cuidado: "", detalhe: "Feito sob encomenda", resumo: "A roda dos sete graus, estampada nas costas.",
   descricao: "A roda dos sete graus, estampada nas costas em dourado. Na frente, só o sinal da lanterna, pequeno, no peito.\n\nMalha de algodão, modelo unissex. Cada peça é feita depois da compra, então não há sobra nem estoque parado.",
   foto: camisa(CORES[0][1], CORES[0][2]), fotos: CORES.map((c) => camisa(c[1], c[2])),
@@ -59,6 +59,16 @@ const CAMISETA = { ...D.anuncios["vela-de-lua-cheia"], slug: "camiseta-roda-dos-
 const MODELOS = [CAMISETA, { ...CAMISETA, slug: "baby-look-roda-dos-graus", titulo: "Baby look Roda dos Graus", modelo: "Baby look", preco: 99.9, variantes: CAMISETA.variantes.filter((v) => v.cor !== "Vinho") },
   { ...CAMISETA, slug: "moletom-roda-dos-graus", titulo: "Moletom Roda dos Graus", modelo: "Moletom", preco: 189.9, foto: camisa("#23262f", "#e5c98d"), fotos: [camisa("#23262f", "#e5c98d")], variantes: ["P", "M", "G"].map((tamanho) => ({ sku: `YM-${tamanho}`, cor: "Noite", hex: "#23262f", tamanho, tem: true, foto: camisa("#23262f", "#e5c98d") })) }];
 for (const m of MODELOS) D.anuncios[m.slug] = Object.assign(m, { modelos: MODELOS.map((x) => ({ slug: x.slug, modelo: x.modelo, preco: x.preco, foto: x.foto, esgotado: false })).toSorted((a, b) => a.preco - b.preco) });
+/** Uma túnica de uma banca comum: tamanhos e cores com a quantidade de cada um, e a tabela de medidas. */
+const tunica = (fundo, cor, traco) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="${fundo}"/><path d="M160 62 88 190l38 22 32-40-20 176q62 20 124 0l-20-176 32 40 38-22-72-128q-40 24-80 0z" fill="${cor}"/><path d="M160 62q40 24 80 0l-40 66zM200 128v226M138 336q62 18 124 0" fill="none" stroke="${traco}" stroke-width="5"/></svg>`)}`;
+const LINHOS = [["Cru", "#E4D8BF", tunica("#6d6257", "#e4d8bf", "#8a6d2f")], ["Preto", "#17171B", tunica("#cfc7ba", "#1d1c20", "#c39a3d")], ["Vinho", "#5E1628", tunica("#d8cfc2", "#5e1628", "#e0b765")]];
+const HA = { "Cru|P": 2, "Cru|M": 4, "Cru|G": 1, "Cru|GG": 0, "Preto|P": 3, "Preto|M": 6, "Preto|G": 5, "Preto|GG": 2, "Vinho|P": 0, "Vinho|M": 1, "Vinho|G": 2, "Vinho|GG": 0 };
+const TUNICA = { ...D.anuncios["vela-de-lua-cheia"], slug: "tunica-ritual-de-linho", titulo: "Túnica ritual de linho", categoria: "roupas", categoria_nome: "Roupas e acessórios", cor: "#84456A", arte: "veste", encomenda: false, preco: 240, prazo: 4, prazo_dias: 4, estoque: 26, vendas: 0, nota: null, avaliacoes: 0, opinioes: [], distribuicao: null, perguntas: [], parecidos: [],
+  resumo: "Túnica de linho com bordado dourado, costurada à mão.", descricao: "Túnica de linho com bordado dourado na gola e na barra, costurada à mão no ateliê.\n\nO corte é reto e solto, para usar por cima de outra roupa. Serve para o rito, para meditar e para ficar em casa.", detalhe: "100% linho", cuidado: "Lave à mão, com sabão neutro, e seque à sombra.", inclui: ["A túnica das fotos", "Cartão com o significado"],
+  foto: LINHOS[0][2], fotos: LINHOS.map((c) => c[2]), variantes: LINHOS.flatMap(([cor, hex, foto]) => ["P", "M", "G", "GG"].map((tamanho) => ({ sku: `op-${cor}-${tamanho}`, cor, hex, tamanho, foto, qtd: HA[`${cor}|${tamanho}`], tem: HA[`${cor}|${tamanho}`] > 0 }))),
+  medidas: [["P", 52, 98], ["M", 55, 101], ["G", 58, 104], ["GG", 62, 107]].map(([tamanho, largura, comprimento]) => ({ tamanho, largura, comprimento })) };
+D.anuncios[TUNICA.slug] = TUNICA;
+D.itens.push({ ...D.itens.find((i) => i.tipo === "produto"), ...Object.fromEntries(["slug", "titulo", "categoria", "arte", "cor", "preco", "foto", "nota", "avaliacoes", "resumo"].map((k) => [k, TUNICA[k]])) });
 const ESTAMPA = { ...MODELOS[1], titulo: "Roda dos Graus", de_modelos: 3 };
 const PRODUTOS = [["981", "Camiseta Roda dos Graus", "Camiseta algodão unissex", 48.5, 51], ["982", "Caneca Lanterna de Diógenes", "Caneca de cerâmica 325 ml", 24.9, 24.9], ["983", "Ecobag Conhece-te a ti mesmo", "Ecobag de algodão cru", 27, 27], ["984", "Quadro da Escada de Oito Graus", "Quadro 30 × 40 cm", 62, 62]]
   .map(([id, nome, base, a, b]) => ({ id, nome, base, pronto: id !== "984", falhou: false, foto: id !== "984", custo: [a, b] }));
@@ -117,6 +127,8 @@ export function instalarMercado({ RPC }) {
     vendedor: { nome: "Iuri Piragibe Comunicação e Audiovisual Ltda.", tipo: "cnpj", documento: "68.595.950/0001-40" } });
   const minha = D.minha;
   if (q.has("rascunho")) { Object.assign(minha.banca, { status: "rascunho", aprovada_em: null }); Object.assign(minha, { dados: null, pedidos: [], extrato: [], repasses: [] }); for (const a of minha.anuncios) a.status = "rascunho"; }
+  // &roupa=1: a túnica também está entre os anúncios da minha banca (minha-banca.html?mock=1&roupa=1#anuncio/roupa).
+  if (q.has("roupa")) minha.anuncios.push({ ...minha.anuncios.find((a) => a.tipo === "produto"), ...TUNICA, id: "roupa", status: "no_ar", revisao: null, alertas: [] });
   if (q.has("casa")) { Object.assign(minha.banca, CASA, { revisao: null, pausada_ate: null, nota: null, status: "no_ar", termos_versao: "casa" }); Object.assign(minha, { dados: null, anuncios: [], pedidos: [], perguntas: [], avaliacoes: [], extrato: [], repasses: [] }); }
   // Com &loja=1, a banca da casa já vendeu uma camiseta, que a YouDraw produz.
   if (q.has("casa") && q.has("loja")) {

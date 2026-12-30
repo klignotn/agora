@@ -27,7 +27,7 @@ function tela(a, eu) {
         h("div", { class: "campos" },
           campo("nome", "Nome completo", { autocomplete: "name", minlength: 5, maxlength: 120, required: true }, { classe: "t", valor: eu?.name ?? "" }),
           campo("email", "E-mail", { type: "email", autocomplete: "email", maxlength: 160, required: true, readonly: Boolean(eu?.email) }, { valor: eu?.email ?? "", ajuda: eu ? "O e-mail da sua conta." : "É por ele que você abre o pedido." }),
-          eu?.cadastro ? null : campo("cpf", "CPF", { inputmode: "numeric", maxlength: 14, required: true, autocomplete: "off", "data-erro": "Confira o CPF." }, { ajuda: a.variantes ? "Para a cobrança e para o envio." : temConta ? "Só na primeira compra, para o Asaas emitir a cobrança." : "Só para o Asaas emitir a cobrança." })),
+          eu?.cadastro ? null : campo("cpf", "CPF", { inputmode: "numeric", maxlength: 14, required: true, autocomplete: "off", "data-erro": "Confira o CPF." }, { ajuda: a.encomenda ? "Para a cobrança e para o envio." : temConta ? "Só na primeira compra, para o Asaas emitir a cobrança." : "Só para o Asaas emitir a cobrança." })),
         a.tipo === "produto" ? h("section", { class: "pilha" }, h("h2", null, "Onde entregar"), h("div", { class: "campos" },
           campo("cep", "CEP", { inputmode: "numeric", autocomplete: "postal-code", maxlength: 9, minlength: 9, required: true, "data-erro": "Confira o CEP." }, { valor: mascaraCep(c.cep ?? (a.por_cep ? memoria.ler(CEP) : null) ?? "") }),
           campo("bairro", "Bairro", { autocomplete: "address-level3", maxlength: 80, required: true }, { valor: c.bairro ?? "" }),
@@ -100,6 +100,7 @@ try {
   else if (a.minha) aviso("Este anúncio é da sua banca", "Para testar a compra, use outra conta.", linkAnuncio(slug));
   else if (a.esgotado) aviso("Esgotado por enquanto", "Pergunte à banca quando volta.", linkAnuncio(slug));
   else if (a.tipo === "hora" && !inicio) aviso("Falta escolher o horário", "Volte ao anúncio e escolha o dia e a hora.", linkAnuncio(slug));
+  else if (a.variantes && !a.encomenda && sku && n > (a.variantes.find((/** @type {any} */ v) => v.sku === sku)?.qtd ?? n)) aviso("Não há tantas peças assim", "Volte ao anúncio e escolha uma quantidade menor.", linkAnuncio(slug));
   else if (a.variantes && !a.variantes.some((/** @type {any} */ v) => v.sku === sku && v.tem)) aviso(sku ? "Esta opção esgotou" : "Falta escolher", sku ? "Volte ao anúncio e escolha outra cor ou outro tamanho." : "Volte ao anúncio e escolha a cor e o tamanho.", linkAnuncio(slug));
   else {
     const v = a.variantes?.find((/** @type {any} */ x) => x.sku === sku);

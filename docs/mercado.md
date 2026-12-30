@@ -27,7 +27,7 @@ de `PARAMETROS` (`mercado-vistas.js`): parâmetro novo que mude a tela entra nes
 
 ## Os formulários em partes
 
-`js/etapas.js` divide um formulário em partes curtas, uma por tela. Serve para abrir a banca (2 passos), criar anúncio (5),
+`js/etapas.js` divide um formulário em partes curtas, uma por tela. Serve para abrir a banca (2 passos), criar anúncio (5, ou 6 com tamanhos),
 os dados de quem vende (3) e editar a página.
 
 - Quem começa do zero segue passo a passo, sem o painel em volta. Tocar numa opção já avança, cada parte é conferida ao
@@ -62,6 +62,21 @@ desenhos que ainda são os da categoria antiga acompanham.
   no rodapé das páginas do Mercado e um desenho 400×300 com o fundo na cor da categoria e o chão a 71,3% da altura, que é
   onde a capa continua o chão até as bordas. `_shared/site_test.ts` confere que a tela e o banco têm as mesmas categorias.
   A migração entra antes da publicação do site: sem ela, abrir uma banca na categoria nova dá erro.
+
+## Tamanhos e cores
+
+Qualquer produto físico pode ter tamanhos e cores com a quantidade de cada um. Em "Roupas e acessórios" isso é obrigatório
+(quem tem um tamanho só marca "Único"); nas outras categorias, um link na parte do preço ("Tem tamanhos ou cores?") liga a divisão.
+
+- No formulário é a parte `tamanhos` (`js/banca-tamanhos.js`), depois das fotos: tamanhos, cores, peças de cada combinação,
+  a foto de cada cor e a tabela de medidas em centímetros, opcional.
+- `anuncios.variantes` guarda `[{sku, cor, hex, tamanho, qtd, tem, foto}]`, conferido por `anuncio_opcoes()`, e `medidas`, por
+  `anuncio_medidas()`. O `estoque` passa a ser a soma, pelo gatilho `anuncio_youdraw`. Muda na hora, sem esperar a equipe.
+- É a mesma coluna dos produtos da YouDraw, que não têm `qtd`. Na página, `encomenda` diz qual é qual: só com ela aparecem
+  "Feito sob encomenda" e o frete da YouDraw. O sku de uma banca começa com `op-`, e a função `mercado` decide o frete por ele.
+- O pedido guarda o sku em `pedidos.variante`. Reserva, baixa e devolução mexem só na peça comprada (`anuncio_mexer_estoque()`).
+- A foto de uma cor só aparece se estiver entre as fotos aprovadas do anúncio.
+- Testes: `supabase/testes/roupas.sql`. Tela: `mercado.html?mock=1&v=tunica-ritual-de-linho` e `minha-banca.html?mock=1&roupa=1#anuncio/roupa/tamanhos`.
 
 ## A banca da casa
 
@@ -273,6 +288,7 @@ Tabelas (todas com RLS e sem leitura direta; o acesso é só pelas funções): `
 | `20270103000000_youdraw` | Os produtos feitos pela YouDraw: cor e tamanho no anúncio, a fila dos pedidos (`youdraw_pedidos`) e a parte Loja da Ágora do painel |
 | `20270104000000_mercado_destaques` | Os destaques do início: a escolha da equipe, com a primeira já feita, e a reserva por categoria |
 | `20270105000000_mercado_estampas` | A mesma estampa em vários modelos: um cartão nas listas e a escolha na página |
+| `20270106000000_mercado_roupas` | A categoria Roupas e acessórios; tamanhos, cores e medidas em qualquer produto, com o estoque de cada um |
 
 | Rotina | Quando | O que faz |
 |---|---|---|
