@@ -14,7 +14,7 @@ const CONFIG = {
   },
 
   // PRAZO REAL: quando a inscrição fecha (os nomes precisam estar escritos antes do ritual).
-  fimOferta: "2026-12-31T18:00:00-03:00",
+  fimOferta: "2027-01-01T00:00:00-03:00",
 
   // Preço de hoje. `precoCheio`: o preço de referência real (ex.: o que será cobrado depois / na próxima edição).
   // null = não mostra preço riscado nem selo de desconto.
@@ -24,7 +24,7 @@ const CONFIG = {
   // Lotes com virada em data real. Cada um vale até `ate`. Com 2 lotes ou mais aparece o bloco
   // "Lote 1 — até ..., depois sobe para R$ ...". Com um só, o bloco some e vale `preco`.
   // Ex.: [{ nome: "Lote 1", preco: 35, ate: "2026-12-20T23:59:59-03:00" },
-  //       { nome: "Lote 2", preco: 47, ate: "2026-12-31T18:00:00-03:00" }]
+  //       { nome: "Lote 2", preco: 47, ate: "2027-01-01T00:00:00-03:00" }]
   lotes: [],
 
   // VAGAS: ilimitadas (total: null), então não há barra de vagas. Com `endpoint` ligado ao backend,
